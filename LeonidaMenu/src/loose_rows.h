@@ -96,6 +96,12 @@
 #define LR_K_CONSOLE_ARG 4u                 /* command 4 = use the console name */
 #define LR_K_CONSOLE_PERIOD 300u            /* .text 0x8ac2f: gate runs once per >= 300 ticks */
 #define LR_K_CONSOLE_NAME_MAX 0x20          /* sanitizer limit at .text 0x8ace5 */
+#define LR_K_SUPERMAN_DICT 0x7acdb4fau     /* pose dictionary hash, .text 0x9a1dd / 0x9a211 */
+#define LR_CONSOLE_FLAGS 0xaf21100u         /* absolute game words read by the console gate, .text 0x8ac46 */
+#define LR_CONSOLE_LOGIN 0xe827340u         /* byte, .text 0x8ac4e */
+#define LR_CONSOLE_SLOTS 0xe826d80u         /* byte at slots + (flags & 3) * 0x128, .text 0x8ac5c */
+#define LR_F_USER_OBJECT 0x478880u          /* plain function, menu-ELF .text 0x8ac7a: ped object +0x9c -> user object */
+#define LR_K_USER_NAME 0x14cu               /* user object name bytes, .text 0x8acc6 */
 #define LR_K_UFO_TABLE 16u                  /* handle table 0x146848, 16 entries of 0x10 bytes, .text 0x64b20 */
 
 /* ---- row bookkeeping ---- */
@@ -117,6 +123,7 @@ extern const unsigned lr_call_count;
 void lr_superman_place_args(FxEntity ped, float x, float y, float z, float heading, uint64_t a[8]);
 /* 0x69ff0: collision wrapper -> 0x6f76c60, 4 slots {e0, e1, toggle, 0}. */
 void lr_collision_args(FxEntity e, int toggle, uint64_t a[4]);
+void lr_superman_anim_check_args(FxEntity ped, uint32_t anim, uint64_t a[5]); /* 0x9a20d..0x9a234 */
 /* 0x3feb3/0x3fec2: the flight gate Superman shares with Jetpack. */
 int lr_flight_gate(int superman, int jetpack, int on_foot);
 /* 0x406b1: 8 slots {ped0, ped1, x|y, z, 1, 0, 0, 0}. NOTE: slots 5..7 are 0 here; self_swim.c and self_air.c send 1. */
@@ -127,12 +134,17 @@ void lr_fastswim_tick(int32_t level);
 
 /* ---- Ghost rider / Hulk ---- */
 typedef struct LrFxGroup { uint64_t key; int32_t h[4]; } LrFxGroup; /* v0.6 table 0x182c70, stride 0x18 */
+extern const uint32_t lr_fx_loop[16];                                              /* rodata 0x101fdc */
 void lr_fx_stop(int32_t *handle);                                                  /* 0x9b946 */
-int lr_fx_group_acquire(LrFxGroup *g, unsigned idx, uint64_t key, uint32_t tick);  /* 0x9de55 */
+int lr_fx_group_acquire(LrFxGroup *g, uint64_t key, uint32_t tick);               /* 0x9de55: 1 = respawn now */
+int32_t lr_fx_start(int looped, uint32_t effect, FxEntity e, uint32_t bone_hash, float scale); /* 0x9b7db */
 void lr_fx_start_args(uint32_t effect, FxEntity e, int64_t bone, float scale, uint64_t a[14]); /* 0x9b7db */
 typedef struct LrProof { uint64_t h[2]; int32_t active, bit; } LrProof;            /* 0x182ce8 / 0x182cf8 / 0x182cfc */
 void lr_fireproof(LrProof *st, const uint64_t handle[2], int on);                  /* 0x9df37 */
-void lr_ghost_tick(LrProof *st, FxEntity ped, uintptr_t ped_obj, int body_fx, int ghost); /* 0x996a6..0x996fd */
+typedef struct LrGhost { LrProof proof; LrFxGroup ped, wheels; } LrGhost;
+/* 0x996a6..0x995b0. The colour tint (0x9b9ca) and the aimed / vehicle groups are not built. */
+void lr_ghost_tick(LrGhost *st, FxEntity ped, FxEntity veh, int ghost, int body_choice, int wheel_choice,
+                   int scale_word, uint32_t colour_word, uint32_t tick);
 typedef struct LrHulk { uint32_t owned, shadow; } LrHulk;                          /* 0x182d24 / 0x182d28 */
 void lr_hulk_tick(LrHulk *st, int hulk, int32_t *const flag[5]);                   /* 0x99702..0x9979c */
 #define LR_HULK_FLAGS 5u /* god, no ragdoll, super jump, super punch, explosive punch (menu words 0x14e9e0/e4, 0x14ea2c, 0x158920/24) */
@@ -146,7 +158,9 @@ int lr_crouch_set(const uint64_t handle[2], int on);
 void lr_explosion_args(const uint64_t owner[2], const float pos[3], uint64_t a[9]); /* 0x6e9f3..0x6ea60 */
 typedef struct LrSwap { uint64_t h[2]; int32_t active, proof, can_dmg, pin_flag, veh_flag; uint32_t until; } LrSwap;
 void lr_swap_apply(const LrSwap *s, int on);                                        /* 0x16ea70 */
-void lr_swap_begin(LrSwap *s, const uint64_t handle[2], int forcefield, int pinball, uint32_t tick, int veh_flag);
+void lr_swap_begin(LrSwap *s, const uint64_t handle[2], const float pos[3], int forcefield, int pinball,
+                   uint32_t tick, int have_ped, int veh_flag);                      /* 0x16e954 */
+void lr_swap_tick(LrSwap *s, const uint64_t player[2], uint32_t tick);              /* 0x39f08..0x39f6c */
 
 /* ---- Blood & gore ---- */
 typedef struct LrBlood { int32_t applied; uint32_t f1, f2; uint8_t b1, b2; } LrBlood; /* 0x155cb8, 0x155cbc.. */
@@ -168,10 +182,12 @@ int lr_hud_step(struct WiHud *h, int32_t choice, uint32_t tick, int have_ped, ui
 uint32_t lr_pm_slot_request(int arg, uint32_t model_hash); /* 12 or 2; 0 for an arg that is not 20/21 */
 
 /* ---- ViceOnline: use console name ---- */
-typedef struct LrConsole { char typed[0x20]; char console[0x20]; uint32_t last_probe, last_name; } LrConsole;
+typedef struct LrConsole { char typed[0x20]; char console[0x20]; uint32_t last_probe, last_aux; } LrConsole;
 void lr_console_command4(LrConsole *c, uint32_t tick); /* .text 0x13de92: clear both names, force a probe */
 int lr_console_gate_due(const LrConsole *c, uint32_t tick);
 int lr_console_name_accept(const char *sanitized);
+int lr_console_sanitize(char *dst, const char *src, int cap);                       /* 0x84203 */
+int lr_console_probe(LrConsole *c, uint32_t tick, uintptr_t ped_obj);               /* 0x8ac1d..0x8ad5a */
 const char *lr_console_name_effective(const LrConsole *c); /* typed > console > "Player" */
 
 #endif
