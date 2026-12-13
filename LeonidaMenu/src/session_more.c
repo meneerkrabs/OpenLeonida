@@ -8,7 +8,7 @@
 #include "session_more.h"
 
 const SmRow g_smRows[8] = {
-    {"Host the world",                   SM_W_HOST,      {0x3da93, 0x7f177, 0, 0}},
+    {"Host the world",                   SM_W_HOST,      {0x3da93, 0, 0, 0}},
     {"Sync area (peds + traffic)",       SM_W_SYNC_AREA, {0x7eef9, 0x7ef8a, 0, 0}},
     {"Shared world up to (m)",           0x119fa8,       {0x827be, 0x82b28, 0, 0}},
     {"Friendly fire",                    SM_W_FF,        {0x3da85, 0x7a9f4, 0x8a64a, 0x8d896}},

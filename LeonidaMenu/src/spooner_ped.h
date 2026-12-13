@@ -13,8 +13,8 @@
  *   3 ready -> create (.text 0x8957 -> 0x65d88 -> 0x5d11c) 4 m in front of the player, z - 0.9 -> push the handle into
  *   the 32-slot ped ring (.text 0x66527) -> sound 3 (made) or 6 (refused).
  *
- * Game access: fx.h for natives and memory reads, plus the four raw call shapes of spooner_ped_game.c (a 16-byte
- * struct return, a 64-byte zero stack tail, the 0x400-byte ped block). Host tests replace those four.
+ * Game access: fx.h for natives, plain calls and memory reads, plus the four raw call shapes of spooner_ped_game.c (a
+ * 16-byte struct return, a 64-byte zero stack tail, the 0x400-byte ped block). Host tests replace those four.
  *
  * Wiring (the central files belong to the integrator, nothing of this is done in items.c/pad.c/teleport.c):
  *   items.c  get_item():  if (spooner_ped_page(page)) return spooner_ped_item(page, index, item, label);
@@ -50,7 +50,7 @@
 /* ---- game memory (absolute) ---- */
 #define A_LOCAL_PED UINT64_C(0x0e0dbcb0)       /* v0.6 .text 0x5c6b9: FUN_0015b09c(0xe0dbcb0) = pointer to the local ped object */
 #define A_REGISTRY_COUNT UINT64_C(0x0e961804)  /* v0.6 .text 0x5d082: u32 bucket count */
-#define A_REGISTRY_BASE UINT64_C(0x0e961800)   /* + slot * 0x58: +0xc n, +0x10 keys u64*, +0x20 values u32*, +0x2c excluded n, +0x30 excluded u32* (.text 0x5d09a..0x5d0cb) */
+#define A_REGISTRY_BASE UINT64_C(0x0e961808)   /* + slot * 0x58: +4 n, +8 keys u64*, +0x18 values u32*, +0x24 excluded n, +0x28 excluded u32* (.text 0x5d09a..0x5d0cb; teleport_model.inc model_registry_index reads the same fields) */
 #define A_POOL_ROOM_A UINT64_C(0x0eb58108)     /* v0.6 .text 0x5c1de: pool header, +0xc count, +0x10 used */
 #define A_POOL_ROOM_B UINT64_C(0x0ea3a6c0)     /* v0.6 .text 0x5c1e8 */
 #define SPOONER_PED_REGISTRY_STRIDE 0x58
@@ -87,6 +87,9 @@ SpoonerPedToken spooner_ped_game_prepare(uint64_t model);
 void spooner_ped_game_start(SpoonerPedToken* token);
 void spooner_ped_game_release(SpoonerPedToken* token);
 uintptr_t spooner_ped_game_build(uint8_t* block); /* A_PED_BUILD + A_PED_INIT + aux release + ref release (.text 0x5d1bc..0x5d26d) */
+
+/* v0.6 FUN_00164b40(slot, 3) (.text 0x64b40) + FUN_0015e85c (.text 0x5e85c): remove a ped of the ring. Only through fx.h. 1 = issued. */
+int spooner_ped_remove(const uint64_t handle[2]);
 
 /* ---- pure pieces ---- */
 const SpoonerPedRow* spooner_ped_rows(void);             /* .rodata 0xea750, 0x680 records */
