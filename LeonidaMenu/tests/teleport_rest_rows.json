@@ -1,0 +1,245 @@
+[
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 0,
+  "action": 11,
+  "arg": 0,
+  "label": "Teleport to waypoint",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Auto teleport to waypoint",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 0,
+  "action": 12,
+  "arg": 0,
+  "label": "Teleport to objective",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Teleport to vehicles",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Movement & height",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Locations",
+  "status": "kop"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Places",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Strip clubs",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 1,
+  "label": "Nightclubs",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Map locations (clubs, stores ...)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Secrets",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Saved position",
+  "status": "kop"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 0,
+  "action": 6,
+  "arg": 0,
+  "label": "Save current position",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 0,
+  "action": 7,
+  "arg": 0,
+  "label": "Teleport to saved position",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 11,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Saved locations",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 88,
+  "type": 4,
+  "action": 9,
+  "arg": 0,
+  "label": "Nearest vehicle",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 88,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Nearest: type",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 88,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Nearest: not closer than (m)",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 88,
+  "type": 4,
+  "action": 10,
+  "arg": 0,
+  "label": "Last used vehicle",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 88,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Personal vehicles",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 88,
+  "type": 0,
+  "action": 55,
+  "arg": 6,
+  "label": "Launch vehicle up",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 89,
+  "type": 0,
+  "action": 8,
+  "arg": 0,
+  "label": "Teleport forward",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 89,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Forward distance (m)",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 89,
+  "type": 0,
+  "action": 45,
+  "arg": 4,
+  "label": "Teleport up",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 89,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Teleport up altitude (m)",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 89,
+  "type": 0,
+  "action": 55,
+  "arg": 7,
+  "label": "Teleport to space (4 km)",
+  "status": "geport 2026-12-07 (host-getest, PS5-build, niet op console getest)"
+ },
+ {
+  "area": "Teleport Menu",
+  "page": 89,
+  "type": 0,
+  "action": 55,
+  "arg": 8,
+  "label": "Reveal map (fog of war)",
+  "status": "deels: ontbreekt"
+ }
+]

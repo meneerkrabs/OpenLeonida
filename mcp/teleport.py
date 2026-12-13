@@ -1,0 +1,25 @@
+"""Teleport the player via the OpenLeonida menu's own action, over the loader file bridge. No Remote Play."""
+import json,secrets,time
+from load_map import fs
+DIR='/data/openleonida-menu-rpc/'
+def _rpc(method,params,tries=40,delay=.25):
+    rid=secrets.randbelow(2**31)
+    q=json.dumps({'jsonrpc':'2.0','id':rid,'method':method,'params':params})
+    fs('files_list',path=DIR)
+    fs('files_write',path=DIR+'request',text=q,create_only=False)
+    for _ in range(tries):
+        time.sleep(delay)
+        try:raw=fs('files_read',path=DIR+'response',max_bytes=4096)['text']
+        except (ValueError,KeyError):continue
+        try:r=json.loads(raw)
+        except ValueError:continue
+        if isinstance(r,dict) and r.get('id')==rid:return r
+    raise ValueError('Geen menuantwoord: onbekend of menu niet actief')
+def teleport(x,y,z):
+    for v in (x,y,z):
+        if isinstance(v,bool) or not isinstance(v,(int,float)):raise ValueError('x,y,z moeten getallen zijn')
+    r=_rpc('tools/call',{'name':'teleport','arguments':{'x':float(x),'y':float(y),'z':float(z)}})
+    res=r.get('result') or {}
+    txt=(res.get('content') or [{}])[0].get('text','')
+    if res.get('isError'):raise ValueError(txt or 'teleport geweigerd')
+    return {'queued':True,'reply':txt,'x':x,'y':y,'z':z}

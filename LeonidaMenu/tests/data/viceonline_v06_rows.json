@@ -1,0 +1,389 @@
+[
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "World",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Host the world",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Sync area (peds + traffic)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Shared world up to (m)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Friendly fire",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Teleport",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 0,
+  "action": 57,
+  "arg": 1,
+  "label": "Teleport to player",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 0,
+  "action": 57,
+  "arg": 2,
+  "label": "Bring player here",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Accept teleport requests",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "On screen",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Show name tag",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Show map blip",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Share waypoint",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Status bar (top of the screen)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Connection",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Player",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Player fps / version",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Debug",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Debug overlay",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 31,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Sync engine (set by the session)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "!!!READ THIS!!!",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Session",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Status",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 0,
+  "action": 57,
+  "arg": 101,
+  "label": "Create session (name, password)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 0,
+  "action": 57,
+  "arg": 105,
+  "label": "Join session (ID, password)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 0,
+  "action": 57,
+  "arg": 103,
+  "label": "Leave session",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Session name",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Session ID (give it to friends)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Chat",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 0,
+  "action": 57,
+  "arg": 106,
+  "label": "Send message",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Players",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Host",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Player 1",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Player 2",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "You",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Nickname",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 0,
+  "action": 57,
+  "arg": 100,
+  "label": "Change nickname",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 0,
+  "action": 57,
+  "arg": 4,
+  "label": "Use console name",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Options",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Session options",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Privacy",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Sessions are not listed",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 67,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Your IP address",
+  "status": "deels: ontbreekt"
+ }
+]

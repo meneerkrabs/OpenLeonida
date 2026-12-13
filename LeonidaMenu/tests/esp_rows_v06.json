@@ -1,0 +1,416 @@
+[
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "NPC ESP",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Names",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Ped model names",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Vehicle names",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Object model hashes",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Parts",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Snap lines",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Snap line from",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Box",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Skeleton",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Head circle",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Info above head",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Distance (m)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Health bar",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Model name",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Model hash",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Relationship & status",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Weapon in hand",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Vehicle",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Look",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Snap line colour",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Box colour",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Skeleton colour",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Line thickness (px)",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Filter",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Animals too",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Dead NPCs too",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Only NPCs on screen",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Max distance (m)",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Max NPCs drawn",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Sync",
+  "status": "kop"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Anchor to the world",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 28,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Lag compensation (frames)",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "View & Camera",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Screen Effects",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Effects Menu",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "ESP",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "ViceOnline Menu",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "VI-Patches Menu",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Mission Replay",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Overlay Menu",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 33,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Time while menu is open",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 34,
+  "type": 0,
+  "action": 24,
+  "arg": 0,
+  "label": "Clear effect",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 34,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Screen effects",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 34,
+  "type": 1,
+  "action": 0,
+  "arg": 1,
+  "label": "Camera & grading",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Misc Menu",
+  "page": 34,
+  "type": 1,
+  "action": 0,
+  "arg": 2,
+  "label": "Fog & haze",
+  "status": "aanwezig"
+ }
+]

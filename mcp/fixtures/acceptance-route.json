@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "provenance": "synthetic_simulation",
+  "notes": [
+    "All positions, clocks, receipts and navigation outcomes are fictional. authoritative=true is a caller assertion, not authentication.",
+    "Build prepare arguments from preset and the trial baseline; build verify arguments by adding observed, reposition_count and repositions. For stale replay, submit A's old observed pose against B's newer baseline.",
+    "Build compare arguments from checkpoints, rules and the named A/B sample arrays. Use each trial's version and a synthetic telemetry_source. Only the navigation_only comparison supplies navigation, separately on each side.",
+    "Each trace starts at the corresponding verified readback; setup receipts are not trace samples. Timestamps are simulated monotonic seconds, positions use fictional world units (+Z up), and indices are zero-based.",
+    "A null interval flag is unknown, not false. A null first_divergence means no different comparable outcomes, not equivalence. Passing validates only the supplied evidence against the configured checks."
+  ],
+  "preset": {"version": 1, "xyz": [10, 20, 5], "heading": 90, "scene_version": "synthetic-scene-r1", "noclip": false},
+  "trials": {
+    "a": {
+      "version": "synthetic-build-a",
+      "baseline": {"timestamp": 9, "xyz": [9, 20, 5], "heading": 45, "scene_version": "synthetic-scene-r1", "noclip": false},
+      "observed": {"timestamp": 10, "xyz": [10, 20, 5], "heading": 90, "scene_version": "synthetic-scene-r1", "noclip": false},
+      "reposition_count": 1,
+      "repositions": [{"timestamp": 9.5, "xyz": [10, 20, 5], "heading": 90}]
+    },
+    "b": {
+      "version": "synthetic-build-b",
+      "baseline": {"timestamp": 19, "xyz": [10, 20, 5], "heading": 90, "scene_version": "synthetic-scene-r1", "noclip": false},
+      "observed": {"timestamp": 20, "xyz": [10, 20, 5], "heading": 90, "scene_version": "synthetic-scene-r1", "noclip": false},
+      "reposition_count": 0,
+      "repositions": []
+    }
+  },
+  "stale_replay": {"observed_from": "a", "verify_against": "b", "reason": "stale_telemetry"},
+  "checkpoints": [
+    {"name": "entry", "xyz": [10, 20, 5], "radius": 0.2},
+    {"name": "upper_landing", "xyz": [11, 20, 7], "radius": 0.2},
+    {"name": "exit", "xyz": [12, 20, 7], "radius": 0.2}
+  ],
+  "rules": {"max_gap": 0.75, "max_step": 3, "max_speed": 6, "fall_drop": 2.5, "fall_window": 1},
+  "samples": {
+    "a_fall": [
+      {"timestamp": 10, "xyz": [10, 20, 5], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 10.5, "xyz": [11, 20, 7], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 11, "xyz": [11.5, 20, 4.5], "authoritative": true, "noclip": false, "teleported": false}
+    ],
+    "a_skipped_height": [
+      {"timestamp": 10, "xyz": [10, 20, 5], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 10.5, "xyz": [11, 20, 6], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 11, "xyz": [12, 20, 7], "authoritative": true, "noclip": false, "teleported": false}
+    ],
+    "a_late": [
+      {"timestamp": 10, "xyz": [10, 20, 5], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 10.5, "xyz": [11, 20, 7], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 11, "xyz": [12, 20, 7], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 12, "xyz": [12, 20, 7], "authoritative": true, "noclip": false, "teleported": false}
+    ],
+    "a_unknown_interval": [
+      {"timestamp": 10, "xyz": [10, 20, 5], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 10.5, "xyz": [11, 20, 7], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 11, "xyz": [12, 20, 7], "authoritative": true, "noclip": false, "teleported": null}
+    ],
+    "a_complete": [
+      {"timestamp": 10, "xyz": [10, 20, 5], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 10.5, "xyz": [11, 20, 7], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 11, "xyz": [12, 20, 7], "authoritative": true, "noclip": false, "teleported": false}
+    ],
+    "b_complete": [
+      {"timestamp": 20, "xyz": [10, 20, 5], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 20.5, "xyz": [11, 20, 7], "authoritative": true, "noclip": false, "teleported": false},
+      {"timestamp": 21, "xyz": [12, 20, 7], "authoritative": true, "noclip": false, "teleported": false}
+    ]
+  },
+  "navigation": {
+    "a": {
+      "source": "synthetic independent nav trial A",
+      "waypoints": [[10, 20, 5], [11, 20, 7], [12, 20, 7]],
+      "stop": {"kind": "stop", "reason": "no_route", "waypoint_index": 1}
+    },
+    "b": {
+      "source": "synthetic independent nav trial B",
+      "waypoints": [[10, 20, 5], [11, 20, 7], [12, 20, 7]],
+      "stop": {"kind": "stop", "reason": "complete", "waypoint_index": null}
+    }
+  },
+  "comparisons": {
+    "same_start_ab": {
+      "a": "a_fall", "b": "b_complete",
+      "expected_a": {"hit_indices": [0, 1], "failure": "fall", "sample_index": 2, "pending": "exit"},
+      "first_divergence": {"checkpoint_index": 2, "checkpoint": "exit", "traversal": ["fall", "reached"], "navigation": null}
+    },
+    "skipped_height": {
+      "a": "a_skipped_height", "b": "b_complete",
+      "expected_a": {"hit_indices": [0], "failure": "checkpoint_skip", "sample_index": 2, "pending": "upper_landing"},
+      "first_divergence": {"checkpoint_index": 1, "checkpoint": "upper_landing", "traversal": ["checkpoint_skip", "reached"], "navigation": null}
+    },
+    "late_interval": {
+      "a": "a_late", "b": "b_complete",
+      "expected_a": {"hit_indices": [0, 1, 2], "failure": "telemetry_gap", "sample_index": 3, "pending": null},
+      "first_divergence": null
+    },
+    "unknown_interval": {
+      "a": "a_unknown_interval", "b": "b_complete",
+      "expected_a": {"hit_indices": [0, 1], "failure": "missing_telemetry", "sample_index": 2, "pending": "exit"},
+      "first_divergence": null
+    },
+    "navigation_only": {
+      "a": "a_complete", "b": "b_complete",
+      "expected_a": {"hit_indices": [0, 1, 2], "failure": null, "sample_index": null, "pending": null},
+      "first_divergence": {"checkpoint_index": 1, "checkpoint": "upper_landing", "traversal": null, "navigation": ["no_route", "reached"]}
+    }
+  }
+}

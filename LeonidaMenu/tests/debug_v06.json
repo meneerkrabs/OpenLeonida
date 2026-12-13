@@ -1,0 +1,398 @@
+[
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Preview",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Notification Menu",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "ESP",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Media",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Sounds",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Textures",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 1,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Navigation",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Toggles",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Toggle",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Toggle (on by default)",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Sliders",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Int slider",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Float slider",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Signed slider",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Lists",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "List",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Other",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 0,
+  "action": 3,
+  "arg": 0,
+  "label": "Action (plays a sound)",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Sub Menu",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Info",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 4,
+  "type": 0,
+  "action": 4,
+  "arg": 0,
+  "label": "Reset preview values",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 5,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Nested toggle",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 5,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Depth",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 6,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Blips",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 6,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Images",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 6,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Animated",
+  "status": "aanwezig"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Help (top left)",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 1,
+  "label": "Help text",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 2,
+  "label": "Help text, timed 10 s",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Feed (right)",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 3,
+  "label": "Ticker",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 4,
+  "label": "Toast",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 5,
+  "label": "Toast, skinny",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 6,
+  "label": "Toast, special",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Centre",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 7,
+  "label": "Game update banner",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 8,
+  "label": "Central message",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Bottom",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 9,
+  "label": "Objective text",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Clear",
+  "status": "kop"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 21,
+  "type": 0,
+  "action": 18,
+  "arg": 10,
+  "label": "Clear help and objective",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 169,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Remember submenu rows",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 169,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Search this page (R3)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "Debug Menu",
+  "page": 169,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Button hints",
+  "status": "deels: ontbreekt"
+ }
+]

@@ -1,0 +1,200 @@
+[
+ {
+  "area": "XML Community Menu",
+  "page": 195,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Teleport Menu",
+  "status": "afwezig"
+ },
+ {
+  "area": "XML Community Menu",
+  "page": 195,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Outfits",
+  "status": "afwezig"
+ },
+ {
+  "area": "XML Community Menu",
+  "page": 195,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Garage",
+  "status": "afwezig"
+ },
+ {
+  "area": "XML Community Menu",
+  "page": 195,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Model favorites",
+  "status": "afwezig"
+ },
+ {
+  "area": "XML Community Menu",
+  "page": 195,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Spooner maps",
+  "status": "afwezig"
+ },
+ {
+  "area": "XML Community Menu",
+  "page": 195,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Spooner vehicles",
+  "status": "afwezig"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Garage slot",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "In this slot",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 0,
+  "action": 51,
+  "arg": 2,
+  "label": "Save current car here",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 0,
+  "action": 51,
+  "arg": 3,
+  "label": "Spawn saved car",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 0,
+  "action": 51,
+  "arg": 4,
+  "label": "Clear this slot",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 0,
+  "action": 67,
+  "arg": 34,
+  "label": "Export the 10 slots",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 249,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Garage file",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 1,
+  "action": 0,
+  "arg": 4,
+  "label": "Ready outfits",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Saved presets",
+  "status": "kop"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Slot",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "In this slot",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 0,
+  "action": 52,
+  "arg": 30,
+  "label": "Load this slot on them",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Quick",
+  "status": "kop"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 0,
+  "action": 52,
+  "arg": 31,
+  "label": "Take their clothes off",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 0,
+  "action": 52,
+  "arg": 32,
+  "label": "Random outfit for them",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 252,
+  "type": 0,
+  "action": 52,
+  "arg": 33,
+  "label": "Remove their tattoos",
+  "status": "deels: ontbreekt"
+ }
+]

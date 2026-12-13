@@ -1,0 +1,659 @@
+[
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Weather Menu",
+  "status": "aanwezig"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Time Menu",
+  "status": "aanwezig"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Water Menu",
+  "status": "aanwezig"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "World",
+  "status": "kop"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Blackout",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "EMP mode",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Clear area",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Ghost town",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Ped god mode",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Interiors",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 29,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Traffic",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 21,
+  "arg": 0,
+  "label": "Natural weather",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Hold the picked weather",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Waves & wind",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Clouds",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Weather",
+  "status": "kop"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 0,
+  "label": "Sunny",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 1,
+  "label": "Clear",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 2,
+  "label": "Clouds",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 3,
+  "label": "Overcast",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 4,
+  "label": "Dark overcast",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 5,
+  "label": "Misty",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 6,
+  "label": "Fog",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 7,
+  "label": "Drizzle",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 8,
+  "label": "Shower",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 9,
+  "label": "Rain",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 10,
+  "label": "Thunder",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 11,
+  "label": "Thunderstorm",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 12,
+  "label": "Hurricane",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 30,
+  "type": 0,
+  "action": 20,
+  "arg": 13,
+  "label": "Sandstorm",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Sync with console clock",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 5,
+  "action": 0,
+  "arg": 0,
+  "label": "Console time",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Hour",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Minute",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Freeze time",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 100,
+  "label": "+1 hour",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 101,
+  "label": "-1 hour",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Presets",
+  "status": "kop"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 1,
+  "label": "Midnight 00:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 6,
+  "label": "Dawn 05:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 9,
+  "label": "Morning 08:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 13,
+  "label": "Noon 12:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 17,
+  "label": "Afternoon 16:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 20,
+  "label": "Sunset 19:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 32,
+  "type": 0,
+  "action": 22,
+  "arg": 23,
+  "label": "Night 22:00",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 36,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Water level (m)",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 36,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Water look",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 36,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Wave height",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "World Menu",
+  "page": 86,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Radius (m)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 86,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Vehicles",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 86,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Peds",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 86,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Animals",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 86,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Objects",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 86,
+  "type": 0,
+  "action": 45,
+  "arg": 3,
+  "label": "Clear area",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 87,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Traffic density (%)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 87,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Freeze traffic",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 87,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Ghost traffic (hidden cars)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 87,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Open doors (parked cars)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 87,
+  "type": 0,
+  "action": 58,
+  "arg": 1027,
+  "label": "Push cars away",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 149,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Partner & mission allies",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 149,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "All nearby peds",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 149,
+  "type": 1,
+  "action": 0,
+  "arg": 0,
+  "label": "Pick nearby peds",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Mission props (entity sets)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Load and teleport",
+  "status": "kop"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 0,
+  "label": "Cecilia's Mansion",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 1,
+  "label": "Cellerica Center",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 2,
+  "label": "Anglin Courthouse",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 3,
+  "label": "Galina Opera House",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 4,
+  "label": "Vice-Dale Police Dept.",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 5,
+  "label": "Limit Tower",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 6,
+  "label": "Kensinger Tower",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": 7,
+  "label": "Leonida State Prison",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "World Menu",
+  "page": 218,
+  "type": 0,
+  "action": 68,
+  "arg": -1,
+  "label": "Unload interior",
+  "status": "deels: ontbreekt"
+ }
+]

@@ -1,0 +1,254 @@
+[
+ {
+  "area": "?",
+  "page": 60,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Size",
+  "status": "kop"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Menu scale",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Menu width",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Max visible options",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Header height",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Row height",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Corner radius",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Position",
+  "status": "kop"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Anchor",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Horizontal offset",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 3,
+  "action": 0,
+  "arg": 0,
+  "label": "Vertical offset",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Show",
+  "status": "kop"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Header images",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Link text",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Footer",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Scrollbar",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Row icons",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Version text",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Blur",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 2,
+  "action": 0,
+  "arg": 0,
+  "label": "Animations",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 60,
+  "type": 0,
+  "action": 48,
+  "arg": 0,
+  "label": "Reset layout",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Hotkeys (R3 + button)",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 6,
+  "action": 0,
+  "arg": 0,
+  "label": "Hold R3 + button, menu closed",
+  "status": "kop"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "First person",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Vehicle boost",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "No clip",
+  "status": "deels: ontbreekt"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "God mode",
+  "status": "aanwezig (zelfde label)"
+ },
+ {
+  "area": "?",
+  "page": 61,
+  "type": 4,
+  "action": 0,
+  "arg": 0,
+  "label": "Teleport to waypoint",
+  "status": "aanwezig (zelfde label)"
+ }
+]

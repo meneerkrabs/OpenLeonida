@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "evidence": "simulated",
+  "usage": "For each case, shallow-merge its optional capabilities into defaults for photo_preset_plan. Add the case's readback to those arguments for photo_preset_compare. Both calls are offline; supplied capabilities and observations are synthetic, not evidence of capture, application or live support. Expect uses the server's default tolerances.",
+  "defaults": {
+    "preset": {
+      "version": 1,
+      "position": {"x": 12, "y": -24, "z": 3},
+      "time": {"hour": 23, "minute": 59, "second": 59},
+      "weather": "CLEAR",
+      "camera": {"pitch": 12.5, "yaw": 179.75, "roll": -179.75}
+    },
+    "readable": ["camera", "position", "weather", "time"],
+    "writable": ["camera", "weather", "time", "position"]
+  },
+  "cases": {
+    "midnight_and_angular_wrap": {
+      "description": "The clock advances two seconds across midnight; yaw and roll cross opposite seams by 0.5 degrees each. Pitch also differs by 0.5 degrees. All are within the inclusive limits.",
+      "readback": {
+        "position": {"x": 12.0625, "y": -24, "z": 3},
+        "time": {"hour": 0, "minute": 0, "second": 1},
+        "weather": "CLEAR",
+        "camera": {"pitch": 13, "yaw": -179.75, "roll": 179.75}
+      },
+      "expect": {
+        "steps": ["position", "time", "weather", "camera"],
+        "unsupported_writes": [],
+        "unverifiable": [],
+        "checks": {"position": "match", "time": "match", "weather": "match", "camera": "match"},
+        "full_match": true
+      }
+    },
+    "outside_default_tolerances": {
+      "description": "Three seconds across midnight, 0.75 degrees of wrapped yaw, and a 3-D displacement above 0.1 fail even though each coordinate delta is below 0.1.",
+      "readback": {
+        "position": {"x": 12.0625, "y": -23.9375, "z": 3.0625},
+        "time": {"hour": 0, "minute": 0, "second": 2},
+        "weather": "CLEAR",
+        "camera": {"pitch": 12.5, "yaw": -179.5, "roll": 179.75}
+      },
+      "expect": {
+        "steps": ["position", "time", "weather", "camera"],
+        "unsupported_writes": [],
+        "unverifiable": [],
+        "checks": {"position": "mismatch", "time": "mismatch", "weather": "match", "camera": "mismatch"},
+        "full_match": false
+      }
+    },
+    "wrong_weather": {
+      "description": "RAIN is not the requested normalized CLEAR identifier; every other field matches.",
+      "readback": {
+        "position": {"x": 12, "y": -24, "z": 3},
+        "time": {"hour": 23, "minute": 59, "second": 59},
+        "weather": "RAIN",
+        "camera": {"pitch": 12.5, "yaw": 179.75, "roll": -179.75}
+      },
+      "expect": {
+        "steps": ["position", "time", "weather", "camera"],
+        "unsupported_writes": [],
+        "unverifiable": [],
+        "checks": {"position": "match", "time": "match", "weather": "mismatch", "camera": "match"},
+        "full_match": false
+      }
+    },
+    "unsupported_read": {
+      "description": "A matching value for unreadable weather is not evidence of a match, even with all writes supported.",
+      "capabilities": {"readable": ["camera", "time", "position"]},
+      "readback": {
+        "position": {"x": 12, "y": -24, "z": 3},
+        "time": {"hour": 23, "minute": 59, "second": 59},
+        "weather": "CLEAR",
+        "camera": {"pitch": 12.5, "yaw": 179.75, "roll": -179.75}
+      },
+      "expect": {
+        "steps": ["position", "time", "weather", "camera"],
+        "unsupported_writes": [],
+        "unverifiable": ["weather"],
+        "checks": {"position": "match", "time": "match", "weather": "unsupported", "camera": "match"},
+        "full_match": false
+      }
+    },
+    "unsupported_write": {
+      "description": "Four readable matches do not pass if time and weather cannot be written; the plan retains only position then camera.",
+      "capabilities": {"writable": ["camera", "position"]},
+      "readback": {
+        "position": {"x": 12, "y": -24, "z": 3},
+        "time": {"hour": 23, "minute": 59, "second": 59},
+        "weather": "CLEAR",
+        "camera": {"pitch": 12.5, "yaw": 179.75, "roll": -179.75}
+      },
+      "expect": {
+        "steps": ["position", "camera"],
+        "unsupported_writes": ["time", "weather"],
+        "unverifiable": [],
+        "checks": {"position": "match", "time": "match", "weather": "match", "camera": "match"},
+        "full_match": false
+      }
+    },
+    "missing_observations": {
+      "description": "Position is omitted and camera is explicitly null despite both being readable. Both must be missing, not matched or unsupported.",
+      "readback": {
+        "time": {"hour": 23, "minute": 59, "second": 59},
+        "weather": "CLEAR",
+        "camera": null
+      },
+      "expect": {
+        "steps": ["position", "time", "weather", "camera"],
+        "unsupported_writes": [],
+        "unverifiable": [],
+        "checks": {"position": "missing", "time": "match", "weather": "match", "camera": "missing"},
+        "full_match": false
+      }
+    }
+  }
+}

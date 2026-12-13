@@ -1,0 +1,768 @@
+{
+  "ipl": {
+    "113": [
+      {
+        "row": [
+          6,
+          0,
+          0,
+          "Minigame maps"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          0,
+          "Street Trash III"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          1,
+          "Time Jackers"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          2,
+          "Tenebrae Lux"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          3,
+          "Bang For Your Buck 1"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          4,
+          "Bang For Your Buck 2"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          5,
+          "Bang For Your Buck 3"
+        ]
+      },
+      {
+        "row": [
+          6,
+          0,
+          0,
+          "Secret / hidden locations"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          6,
+          "UFO mothership"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          7,
+          "Telenovela town"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          8,
+          "Malibu Club"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          9,
+          "Cargo ship"
+        ]
+      },
+      {
+        "row": [
+          6,
+          0,
+          0,
+          "Story & end-game scenes"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          10,
+          "President's office"
+        ]
+      },
+      {
+        "row": [
+          0,
+          70,
+          11,
+          "Jason's crash pad"
+        ]
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "All IPLs"
+        ],
+        "target": 114
+      },
+      {
+        "row": [
+          0,
+          70,
+          -1,
+          "Unload / back"
+        ]
+      }
+    ],
+    "114": [
+      {
+        "row": [
+          0,
+          71,
+          -1,
+          "Unload / back"
+        ]
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "Showcase"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          1,
+          "Minigames"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          2,
+          "Interiors"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          3,
+          "Story scenes & aftermath"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          4,
+          "Ships & sea"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          5,
+          "Sky & out-of-map"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          6,
+          "Drug labs"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          7,
+          "Events & set dressing"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          8,
+          "Active sets (turn off)"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          9,
+          "Misc"
+        ],
+        "target": 120
+      },
+      {
+        "row": [
+          1,
+          0,
+          10,
+          "Empty (no data)"
+        ],
+        "target": 120
+      }
+    ],
+    "120": []
+  },
+  "particles": {
+    "115": [
+      {
+        "row": [
+          4,
+          58,
+          1281,
+          "One-shot FX"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          8,
+          0
+        ],
+        "names": [
+          "Cash burst",
+          "Flashbang",
+          "Barrel blast",
+          "Blood mist",
+          "Sparks",
+          "Firework",
+          "Feathers",
+          "Water blast",
+          "Cash debris"
+        ]
+      },
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "One-shot on"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          4,
+          0
+        ],
+        "names": [
+          "Head",
+          "Right hand",
+          "Left hand",
+          "Right foot",
+          "Body"
+        ]
+      },
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "Looped body FX"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          15,
+          0
+        ],
+        "names": [
+          "Off",
+          "Fire",
+          "Lightning",
+          "Smoke",
+          "Sparks",
+          "Flare",
+          "Sparkler",
+          "Bonfire",
+          "Steam",
+          "Snow",
+          "Fireflies",
+          "Butterflies",
+          "Bees",
+          "Embers",
+          "Fountain",
+          "Leaves"
+        ]
+      },
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "Car wheel trail"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          15,
+          0
+        ],
+        "names": [
+          "Off",
+          "Fire",
+          "Lightning",
+          "Smoke",
+          "Sparks",
+          "Flare",
+          "Sparkler",
+          "Bonfire",
+          "Steam",
+          "Snow",
+          "Fireflies",
+          "Butterflies",
+          "Bees",
+          "Embers",
+          "Fountain",
+          "Leaves"
+        ]
+      },
+      {
+        "row": [
+          3,
+          0,
+          0,
+          "FX scale"
+        ],
+        "initial": 10,
+        "range": [
+          1,
+          2,
+          30,
+          1
+        ]
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "More particles"
+        ],
+        "target": 116
+      }
+    ],
+    "116": [
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "One-shot target"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          2,
+          0
+        ],
+        "names": [
+          "Me",
+          "Last aimed",
+          "My vehicle"
+        ]
+      },
+      {
+        "row": [
+          2,
+          0,
+          0,
+          "Repeat one-shot"
+        ],
+        "initial": 0
+      },
+      {
+        "row": [
+          3,
+          0,
+          0,
+          "Repeat every s"
+        ],
+        "initial": 10,
+        "range": [
+          1,
+          2,
+          50,
+          1
+        ]
+      },
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "Looped on last aimed"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          15,
+          0
+        ],
+        "names": [
+          "Off",
+          "Fire",
+          "Lightning",
+          "Smoke",
+          "Sparks",
+          "Flare",
+          "Sparkler",
+          "Bonfire",
+          "Steam",
+          "Snow",
+          "Fireflies",
+          "Butterflies",
+          "Bees",
+          "Embers",
+          "Fountain",
+          "Leaves"
+        ]
+      },
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "Looped on my vehicle"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          15,
+          0
+        ],
+        "names": [
+          "Off",
+          "Fire",
+          "Lightning",
+          "Smoke",
+          "Sparks",
+          "Flare",
+          "Sparkler",
+          "Bonfire",
+          "Steam",
+          "Snow",
+          "Fireflies",
+          "Butterflies",
+          "Bees",
+          "Embers",
+          "Fountain",
+          "Leaves"
+        ]
+      },
+      {
+        "row": [
+          4,
+          0,
+          0,
+          "Loop colour"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          6,
+          0
+        ],
+        "names": [
+          "Natural",
+          "Red",
+          "Green",
+          "Blue",
+          "Purple",
+          "Gold",
+          "Rainbow"
+        ]
+      },
+      {
+        "row": [
+          4,
+          58,
+          1288,
+          "Place looped FX here"
+        ],
+        "initial": 0,
+        "range": [
+          0,
+          0,
+          15,
+          0
+        ],
+        "names": [
+          "Off",
+          "Fire",
+          "Lightning",
+          "Smoke",
+          "Sparks",
+          "Flare",
+          "Sparkler",
+          "Bonfire",
+          "Steam",
+          "Snow",
+          "Fireflies",
+          "Butterflies",
+          "Bees",
+          "Embers",
+          "Fountain",
+          "Leaves"
+        ]
+      },
+      {
+        "row": [
+          0,
+          58,
+          1289,
+          "Remove placed FX"
+        ]
+      }
+    ]
+  },
+  "gamemods": {
+    "117": [
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "Radio Menu"
+        ],
+        "target": 118
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "TV Menu"
+        ],
+        "target": 119
+      },
+      {
+        "row": [
+          2,
+          0,
+          0,
+          "Web Broweser (phone app)"
+        ],
+        "initial": 1
+      }
+    ],
+    "118": [
+      {
+        "row": [
+          6,
+          0,
+          0,
+          "Now playing"
+        ]
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Station"
+        ]
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Track"
+        ]
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Artist"
+        ]
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Time"
+        ]
+      },
+      {
+        "row": [
+          6,
+          0,
+          0,
+          "Menus"
+        ]
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "Controls"
+        ],
+        "target": 121
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "Stations & songs"
+        ],
+        "target": 121
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "Options"
+        ],
+        "target": 121
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "AirPlay"
+        ],
+        "target": 121
+      },
+      {
+        "row": [
+          1,
+          0,
+          0,
+          "Leonida Player"
+        ],
+        "target": 121
+      }
+    ],
+    "119": [
+      {
+        "row": [
+          2,
+          0,
+          0,
+          "Custom TV"
+        ],
+        "initial": 0
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Status"
+        ]
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Stream"
+        ]
+      },
+      {
+        "row": [
+          5,
+          0,
+          0,
+          "Television"
+        ]
+      },
+      {
+        "row": [
+          5,
+          73,
+          1,
+          "Reload playlist"
+        ]
+      },
+      {
+        "row": [
+          5,
+          73,
+          2,
+          "Stop"
+        ]
+      },
+      {
+        "row": [
+          6,
+          0,
+          0,
+          "Channels"
+        ]
+      },
+      {
+        "row": [
+          1,
+          0,
+          -1,
+          "All channels"
+        ],
+        "target": 122
+      }
+    ],
+    "121": [],
+    "122": []
+  }
+}
