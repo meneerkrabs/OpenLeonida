@@ -77,7 +77,7 @@ const MenuItem kWeaponMenu[WEAPON_MENU_ROWS] __attribute__((section(".table.kWea
     /* weapon_effects_tick: v0.6 .text 0x18962 */
     {0, 0, 41, 0, 2, "Refill clip", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Crosshair", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs the tick call (xhair_style_tick beside weapon_effects_tick) and a console measurement; the v0.6 claim and release of .text 0x20b67..0x20d11, Game and None included, is built in xhair_style.c. */
+    /* effect: needs a console run; the hash table 0x1024e0 and lr_hud_step are built (period 10, fields +0x254/+0x258); needs the widget lookup 0x9f081 (0x68501, flat 0x1ed7be0 over table 0xef550) (built in loose_rows.c) */
     {4, 0, 0, 0, 0, "Crosshair style", (int32_t *)&g_weapon.crosshairStyle, 0, 10, 0, 0, kCrosshairStyle, 0},
 };
 

@@ -27,6 +27,10 @@ uint64_t fx_read64(uintptr_t addr) { uint64_t v = 0; void* p = at(addr, 8); if (
 uint32_t fx_read32(uintptr_t addr) { uint32_t v = 0; void* p = at(addr, 4); if (p) memcpy(&v, p, 4); return v; }
 void fx_write16(uintptr_t addr, uint16_t v) { void* p = at(addr, 2); if (!p) return; memcpy(p, &v, 2); ++g_fx_stub_writes; }
 void fx_write32(uintptr_t addr, uint32_t v) { void* p = at(addr, 4); if (!p) return; memcpy(p, &v, 4); ++g_fx_stub_writes; }
+/* bodyguard_effects.c calls this hook; bodyguard_more.c is not part of every harness that links
+ * this stub, so the delete sweep is a no-op here. */
+int bodyguard_more_delete_spawned(void) { return 0; }
+
 uintptr_t fx_entity_from_handle(const uint64_t* handle)
 {
 	if (!handle || !(handle[0] | handle[1])) return 0;

@@ -3,6 +3,7 @@
 #include "bodyguard_effects.h"
 #include "bodyguard_menu.h"
 #include "anim_effects.h"
+#include "bodyguard_more.h"
 #include "playermodel_effects.h"
 #include "playermodel_menu.h"
 
@@ -210,6 +211,7 @@ int bodyguard_extra_action(int32_t page, uint8_t action, int32_t arg)
 		/* v0.6 VMA 0x1ccc4..0x1cd7b -> FUN_0016ba65: stop the active set, not unrelated AI tasks.
 		 * Existing anim_effects_stop_all uses STOP_ANIM_TASK (tsv:1155; FUN_0018d711) and releases dicts. */
 		int stopped = stop_face();
+		bodyguard_more_anim_stop(); /* the typed facial dictionary and swing dict of bodyguard_more.c */
 		return anim_effects_stop_all() != 0 || stopped;
 	}
 	return face_action(arg);

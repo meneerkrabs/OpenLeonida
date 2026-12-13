@@ -2,6 +2,7 @@
 #include "community_presets_menu.h"
 #include "bodyguard_effects.h"
 #include "bodyguard_extra.h"
+#include "bodyguard_more.h"
 #include "playermodel_effects.h"
 #include "self_effects.h"
 #include "self_noclip.h"
@@ -467,6 +468,7 @@ static void teleport_request(void)
 #include "teleport_wv.inc"
 #include "teleport_bs.inc"
 static int s_bgModel = -1; /* script-thread spawn mailbox of the Bodyguard module */
+static int s_bodyguardMoreBound; /* guard roster handed to bodyguard_more.c once */
 static int s_bgSpawnPending;
 #include "teleport_model.inc"
 #include "bodyguard_teleport_hooks.inc"
@@ -514,6 +516,11 @@ void teleport_tick(void)
 	                         ol_osk_open, ol_osk_poll);
 	bodyguard_extra_tick();
 	bodyguard_effects_tick(); /* same script tick, before the Model Changer can overwrite the result */
+	if (!s_bodyguardMoreBound) { /* v0.6 gives the guard slot roster to the weapon-grant row once */
+		bodyguard_more_bind_guards(bodyguard_effects_guard_list);
+		s_bodyguardMoreBound = 1;
+	}
+	bodyguard_more_tick(); /* convoy upkeep, pet/chauffeur jobs, typed prompts, guard grant */
 	preview_refresh();
 	label_refresh();
 	tp_update();

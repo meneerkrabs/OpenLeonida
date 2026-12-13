@@ -20,8 +20,8 @@ const MenuItem kSpoonerRoot[8] __attribute__((section(".table.kSpoonerRoot"), us
     {.type = 1, .page = SPOONER_MENU_PAGE_REMOVE, .label = "Remove Entities"},
     {.type = 1, .page = SPOONER_MENU_PAGE_EXTRAS, .label = "Extras"},
     {.type = 1, .page = SPOONER_MENU_PAGE_SETTINGS, .label = "Settings"},
-    {.type = 0, .action = SPOONER_MENU_ACTION_UNAVAILABLE, .arg = 186, .label = "Saved maps (XML)"}, /* effect: needs p186 directory, file actions and XML round-trip verified against map_loader */
-    {.type = 0, .action = SPOONER_MENU_ACTION_UNAVAILABLE, .arg = 187, .label = "Saved vehicles (XML)"}, /* effect: needs p187 directory and action list plus Spooner vehicle XML fixture; Garage is a separate route */
+    {.type = 0, .action = SPOONER_MENU_ACTION_UNAVAILABLE, .arg = 186, .label = "Saved maps (XML)"}, /* effect: needs the mapindex lister (0x15d6cc/0x15d6f0), the XML writer and the action-0x43 consumer; constants are pinned in spooner_more.c (BLOCKED_SAVED_FILES) */
+    {.type = 0, .action = SPOONER_MENU_ACTION_UNAVAILABLE, .arg = 187, .label = "Saved vehicles (XML)"}, /* effect: needs the same mapindex, XML writer and action-0x50 consumer as p186, plus a vehicle XML fixture; constants are pinned in spooner_more.c (BLOCKED_SAVED_FILES) */
     {.type = 1, .page = SPOONER_MENU_PAGE_TOWING, .label = "Towing"},
 };
 
@@ -31,8 +31,8 @@ const MenuItem kSpoonerSpawn[9] __attribute__((section(".table.kSpoonerSpawn"), 
     {.type = 1, .page = OL_SPOONER_CATEGORIES, .label = "All objects"}, /* effect: v0.6 p72/p73 .text 0x90bd; exact catalog needs LSP1; spooner_browse_worker.c */
     {.type = 0, .action = SPOONER_MENU_ACTION_TYPE_NAME, .arg = 32, .label = "Type object name"}, /* effect: existing typed name/hex -> object queue; v0.6 leonida06-menu.elf .text 0x7f62..0x7fa1, 0x841b..0x84ad, 0x90cf..0x931d and 0x1667a6.c; spooner_browse_worker.c */
     {.type = 6, .label = "Peds"},
-    {.type = 0, .action = SPOONER_MENU_ACTION_UNAVAILABLE, .arg = 74, .label = "Peds & animals"}, /* effect: needs p74 generated category/provider records and selection-to-ped-spawn dispatch */
-    {.type = 0, .action = SPOONER_MENU_ACTION_TYPE_NAME, .arg = 33, .label = "Type ped / animal name"}, /* effect: needs the ped result branch at ELF .text 0x8f8f, plus ped spawn/ownership; object hash path does not create peds */
+    {.type = 0, .action = SPOONER_MENU_ACTION_UNAVAILABLE, .arg = 74, .label = "Peds & animals"}, /* effect: needs p74 generated category/provider records and the ped create machine; row selection is validated in spooner_more.c (BLOCKED_PED_CREATE) */
+    {.type = 0, .action = SPOONER_MENU_ACTION_TYPE_NAME, .arg = 33, .label = "Type ped / animal name"}, /* effect: needs a console run; name-to-row lookup built (spooner_more_joaat/find_ped_row, table 0xea758, 0x680 rows); needs the ped create machine (BLOCKED_PED_CREATE) (built in spooner_more.c) */
     {.type = 6, .label = "Vehicles"},
     {.type = 1, .page = 38, .label = "Spawn Vehicle"}, /* v0.6 p38: this menu's vehicle class list */
 };
@@ -48,10 +48,10 @@ const MenuItem kSpoonerRemove[5] __attribute__((section(".table.kSpoonerRemove")
 const MenuItem kSpoonerExtras[8] __attribute__((section(".table.kSpoonerExtras"), used)) = {
     {.type = 6, .label = "Stash bag"},
     {.type = 3, .label = "Cash in bag", .value = &g_spoonerCash, .min = 1000, .max = 1000000, .step = 1000},
-    {.type = 0, .action = SPOONER_MENU_ACTION_DROP_STASH, .arg = 3, .label = "Drop stash bag"}, /* effect: needs stash-bag model + world CREATE_OBJECT at the player */
+    {.type = 0, .action = SPOONER_MENU_ACTION_DROP_STASH, .arg = 3, .label = "Drop stash bag"}, /* effect: needs a console run; plan and model-register lookup built (3 hashes at 0xfb230, cash global 0x11902c); needs the 4-slot queue 0x649b1/0x64d83 and the cash branch 0x651ba (BLOCKED_BAG_CONSUMER) (built in spooner_more.c) */
     {.type = 6, .label = "Animals"},
     {.type = 4, .label = "Animal", .value = &g_spoonerAnimal, .min = 0, .max = SPOONER_ANIMAL_OPTIONS - 1, .names = kSpoonerAnimals},
-    {.type = 0, .action = SPOONER_MENU_ACTION_SPAWN_ANIMAL, .arg = 4, .label = "Spawn animal"}, /* effect: needs animal model hash + CREATE_PED at the player */
+    {.type = 0, .action = SPOONER_MENU_ACTION_SPAWN_ANIMAL, .arg = 4, .label = "Spawn animal"}, /* effect: needs a console run; group and variant roll built (0x65c5d, xorshift seed 0x9e3779b9, groups at 0xfb5fc, rows at 0xea750); needs the ped create machine and a second return register (BLOCKED_PED_CREATE) (built in spooner_more.c) */
     {.type = 2, .label = "Raining animals", .value = &g_spoonerRain},
     {.type = 3, .label = "Rain max count", .value = &g_spoonerRainMax, .min = 4, .max = 30, .step = 2},
 };

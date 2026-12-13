@@ -104,7 +104,7 @@ static void trace(const char* tag)
 	for (int i = 0; i < fx_host_count; ++i) {
 		FxHostCall* c = &fx_host_calls[i];
 		printf("%s|%llx|%d", tag, (unsigned long long)c->handler, c->slots);
-		for (int k = 0; k < c->slots; ++k) printf("|%llx", (unsigned long long)c->args[k]);
+		for (int k = 0; k < c->slots && k < 12; ++k) printf("|%llx", (unsigned long long)c->args[k]); /* the stub records 12 slots */
 		printf("\n");
 	}
 }

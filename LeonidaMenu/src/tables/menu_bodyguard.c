@@ -96,7 +96,7 @@ const MenuItem kBodyguard[30] __attribute__((section(".table.kBodyguard"), used)
     {.type = 0, .action = BODYGUARD_ACTION_PEDS, .arg = BODYGUARD_PEDS_TYPE_MODEL, .label = "Type model name"},
     {.type = 3, .label = "Count", .value = &g_bodyguard.count, .min = 1, .max = 8, .step = 1},
     {.type = 4, .label = "Weapon", .value = &g_bodyguard.weapon, .min = 0, .max = 6, .names = kGuardWeapon},
-    /* effect: needs on-screen keyboard, then weapon hash lookup and give */
+    /* effect: needs a console run; v0.6 .text 0x1d42d..0x1d5d4 + 0x2df34, test_bodyguard_more; needs a bound guard list (bodyguard_more_bind_guards) (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_TYPE_WEAPON, .label = "Type weapon name for guards"},
     {.type = 4, .label = "Formation", .value = &g_bodyguard.formation, .min = 0, .max = 5, .names = kGuardFormation},
     {.type = 3, .label = "Spacing (m)", .value = &g_bodyguard.spacing, .min = 1, .max = 8, .step = 1},
@@ -121,9 +121,9 @@ const MenuItem kBodyguard[30] __attribute__((section(".table.kBodyguard"), used)
 const MenuItem kBodyguardAnimations[33] __attribute__((section(".table.kBodyguardAnimations"), used)) = {
     {.type = 4, .label = "Play on", .value = &g_bodyguard.play_on, .min = 0, .max = 6, .names = kAnimPlayOn},
     {.type = 3, .label = "Radius (m)", .value = &g_bodyguard.radius, .min = 5, .max = 100, .step = 5},
-    /* effect: needs OSK prompt 3 (.text 0x1cc27), accepted-text parsing, and the p63 Play on target map beyond the existing animation preset targets */
+    /* effect: needs a console run; OSK prompt 3 + 0x1d644/0x21970, only Play on = Me with Sync = Off; needs FUN_00172f7e targets and the partner flow (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_TYPE, .label = "Type animation (dict clip)"},
-    /* effect: needs OSK prompt 4 (.text 0x1cc27), typed clip validation and target rules for the 0x1e322 facial task */
+    /* effect: needs a console run; OSK prompt 4, 0x703b2f0 4 slots (.text 0x1e349), only Play on = Me; needs FUN_00172f7e targets (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_TYPE_FACE, .label = "Type facial animation (dict clip)"},
     {.type = 2, .label = "Loop", .value = &g_bodyguard.loop},
     {.type = 4, .label = "Blend (smooth loop)", .value = &g_bodyguard.blend, .min = 0, .max = 2, .names = kAnimBlend},
@@ -202,13 +202,13 @@ const MenuItem kBodyguardConvoy[7] __attribute__((section(".table.kBodyguardConv
     /* Status row: bodyguard_menu_item() fills in the convoy request state. */
     {.type = 5, .label = "Convoy", .text = ""},
     {.type = 6, .label = "Convoy cars (up to 3)"},
-    /* effect: needs resolve the nearest empty vehicle and add it to the convoy */
+    /* effect: needs a console run; v0.6 .text 0xf339..0xf6bd, FUN_0016b7b8; test_bodyguard_more (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_CONVOY, .arg = BODYGUARD_CONVOY_ADD_NEAREST, .label = "Add nearest empty car"},
-    /* effect: needs move me out of my vehicle and add it to the convoy */
+    /* effect: needs a console run; v0.6 .text 0xf2bd..0xf32d (0x719f040), FUN_0016b7b8; test_bodyguard_more (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_CONVOY, .arg = BODYGUARD_CONVOY_ADD_MINE, .label = "Add my car (I take another)"},
     /* page: v0.6 p38 is not in this area's dump; visible, not selectable */
     {.type = 5, .arg = 0, .label = "Spawn convoy car (vehicle list)", .text = "v0.6 p38 not ported"},
-    /* effect: needs delete the convoy vehicles */
+    /* effect: needs a console run; v0.6 .text 0xf287..0xf37c and upkeep 0x1055d..0x10626; needs the r13b gate and the forced-delete branch (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_CONVOY, .arg = BODYGUARD_CONVOY_REMOVE, .label = "Remove convoy cars"},
 };
 
@@ -237,11 +237,11 @@ const MenuItem kBodyguardAttackers[10] __attribute__((section(".table.kBodyguard
 const MenuItem kBodyguardOtherPeds[7] __attribute__((section(".table.kBodyguardOtherPeds"), used)) = {
     {.type = 1, .page = BODYGUARD_ATTACKERS_PAGE, .arg = 0, .label = "Spawn and attackers"},
     {.type = 6, .label = "Pet & chauffeur"},
-    /* effect: needs spawn or attach the selected animal */
+    /* effect: needs a console run; v0.6 group 8 case 0xd, creation kind 3 .text 0x44cb8..0x44ec0 (0x713c070, 14 slots); test_bodyguard_more (built in bodyguard_more.c) */
     {.type = 4, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_PET, .label = "Pet", .value = &g_bodyguard.pet, .min = 0, .max = 2, .names = kPet},
-    /* effect: needs task a ped to drive me to the waypoint */
+    /* effect: needs vehicle creation FUN_0019bc68/FUN_0015d11c, waypoint FUN_0015cca6 and ground z FUN_0019b396; the drive task FUN_0019bec5 is in bodyguard_more.c (bm_chauffeur_task) */
     {.type = 4, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_CHAUFFEUR, .label = "Chauffeur to waypoint", .value = &g_bodyguard.chauffeur, .min = 0, .max = 2, .names = kChauffeur},
-    /* effect: needs clear the chauffeur task */
+    /* effect: needs a console run; v0.6 group 8 case 0xf; vacuous until a chauffeur producer exists (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_DISMISS_CHAUFFEUR, .label = "Dismiss chauffeur"},
     {.type = 6, .label = "Clean up"},
     /* effect: bodyguard_effects.c; v0.6 FUN_0013e60e group 8 case 9, sweep implemented extra-ped roster */
@@ -251,11 +251,11 @@ const MenuItem kBodyguardOtherPeds[7] __attribute__((section(".table.kBodyguardO
 /* Player actions (v0.6 p238) */
 const MenuItem kBodyguardPlayerActions[4] __attribute__((section(".table.kBodyguardPlayerActions"), used)) = {
     {.type = 4, .label = "Walk me to waypoint", .value = &g_bodyguard.walk_me, .min = 0, .max = 3, .names = kWalkMe},
-    /* effect: needs resolve the nearest animal and swap my model into it */
+    /* effect: needs a console run; v0.6 group 8 case 0x11 (CHANGE_PLAYER_PED 0x707c7a0, 6 slots); test_bodyguard_more (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_BECOME_ANIMAL, .label = "Become nearest animal"},
     /* effect: bodyguard_extra.c; v0.6 0x13e60e.c VMA 0x3e60e group 8 case 0x12 -> 0x16a328.c VMA 0x6a328, arg 2; test_bodyguard_extra.py and test_playermodel_return.py */
     {.type = 0, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_RETURN_BODY, .label = "Return to my body"},
-    /* effect: needs play the tennis swing and attach the saved racket */
+    /* effect: needs a console run; the swing with a racket held is built (dict 0xa9e09b7a, 0x713e140); needs the racket grant FUN_00160e3a (game 0x1edc2b0, 9 arguments) (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_TENNIS, .label = "Tennis swing (+racket, saved)"},
 };
 

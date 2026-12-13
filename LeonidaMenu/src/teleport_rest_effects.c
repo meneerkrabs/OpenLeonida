@@ -1,6 +1,7 @@
 #include "teleport_rest_menu.h"
 #include "tables.h"
 #include "fx.h"
+#include "spooner_more.h"
 
 /* v0.6 .text 0x291fb loads the choice into r9d; 0x29224 calls FUN_0015c7e7.
  * That scan uses filter == 0 || FUN_0015ee07(object) == filter before finding a seat.
@@ -25,10 +26,15 @@ int teleport_rest_nearest_matches(int32_t filter, uint64_t model)
 
 /* FUN_001ab7a9 case 0x36 (0xab958/0xab95b) only publishes arg at 0x146b90.
  * The identified consumer at 0x6ad0 reads and clears it, 0x6b33 logs it, and 0x7c9e can requeue it.
- * No verified launch or fog-of-war operation/slots for args 6/8. Report failure without a gameplay call. */
+ * Arg 8 (Reveal map) is transcribed in spooner_more.c: 0x1104 cells of 0x30 per tick over
+ * 0x6d15a90, exactly as v0.6 .text 0x88ad/0x77f3 do it. Arg 6 still has no verified operation. */
 int teleport_rest_effects_action(int32_t page, uint8_t action, int32_t arg)
 {
-    if (action == 55 && ((page == TELEPORT_REST_VEHICLES_PAGE && arg == 6) || (page == 45 && arg == 8)))
+    if (action == 55 && page == 45 && arg == 8) {
+        spooner_more_reveal_begin();
+        return 1;
+    }
+    if (action == 55 && page == TELEPORT_REST_VEHICLES_PAGE && arg == 6)
         fx_sound_fail();
     return 0;
 }
@@ -36,4 +42,6 @@ int teleport_rest_effects_action(int32_t page, uint8_t action, int32_t arg)
 void teleport_rest_effects_tick(void)
 {
     /* The type choice is read when a Nearest vehicle request is served. No per-frame mutation. */
+    if (spooner_more_reveal_tick() && spooner_more_reveal_done_pending())
+        fx_sound_ok(); /* v0.6 raises "Map fog revealed" once; the port has no toast primitive */
 }

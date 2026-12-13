@@ -96,24 +96,24 @@ const MenuItem kSelfMove[9] __attribute__((section(".table.kSelfMove"), used)) =
 
 /* v0.6 p80: abilities, the two nested pages, then the Powers section. */
 const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"), used)) = {
-    {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs only a console run; wired on the measured path of No clip (0x6f753e0 position, 0x6f76c60 collision, L1/R1 vertical, L3 fast); still to confirm: flight feel and undo on ped change */
+    {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs a console run; the ELF flies Superman through the Jetpack block (gate 0x3feb3, placement 0x6f69ae0 at 0x414b4, pose check 0x9a234); 0x6f753e0/0x6f76c60 are the No clip wrappers; needs the pose id word 0x1823ac and the g_selfJetpack gate */
     {.type = 2, .label = "Freeze position", .value = &g_selfFreeze}, /* effect: connected; v0.6 0x13e60e.c @ 0x3fea7; test_freeze_position; immediate release, not the original state wait */
-    {.type = 4, .label = "Fast swim", .value = &g_selfFastSwim, .min = 0, .max = 3, .names = kSelfFastSwim}, /* effect: needs a console run; ported in self_swim.c from v0.6 0x13e60e.c @ 0x404ac/0x406b6 with ray 0x70d06f0+0x70cf0a0 and placement 0x6f69ae0; the placement still has to be shown to move a ped; test_self_swim */
+    {.type = 4, .label = "Fast swim", .value = &g_selfFastSwim, .min = 0, .max = 3, .names = kSelfFastSwim}, /* effect: needs a console run; the transcript is complete in loose_rows.c (lr_place_args), but self_swim.c and self_air.c send {1,1,1,1} where the ELF sends {1,0,0,0} at 0xd38b4; fix that first, then measure; test_self_swim */
     {.type = 0, .action = 58, .arg = 257, .label = "Ragdoll now"}, /* effect: connected; v0.6 0x13e60e.c @ 0x3e766/0x45879; test_ragdoll_now */
     {.type = 2, .label = "Seatbelt", .value = &g_selfSeatbelt}, /* effect: connected; v0.6 0x19c12f.c @ 0x9c12f; test_seatbelt_restores_the_flag_it_found */
     {.type = 2, .label = "Burn mode (fire-proof)", .value = &g_selfBurnMode}, /* effect: connected; v0.6 0x13e60e.c @ 0x3faf1/0x3fc2b; test_burn_mode; ignition at lines 1691..1709 and channel 8 via 0x19bff6.c @ 0x9bff6 */
     {.type = 1, .page = OL_SELF_FLIGHT_PAGE, .label = "Walk on water / air, flight"},
     {.type = 1, .page = OL_SELF_LOOK_PAGE, .label = "Body, look, sound"},
     {.type = 6, .label = "Powers"},
-    {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs a console run and the self_powers_tick() call in hooks.c; transcribed in self_powers.c from v0.6 0x199239.c @ 0x99366..0x993dc and 0x996a6..0x996fd (three Fire loops on the ped bones, engine fire flag with saved bit, wheel trail forced to Fire in particles_effects.c, ped-change and off cleanup); test_self_powers */
+    {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs a console run; group acquire, fireproof and stop are built (0x9de55, 0x9df37, 0x6f4e940); needs the colour tint 0x9b9ca, the vehicle check 0x165cc8 and the tick wiring (built in loose_rows.c) */
     {.type = 4, .action = 58, .arg = 1285, .label = "Explode myself (deadly)", .value = &g_selfExplode, .min = 0, .max = 28, .names = kSelfExplosion}, /* effect: connected; v0.6 0x1959e2.c @ 0x95e05; test_explode_myself */
-    {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs a console run, the self_powers_tick() call in hooks.c and the Super punch / Explosive punch melee rows (Weapon p223); v0.6 0x199239.c @ 0x99702..0x9979c only flips the five rows God mode, No ragdoll, Super jump, Super punch, Explosive punch and owns what it switched on (self_powers.c); the melee trigger and impulse live in those two rows, not in Hulk; test_self_powers */
+    {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs a console run; god, jump and no-ragdoll built (lr_hulk_tick, bitset 0x182d24/28); needs the punch consumers 0x3a439/0x3b4bb (kWeaponFunGuns) for the melee and impulse part (built in loose_rows.c) */
 };
 
 /* v0.6 p207: ignoring, then the Invisible section. */
 const MenuItem kSelfStealth[5] __attribute__((section(".table.kSelfStealth"), used)) = {
     {.type = 2, .label = "Everyone ignores you", .value = &g_selfIgnore}, /* effect: connected; v0.6 leonida06-menu.elf @ 0xaa56/0xab7f; test_everyone_ignores_you */
-    {.type = 2, .label = "Undetectable (NPCs and police can't see you)", .value = &g_selfUndetectable}, /* effect: needs a console run and the wanted-reset consumer; ported in self_stealth.c from v0.6 0x12c0fe.c @ 0x2c301/0x2c627 (flag 57, ignore calls, NPC roster); test_self_stealth; old note: (0x12c0fe.c @ 0x2c301/0x2c627 (flag 57, wanted request, NPC register)) */
+    {.type = 2, .label = "Undetectable (NPCs and police can't see you)", .value = &g_selfUndetectable}, /* effect: needs a console run and the wanted-reset consumer; ported in self_stealth.c from v0.6 0x12c0fe.c @ 0x2c301/0x2c627 (flag 57, ignore calls, NPC roster); test_self_stealth */
     {.type = 6, .label = "Invisible"},
     {.type = 2, .label = "Invisible", .value = &g_selfInvisible}, /* effect: connected; v0.6 0x12c0fe.c @ 0x2c2c2; test_invisible_alpha; alpha-only at 0% */
     {.type = 3, .label = "Invisible alpha (%)", .value = &g_selfInvisibleAlpha, .min = 0, .max = 100, .step = 10}, /* effect: connected; v0.6 0x12c0fe.c @ 0x2c2c2; test_invisible_alpha */
@@ -135,7 +135,7 @@ const MenuItem kSelfPossess[9] __attribute__((section(".table.kSelfPossess"), us
 /* v0.6 p111: body, look and sound. */
 const MenuItem kSelfLook[9] __attribute__((section(".table.kSelfLook"), used)) = {
     {.type = 2, .label = "Flash invisibility", .value = &g_selfFlashInvis}, /* effect: connected; v0.6 0x13e60e.c @ 0x40910/0x40a2b; test_flash_invisibility; periodic, not triggered by hits */
-    {.type = 4, .label = "Stance", .value = &g_selfStance, .min = 0, .max = 2, .names = kSelfStance}, /* effect: needs a console run and the self_stance_crouch() call in the self tick (self_effects.c); Crouch (choice 1) transcribed in self_stance.c from v0.6 leonida06-menu.elf @ 0x9c202/0x8ce49 (resolver 0xaccc70, controller 0x411500, setter 0x2b2b600, all naked calls without bias); Action mode (choice 2) already runs in self_effects.c; test_self_stance */
+    {.type = 4, .label = "Stance", .value = &g_selfStance, .min = 0, .max = 2, .names = kSelfStance}, /* effect: needs a callable ABI for 0x411500/0x2b2b600 (fragments in shapes.json) and a byte write primitive (fx_write8 is missing); the Crouch path is behind -DLR_CROUCH_CALLABLE in loose_rows.c; Action mode already runs */
     {.type = 2, .label = "Thin body (squeeze through gaps)", .value = &g_selfThinBody}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9c1bf; test_thin_body_mute_pain_action_mode */
     {.type = 2, .label = "Mute pain sounds", .value = &g_selfMutePain}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9c1e5; test_thin_body_mute_pain_action_mode */
     {.type = 4, .label = "Noise (?)", .value = &g_selfNoise, .min = 0, .max = 4, .names = kSelfNoise}, /* effect: connected; v0.6 0x19c2f1.c @ 0x9c30b/0x9c330; test_noise */

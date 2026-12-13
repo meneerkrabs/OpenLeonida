@@ -23,6 +23,8 @@ void bodyguard_effects_tick(void); /* once per script tick: request queue, spawn
 /* 1 when this module implements the v0.6 action/arg pair; everything else stays a request. */
 int bodyguard_effects_supported(uint8_t action, int32_t arg);
 int bodyguard_effects_guards(void);  /* live roster entries */
+/* Handles of the live guards, in roster order (for bodyguard_more_bind_guards). 1 or more = written. */
+int bodyguard_effects_guard_list(FxEntity* out, int max);
 int bodyguard_effects_spawned(void); /* live attackers + attack dogs */
 int bodyguard_effects_busy(void);    /* a spawn job is still creating peds */
 void bodyguard_effects_reset(void);  /* host/test reset only, when no adapter request is in flight */

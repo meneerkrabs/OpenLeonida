@@ -5,6 +5,7 @@
 #include "spooner_browser.h"
 #include "objectbrowser.h"
 #include "spooner_trailer.h"
+#include "bodyguard_more.h"
 #include "ship_link.h"
 #include "consumables_menu.h"
 #include "consumables_effects.h"
@@ -310,7 +311,8 @@ void run_action(const MenuItem* item)
 	/* v0.6 action ids 53 and 58 are shared by several areas; the handler picks by page. */
 	if (g_page >= BODYGUARD_MENU_PAGE && g_page <= BODYGUARD_PLAYER_ACTIONS_PAGE) {
 		if (!bodyguard_extra_post(g_page, item->action, item->arg) &&
-		    !bodyguard_effects_post(g_page, item->action, item->arg))
+		    !bodyguard_effects_post(g_page, item->action, item->arg) &&
+		    !bodyguard_more_post(g_page, item->action, item->arg))
 			bodyguard_menu_action(item->action, item->arg);
 		return;
 	}

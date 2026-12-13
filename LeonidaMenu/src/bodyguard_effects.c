@@ -14,6 +14,7 @@
  * passengers, sentry, pet, chauffeur, convoy, formations and the per-frame follow tasks. */
 #include "bodyguard_effects.h"
 #include "bodyguard_attack2.h"
+#include "bodyguard_more.h"
 #include "bodyguard_model_picker.h"
 #include "tables.h"
 #include "bodyguard_menu.h"
@@ -509,7 +510,10 @@ int bodyguard_effects_action(int32_t page, uint8_t action, int32_t arg)
 		case BODYGUARD_PED_CLONE:
 			fx_sound_fail();
 			return 0;
-		default: delete_kind(BG_KIND_ATTACKER); break;
+		default:
+			delete_kind(BG_KIND_ATTACKER);
+			bodyguard_more_delete_spawned(); /* v0.6 mask 0x28/0x7e: pets (kind 3) and chauffeur (kind 5) */
+			break;
 		}
 	}
 	fx_sound_ok();
@@ -650,6 +654,19 @@ void bodyguard_effects_tick(void)
 int bodyguard_effects_guards(void)
 {
 	return count_kind(BG_KIND_GUARD);
+}
+
+/* Handles of the live guards in roster order. bodyguard_more.c needs them to grant a typed weapon,
+ * which used to be impossible because only a count was exported. Returns how many were written. */
+int bodyguard_effects_guard_list(FxEntity* out, int max)
+{
+	if (!out || max <= 0) return 0;
+	int n = 0;
+	for (int i = 0; i < BG_SLOTS && n < max; i++) {
+		BgSlot* s = &s_slot[i];
+		if (s->kind == BG_KIND_GUARD && s->del == BG_DEL_NONE) out[n++] = s->e;
+	}
+	return n;
 }
 
 int bodyguard_effects_spawned(void)

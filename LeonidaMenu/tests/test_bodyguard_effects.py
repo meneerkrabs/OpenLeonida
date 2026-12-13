@@ -138,7 +138,9 @@ class BodyguardEffects(unittest.TestCase):
             'fx_valid', 'fx_vec3', 'fx_xy', 'g_bodyguard', 'ol_bodyguard_group_ready', 'ol_bodyguard_ped_remove',
             'ol_bodyguard_task_room', 'ol_model_spawn_request', 'ol_model_spawn_take',
             # 12-2026: de wapengift, de passagiers/sentry-rijen en de tick van bodyguard_attack2 hangen eraan.
-            'bodyguard_attack2_action', 'bodyguard_attack2_equip', 'bodyguard_attack2_tick'})
+            'bodyguard_attack2_action', 'bodyguard_attack2_equip', 'bodyguard_attack2_tick',
+            # 12-2026: de pet/chauffeur-veeg van bodyguard_more.c hangt aan dezelfde delete-rij.
+            'bodyguard_more_delete_spawned'})
 
 
 if __name__ == '__main__':
