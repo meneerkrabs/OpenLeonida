@@ -235,6 +235,11 @@ static void probe_menu(uint64_t image)
 			uint32_t gec_hits = 0;
 			dbg_read(PID, CTRL_ADDR + 0x114, &gec_hits, sizeof(gec_hits));
 			LOG3("ppid hits/gec hits", tramp_hits, gec_hits, 0);
+			/* De proloog van de native-lock: bepaalt of een inline haak op de functie-entry
+			 * (die elke native-aanroep passeert) veilig te zetten is. */
+			uint32_t lock_bytes[2] = {0};
+			dbg_read(PID, GAME_NATIVE_LOCK, lock_bytes, sizeof(lock_bytes));
+			LOG3("lock entry bytes", lock_bytes[0], lock_bytes[1], 0);
 		}
 		usleep(1000000);
 	}
