@@ -213,6 +213,10 @@ static void probe_menu(uint64_t image)
 		uint32_t ns = 0, np = 0, na = 0;
 		for (int k = 0; k < 64; ++k) { ns += ring[k] == 'S'; np += ring[k] == 'P'; na += ring[k] == 'A'; }
 		LOG3("ring S/P/A", ns, np, na);
+		uint64_t pad_slot = 0, acq_slot = 0;
+		dbg_read(PID, GAME_PAD_CALLBACK_SLOT, &pad_slot, sizeof(pad_slot));
+		dbg_read(PID, GAME_ONACQUIRE_SLOT, &acq_slot, sizeof(acq_slot));
+		LOG3("pad/acq slot ok", pad_slot == image + MENU_SYM_pad_hook, acq_slot == image + MENU_SYM_acq_hook, 0);
 		/* Staat de call-patch er nog? E8 + rel32 op PLAYER_PED_ID+site; een teruggezette pagina
 		 * zou hier de originele bytes (naar GAME_NATIVE_LOCK) laten zien. */
 		if (g_ppid_site >= 0) {
@@ -375,6 +379,33 @@ static void put64(uint64_t addr, uint64_t v)
 	dbg_write(PID, addr, &v, sizeof(v));
 }
 
+/* Het spel zet zijn eigen hookslots soms terug (gemeten: image en g_args stonden goed, maar de pad- en
+ * acquire-slot wezen niet meer naar ons, en dan loopt er geen enkele tick). Controleer daarom na het
+ * schrijven wat er werkelijk staat en herstel het; meld het resultaat in plaats van aan te nemen dat
+ * een schrijfactie gelukt is. */
+static int hook_slots_ok(uint64_t image, int repair)
+{
+	int ok = 1;
+	uint64_t want_pad = image + MENU_SYM_pad_hook, want_acq = image + MENU_SYM_acq_hook;
+	if (rd64(GAME_PAD_CALLBACK_SLOT) != want_pad) {
+		ok = 0;
+		if (repair) {
+			put64(GAME_PAD_CALLBACK_SLOT, want_pad);
+			if (rd64(GAME_PAD_CALLBACK_SLOT) == want_pad) { LOG("pad slot hersteld"); ok = 1; }
+			else LOG("warn: pad slot herstel mislukt");
+		}
+	}
+	if (rd64(GAME_ONACQUIRE_SLOT) != want_acq) {
+		ok = 0;
+		if (repair) {
+			put64(GAME_ONACQUIRE_SLOT, want_acq);
+			if (rd64(GAME_ONACQUIRE_SLOT) == want_acq) { LOG("acq slot hersteld"); ok = 1; }
+			else LOG("warn: acq slot herstel mislukt");
+		}
+	}
+	return ok;
+}
+
 #ifdef OL_BRIDGE
 /* Resident relay between /data/openleonida-menu-rpc/{request,response} and the menu's own mailbox.  The loader
  * only carries bytes: every reply is produced by ol_rpc_tick() inside the menu's script tick. */
@@ -479,6 +510,9 @@ int main(void)
 		LOG("menu already loaded - attaching bridge only");
 		{
 			uint64_t img = rd64(CTRL_ADDR + 0x20);
+			/* Eerst herstellen, dan pas meten: de image kan er staan terwijl het spel zijn
+			 * hookslots heeft teruggezet, en dan meet je een dode tick die niets zegt. */
+			LOG(hook_slots_ok(img, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
 			probe_menu(img);
 			return bridge_run(img);
 		}
@@ -608,6 +642,8 @@ int main(void)
 	/* Hook 2: OnAcquire. */
 	if (rd64(GAME_ONACQUIRE_SLOT) != GAME_ONACQUIRE_ORIG) LOG("warn: OnAcquire slot mismatch");
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
+	/* Lees terug in plaats van aan te nemen: het spel zet zijn slots soms zelf terug. */
+	LOG(hook_slots_ok(image, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
 
 	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
 	 * trampoline werd nooit uitgevoerd (teller bleef 0) terwijl de patch er wel stond, dus het
