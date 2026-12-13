@@ -90,7 +90,7 @@ class T(unittest.TestCase):
         for i in range(0x37, 0x3b): self.assertEqual(self.L.wim_grant_amount(i), 5)
 
     def test_carry(self):
-        info = 0x5000
+        info = 0x50000
         self.L.mem_set(info + 0x3c4, 3); self.L.mem_set(info + 0x3c8, 4)
         saved = (C.c_uint32 * 2)()
         self.assertEqual(self.L.wim_carry_forced(info), 0)

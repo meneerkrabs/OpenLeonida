@@ -36,7 +36,8 @@ int po_paint_replace(PoUndo *u, FxEntity veh, int arg, uint32_t want)
 	const BpCat *c = bp_paint_cat(arg);
 	if (!c || !fx_valid(veh)) return -1;
 	const uint64_t eh[2] = {veh.slot[0], veh.slot[1]};
-	const uint64_t o = fx_call(0xaccc70u, eh, 1); /* FUN_0015bae8 */
+	const uint64_t ea[1] = {(uint64_t)(uintptr_t)&veh};
+	const uint64_t o = fx_call(0xaccc70u, ea, 1); /* FUN_0015bae8 takes the handle by pointer */
 	if (!o) return -1;
 	const uint64_t id[1] = {fx_read32((uintptr_t)o + 0x9c)};
 	const uintptr_t data = (uintptr_t)fx_call(0xa9cb50u, id, 1);

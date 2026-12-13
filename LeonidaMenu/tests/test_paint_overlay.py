@@ -77,7 +77,10 @@ void fx_write16(uintptr_t a, uint16_t v) { (void)a; (void)v; }
         self.assertEqual(self.L.po_paint_replace(C.byref(u), veh, 114, 0xdef), 2)
         self.assertEqual(list((C.c_uint64 * 8).in_dll(self.L, 'ch'))[:2], [0x71a0790, 0x7193a60])
         self.assertEqual((C.c_uint64 * 24).in_dll(self.L, 'ca')[2], 0xabc)
-        self.assertEqual(u.n, 1); self.assertEqual(u.cat[0] & 0xffffffff, 0x1b060a0c); self.assertEqual(u.prev[0], 0xabc)
+        self.assertEqual(u.n, 0)                                                        # arg 114 > 0x6e: not in the undo list
+        self.L.mem_set(0x52000 + 0xc, 0x805d8f10)                                       # livery (arg 84) is recorded
+        self.assertEqual(self.L.po_paint_replace(C.byref(u), veh, 84, 0x111), 2)
+        self.assertEqual(u.n, 1); self.assertEqual(u.cat[0] & 0xffffffff, 0x805d8f10); self.assertEqual(u.prev[0], 0xabc)
         self.assertEqual(self.L.po_paint_replace(C.byref(u), veh, 5, 1), -1)            # unknown arg
         empty = E()
         self.assertEqual(self.L.po_paint_replace(C.byref(u), empty, 114, 1), -1)
@@ -90,7 +93,7 @@ void fx_write16(uintptr_t a, uint16_t v) { (void)a; (void)v; }
         self.assertEqual(self.L.po_ovl_colour(0x13), 0xff4b4b)
         self.assertEqual(self.L.po_ovl_colour(0xffff), 0x5ce07a)
         b = C.create_string_buffer(32)
-        self.assertEqual(self.L.po_frame_text(b, 1, 166), 10); self.assertEqual(b.value, b'  16.6 ms')
+        self.assertEqual(self.L.po_frame_text(b, 1, 166), 9); self.assertEqual(b.value, b'  16.6 ms')
         self.assertEqual(self.L.po_frame_text(b, 0, 166), 0); self.assertEqual(b.value, b'')
 
     def test_rows_and_blockers(self):
