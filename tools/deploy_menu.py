@@ -96,6 +96,9 @@ def main():
     ap.add_argument("--grace-close", action="store_true",
                     help="bij --restart-game: eerst netjes sluiten via de titel-stop van de engine")
     a = ap.parse_args()
+    from pathlib import Path
+    if a.apply and (Path.home() / '.config/openleonida/maintenance-hold').exists():
+        ap.error('maintenance-hold: installatie geblokkeerd tijdens stabiliteitscontrole')
     c = a.console
 
     print("engine:", call("engine_status").get("text", "")[:120])
