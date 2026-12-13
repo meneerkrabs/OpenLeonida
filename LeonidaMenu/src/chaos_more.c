@@ -754,6 +754,15 @@ int chaos_more_action(int32_t page, uint8_t action, int32_t arg)
 	return __atomic_compare_exchange_n(&s_pending, &empty, arg, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
 }
 
+/* v0.6-patroon: poort eerst, dan pas de wereld in.
+ *
+ * De vorige versie vroeg elke tick PLAYER_PED_ID en GET_ENTITY_COORDS op, nog voordat er ook maar
+ * een rij aanstond. In de laadfase bestaat de speler nog niet en is een native-aanroep niet
+ * gegarandeerd onschadelijk; de eerste tick van de menu viel daardoor om, en dat trok het spel mee.
+ *
+ * De drie toestandshandlers hieronder blijven bovenaan staan, want die moeten ook een uit-zet
+ * uitzetting opvangen. Ze doen alleen werk bij een echte overgang en vallen met een lege lijst
+ * meteen terug. */
 void chaos_more_tick(void)
 {
 	chaos_scheduler();
@@ -762,12 +771,12 @@ void chaos_more_tick(void)
 		ped_restore_all();
 		s_applied = g_funPedChaos;
 	}
+	int pending = __atomic_load_n(&s_pending, __ATOMIC_ACQUIRE) == 2;
+	if (!pending && !g_funPedChaos && !g_funMassacre && !g_funWaypointBlasts) return; /* 0x12d1e / 0x12d23 gate */
 	FxEntity player;
 	FxVec3 pos;
 	if (!fx_player(&player) || !fx_coords(player, &pos)) return;
 	float c[3] = {pos.x, pos.y, pos.z};
-	int pending = __atomic_load_n(&s_pending, __ATOMIC_ACQUIRE) == 2;
-	if (!pending && !g_funPedChaos && !g_funMassacre && !g_funWaypointBlasts) return; /* 0x12d1e / 0x12d23 gate */
 	protect_refresh();
 	if (pending) {
 		__atomic_store_n(&s_pending, 0, __ATOMIC_RELEASE);

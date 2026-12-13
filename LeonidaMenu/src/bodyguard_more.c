@@ -1008,6 +1008,14 @@ void bodyguard_more_tick(void)
 {
 	uint64_t word = __atomic_exchange_n(&s_posted, 0, __ATOMIC_ACQ_REL);
 	if (word) bodyguard_more_action((int32_t)(word >> 40), (uint8_t)(word >> 32), (int32_t)word);
+	/* Zelfde regel als in chaos_more.c: niets in behandeling betekent geen enkele aanraking met
+	 * het spel. De deeltjes hieronder zijn elk al gegate, maar deze vroege terugkeer houdt de
+	 * module in de laadfase volledig van het spel af. */
+	int busy = s_job.active || s_job.waiting || s_prompt || s_face.loading || s_hp.state;
+	for (int i = 0; i < BM_ROSTER_MAX && !busy; ++i) busy = s_roster[i].kind != 0;
+	for (int i = 0; i < BM_CONVOY_SLOTS && !busy; ++i) busy = fx_valid(s_cv[i].h);
+	for (int i = 0; i < BM_GUARD_MAX && !busy; ++i) busy = s_equip[i].weapon != 0;
+	if (!busy) return;
 	osk_tick();
 	job_tick();
 	face_tick();
