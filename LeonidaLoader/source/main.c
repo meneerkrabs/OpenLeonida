@@ -684,12 +684,18 @@ int main(void)
 		memcpy(stub + 15, &rel, sizeof(rel));
 		dbg_write(PID, tramp, stub, sizeof(stub));
 		put64(tramp + 0x40, image + MENU_SYM_script_hook);
+#ifdef OL_NO_PPID_PATCH
+		/* Isolatieproef: image en hooks wel, de code-patch niet. Blijft het spel nu leven,
+		 * dan komt de crash van het schrijven in de codepagina en niet van de installatie. */
+		LOG("ppid patch overgeslagen (isolatieproef)");
+#else
 		for (int i = 0; i < (int)sizeof(code) - 5; ++i)
 			if (code[i] == 0xe8 && (int64_t)GAME_PLAYER_PED_ID + i + 5 + *(int32_t *)(code + i + 1) == GAME_NATIVE_LOCK) {
 				int32_t r2 = (int32_t)(tramp - (GAME_PLAYER_PED_ID + i + 5));
 				dbg_write(PID, GAME_PLAYER_PED_ID + i + 1, &r2, sizeof(r2));
 			}
 		tramp_sites_patched = (uint32_t)sites;
+#endif
 	}
 	LOG("menu installed: L3 + Square");
 	probe_menu(image);
