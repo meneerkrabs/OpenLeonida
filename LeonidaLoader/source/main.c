@@ -85,6 +85,10 @@ struct cmd_proc_alloc_hinted_packet {
 #define GAME_ONACQUIRE_ORIG 0x1b53b30ul     /* expected original value of GAME_ONACQUIRE_SLOT */
 #define GAME_PLAYER_PED_ID 0x707c1d0ul      /* native handler PLAYER_PED_ID (0x6471F11FF69D8A77) */
 #define GAME_NATIVE_LOCK 0x401050ul         /* called at the start of every native handler */
+/* Tweede kandidaat-haakpunt. De scripts roepen GET_ENTITY_COORDS elke frame aan, dus als de
+ * trampoline hier wél loopt en bij PLAYER_PED_ID niet, dan is PLAYER_PED_ID in deze build
+ * simpelweg geen script-haakpunt en verhuist de tick hierheen. */
+#define GAME_GET_ENTITY_COORDS 0x6f5d2e0ul  /* native handler GET_ENTITY_COORDS */
 #define GAME_HUD_LIST 0xeb6f4d0ul           /* pointer to {.., +0x1c u32 count, +0x20 entries[]} */
 
 /* Control page: the menu finds everything it needs here (see LeonidaMenu/src/types.h ControlBlock). */
@@ -182,6 +186,7 @@ static void dbg_read(int pid, uint64_t addr, void *buf, int len)
 /* De gevonden call-site in PLAYER_PED_ID, zodat de probe kan zien of de patch blijft staan. */
 static int g_ppid_site = -1;
 static uint32_t tramp_sites_patched;
+static uint32_t tramp_sites_gec;
 
 /* Draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos wordt door
  * beide hooks opgehoogd; samen zeggen ze of de haakjes vuren en of de tick doorloopt. */
@@ -226,7 +231,10 @@ static void probe_menu(uint64_t image)
 			LOG3("ppid opcode/site/rel", call5[0], (uint32_t)g_ppid_site, rel);
 			uint32_t tramp_hits = 0;
 			dbg_read(PID, CTRL_ADDR + 0x110, &tramp_hits, sizeof(tramp_hits));
-			LOG3("trampoline hits/sites", tramp_hits, tramp_sites_patched, 0);
+			LOG3("trampoline hits/sites", tramp_hits, tramp_sites_patched, tramp_sites_gec);
+			uint32_t gec_hits = 0;
+			dbg_read(PID, CTRL_ADDR + 0x114, &gec_hits, sizeof(gec_hits));
+			LOG3("ppid hits/gec hits", tramp_hits, gec_hits, 0);
 		}
 		usleep(1000000);
 	}
@@ -690,6 +698,39 @@ int main(void)
 				dbg_write(PID, GAME_PLAYER_PED_ID + i + 1, &r2, sizeof(r2));
 			}
 		tramp_sites_patched = (uint32_t)sites;
+	}
+
+	/* Tweede haakpunt: GET_ENTITY_COORDS. De scripts roepen die elke frame aan; loopt deze
+	 * trampoline wel en die van PLAYER_PED_ID niet, dan is dat de verklaring en verhuist de
+	 * tick hierheen. Eigen teller op CTRL+0x114 zodat de twee meetbaar blijven. */
+	{
+		uint64_t t2 = 0;
+		for (int k = 0; k < 3 && !t2; ++k) {
+			uint64_t a = dbg_alloc(PID, 0x4000);
+			if (a >= 0x4000 && !(a & 0xfff) && a != tramp) t2 = a;
+		}
+		if (!t2) {
+			LOG("warn: geen trampoline voor GET_ENTITY_COORDS");
+		} else {
+			uint8_t code2[0x400];
+			dbg_read(PID, GAME_GET_ENTITY_COORDS, code2, sizeof(code2));
+			uint8_t stub2[20] = {0x48, 0xff, 0x05, 0, 0, 0, 0, 0x57, 0xff, 0x15, 0x32, 0x00, 0x00, 0x00, 0x5f, 0xe9};
+			int32_t inc2 = (int32_t)((CTRL_ADDR + 0x114) - (t2 + 7));
+			memcpy(stub2 + 3, &inc2, sizeof(inc2));
+			int32_t jmp2 = (int32_t)(GAME_NATIVE_LOCK - (t2 + sizeof(stub2)));
+			memcpy(stub2 + 15, &jmp2, sizeof(jmp2));
+			dbg_write(PID, t2, stub2, sizeof(stub2));
+			put64(t2 + 0x40, image + MENU_SYM_script_hook);
+			uint32_t sites2 = 0;
+			for (int i = 0; i < (int)sizeof(code2) - 5; ++i)
+				if (code2[i] == 0xe8 && (int64_t)GAME_GET_ENTITY_COORDS + i + 5 + *(int32_t *)(code2 + i + 1) == GAME_NATIVE_LOCK) {
+					int32_t r3 = (int32_t)(t2 - (GAME_GET_ENTITY_COORDS + i + 5));
+					dbg_write(PID, GAME_GET_ENTITY_COORDS + i + 1, &r3, sizeof(r3));
+					++sites2;
+				}
+			LOG3("gec tramp/sites/t2", (uint32_t)t2, sites2, 0);
+			tramp_sites_gec = sites2;
+		}
 	}
 	LOG("menu installed: L3 + Square");
 	probe_menu(image);

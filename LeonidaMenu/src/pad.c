@@ -695,9 +695,6 @@ static bool pad_repeat(int held, int32_t* previous, int32_t* frames, bool* repea
 // 0x10170
 uint32_t g_padButtons;
 
-/* De script-hook staat in hooks.c; de padtick drijft hem aan zolang de haak in het spel niet vuurt. */
-void script_hook(void);
-
 int pad_hook(int handle, uint32_t* pad)
 {
 	typedef int (*PadCallback)(int, uint32_t*);
@@ -829,10 +826,9 @@ int pad_hook(int handle, uint32_t* pad)
 	pad_preview_draw();
 	g_args->pad_status = *pad;
 	if (!g_args->probe_trigger) run_probe(g_args);
-	/* De script-hook van deze build wordt niet bereikt: de loader patcht zeven call-sites in
-	 * PLAYER_PED_ID en de trampoline-teller blijft nul, terwijl deze padtick elke frame loopt.
-	 * Daarom drijft de padtick de menu-tick aan; script_hook is zelf gegate op één keer per
-	 * frame (g_scriptFrame == g_frame), dus dit kost niets extra als de haak later wel vuurt. */
-	script_hook();
+	/* NIET script_hook() hier aanroepen. Gemeten op de console: met de tick vanuit deze
+	 * padtick sterft het spel binnen seconden na de installatie, terwijl het zonder die
+	 * aanroep minuten blijft draaien. De script-hook hoort in de scriptthread; de loader
+	 * moet daar een haakpunt vinden dat werkelijk vuurt (trampoline-teller blijft nu 0). */
 	return result;
 }
