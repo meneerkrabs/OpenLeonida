@@ -45,7 +45,7 @@ uint64_t fx_call(uintptr_t fn, const uint64_t* a, int n)
 	if (fxc_n < 32) { fxc_fn[fxc_n] = fn; fxc_a0[fxc_n++] = n ? a[0] : 0; }
 	if (fn == 0xc962f0) { FxEntity* out = (FxEntity*)(uintptr_t)a[1]; *out = (FxEntity){{a[0], 1}}; return 0; }
 	if (fn == 0x422430) return layout_ret;
-	if (fn == 0x4226d0) return 1;
+	if (fn == 0x4226d0 || fn == 0x2cd14d0) return 1;
 	return 0;
 }
 static void rule(uintptr_t h, uint64_t o0, uint64_t o1) { int i = fx_host_rules++; fx_host_rule_handler[i] = h; fx_host_rule_result[i][0] = o0; fx_host_rule_result[i][1] = o1; fx_host_rule_result[i][2] = fx_host_rule_result[i][3] = 0; }
@@ -102,7 +102,6 @@ int main(void)
 		rule(0x6f50510, 0x55, 0);    /* looped start returns handle 0x55 */
 		rule(0x70d25f0, 1, 0);       /* assets ready */
 		rule(0x6f69dd0, 3, 0);       /* bone index */
-		rule(0x2cd14d0, 1, 0);
 		LrGhost g; memset(&g, 0, sizeof g);
 		fx_host_count = 0;
 		am_ghost_tick(&g, H(1), 1, 0, 0, 100, 2, 1, 0);
@@ -199,6 +198,32 @@ int main(void)
 		rule(0x717d7e0, 0, 0);
 		printf("melee_fist|%d\n", am_weapon_is_melee(p));
 		fx_host_count = 0; am_weapon_is_melee(p); dump("melee_c", 0);
+	}
+
+	/* ---- punch tick: ped consumer, super punch ---- */
+	{
+		reset(); live[1] = live[5] = 1;
+		setg(0xe0dbcb0, OBJ(20));
+		AmPunch st; am_punch_reset(&st);
+		LrSwap sw; memset(&sw, 0, sizeof sw);
+		AmPunchIn in; memset(&in, 0, sizeof in);
+		in.player = H(1); in.super_punch = 1; in.slider = 3; in.tick = 100; in.swap = &sw;
+		in.me[0] = 0; in.me[1] = 0; in.me[2] = 0;
+		rule(0x7046ca0, OBJ(5), 1);   /* last hit entity */
+		rule(0x6f5d3f0, 100, 0);      /* health 100 */
+		rule(0x6f5d2e0, 0x41200000ull | ((uint64_t)0 << 32), 0); /* coords x=10, y=0 */
+		rule(0x717d7e0, 0, 0);        /* bare fists */
+		am_punch_tick(&st, &in);
+		printf("pt1|%d|%d|%u\n", st.ped_hp0, st.ped_phase, st.ped_stamp);
+		fx_host_rules = 0; rule(0x7046ca0, OBJ(5), 1); rule(0x6f5d3f0, 60, 0); rule(0x6f5d2e0, 0x41200000ull, 0); rule(0x717d7e0, 0, 0);
+		rule(0x70374d0, 0, 0);
+		in.tick = 101; fx_host_count = 0;
+		am_punch_tick(&st, &in);
+		printf("pt2|%d|%d|%u\n", st.ped_hp0, st.ped_phase, st.ped_start); dump("pt2_c", 0);
+		in.tick = 102; fx_host_count = 0; am_punch_tick(&st, &in);
+		printf("pt3|%d\n", st.ped_phase); dump("pt3_c", 0);
+		in.tick = 110; fx_host_count = 0; in.in_vehicle = 1; am_punch_tick(&st, &in);
+		printf("pt_veh|%llx|%d\n", (unsigned long long)st.ped_h[0], fx_host_count);
 	}
 	printf("end\n");
 	return 0;

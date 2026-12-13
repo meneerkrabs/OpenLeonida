@@ -17,3 +17,8 @@
 - abilities_more.{c,h} written, compiling (clang freestanding)
 - abilities_more compiles. NEXT: bodyguard_veh.{c,h}: waypoint 0x15cca6, ground z 0x19b396 (native 0x71739e0 {xy,z,1,&out}), heading atan2(-fx,fy) poly, queue 0x19bc68, vehicle machine (13e60e@3755: req 0x71dd370), ped create 0x15d11c(0x57a8970, buf 0x400), chauffeur kind5 / crew kind6, slot release 0x19b27c
 - both modules compile. NEXT: tests + verify
+- tests: abilities host driver ok, veh host driver ok (atan2 matches atan2f). NEXT: chauffeur machine (bv_chauffeur_begin/tick), py tests, verify
+- tests/test_abilities_more.py written; running
+- DONE: 43 tests green (tests/test_abilities_more.py 19, tests/test_bodyguard_veh.py 24), v06_port.py --verify 0 mismatches on all 4 new files, clang freestanding -Werror clean.
+- Not wired: tables and existing files untouched. Chauffeur car/ped/seat/drive built (bv_chauffeur_start/tick); Vehicle attackers has bv_queue_* + bv_ped_*; clone row still blocked at FUN_0016a033.
+- Open: Hulk hit hook words 0x158920/24/28 (set by FUN_0013831f 0x138.. consumers not hooked), Superman 0x1823a8 frame counter owner (flight code 0x400ed), FUN_0015c99e 30-tick retry, FUN_0019b9ca callers 0x95bab (rainbow handles table)

@@ -18,6 +18,7 @@
 #include "fun_ped_effects.h"
 #include "fun_effects.h"
 #include "fun_extra.h"
+#include "chaos_more.h"
 #include "weapon_gameplay.h"
 #include "esp_menu.h"
 #include "esp_menu.h"
@@ -268,6 +269,7 @@ void script_hook(void)
 	 * never writes it, and the ESP slow-motion writer esp_menu_tick stays out. */
 	fun_effects_tick_without_time();
 	fun_extra_tick();
+	chaos_more_tick(); /* v0.6 0x130dca.c: planner, ped chaos, massacre, waypoint blasts */
 	/* Self > Walk on water / air, flight: de vier eigen tick-blokken uit v0.6
 	 * FUN_0013e60e (sink 0x406be, jetpack 0x3feb3, surface 0x41559, pk 0x40c38).
 	 * Psychokinesis krijgt zijn doelwitlijst van de beller; zonder lijst doet hij niets. */

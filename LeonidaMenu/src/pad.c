@@ -6,6 +6,7 @@
 #include "objectbrowser.h"
 #include "spooner_trailer.h"
 #include "bodyguard_more.h"
+#include "chaos_more.h"
 #include "ship_link.h"
 #include "consumables_menu.h"
 #include "consumables_effects.h"
@@ -305,7 +306,8 @@ void run_action(const MenuItem* item)
 	if (item->action == 45 &&
 	    ((g_page == FUN_MENU_NEARBY_PAGE && (item->arg == 7 || item->arg == 8 || item->arg == 10)) ||
 	     (g_page == FUN_MENU_INSANITY_PAGE && item->arg == 15))) {
-		if (!fun_extra_action(g_page, item->action, item->arg)) sound_hash(0x45021b6f);
+		if (!fun_extra_action(g_page, item->action, item->arg) &&
+		    !chaos_more_action(g_page, item->action, item->arg)) sound_hash(0x45021b6f);
 		return;
 	}
 	/* v0.6 action ids 53 and 58 are shared by several areas; the handler picks by page. */

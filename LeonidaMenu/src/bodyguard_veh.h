@@ -104,11 +104,45 @@ int bv_ped_prepare(uint64_t model, uint64_t result[2]); /* 0x2ec0430 via fx_call
 void bv_ped_start(uint64_t result[2], void *scratch);   /* 0x1d07e80 via fx_call_tail60 */
 /* The 12-byte result of bv_ped_prepare (rax, edx) is the `tail` argument of bv_ped_create (FUN_0015d11c param_4). */
 
-/* ---- chauffeur placement (kind 5 of the creation machine, .text 0x44737..0x44edd) ---- */
-#define BV_CHAUFFEUR_SEAT (-1)         /* local_48 = -1 for kinds 5 and 6; kind 6 seat = made - 1 */
-typedef struct BvChauffeur { int state; int ticks; FxEntity veh, ped; } BvChauffeur;
-/* Warps the created ped into the driver seat of the queued car and issues the drive task (bm_chauffeur_task data).
- * Returns the number of natives issued. */
-int bv_chauffeur_seat(FxEntity ped, FxEntity veh);
+/* ---- chauffeur (group 8 case 0xe, creation kind 5) ----
+ * Sequence of v0.6 (FUN_0013e60e 0x3ee..: case 0xe, then the creation machine 0x4426e..0x44edd):
+ *   1. a live kind-5 ped and a valid car in slot 0 already exist: seat the player and issue the drive task
+ *   2. otherwise delete kind 5 (FUN_0019b039(0x20)), queue the car (dist 8.0, z 0, hash 0x96ced66c211414ed, slot 0),
+ *      then create the ped 0x4c526f3bba2d8444 (FUN_0019bb8a: prepare 0x2ec0430 + start 0x1d07e80, state words
+ *      0x282dd0..0x282df8; poll 0x6fadd30 + 0x70d0cd0; create FUN_0015d11c at the car's position + 1 m)
+ *   3. warp the ped into the driver seat -1 (FUN_0019effe), the player into seat 0 (FUN_0015c99e), drive task. */
+#define BV_CHAUFFEUR_CAR 0x96ced66c211414edull
+#define BV_CHAUFFEUR_PED 0x4c526f3bba2d8444ull
+#define BV_CHAUFFEUR_DIST 8.0f             /* rodata 0xd369c */
+#define BV_CHAUFFEUR_SEAT (-1)             /* driver, local_48 = -1 for kind 5 */
+#define BV_CHAUFFEUR_PASSENGER_SEAT 0      /* FUN_0015c99e(.., seat 0) */
+#define BV_CHAUFFEUR_PED_DZ 1.0f           /* rodata 0xd3650 added to the car's z for the ped */
+#define BV_N_PLAYER_FLAG 0x703ee80u        /* v0.6 0x2c497 / 0x3a9eb: FUN_0015eb86 {entity, 0x33, flag} 4 slots */
+#define BV_PLAYER_FLAG_ID 0x33u
+#define BV_N_PED_POLL 0x6fadd30u           /* v0.6 0x4427f: {h0, h1&0xffffffff} 2 slots, bit 0 */
+#define BV_F_PED_RELEASE 0x02eee7d0u       /* plain function, .text 0x9afeb: (&prepared) */
+#define BV_CHAUFFEUR_GIVEUP 0x4b0u         /* 600 when 0x24ea28 == 0 */
+#define BV_CHAUFFEUR_GIVEUP_SLOW 600u
+enum { BV_CH_IDLE = 0, BV_CH_CAR = 1, BV_CH_PED_REQUEST = 2, BV_CH_PED_WAIT = 3, BV_CH_DRIVE = 4 };
+typedef struct BvChauffeur {
+	int state;
+	uint32_t ticks;
+	uint64_t prepared[2];          /* 0x282df0 / 0x282df8: rax + edx of 0x2ec0430 */
+	uint8_t scratch[0x100];        /* 0x284290: third argument of 0x1d07e80 */
+	FxEntity ped;                  /* the kind-5 roster entry */
+	int speed_choice;              /* word 0x1842a4: 0..2 */
+} BvChauffeur;
+void bv_chauffeur_reset(BvChauffeur *c);
+/* Step 1 of the row. Needs a waypoint (v0.6 toasts "Set a waypoint first" otherwise: returns 0 with *toast = 1). The
+ * existing car and ped (if any) are given by the caller. Returns 1 started, 0 refused, 2 = the existing pair was
+ * reused. `q` is the queue shared with Vehicle attackers. */
+int bv_chauffeur_start(BvChauffeur *c, BvQueue *q, FxEntity player, const float pos[3], const float fwd[2],
+                       FxEntity existing_ped, FxEntity existing_car, int speed_choice, int slow_timers, int *toast);
+/* One tick. Returns 1 when the chauffeur was seated and the drive task issued, -1 on failure (everything released),
+ * 0 while waiting. *ped_out is set on 1. */
+int bv_chauffeur_tick(BvChauffeur *c, BvQueue *q, FxEntity player, int slow_timers, FxEntity *ped_out);
+/* Seats `ped` in the driver seat of `car`, the player beside it and issues the drive task toward the waypoint (with its
+ * ground z). Returns the number of natives issued, 0 when the waypoint disappeared. */
+int bv_chauffeur_seat(FxEntity ped, FxEntity player, FxEntity car, int speed_choice);
 
 #endif

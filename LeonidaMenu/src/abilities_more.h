@@ -27,7 +27,8 @@ int am_tint_rgb(int word, uint32_t tick, int double_rate, uint32_t rgb[3]);
 /* Fills the 5 slots. Returns 0 (nothing to send) unless handle > 0 and word > 0. */
 int am_tint_args(int32_t handle, int word, uint32_t tick, int double_rate, uint64_t a[5]);
 int am_tint_apply(int32_t handle, int word, uint32_t tick, int double_rate);
-/* .text 0x99880..0x998c3: every 3rd (6th at double rate) tick, only for word 6, over the 28 effect handles */
+/* .text 0x99880..0x998c3: every 3rd (6th at double rate) tick, only for word 6, over the 28 effect handles: handles[0..19] =
+ * the five LrFxGroup tables at 0x182c70 (4 each, stride 0x18, handles at +8), handles[20..27] = the 8 words at 0x182d38 */
 int am_tint_rainbow_tick(const int32_t handles[AM_TINT_RAINBOW_HANDLES], int word, uint32_t tick, int double_rate);
 
 int am_vehicle_valid(uintptr_t obj); /* FUN_00165cc8 */
@@ -77,6 +78,7 @@ void am_superman_play(FxEntity ped, uint32_t dict, uint32_t clip); /* FUN_0016af
 #define AM_N_MARK 0x6f6dc80u           /* v0.6 0x3b1cb: {target} 2 slots */
 #define AM_N_KILL 0x6f5e690u           /* v0.6 0x3b498: {target, 0, owner, 0, 0} 7 slots */
 #define AM_N_PED_FLAG 0x70374d0u       /* v0.6 0x3b70e: {target} 2 slots (via 0x689ee), bit 0; super punch kills when clear */
+#define AM_N_LAST_VEHICLE 0x719f040u   /* v0.6 0x3af89: 0 slots -> the player's last vehicle, skipped by the scan */
 #define AM_N_COORDS 0x6f5d2e0u         /* v0.6 0x5c60d: {entity, 1} 3 slots */
 #define AM_N_WEAPON_ID 0x717d7e0u      /* v0.6 0x5c1c2: {ped, &id, 0, 0, 0} 5 slots (FUN_0015c18a) */
 #define AM_A_LOCAL_PED 0x0e0dbcb0u     /* site .text 0x5c6c3: pointer to the local ped object */
@@ -87,11 +89,11 @@ void am_superman_play(FxEntity ped, uint32_t dict, uint32_t clip); /* FUN_0016af
 #define AM_PUNCH_CONE 0.3f             /* rodata 0xd39bc */
 #define AM_PUNCH_POS_SCALE 32.0f       /* rodata 0xd3a74: short at +0x7c / +0x7e times 32 added to the float at +0x70 / +0x74 */
 #define AM_PUNCH_MIN_SPEED 0.01f       /* rodata 0xd3858 */
-#define AM_PUNCH_WINDOW_CAR 0x15u      /* ticks a car target stays armed, .text 0x3a95e */
+#define AM_PUNCH_WINDOW_CAR 0x15u      /* ticks a car target stays armed, .text 0x3b212 */
 #define AM_PUNCH_WINDOW_PED 0x1fu      /* ticks a ped hit stays armed, .text 0x3b3da */
 #define AM_PUNCH_PHASES_CAR 3
 #define AM_PUNCH_PHASES_PED 4
-#define AM_PUNCH_POOL_CAP 700u         /* .text 0x3a540 */
+#define AM_PUNCH_POOL_CAP 700u         /* .text 0x3afb5 */
 #define AM_PUNCH_MODEL_TABLE_FIRST 318 /* FUN_00169c26 excludes models at indices 318..326 of the 16 byte table at 0xf1e30 */
 extern const uint64_t am_punch_excluded_models[9];
 extern const uint32_t am_melee_weapon_ids[34];          /* flagged entries of the weapon table 0xef550 (FUN_0016e906) */

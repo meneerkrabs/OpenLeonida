@@ -357,7 +357,7 @@ static void begin_swap(const AmPunchIn *in, FxEntity target)
 	FxVec3 v = fx_vec3(out);
 	pos[0] = v.x; pos[1] = v.y; pos[2] = v.z;
 	if (!in->swap) return;
-	lr_swap_begin(in->swap, in->player.slot, pos, in->forcefield, in->pinball, in->tick, 1, in->veh_flag);
+	lr_swap_begin(in->swap, in->player.slot, pos, in->forcefield, in->pinball, in->tick, gptr(AM_A_LOCAL_PED) != 0, in->veh_flag);
 }
 
 static void car_block(AmPunch *st, const AmPunchIn *in)
@@ -377,23 +377,23 @@ static void car_block(AmPunch *st, const AmPunchIn *in)
 		return;
 	}
 	if (btn && !prev) { /* edge: scan for a target */
-		float fwd[2];
+		float fwd[2] = {0.0f, 1.0f};
 		if (am_player_dir(fwd) && am_weapon_is_melee(in->player)) {
 			uint64_t out[4] = {0, 0, 0, 0};
-			fx_native(0x719f040u, 0, 0, out); /* the player's vehicle handle, skipped by the scan */
+			fx_native(AM_N_LAST_VEHICLE, 0, 0, out); /* 0x6d9f040, 0 slots: the last vehicle, skipped by the scan */
 			uintptr_t skip = obj_of((FxEntity){{out[0], out[1]}});
 			uintptr_t o = am_punch_scan(in->me, fwd, skip);
 			if (o) {
-				FxEntity h = am_handle_of(o);
+				FxEntity h = am_handle_of(o);          /* FUN_0015c0bb zeroes 0x2591e0 first, also on failure */
+				st->car_h[0] = h.slot[0]; st->car_h[1] = h.slot[1];
 				if (!is_zero(h)) {
-					st->car_h[0] = h.slot[0]; st->car_h[1] = h.slot[1];
 					st->car_hp0 = ent_int(AM_N_HEALTH, h);
 					st->car_stamp = in->tick;
 					stat_inc(in, 0);
 					uint64_t m[2] = {h.slot[0], h.slot[1]};
 					fx_native(AM_N_MARK, m, 2, 0);
-					return; /* goto LAB_0013b31f */
 				}
+				return; /* goto LAB_0013b31f */
 			}
 		}
 	}
@@ -410,7 +410,7 @@ static void car_block(AmPunch *st, const AmPunchIn *in)
 		stat_inc(in, idx);
 		if (in->explosive) begin_swap(in, car);
 		if (in->super_punch) {
-			float d[2];
+			float d[2] = {0.0f, 1.0f}; /* local_88 keeps {0, 1.0} when FUN_0015c6b0 fails */
 			am_player_dir(d);
 			st->car_dir[0] = d[0]; st->car_dir[1] = d[1];
 			st->car_phase = AM_PUNCH_PHASES_CAR;
@@ -448,7 +448,7 @@ static void ped_block(AmPunch *st, const AmPunchIn *in)
 		}
 		if (in->explosive) {
 			float p[3] = {pos.x, pos.y, pos.z};
-			if (in->swap) lr_swap_begin(in->swap, in->player.slot, p, in->forcefield, in->pinball, in->tick, 1, in->veh_flag);
+			if (in->swap) lr_swap_begin(in->swap, in->player.slot, p, in->forcefield, in->pinball, in->tick, gptr(AM_A_LOCAL_PED) != 0, in->veh_flag);
 		}
 		if (in->super_punch) {
 			float dx = pos.x - in->me[0], dy = pos.y - in->me[1];
