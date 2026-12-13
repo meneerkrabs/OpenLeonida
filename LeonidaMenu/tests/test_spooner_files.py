@@ -561,7 +561,7 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(m.spooner_files_count(PAGE_MAPS), 3)
         got = self.rows()
         self.assertEqual([r[:5] for r in got], [(1, 0, ACTION, SAVE_MAPS, 'Save all spawned as a map'),
-                                                (1, 4, 0, 'Cross on a map'), (1, 0, ACTION, RELOAD_MAPS, 'Reload folder')])
+                                                (1, 4, 0, 0, 'Cross on a map'), (1, 0, ACTION, RELOAD_MAPS, 'Reload folder')])
         self.assertEqual((got[1][6], got[1][7], got[1][8]), (['Spawn', 'Delete'], 0, 1))
         buf = C.create_string_buffer(64)
         self.assertEqual(m.spooner_files_item(PAGE_MAPS, 3, C.byref(MenuItem()), buf), 0)   # no fourth row yet
@@ -612,7 +612,7 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(m.spooner_files_count(PAGE_MAPS), 3)
         self.fail_text.value = b'open'                               # the first head read fails
         m.sf_run(8)
-        self.assertEqual((m.spooner_files_count(PAGE_MAPS), m.sf_status()), (4, b'Files (bad ones: 1) 1'))
+        self.assertEqual((m.spooner_files_count(PAGE_MAPS), m.sf_status()), (4, b'Files (bad ones: loader.log): 1'))
         self.assertEqual(self.rows()[3][4], 'b')
 
     def test_reload_and_enter_list_again(self):

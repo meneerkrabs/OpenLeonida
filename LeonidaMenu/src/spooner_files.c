@@ -772,9 +772,9 @@ static void files_status(unsigned n)
 {
     char t[64];
     char* end = t + sizeof t;
-    char* o = put_text(t, s_bad ? "Files (bad ones: " : "Files: ", end);
-    o = put_uint(o, s_bad ? s_bad : n, 1, end);
-    if (s_bad) o = put_text(o, ")", end);
+    /* v0.6 .text 0x2a8f4..: "files:" or "files (bad ones: loader.log):", then the number of listed files */
+    char* o = put_text(t, s_bad ? "Files (bad ones: loader.log): " : "Files: ", end);
+    o = put_uint(o, n, 1, end);
     *o = 0;
     /* like savedloc.c: "Saved: <file>" survives the listing that follows a write */
     if (s_saved_msg[0]) { set_status(s_saved_msg); s_saved_msg[0] = 0; }
@@ -813,8 +813,10 @@ static void finish_listing(void)
     for (unsigned i = w; i-- > 0;)
         if (s_files[s_bank][i].author[0]) { copy_cut(s_files[s_bank][i].author, s_last_author, sizeof s_last_author); break; }
     s_list = LIST_IDLE;
-    /* v0.6 .text 0x2acd1..0x2ace3: the limit is min(all .xml files of the folder, 201); the helper lists at most 200 */
-    publish(s_req_kind, w, s_total > SPF_FILE_ROWS_CAP ? SPF_FILE_ROWS_CAP : s_total, s_bank);
+    /* v0.6 .text 0x2acd1..0x2ace3: the limit is min(the files of the listing, 201); the helper lists at most 200.
+     * This port leaves unreadable files out of that count as well: they get no row. */
+    unsigned total = s_total > s_bad ? s_total - s_bad : 0u;
+    publish(s_req_kind, w, total > SPF_FILE_ROWS_CAP ? SPF_FILE_ROWS_CAP : total, s_bank);
     files_status(w);
     fx_sound_ok(); /* v0.6 .text 0xac0cf: a listing ends with sound 3 */
 }
