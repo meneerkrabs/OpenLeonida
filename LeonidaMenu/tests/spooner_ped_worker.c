@@ -26,10 +26,15 @@ static void tr(const char* k, uint64_t a, uint64_t b) { if (ntrace < 512) { strn
 
 static int model_loaded, token_ready, registry_ok, is_ped, local_set = 1, build_fails, pool_ok = 1, remove_fails;
 static uint32_t registry_id = 0x1234;
-#define BUCKET ((uintptr_t)A_REGISTRY_BASE) /* count is 1, so every model lands in slot 0 */
-static uint64_t excl_ptr, reg_key; static uint32_t excl_value;
+static unsigned reg_count = 1;                 /* v0.6 0xe961804; the key lives in bucket (key % count) */
+static uint64_t reg_target;                    /* the key the fake registry knows; 0 = the model under test */
+static uint64_t excl_ptr; static uint32_t excl_value;
+static uint32_t pool_used_a, pool_used_b, pool_cnt_a = 0x10000, pool_cnt_b = 0x10000;
+static int handle_field_zero;                  /* object + 0x20 reads 0 */
+static uint64_t budget_arg;
 static uint64_t local_forward;   /* float x,y at local + 0x50 */
-static uint8_t local_mem[0x80];
+static uint8_t local_mem[0x80] __attribute__((aligned(16)));
+static uint64_t local_override;   /* non-zero: serve this as the local-ped pointer */
 static SpoonerPedToken prepared = {0x00000000aa000007ull, 5};
 static uint8_t last_block[SPOONER_PED_BLOCK_BYTES];
 static int builds, releases, starts, removes;
@@ -37,6 +42,18 @@ static uint64_t removed[8][2];
 static uintptr_t ped_object = 0x7000;
 static uint64_t handle_table[2] = {0x1111000000000001ull, 0x2222};
 static int handle_exists;
+/* literal game addresses of the v0.6 binary: if the module's macros drift, the fake does not follow them */
+enum { L_LOCAL_PED = 0xe0dbcb0, L_REG_COUNT = 0xe961804, L_REG_BASE = 0xe961808, L_POOL_A = 0xeb58108, L_POOL_B = 0xea3a6c0 };
+
+static uint64_t target_key(void) { return reg_target ? reg_target : spooner_ped_model(); }
+static int bucket_of(uintptr_t a, unsigned* slot, unsigned* off)
+{
+	if (a < L_REG_BASE) return 0;
+	uintptr_t d = a - L_REG_BASE;
+	if (d / 0x58 >= reg_count) return 0;
+	*slot = (unsigned)(d / 0x58); *off = (unsigned)(d % 0x58);
+	return 1;
+}
 
 static uint64_t u64le(const uint8_t* p) { uint64_t v = 0; for (int i = 0; i < 8; ++i) v |= (uint64_t)p[i] << (8 * i); return v; }
 
@@ -46,36 +63,51 @@ void fx_native(uintptr_t handler, const uint64_t* args, int slots, uint64_t out[
 	if (fx_host_count < 256) { HostCall* c = &fx_host_calls[fx_host_count++]; c->handler = handler; c->slots = slots; for (int i = 0; i < slots && i < 12; ++i) c->args[i] = args ? args[i] : 0; }
 	if (!out) return;
 	memset(out, 0, 32);
-	if (handler == 0x70d0cd0u) out[0] = model_loaded;
-	else if (handler == 0x6fadd30u) out[0] = token_ready;
-	else if (handler == 0x70d2250u) out[0] = is_ped;
+	if (handler == 0x70d0cd0u) out[0] = (uint64_t)model_loaded;
+	else if (handler == 0x6fadd30u) out[0] = (uint64_t)token_ready;
+	else if (handler == 0x70d2250u) out[0] = (uint64_t)is_ped;
 }
 
 int fx_player(FxEntity* out) { *out = fx_host_player; return 1; }
 
 uint64_t fx_read64(uintptr_t a)
 {
-	if (a == A_LOCAL_PED) return local_set ? (uintptr_t)local_mem : 0;
-	if (a == (uintptr_t)local_mem + SPOONER_PED_LOCAL_FORWARD) return local_forward;
+	unsigned slot, off;
+	if (a == L_LOCAL_PED) return local_override ? local_override : local_set ? (uintptr_t)local_mem : 0;
+	if (a == (uintptr_t)local_mem + 0x50) return local_forward;
 	if (a >= (uintptr_t)local_mem + 0x40 && a < (uintptr_t)local_mem + 0x70) return 0x0101010101010101ull * (1 + ((a - (uintptr_t)local_mem - 0x40) / 8));
-	if (a == A_POOL_ROOM_A) return 0x20000; if (a == A_POOL_ROOM_B) return 0x30000;
-	if (a == ped_object + SPOONER_PED_OBJECT_HANDLE_FIELD) return 0x99;
-	if (a == BUCKET + 8) return 0x50000;               /* registry keys */
-	if (a == BUCKET + 0x18) return 0x60000;            /* registry values */
-	if (a == BUCKET + 0x28) return excl_ptr;           /* exclusion list */
-	if (a == 0x50000) return registry_ok ? (reg_key ? reg_key : spooner_ped_model()) : 0;   /* key 0 = the model under test */
-	if (a > 0x50000 && a < 0x50000 + 8 * 4) return registry_ok ? 0xabcdef0000000000ull + (a - 0x50000) / 8 : 0;
+	if (a == L_POOL_A) return 0x20000;
+	if (a == L_POOL_B) return 0x30000;
+	if (a == ped_object + 0x20) return handle_field_zero ? 0 : 0x99;
+	if (bucket_of(a, &slot, &off)) {
+		if (off == 8) return 0x50000 + slot * 0x100;     /* keys */
+		if (off == 0x18) return 0x60000 + slot * 0x100;  /* values */
+		if (off == 0x28) return excl_ptr;                /* exclusion list */
+		return 0;
+	}
+	if (a >= 0x50000 && a < 0x50000 + 0x100 * 8) {
+		unsigned sl = (unsigned)((a - 0x50000) / 0x100), idx = (unsigned)(((a - 0x50000) % 0x100) / 8);
+		if (!registry_ok) return 0;
+		if (idx == 0) return sl == target_key() % reg_count ? target_key() : 0xabcdef0000000000ull + sl;
+		return 0xabcdef0000000000ull + idx;
+	}
 	return 0;
 }
 uint32_t fx_read32(uintptr_t a)
 {
-	if (a == A_REGISTRY_COUNT) return 1;
-	if (a == BUCKET + 4) return registry_ok ? 4 : 0;
-	if (a == BUCKET + 0x24) return excl_ptr ? 1 : 0;
+	unsigned slot, off;
+	if (a == L_REG_COUNT) return reg_count;
+	if (bucket_of(a, &slot, &off)) {
+		if (off == 4) return registry_ok && slot == target_key() % reg_count ? 4 : 0;
+		if (off == 0x24) return excl_ptr ? 1 : 0;
+		return 0;
+	}
 	if (a == 0x70000) return excl_value;
-	if (a >= 0x60000 && a < 0x60000 + 16) return registry_id | 0x40000000u;
-	if (a == 0x20000 + 0x10 || a == 0x30000 + 0x10) return 0;
-	if (a == 0x20000 + 0xc || a == 0x30000 + 0xc) return pool_ok ? 0x10000 : 0x100;
+	if (a >= 0x60000 && a < 0x60000 + 0x100 * 8) return registry_id | 0x40000000u;
+	if (a == 0x20000 + 0x10) return pool_used_a;
+	if (a == 0x30000 + 0x10) return pool_used_b;
+	if (a == 0x20000 + 0xc) return pool_ok ? pool_cnt_a : 0x100;
+	if (a == 0x30000 + 0xc) return pool_ok ? pool_cnt_b : 0x100;
 	if (a == ped_object + 0x30) return 3;
 	if (a == ped_object + 0x9c) return 0x55;
 	return 0;
@@ -98,7 +130,7 @@ uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n)
 		else if (args[2] == 2) { out[0] = handle_table[0]; out[1] = handle_table[1]; handle_exists = 1; }
 		return 0;
 	}
-	if (fn == 0x004226d0) return !remove_fails;
+	if (fn == 0x004226d0) { budget_arg = args[0]; return !remove_fails; }
 	if (fn == 0x020748c0) { if (removes < 8) { removed[removes][0] = args[0]; } ++removes; return 0; }
 	return 0;
 }
@@ -118,7 +150,8 @@ static void reset(void)
 {
 	fx_host_reset(); ntrace = 0; spooner_ped_reset();
 	model_loaded = token_ready = 0; registry_ok = 1; is_ped = 1; local_set = 1; build_fails = 0; pool_ok = 1; remove_fails = 0;
-	registry_id = 0x1234; excl_ptr = 0; excl_value = 0; reg_key = 0; builds = releases = starts = removes = 0; handle_exists = 0;
+	registry_id = 0x1234; excl_ptr = 0; excl_value = 0; reg_target = 0; reg_count = 1; local_override = 0;
+	pool_used_a = pool_used_b = 0; pool_cnt_a = pool_cnt_b = 0x10000; handle_field_zero = 0; budget_arg = 0; builds = releases = starts = removes = 0; handle_exists = 0;
 	float fwd[2] = {0.0f, 1.0f}; memcpy(&local_forward, fwd, 8);
 	fx_host_player.slot[0] = 0x1111; fx_host_player.slot[1] = 0x2222;
 	fx_host_player_pos = (FxVec3){10.0f, 20.0f, 30.0f};
@@ -126,6 +159,7 @@ static void reset(void)
 
 static int count_native(uint64_t h) { int n = 0; for (int i = 0; i < ntrace; ++i) n += !strcmp(trace[i].kind, "native") && trace[i].a == h; return n; }
 
+/* tick until the machine stands in state 3 (the ped is made in that same tick when a request is pending) */
 static void run_to_ready(void)
 {
 	model_loaded = 1; token_ready = 1;
@@ -166,14 +200,18 @@ int main(void)
 	spooner_ped_target(pos, dir, t);
 	CHECK(t[0] == 10.0f && t[1] == 24.0f && t[2] == 30.0f + (-0.9f));
 
-	/* ---- registry ---- */
-	reset();
-	CHECK(spooner_ped_registry_id(0xabcdef0000000001ull) == 0x1234 && spooner_ped_registry_id(0x1111) == 0);
-	registry_ok = 0; CHECK(spooner_ped_registry_id(0xabcdef0000000001ull) == 0);
-	registry_ok = 1; registry_id = 0x3fffff; CHECK(spooner_ped_registry_id(0xabcdef0000000001ull) == 0);   /* all-ones id = unknown */
-	registry_id = 0x1234; excl_ptr = 0x70000; excl_value = 0x7f001234u;                                   /* same low 22 bits: excluded */
-	CHECK(spooner_ped_registry_id(0xabcdef0000000001ull) == 0);
-	excl_value = 0x00001235u; CHECK(spooner_ped_registry_id(0xabcdef0000000001ull) == 0x1234);             /* other id: not excluded */
+	/* ---- registry: bucket = key % count, 0x58 per bucket, keys +8, values +0x18, exclusion +0x24/+0x28 ---- */
+	reset(); reg_target = 0xabcdef0000000001ull;
+	CHECK(spooner_ped_registry_id(reg_target) == 0x1234 && spooner_ped_registry_id(0x1111) == 0);
+	reg_count = 7;                                                               /* a real bucket, not slot 0 */
+	CHECK(spooner_ped_registry_id(reg_target) == 0x1234);
+	CHECK(spooner_ped_registry_id(reg_target + 1) == 0);                         /* next key hashes to another bucket */
+	reg_count = 0; CHECK(spooner_ped_registry_id(reg_target) == 0);              /* empty registry */
+	reg_count = 1; registry_ok = 0; CHECK(spooner_ped_registry_id(reg_target) == 0);
+	registry_ok = 1; registry_id = 0x3fffff; CHECK(spooner_ped_registry_id(reg_target) == 0);   /* all-ones id = unknown */
+	registry_id = 0x1234; excl_ptr = 0x70000; excl_value = 0x7f001234u;                         /* same low 22 bits: excluded */
+	CHECK(spooner_ped_registry_id(reg_target) == 0);
+	excl_value = 0x00001235u; CHECK(spooner_ped_registry_id(reg_target) == 0x1234);              /* other id: not excluded */
 	excl_ptr = 0;
 
 	/* ---- resolve: row first, then registry + IS_MODEL_A_PED ---- */
@@ -183,7 +221,7 @@ int main(void)
 	CHECK(count_native(0x70d2250u) == 0);                                       /* a table hit asks no native */
 	CHECK(spooner_ped_resolve("zz_unknown", &model, &row) == SPOONER_PED_NAME_NOT_PED);   /* key not in the registry: refused */
 	CHECK(count_native(0x70d2250u) == 0);                                       /* ... and IS_MODEL_A_PED is never asked */
-	registry_ok = 1; is_ped = 0; reg_key = spooner_ped_name_key("zz_unknown");
+	registry_ok = 1; is_ped = 0; reg_target = spooner_ped_name_key("zz_unknown");
 	{ /* the fake registry knows the key of the typed name */
 		int r = spooner_ped_resolve("zz_unknown", &model, &row);
 		CHECK(r == SPOONER_PED_NAME_NOT_PED && count_native(0x70d2250u) >= 1);   /* not a ped: refused */
@@ -239,8 +277,7 @@ int main(void)
 	reset(); fx_host_player_pos = (FxVec3){10.0f, 20.0f, 30.0f};
 	CHECK(spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 768) == 1 && spooner_ped_pending() == 1);
 	run_to_ready();
-	CHECK(spooner_ped_state() == SPOONER_PED_READY && builds == 0);
-	spooner_ped_tick(2);
+	CHECK(spooner_ped_state() == SPOONER_PED_READY);
 	CHECK(builds == 1 && spooner_ped_made() == 1 && spooner_ped_pending() == 0 && fx_host_ok == 1 && fx_host_fail == 0);
 	{ float x, y, z; memcpy(&x, last_block + 0x40, 4); memcpy(&y, last_block + 0x44, 4); memcpy(&z, last_block + 0x48, 4);
 	  CHECK(x == 10.0f && y == 24.0f && z == 30.0f + (-0.9f) + 0.9f);          /* the 0.9 the caller adds back (.text 0x894a) */ }
@@ -255,17 +292,31 @@ int main(void)
 	{ uint64_t slot[2]; int r, a; CHECK(spooner_ped_ring_slot(0, slot, &r, &a) == 1 && slot[0] == handle_table[0] && slot[1] == handle_table[1] && r == 768 && a == 0); }
 	CHECK(spooner_ped_ring_live() == 1);
 
+	/* begin() without a pending spawn (v0.6 0x146e38 = 0) reaches state 3 and builds nothing, also on later ticks */
+	reset(); spooner_ped_begin(rows[5].model, 5); run_to_ready(); spooner_ped_tick(40); spooner_ped_tick(41);
+	CHECK(spooner_ped_state() == SPOONER_PED_READY && builds == 0 && spooner_ped_made() == 0 && fx_host_ok == 0 && fx_host_fail == 0);
+	/* after a made ped the machine stays in state 3 and a second tick makes no second ped (pending is clear) */
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready(); spooner_ped_tick(50);
+	CHECK(builds == 1 && spooner_ped_made() == 1 && spooner_ped_state() == SPOONER_PED_READY);
+	/* pending while idle (the model wait gave up): sound 6, pending cleared (.text 0x8975..0x898d) */
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); for (int i = 1; i <= 0x12d; ++i) spooner_ped_tick(i);
+	CHECK(spooner_ped_state() == SPOONER_PED_IDLE && spooner_ped_pending() == 0 && fx_host_fail == 1 && builds == 0);
 	/* a failed creation plays sound 6 and clears the request */
-	reset(); build_fails = 1; spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready(); spooner_ped_tick(2);
+	reset(); build_fails = 1; spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready();
 	CHECK(builds == 1 && spooner_ped_made() == 0 && fx_host_fail == 1 && fx_host_ok == 0 && spooner_ped_pending() == 0 && spooner_ped_ring_live() == 0);
 	/* a model that the registry does not know is refused before the block is built */
-	reset(); registry_ok = 0; spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready(); spooner_ped_tick(2);
+	reset(); registry_ok = 0; spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready();
 	CHECK(builds == 0 && fx_host_fail == 1);
 	/* no local ped: refused */
-	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready(); local_set = 0; spooner_ped_tick(2);
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); local_set = 0; run_to_ready();
+	CHECK(builds == 0 && fx_host_fail == 1);
+	/* a local-ped pointer that is not 8-byte aligned is refused like FUN_0015b09c does (.text 0x5b0ba: testb $7), as is one below 0x10000 */
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); local_override = (uintptr_t)local_mem + 4; run_to_ready();
+	CHECK(builds == 0 && fx_host_fail == 1);
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); local_override = 0xfff8; run_to_ready();
 	CHECK(builds == 0 && fx_host_fail == 1);
 	/* the pool keeps less than 0x200 free: no handle, the ped still counts as made but the ring takes a zero handle */
-	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); pool_ok = 0; run_to_ready(); spooner_ped_tick(2);
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); pool_ok = 0; run_to_ready();
 	CHECK(builds == 1 && spooner_ped_ring_live() == 0 && fx_host_ok == 1);
 
 	/* ---- request rows: bounds ---- */

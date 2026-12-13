@@ -1,0 +1,920 @@
+[
+ {
+  "name": "H_PED_REQUEST_MODEL +1",
+  "file": "c",
+  "old": "#define H_PED_REQUEST_MODEL 0x70d1e10u",
+  "new": "#define H_PED_REQUEST_MODEL 0x70d1e11u"
+ },
+ {
+  "name": "H_PED_MODEL_LOADED +1",
+  "file": "c",
+  "old": "#define H_PED_MODEL_LOADED 0x70d0cd0u",
+  "new": "#define H_PED_MODEL_LOADED 0x70d0cd1u"
+ },
+ {
+  "name": "H_PED_RELEASE_MODEL +1",
+  "file": "c",
+  "old": "#define H_PED_RELEASE_MODEL 0x70d6590u",
+  "new": "#define H_PED_RELEASE_MODEL 0x70d6591u"
+ },
+ {
+  "name": "H_PED_IS_MODEL_A_PED +1",
+  "file": "c",
+  "old": "#define H_PED_IS_MODEL_A_PED 0x70d2250u",
+  "new": "#define H_PED_IS_MODEL_A_PED 0x70d2251u"
+ },
+ {
+  "name": "H_PED_POLL_REQUEST +1",
+  "file": "c",
+  "old": "#define H_PED_POLL_REQUEST 0x6fadd30u",
+  "new": "#define H_PED_POLL_REQUEST 0x6fadd31u"
+ },
+ {
+  "name": "A_PED_PREPARE +1",
+  "file": "h",
+  "old": "#define A_PED_PREPARE UINT64_C(0x02ec0430)",
+  "new": "#define A_PED_PREPARE UINT64_C(0x02ec0431)"
+ },
+ {
+  "name": "A_PED_START +1",
+  "file": "h",
+  "old": "#define A_PED_START UINT64_C(0x01d07e80)",
+  "new": "#define A_PED_START UINT64_C(0x01d07e81)"
+ },
+ {
+  "name": "A_PED_BUILD +1",
+  "file": "h",
+  "old": "#define A_PED_BUILD UINT64_C(0x057a8970)",
+  "new": "#define A_PED_BUILD UINT64_C(0x057a8971)"
+ },
+ {
+  "name": "A_PED_INIT +1",
+  "file": "h",
+  "old": "#define A_PED_INIT UINT64_C(0x023cd9a0)",
+  "new": "#define A_PED_INIT UINT64_C(0x023cd9a1)"
+ },
+ {
+  "name": "A_PED_AUX_RELEASE +1",
+  "file": "h",
+  "old": "#define A_PED_AUX_RELEASE UINT64_C(0x01c32910)",
+  "new": "#define A_PED_AUX_RELEASE UINT64_C(0x01c32911)"
+ },
+ {
+  "name": "A_APPEARANCE_RELEASE +1",
+  "file": "h",
+  "old": "#define A_APPEARANCE_RELEASE UINT64_C(0x02eee7d0)",
+  "new": "#define A_APPEARANCE_RELEASE UINT64_C(0x02eee7d1)"
+ },
+ {
+  "name": "A_ENTITY_FROM_HANDLE +1",
+  "file": "h",
+  "old": "#define A_ENTITY_FROM_HANDLE UINT64_C(0x00accc70)",
+  "new": "#define A_ENTITY_FROM_HANDLE UINT64_C(0x00accc71)"
+ },
+ {
+  "name": "A_HANDLE_FROM_ENTITY +1",
+  "file": "h",
+  "old": "#define A_HANDLE_FROM_ENTITY UINT64_C(0x00c962f0)",
+  "new": "#define A_HANDLE_FROM_ENTITY UINT64_C(0x00c962f1)"
+ },
+ {
+  "name": "A_LOCAL_PED +1",
+  "file": "h",
+  "old": "#define A_LOCAL_PED UINT64_C(0x0e0dbcb0)",
+  "new": "#define A_LOCAL_PED UINT64_C(0x0e0dbcb1)"
+ },
+ {
+  "name": "A_REGISTRY_COUNT +1",
+  "file": "h",
+  "old": "#define A_REGISTRY_COUNT UINT64_C(0x0e961804)",
+  "new": "#define A_REGISTRY_COUNT UINT64_C(0x0e961801)"
+ },
+ {
+  "name": "A_REGISTRY_BASE +1",
+  "file": "h",
+  "old": "#define A_REGISTRY_BASE UINT64_C(0x0e961808)",
+  "new": "#define A_REGISTRY_BASE UINT64_C(0x0e961801)"
+ },
+ {
+  "name": "A_POOL_ROOM_A +1",
+  "file": "h",
+  "old": "#define A_POOL_ROOM_A UINT64_C(0x0eb58108)",
+  "new": "#define A_POOL_ROOM_A UINT64_C(0x0eb58101)"
+ },
+ {
+  "name": "A_POOL_ROOM_B +1",
+  "file": "h",
+  "old": "#define A_POOL_ROOM_B UINT64_C(0x0ea3a6c0)",
+  "new": "#define A_POOL_ROOM_B UINT64_C(0x0ea3a6c1)"
+ },
+ {
+  "name": "hdr POLL_MAX",
+  "file": "h",
+  "old": "SPOONER_PED_POLL_MAX 0x12d",
+  "new": "SPOONER_PED_POLL_MAX 0x12e"
+ },
+ {
+  "name": "hdr REREQUEST",
+  "file": "h",
+  "old": "SPOONER_PED_REREQUEST_EVERY 30",
+  "new": "SPOONER_PED_REREQUEST_EVERY 31"
+ },
+ {
+  "name": "hdr RING",
+  "file": "h",
+  "old": "SPOONER_PED_RING 32",
+  "new": "SPOONER_PED_RING 16"
+ },
+ {
+  "name": "hdr SWEEP",
+  "file": "h",
+  "old": "SPOONER_PED_SWEEP_EVERY 30",
+  "new": "SPOONER_PED_SWEEP_EVERY 31"
+ },
+ {
+  "name": "hdr ROW_ARG_BASE",
+  "file": "h",
+  "old": "SPOONER_PED_ROW_ARG_BASE 0x200000",
+  "new": "SPOONER_PED_ROW_ARG_BASE 0x200001"
+ },
+ {
+  "name": "hdr ROWS",
+  "file": "h",
+  "old": "SPOONER_PED_ROWS 0x680",
+  "new": "SPOONER_PED_ROWS 0x67f"
+ },
+ {
+  "name": "hdr CATEGORY_COUNT",
+  "file": "h",
+  "old": "SPOONER_PED_CATEGORY_COUNT 17",
+  "new": "SPOONER_PED_CATEGORY_COUNT 16"
+ },
+ {
+  "name": "hdr DISTANCE",
+  "file": "h",
+  "old": "SPOONER_PED_DISTANCE_M 4.0f",
+  "new": "SPOONER_PED_DISTANCE_M 3.0f"
+ },
+ {
+  "name": "hdr Z_OFFSET",
+  "file": "h",
+  "old": "SPOONER_PED_Z_OFFSET_M (-0.9f)",
+  "new": "SPOONER_PED_Z_OFFSET_M (-0.8f)"
+ },
+ {
+  "name": "hdr FORWARD_MIN",
+  "file": "h",
+  "old": "SPOONER_PED_FORWARD_MIN 0.01f",
+  "new": "SPOONER_PED_FORWARD_MIN 0.02f"
+ },
+ {
+  "name": "hdr LOCAL_FORWARD",
+  "file": "h",
+  "old": "SPOONER_PED_LOCAL_FORWARD 0x50",
+  "new": "SPOONER_PED_LOCAL_FORWARD 0x54"
+ },
+ {
+  "name": "hdr LOCAL_COPY",
+  "file": "h",
+  "old": "SPOONER_PED_LOCAL_COPY 0x40",
+  "new": "SPOONER_PED_LOCAL_COPY 0x48"
+ },
+ {
+  "name": "hdr HANDLE_FIELD",
+  "file": "h",
+  "old": "SPOONER_PED_OBJECT_HANDLE_FIELD 0x20",
+  "new": "SPOONER_PED_OBJECT_HANDLE_FIELD 0x28"
+ },
+ {
+  "name": "hdr REG_STRIDE",
+  "file": "h",
+  "old": "SPOONER_PED_REGISTRY_STRIDE 0x58",
+  "new": "SPOONER_PED_REGISTRY_STRIDE 0x50"
+ },
+ {
+  "name": "hdr ID_MASK",
+  "file": "h",
+  "old": "SPOONER_PED_ID_MASK 0x3fffffu",
+  "new": "SPOONER_PED_ID_MASK 0x1fffffu"
+ },
+ {
+  "name": "hdr PAGE_CATS",
+  "file": "h",
+  "old": "SPOONER_PED_PAGE_CATEGORIES 178",
+  "new": "SPOONER_PED_PAGE_CATEGORIES 177"
+ },
+ {
+  "name": "hdr PAGE_LIST",
+  "file": "h",
+  "old": "SPOONER_PED_PAGE_LIST 179",
+  "new": "SPOONER_PED_PAGE_LIST 180"
+ },
+ {
+  "name": "hdr ARG_TYPE_NAME",
+  "file": "h",
+  "old": "SPOONER_PED_ARG_TYPE_NAME 33",
+  "new": "SPOONER_PED_ARG_TYPE_NAME 32"
+ },
+ {
+  "name": "hdr TEXT_MAX",
+  "file": "h",
+  "old": "SPOONER_PED_TEXT_MAX 0x9f",
+  "new": "SPOONER_PED_TEXT_MAX 0x9e"
+ },
+ {
+  "name": "hdr BLOCK_BYTES",
+  "file": "h",
+  "old": "SPOONER_PED_BLOCK_BYTES 0x400",
+  "new": "SPOONER_PED_BLOCK_BYTES 0x3f0"
+ },
+ {
+  "name": "hdr TITLE",
+  "file": "h",
+  "old": "SPOONER_PED_TITLE \"Peds & animals\"",
+  "new": "SPOONER_PED_TITLE \"Peds and animals\""
+ },
+ {
+  "name": "hdr KB_TITLE",
+  "file": "h",
+  "old": "SPOONER_PED_KEYBOARD_TITLE \"Ped / animal model name\"",
+  "new": "SPOONER_PED_KEYBOARD_TITLE \"Object model name\""
+ },
+ {
+  "name": "block zero loop",
+  "file": "c",
+  "old": "for (unsigned i = 0; i < SPOONER_PED_BLOCK_BYTES; ++i) p[i] = 0;",
+  "new": "for (unsigned i = 0; i < SPOONER_PED_BLOCK_BYTES; ++i) p[i] = (uint8_t)(i == 0x7ff);"
+ },
+ {
+  "name": "copy count 6->5",
+  "file": "c",
+  "old": "for (unsigned i = 0; i < 6; ++i) put64(p, 0x10 + 8 * i,",
+  "new": "for (unsigned i = 0; i < 5; ++i) put64(p, 0x10 + 8 * i,"
+ },
+ {
+  "name": "copy dst 0x10->0x18",
+  "file": "c",
+  "old": "put64(p, 0x10 + 8 * i,",
+  "new": "put64(p, 0x18 + 8 * i,"
+ },
+ {
+  "name": "pos x off",
+  "file": "c",
+  "old": "putf(p, 0x40, pos[0]);",
+  "new": "putf(p, 0x44, pos[0]);"
+ },
+ {
+  "name": "pos y off",
+  "file": "c",
+  "old": "putf(p, 0x44, pos[1]);",
+  "new": "putf(p, 0x48, pos[1]);"
+ },
+ {
+  "name": "pos z off",
+  "file": "c",
+  "old": "putf(p, 0x48, pos[2]);",
+  "new": "putf(p, 0x4c, pos[2]);"
+ },
+ {
+  "name": "id off",
+  "file": "c",
+  "old": "put32(p, 0x0c, id);",
+  "new": "put32(p, 0x08, id);"
+ },
+ {
+  "name": "k15c0",
+  "file": "c",
+  "old": "put32(p, 0x15c, 0x1ffff);",
+  "new": "put32(p, 0x15c, 0x1fffe);"
+ },
+ {
+  "name": "k15c1",
+  "file": "c",
+  "old": "put32(p, 0x160, 0);",
+  "new": "put32(p, 0x160, 1);"
+ },
+ {
+  "name": "k15c2",
+  "file": "c",
+  "old": "put32(p, 0x164, 0x1ffff);",
+  "new": "put32(p, 0x164, 0x1fffe);"
+ },
+ {
+  "name": "k15c3",
+  "file": "c",
+  "old": "put32(p, 0x168, 0xffffffffu);",
+  "new": "put32(p, 0x168, 0xfffffffeu);"
+ },
+ {
+  "name": "0x78 const",
+  "file": "c",
+  "old": "put64(p, 0x78, UINT64_C(0xdffffffff));",
+  "new": "put64(p, 0x78, UINT64_C(0xdfffffffe));"
+ },
+ {
+  "name": "token lo off",
+  "file": "c",
+  "old": "put64(p, 0x54, token->lo);",
+  "new": "put64(p, 0x58, token->lo);"
+ },
+ {
+  "name": "token hi off",
+  "file": "c",
+  "old": "put32(p, 0x5c, token->hi);",
+  "new": "put32(p, 0x60, token->hi);"
+ },
+ {
+  "name": "0xa4",
+  "file": "c",
+  "old": "put32(p, 0xa4, 0x10);",
+  "new": "put32(p, 0xa4, 0x11);"
+ },
+ {
+  "name": "0x10c",
+  "file": "c",
+  "old": "put32(p, 0x10c, 0x1ffff);",
+  "new": "put32(p, 0x10c, 0x1fffe);"
+ },
+ {
+  "name": "0x128",
+  "file": "c",
+  "old": "put64(p, 0x128, UINT64_C(0xffffffff0001ffff));",
+  "new": "put64(p, 0x128, UINT64_C(0xffffffff0001fffe));"
+ },
+ {
+  "name": "w0 =1",
+  "file": "c",
+  "old": "put16(p, 0x00, 1);",
+  "new": "put16(p, 0x00, 2);"
+ },
+ {
+  "name": "w4 =7",
+  "file": "c",
+  "old": "put32(p, 0x04, 7);",
+  "new": "put32(p, 0x04, 8);"
+ },
+ {
+  "name": "w8 =6",
+  "file": "c",
+  "old": "put16(p, 0x08, 6);",
+  "new": "put16(p, 0x08, 7);"
+ },
+ {
+  "name": "b64",
+  "file": "c",
+  "old": "p[0x64] = 1;",
+  "new": "p[0x64] = 0;"
+ },
+ {
+  "name": "b69",
+  "file": "c",
+  "old": "p[0x69] = 1;",
+  "new": "p[0x69] = 0;"
+ },
+ {
+  "name": "b60",
+  "file": "c",
+  "old": "p[0x60] = 0;",
+  "new": "p[0x60] = 1;"
+ },
+ {
+  "name": "poll cmp >= to >",
+  "file": "c",
+  "old": "if ((uint32_t)s_polls >= SPOONER_PED_POLL_MAX) { spooner_ped_cancel(); return; }",
+  "new": "if ((uint32_t)s_polls > SPOONER_PED_POLL_MAX) { spooner_ped_cancel(); return; }"
+ },
+ {
+  "name": "token poll cmp >= to >",
+  "file": "c",
+  "old": "if ((uint32_t)s_polls >= SPOONER_PED_POLL_MAX) spooner_ped_cancel();",
+  "new": "if ((uint32_t)s_polls > SPOONER_PED_POLL_MAX) spooner_ped_cancel();"
+ },
+ {
+  "name": "rerequest modulo",
+  "file": "c",
+  "old": "if ((uint16_t)s_polls % SPOONER_PED_REREQUEST_EVERY == 0) {",
+  "new": "if ((uint16_t)s_polls % SPOONER_PED_REREQUEST_EVERY == 1) {"
+ },
+ {
+  "name": "rerequest after the limit check",
+  "file": "c",
+  "old": "\t\t++s_polls;                                                     /* .text 0x65a00 */\n\t\tif ((uint32_t)s_polls >= SPOONER_PED_POLL_MAX) { spooner_ped_cancel(); return; }",
+  "new": "\t\tif ((uint32_t)s_polls >= SPOONER_PED_POLL_MAX) { spooner_ped_cancel(); return; }\n\t\t++s_polls;"
+ },
+ {
+  "name": "token lo test dword",
+  "file": "c",
+  "old": "if (!(uint32_t)s_token.lo) { spooner_ped_cancel(); return; }",
+  "new": "if (!s_token.lo) { spooner_ped_cancel(); return; }"
+ },
+ {
+  "name": "poll resets after start",
+  "file": "c",
+  "old": "\ts_polls = 0;                                                       /* .text 0x6598e */",
+  "new": "\t/* no reset */"
+ },
+ {
+  "name": "begin keeps made",
+  "file": "c",
+  "old": "\ts_made = 0;\n\treturn 1;",
+  "new": "\treturn 1;"
+ },
+ {
+  "name": "begin pending ignored row",
+  "file": "c",
+  "old": "\ts_pending = 1;                              /* .text 0x8f50: movl $1, 0x146e38 */",
+  "new": "\ts_pending = 0;"
+ },
+ {
+  "name": "cancel release state>=2",
+  "file": "c",
+  "old": "if (s_state >= 2) spooner_ped_game_release(&s_token);",
+  "new": "if (s_state >= 3) spooner_ped_game_release(&s_token);"
+ },
+ {
+  "name": "cancel releases model only when set",
+  "file": "c",
+  "old": "\tif (s_model) {                                                     /* .text 0x65f02 */",
+  "new": "\tif (1) {"
+ },
+ {
+  "name": "begin args slot1",
+  "file": "c",
+  "old": "\tuint64_t args[2] = {model, 0};\n\tfx_native(H_PED_REQUEST_MODEL, args, 2, 0);\n\ts_model = model;",
+  "new": "\tuint64_t args[2] = {model, 1};\n\tfx_native(H_PED_REQUEST_MODEL, args, 2, 0);\n\ts_model = model;"
+ },
+ {
+  "name": "begin slots 2->1",
+  "file": "c",
+  "old": "\tfx_native(H_PED_REQUEST_MODEL, args, 2, 0);\n\ts_model = model;",
+  "new": "\tfx_native(H_PED_REQUEST_MODEL, args, 1, 0);\n\ts_model = model;"
+ },
+ {
+  "name": "loaded slots 2->1",
+  "file": "c",
+  "old": "fx_native(H_PED_MODEL_LOADED, margs, 2, out);",
+  "new": "fx_native(H_PED_MODEL_LOADED, margs, 1, out);"
+ },
+ {
+  "name": "poll slots 2->1",
+  "file": "c",
+  "old": "fx_native(H_PED_POLL_REQUEST, args, 2, out);",
+  "new": "fx_native(H_PED_POLL_REQUEST, args, 1, out);"
+ },
+ {
+  "name": "poll arg order",
+  "file": "c",
+  "old": "uint64_t args[2] = {s_token.lo, s_token.hi}, out[4] = {0, 0, 0, 0};",
+  "new": "uint64_t args[2] = {s_token.hi, s_token.lo}, out[4] = {0, 0, 0, 0};"
+ },
+ {
+  "name": "loaded bit &1",
+  "file": "c",
+  "old": "if (!(out[0] & 1)) {                                               /* .text 0x65929 */",
+  "new": "if (!out[0]) {"
+ },
+ {
+  "name": "create needs state 3",
+  "file": "c",
+  "old": "if (s_state != SPOONER_PED_READY) return 0;                          /* .text 0x65dab: cmpl $3 */",
+  "new": "if (s_state < SPOONER_PED_TOKEN_WAIT) return 0;"
+ },
+ {
+  "name": "create id optional",
+  "file": "c",
+  "old": "\tif (!id || !local) return 0;                                         /* .text 0x65ddd */",
+  "new": "\tif (!local) return 0;"
+ },
+ {
+  "name": "create local optional",
+  "file": "c",
+  "old": "\tif (!id || !local) return 0;                                         /* .text 0x65ddd */",
+  "new": "\tif (!id) return 0;"
+ },
+ {
+  "name": "create animal flag",
+  "file": "c",
+  "old": "\tspooner_ped_ring_push(handle, s_row, animal);                        /* .text 0x65e2e */",
+  "new": "\tspooner_ped_ring_push(handle, s_row, 1);"
+ },
+ {
+  "name": "create row lost",
+  "file": "c",
+  "old": "\tspooner_ped_ring_push(handle, s_row, animal);                        /* .text 0x65e2e */",
+  "new": "\tspooner_ped_ring_push(handle, -1, animal);"
+ },
+ {
+  "name": "create counts made",
+  "file": "c",
+  "old": "\t++s_made;                                                            /* .text 0x65eac */",
+  "new": "\t/* no count */"
+ },
+ {
+  "name": "pool room 0x200 -> 0x100",
+  "file": "c",
+  "old": "\tif (fx_read32((uintptr_t)a + 0x10) + 0x200u >= fx_read32((uintptr_t)a + 0xc)) return 0;",
+  "new": "\tif (fx_read32((uintptr_t)a + 0x10) + 0x100u >= fx_read32((uintptr_t)a + 0xc)) return 0;"
+ },
+ {
+  "name": "pool room b 0x200",
+  "file": "c",
+  "old": "\treturn fx_read32((uintptr_t)b + 0x10) + 0x200u < fx_read32((uintptr_t)b + 0xc);",
+  "new": "\treturn fx_read32((uintptr_t)b + 0x10) + 0x100u < fx_read32((uintptr_t)b + 0xc);"
+ },
+ {
+  "name": "pool room a count off",
+  "file": "c",
+  "old": "fx_read32((uintptr_t)a + 0xc)) return 0;",
+  "new": "fx_read32((uintptr_t)a + 0x14)) return 0;"
+ },
+ {
+  "name": "handle mode 0 then 2",
+  "file": "c",
+  "old": "\targs[2] = 2;",
+  "new": "\targs[2] = 1;"
+ },
+ {
+  "name": "handle needs field",
+  "file": "c",
+  "old": "\tif (!object || !fx_read64(object + SPOONER_PED_OBJECT_HANDLE_FIELD)) return;",
+  "new": "\tif (!object) return;"
+ },
+ {
+  "name": "tick sweep every",
+  "file": "c",
+  "old": "if (frame % SPOONER_PED_SWEEP_EVERY == 0) sweep();",
+  "new": "if (frame % SPOONER_PED_SWEEP_EVERY == 1) sweep();"
+ },
+ {
+  "name": "tick sound ok/fail swap",
+  "file": "c",
+  "old": "if (ok) fx_sound_ok(); else fx_sound_fail();",
+  "new": "if (ok) fx_sound_fail(); else fx_sound_ok();"
+ },
+ {
+  "name": "tick pending kept",
+  "file": "c",
+  "old": "\t\ts_pending = 0;                                                   /* .text 0x896c */",
+  "new": "\t\t/* kept */"
+ },
+ {
+  "name": "idle pending silent",
+  "file": "c",
+  "old": "\t\ts_pending = 0;\n\t\tfx_sound_fail();\n\t}",
+  "new": "\t\ts_pending = 0;\n\t}"
+ },
+ {
+  "name": "player front +0.9 added back",
+  "file": "c",
+  "old": "\tout[2] += 0.9f; /* .text 0x894a: vaddss 0xd3658 before the create call */",
+  "new": "\t/* dropped */"
+ },
+ {
+  "name": "forward fallback",
+  "file": "c",
+  "old": "float dir[2] = {0.0f, 1.0f};",
+  "new": "float dir[2] = {0.0f, 0.0f};"
+ },
+ {
+  "name": "forward min cmp",
+  "file": "c",
+  "old": "if (!(SPOONER_PED_FORWARD_MIN > len)) {",
+  "new": "if (len > 0.0f) {"
+ },
+ {
+  "name": "target y lane",
+  "file": "c",
+  "old": "out[1] = __builtin_fmaf(dir[1], SPOONER_PED_DISTANCE_M, pos[1]);",
+  "new": "out[1] = __builtin_fmaf(dir[0], SPOONER_PED_DISTANCE_M, pos[1]);"
+ },
+ {
+  "name": "ring mask 0x1f",
+  "file": "c",
+  "old": "unsigned slot = (unsigned)s_ring_count & 0x1f;",
+  "new": "unsigned slot = (unsigned)s_ring_count & 0x0f;"
+ },
+ {
+  "name": "ring removes oldest",
+  "file": "c",
+  "old": "\tspooner_ped_remove(s_ring[slot]);                                  /* .text 0x665b8/0x66605: FUN_00164b40(slot, 3) */",
+  "new": "\t/* kept */"
+ },
+ {
+  "name": "ring animal set",
+  "file": "c",
+  "old": "if (animal) s_animal_mask |= 1u << slot;",
+  "new": "if (animal) s_animal_mask |= 1u << (slot ^ 1);"
+ },
+ {
+  "name": "ring animal clear",
+  "file": "c",
+  "old": "else s_animal_mask &= ~(1u << slot);                               /* .text 0x65e90 */",
+  "new": "else { }"
+ },
+ {
+  "name": "remove type 3",
+  "file": "c",
+  "old": "if ((uint8_t)fx_read32(object + 0x30) != 3) return 0;",
+  "new": "if ((uint8_t)fx_read32(object + 0x30) != 2) return 0;"
+ },
+ {
+  "name": "remove local ped",
+  "file": "c",
+  "old": "if (object == (uintptr_t)fx_read64(A_LOCAL_PED)) return 0;",
+  "new": "if (0) return 0;"
+ },
+ {
+  "name": "remove budget id off",
+  "file": "c",
+  "old": "uint64_t id = fx_read32(object + 0x9c);",
+  "new": "uint64_t id = fx_read32(object + 0x98);"
+ },
+ {
+  "name": "remove budget gate",
+  "file": "c",
+  "old": "if (!fx_call(UINT64_C(0x004226d0), &id, 1)) return 0;",
+  "new": "(void)fx_call(UINT64_C(0x004226d0), &id, 1);"
+ },
+ {
+  "name": "remove budget addr",
+  "file": "c",
+  "old": "fx_call(UINT64_C(0x004226d0), &id, 1)",
+  "new": "fx_call(UINT64_C(0x004226d1), &id, 1)"
+ },
+ {
+  "name": "remove delete addr",
+  "file": "c",
+  "old": "fx_call(UINT64_C(0x020748c0), &obj, 1);",
+  "new": "fx_call(UINT64_C(0x020748c1), &obj, 1);"
+ },
+ {
+  "name": "sweep clears bit",
+  "file": "c",
+  "old": "\t\ts_animal_mask &= ~(1u << i);\n\t}\n}",
+  "new": "\t}\n}"
+ },
+ {
+  "name": "sweep gone only",
+  "file": "c",
+  "old": "\t\tif (entity_object(s_ring[i])) continue;",
+  "new": "\t\tif (!entity_object(s_ring[i])) continue;"
+ },
+ {
+  "name": "hash lowercase",
+  "file": "c",
+  "old": "if (c - 0x41u < 0x1au) c += 0x20; /* leal -0x41(%rcx), cmpb $0x1a, cmovae */",
+  "new": "/* no lowercase */"
+ },
+ {
+  "name": "hash mul 0x401",
+  "file": "c",
+  "old": "h *= 0x401u;",
+  "new": "h *= 0x403u;"
+ },
+ {
+  "name": "hash shift 6",
+  "file": "c",
+  "old": "h ^= h >> 6;",
+  "new": "h ^= h >> 7;"
+ },
+ {
+  "name": "hash final 9",
+  "file": "c",
+  "old": "h *= 9u;       /* leal (%rax,%rax,8) */",
+  "new": "h *= 7u;"
+ },
+ {
+  "name": "hash final 11",
+  "file": "c",
+  "old": "h ^= h >> 11;  /* shrl $0xb */",
+  "new": "h ^= h >> 10;"
+ },
+ {
+  "name": "hash final 0x8001",
+  "file": "c",
+  "old": "h *= 0x8001u;  /* imull $0x8001 */",
+  "new": "h *= 0x8003u;"
+ },
+ {
+  "name": "find row first hit",
+  "file": "c",
+  "old": "if (k_rows[i].name_hash == h) return i; /* first hit wins: cmpl %eax,(%r15) .text 0x8fc0 */",
+  "new": "if (k_rows[i].name_hash == h) r = i;"
+ },
+ {
+  "name": "name key backslash",
+  "file": "c",
+  "old": "c == '\\\\' ? '/' : c;",
+  "new": "c == '\\\\' ? '\\\\' : c;"
+ },
+ {
+  "name": "name key 95",
+  "file": "c",
+  "old": "for (; text && text[n] && n < 95; ++n) {",
+  "new": "for (; text && text[n] && n < 94; ++n) {"
+ },
+ {
+  "name": "murmur c1",
+  "file": "c",
+  "old": "const uint64_t c1 = UINT64_C(0x87c37b91114253d5), c2 = UINT64_C(0x4cf5ad432745937f);",
+  "new": "const uint64_t c1 = UINT64_C(0x87c37b91114253d4), c2 = UINT64_C(0x4cf5ad432745937f);"
+ },
+ {
+  "name": "murmur h1 const",
+  "file": "c",
+  "old": "h1 = rotl64(h1, 27); h1 += h2; h1 = h1 * 5 + 0x52dce729u;",
+  "new": "h1 = rotl64(h1, 27); h1 += h2; h1 = h1 * 5 + 0x52dce72au;"
+ },
+ {
+  "name": "murmur h2 const",
+  "file": "c",
+  "old": "h2 = rotl64(h2, 31); h2 += h1; h2 = h2 * 5 + 0x38495ab5u;",
+  "new": "h2 = rotl64(h2, 31); h2 += h1; h2 = h2 * 5 + 0x38495ab6u;"
+ },
+ {
+  "name": "murmur result",
+  "file": "c",
+  "old": "\th1 += h2;\n\treturn h1;",
+  "new": "\treturn h1;"
+ },
+ {
+  "name": "registry key slot",
+  "file": "c",
+  "old": "uint64_t keys = fx_read64(bucket + 8);",
+  "new": "uint64_t keys = fx_read64(bucket + 0x10);"
+ },
+ {
+  "name": "registry mask all-ones",
+  "file": "c",
+  "old": "return value == SPOONER_PED_ID_MASK ? 0 : value;",
+  "new": "return value;"
+ },
+ {
+  "name": "registry exclusion",
+  "file": "c",
+  "old": "if (!((fx_read32((uintptr_t)excluded + 4u * j) ^ value) & SPOONER_PED_ID_MASK)) return 0;",
+  "new": "if (0) return 0;"
+ },
+ {
+  "name": "registry mod",
+  "file": "c",
+  "old": "uintptr_t bucket = (uintptr_t)A_REGISTRY_BASE + (uintptr_t)(model % count) * SPOONER_PED_REGISTRY_STRIDE;",
+  "new": "uintptr_t bucket = (uintptr_t)A_REGISTRY_BASE;"
+ },
+ {
+  "name": "resolve is_ped gate",
+  "file": "c",
+  "old": "if (!spooner_ped_model_is_ped(key)) return SPOONER_PED_NAME_NOT_PED;  /* .text 0x9147..0x9182 */",
+  "new": "/* gate gone */"
+ },
+ {
+  "name": "resolve registry gate",
+  "file": "c",
+  "old": "if (!spooner_ped_registry_id(key)) return SPOONER_PED_NAME_NOT_PED;   /* .text 0x913f: \"not a ped model\" */",
+  "new": "/* gate gone */"
+ },
+ {
+  "name": "resolve row=-1",
+  "file": "c",
+  "old": "*row = -1;                                               /* .text 0x9192: pushq $-1 */",
+  "new": "*row = 0;"
+ },
+ {
+  "name": "request name empty",
+  "file": "c",
+  "old": "if (!text || !*text || spooner_ped_resolve(text, &model, &row) == SPOONER_PED_NAME_NOT_PED) {",
+  "new": "if (!text || spooner_ped_resolve(text, &model, &row) == SPOONER_PED_NAME_NOT_PED) {"
+ },
+ {
+  "name": "request name sound",
+  "file": "c",
+  "old": "fx_sound_fail();                          /* .text 0x932a / 0x943a..0x9458: sound 6 */",
+  "new": "/* silent */"
+ },
+ {
+  "name": "request row bound",
+  "file": "c",
+  "old": "if (row > 0x67f) return 0;",
+  "new": "if (row > 0x680) return 0;"
+ },
+ {
+  "name": "request row pending",
+  "file": "c",
+  "old": "\ts_pending = 1;                              /* .text 0x8f50: movl $1, 0x146e38 */\n\treturn spooner_ped_begin(k_rows[row].model, (int)row);",
+  "new": "\treturn spooner_ped_begin(k_rows[row].model, (int)row);"
+ },
+ {
+  "name": "request name pending",
+  "file": "c",
+  "old": "\ts_pending = 1;                                /* .text 0x9188 / 0x91bd */",
+  "new": "\t/* none */"
+ },
+ {
+  "name": "kb result==1",
+  "file": "c",
+  "old": "if (result != 1) return;                 /* closed without text",
+  "new": "if (result < 1) return;                 /* closed without text"
+ },
+ {
+  "name": "kb trim",
+  "file": "c",
+  "old": "\t\ttrim(text);\n",
+  "new": "\t\t/* no trim */\n"
+ },
+ {
+  "name": "kb open title null",
+  "file": "c",
+  "old": "(!available || !open || !poll || !open(SPOONER_PED_KEYBOARD_TITLE, 0))",
+  "new": "(!available || !open || !poll || !open(SPOONER_PED_KEYBOARD_TITLE, \"x\"))"
+ },
+ {
+  "name": "kb fail sound",
+  "file": "c",
+  "old": "\t\t\tfx_sound_fail();                     /* .text 0x8013..0x8016: sound 6 */",
+  "new": "\t\t\t/* silent */"
+ },
+ {
+  "name": "kb one at a time",
+  "file": "c",
+  "old": "int idle = 0;\n\treturn __atomic_compare_exchange_n(&s_keyboard, &idle, 1, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);",
+  "new": "int idle = 0;\n\t(void)idle; __atomic_store_n(&s_keyboard, 1, __ATOMIC_RELEASE); return 1;"
+ },
+ {
+  "name": "enter clamp",
+  "file": "c",
+  "old": "(uint32_t)arg < SPOONER_PED_CATEGORY_COUNT ? arg : 0",
+  "new": "arg"
+ },
+ {
+  "name": "enter only list",
+  "file": "c",
+  "old": "\tif (page == SPOONER_PED_PAGE_LIST)                                 /* .text 0x4aceb: r8d < 0x11 ? r8d : 0 */",
+  "new": "\tif (page == SPOONER_PED_PAGE_CATEGORIES)"
+ },
+ {
+  "name": "count cats",
+  "file": "c",
+  "old": "if (page == SPOONER_PED_PAGE_CATEGORIES) return SPOONER_PED_CATEGORY_COUNT; /* .text 0xa54ff: pushq $0x11 */",
+  "new": "if (page == SPOONER_PED_PAGE_CATEGORIES) return SPOONER_PED_CATEGORY_COUNT - 1;"
+ },
+ {
+  "name": "item label paren",
+  "file": "c",
+  "old": "end = put_text(end, \" (\");",
+  "new": "end = put_text(end, \"(\");"
+ },
+ {
+  "name": "item cat link page",
+  "file": "c",
+  "old": "*item = (MenuItem){.type = 1, .page = SPOONER_PED_PAGE_LIST, .arg = row, .label = label};",
+  "new": "*item = (MenuItem){.type = 1, .page = SPOONER_PED_PAGE_LIST, .arg = 0, .label = label};"
+ },
+ {
+  "name": "item arg base",
+  "file": "c",
+  "old": ".arg = SPOONER_PED_ROW_ARG_BASE + index,",
+  "new": ".arg = SPOONER_PED_ROW_ARG_BASE + row,"
+ },
+ {
+  "name": "item row first",
+  "file": "c",
+  "old": "int index = k_cats[cat].first + row;",
+  "new": "int index = k_cats[cat].first;"
+ },
+ {
+  "name": "action list page",
+  "file": "c",
+  "old": "if (page == SPOONER_PED_PAGE_LIST) return spooner_ped_request_row(arg);",
+  "new": "if (page == SPOONER_PED_PAGE_CATEGORIES) return spooner_ped_request_row(arg);"
+ },
+ {
+  "name": "action type gate",
+  "file": "c",
+  "old": "if (action != SPOONER_MENU_ACTION_TYPE_NAME) return 0;",
+  "new": "if (0) return 0;"
+ },
+ {
+  "name": "action arg 33",
+  "file": "c",
+  "old": "if (page == SPOONER_MENU_PAGE_SPAWN && arg == SPOONER_PED_ARG_TYPE_NAME) return spooner_ped_type_action();",
+  "new": "if (page == SPOONER_MENU_PAGE_SPAWN) return spooner_ped_type_action();"
+ },
+ {
+  "name": "route arg 74",
+  "file": "c",
+  "old": "item->arg == 74) {",
+  "new": "item->arg == 75) {"
+ },
+ {
+  "name": "route page",
+  "file": "c",
+  "old": "item->page = SPOONER_PED_PAGE_CATEGORIES;",
+  "new": "item->page = SPOONER_PED_PAGE_LIST;"
+ },
+ {
+  "name": "title list uses cat",
+  "file": "c",
+  "old": "return k_cats[cat >= 0 && cat < SPOONER_PED_CATEGORY_COUNT ? cat : 0].name;\n\t}\n\treturn 0;",
+  "new": "return k_cats[0].name;\n\t}\n\treturn 0;"
+ }
+]
