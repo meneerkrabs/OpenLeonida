@@ -826,9 +826,13 @@ int pad_hook(int handle, uint32_t* pad)
 	pad_preview_draw();
 	g_args->pad_status = *pad;
 	if (!g_args->probe_trigger) run_probe(g_args);
-	/* NIET script_hook() hier aanroepen. Gemeten op de console: met de tick vanuit deze
-	 * padtick sterft het spel binnen seconden na de installatie, terwijl het zonder die
-	 * aanroep minuten blijft draaien. De script-hook hoort in de scriptthread; de loader
-	 * moet daar een haakpunt vinden dat werkelijk vuurt (trampoline-teller blijft nu 0). */
+#ifdef OL_PAD_TICK
+	/* Proef: de menu-tick vanuit de padtick, zonder enige patch in de codepagina van het spel.
+	 * script_hook is gegate op één keer per frame, dus dit is één tick per padtick. */
+	{
+		void script_hook(void);
+		script_hook();
+	}
+#endif
 	return result;
 }
