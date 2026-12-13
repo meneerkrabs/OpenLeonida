@@ -181,6 +181,7 @@ static void dbg_read(int pid, uint64_t addr, void *buf, int len)
 
 /* De gevonden call-site in PLAYER_PED_ID, zodat de probe kan zien of de patch blijft staan. */
 static int g_ppid_site = -1;
+static uint32_t tramp_sites_patched;
 
 /* Draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos wordt door
  * beide hooks opgehoogd; samen zeggen ze of de haakjes vuren en of de tick doorloopt. */
@@ -219,6 +220,9 @@ static void probe_menu(uint64_t image)
 			dbg_read(PID, (uint64_t)(GAME_PLAYER_PED_ID + g_ppid_site), call5, sizeof(call5));
 			uint32_t rel = (uint32_t)call5[1] | ((uint32_t)call5[2] << 8) | ((uint32_t)call5[3] << 16) | ((uint32_t)call5[4] << 24);
 			LOG3("ppid opcode/site/rel", call5[0], (uint32_t)g_ppid_site, rel);
+			uint32_t tramp_hits = 0;
+			dbg_read(PID, CTRL_ADDR + 0x110, &tramp_hits, sizeof(tramp_hits));
+			LOG3("trampoline hits/sites", tramp_hits, tramp_sites_patched, 0);
 		}
 		usleep(1000000);
 	}
@@ -605,25 +609,51 @@ int main(void)
 	if (rd64(GAME_ONACQUIRE_SLOT) != GAME_ONACQUIRE_ORIG) LOG("warn: OnAcquire slot mismatch");
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
 
-	/* Hook 3: the `call GAME_NATIVE_LOCK` in PLAYER_PED_ID. */
-	uint8_t code[0x40];
+	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
+	 * trampoline werd nooit uitgevoerd (teller bleef 0) terwijl de patch er wel stond, dus het
+	 * spel bereikt LOCK via een ander pad in dezelfde functie. Daarom patchen we alle sites in
+	 * de eerste 0x400 bytes; elke site springt naar dezelfde trampoline. */
+	uint8_t code[0x400];
 	dbg_read(PID, GAME_PLAYER_PED_ID, code, sizeof(code));
-	int site = -1;
-	for (int i = 0; i <= 0x3a && site < 0; ++i)
-		if (code[i] == 0xe8 && (int64_t)GAME_PLAYER_PED_ID + i + 5 + *(int32_t *)(code + i + 1) == GAME_NATIVE_LOCK)
-			site = i;
+	int site = -1, sites = 0;
+	for (int i = 0; i < (int)sizeof(code) - 5; ++i)
+		if (code[i] == 0xe8 && (int64_t)GAME_PLAYER_PED_ID + i + 5 + *(int32_t *)(code + i + 1) == GAME_NATIVE_LOCK) {
+			if (site < 0) site = i;
+			++sites;
+		}
 	g_ppid_site = site;
+	{
+		char m[96];
+		int n = 0;
+		const char *pre = "ppid call sites found: ";
+		while (*pre) m[n++] = *pre++;
+		char d[8]; int k = 0;
+		if (!sites) d[k++] = '0';
+		for (int v = sites; v; v /= 10) d[k++] = (char)('0' + v % 10);
+		while (k) m[n++] = d[--k];
+		m[n] = 0;
+		LOG(m);
+	}
 	if (site < 0) {
 		LOG("warn: PPID call site not found");
 	} else {
-		/* T+0:  push rdi; call [rip+0x39] (-> T+0x40 = script_hook); pop rdi; jmp GAME_NATIVE_LOCK */
-		uint8_t stub[13] = {0x57, 0xff, 0x15, 0x39, 0x00, 0x00, 0x00, 0x5f, 0xe9};
+		/* T+0: inc qword [CTRL_ADDR+0x110] - bewijst dat de trampoline daadwerkelijk loopt;
+		 *      push rdi; call [rip+0x32] (-> T+0x40 = script_hook); pop rdi; jmp GAME_NATIVE_LOCK.
+		 * De teller staat in het controleblok, niet in de menu-image, zodat hij ook leesbaar is
+		 * als de menu zelf niets doet. */
+		uint8_t stub[20] = {0x48, 0xff, 0x05, 0, 0, 0, 0, 0x57, 0xff, 0x15, 0x32, 0x00, 0x00, 0x00, 0x5f, 0xe9};
+		int32_t inc_disp = (int32_t)((CTRL_ADDR + 0x110) - (tramp + 7));
+		memcpy(stub + 3, &inc_disp, sizeof(inc_disp));
 		int32_t rel = (int32_t)(GAME_NATIVE_LOCK - (tramp + sizeof(stub)));
-		memcpy(stub + 9, &rel, sizeof(rel));
+		memcpy(stub + 15, &rel, sizeof(rel));
 		dbg_write(PID, tramp, stub, sizeof(stub));
 		put64(tramp + 0x40, image + MENU_SYM_script_hook);
-		rel = (int32_t)(tramp - (GAME_PLAYER_PED_ID + site + 5));
-		dbg_write(PID, GAME_PLAYER_PED_ID + site + 1, &rel, sizeof(rel));
+		for (int i = 0; i < (int)sizeof(code) - 5; ++i)
+			if (code[i] == 0xe8 && (int64_t)GAME_PLAYER_PED_ID + i + 5 + *(int32_t *)(code + i + 1) == GAME_NATIVE_LOCK) {
+				int32_t r2 = (int32_t)(tramp - (GAME_PLAYER_PED_ID + i + 5));
+				dbg_write(PID, GAME_PLAYER_PED_ID + i + 1, &r2, sizeof(r2));
+			}
+		tramp_sites_patched = (uint32_t)sites;
 	}
 	LOG("menu installed: L3 + Square");
 	probe_menu(image);
