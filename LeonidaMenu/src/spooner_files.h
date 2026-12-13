@@ -5,8 +5,8 @@
 #include "types.h"
 /* Object Spooner > "Saved maps (XML)" and "Saved vehicles (XML)" (Leonida v0.6 pages 186 and 187).
  *
- * Both are folder pages: three fixed rows, then one row per XML file in the folder, then one info row while the
- * folder is not full. Entering the page drops the previous listing, so the tick lists the folder again. The row
+ * Both are folder pages: three fixed rows, then one row per XML file of the folder (at most 200), then one info row
+ * ("More files not shown") only when the folder holds more than 201 files. Entering the page drops the previous listing, so the tick lists the folder again. The row
  * builder, the row count, the action guard and the request token follow the v0.6 menu (spooner_files.c quotes the
  * .text addresses). The folder layout, the file name rule and the XML text follow the v0.6 loader, because in v0.6
  * the loader's resident helper lists, reads, writes and deletes these files (cx_op / cx_scan / cx_new / sx_text).
@@ -47,7 +47,18 @@ int spooner_files_map_file(int index, char* out, unsigned cap);
 /* Model hash of the car of the vehicle build that was spawned last (0 when the file did not yield one). The
  * spawner itself is not wired here: hook_vehicle.inc has no request-by-model entry point yet. */
 uint64_t spooner_files_build_model(void);
+/* Model hash -> display name for <HashName> (0 leaves the hex form). Script thread and row builder never call it
+ * at the same time as the installer: install once at start-up. */
+void spooner_files_set_name_hook(const char* (*hook)(uint64_t model));
 /* Pure: the v0.6 request token of a file row (.text 0xac1fd..0xac21a). */
 uint32_t spooner_files_token(int kind, int index, int cross);
 void spooner_files_reset(void);               /* host tests and a new game session */
+
+/* Wiring into the menu (not done in this tree; the central files belong to the integrator):
+ *  - items.c, row count:   if (spooner_files_page(page)) return spooner_files_count(page);   (before the kPages lookup)
+ *  - items.c, row builder: if (spooner_files_page(page)) return spooner_files_item(page, index, item, label);
+ *  - pad.c, row activated: if (!spooner_files_action(g_page, item->action, item->arg)) <usual fail sound>;
+ *  - pad.c, opening a page: spooner_files_enter(page);
+ *  - script tick:          spooner_files_tick();   right after map_loader_tick(), same thread
+ *  - LeonidaMenu/Makefile:  spooner_files.c in the menu sources. */
 #endif

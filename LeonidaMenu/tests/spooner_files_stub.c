@@ -262,6 +262,7 @@ void sf_frame(void)
 }
 void sf_run(int frames) { for (int i = 0; i < frames; ++i) sf_frame(); }
 const char* sf_status(void) { return spooner_files_status(); }
+int sf_osk_opens(void) { return g_osk_opens; }
 const char* sf_title(int i) { return i >= 0 && i < g_osk_opens && i < 8 ? g_osk_titles[i] : ""; }
 int sf_ok(void) { return g_ok; }
 int sf_fail(void) { return g_fail; }

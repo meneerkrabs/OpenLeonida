@@ -3,8 +3,8 @@
  *
  * Two v0.6 binaries are the source of this file, and every constant below says which instruction it comes from.
  *  - the menu (leonida06-menu.elf): the rows, the row count, the action guard and the request token
- *    (action dispatcher FUN_001ab7a9 case 0x42, row builder FUN_0019f705, row counter FUN_001a4969, tick
- *    FUN_00129b92). Game addresses there are image offsets: add 0x400000 for this port (tools/v06_port.py --verify).
+ *    (action dispatcher FUN_001ab7a9 .text 0xabe40..0xac24e, row builder FUN_0019f705, row counter FUN_001a4969,
+ *    tick FUN_00129b92). Game addresses there are image offsets: add 0x400000 for this port (tools/v06_port.py --verify).
  *  - the loader (LeonidaLoader_v0.6.elf, not stripped): its resident helper owns the folders, the file names, the
  *    XML text and the limits (cx_op, cx_scan, cx_new, sx_text, sx_ent, table CX_K). Those addresses carry no bias
  *    and are pinned by the host test from the loader image itself.
@@ -19,7 +19,10 @@
  *    offsets). This port has no such tables, so a build is written with the car alone and "Spawn" only reads the
  *    car's model hash back (spooner_files_build_model()).
  *  - v0.6 keeps the model name of every Spooner slot; this roster does not, so HashName is the model hash in hex
- *    unless spooner_files_name_hook resolves it (v0.6 writes the name when it is not empty, .text 0x2558e). */
+ *    unless a name hook is installed (spooner_files_set_name_hook); v0.6 writes the name when it is not empty
+ *    (loader .text 0x2558e).
+ *  - Not wired into the menu yet: items.c (count and rows), pad.c (action and enter) and the script tick carry
+ *    no call to this module. The calls are listed in spooner_files.h. */
 #include "spooner_files.h"
 #include "fx.h"
 #include "fs_client.h"
@@ -389,6 +392,7 @@ const char* spooner_files_status(void) { return s_status; }
 int spooner_files_osk_busy(void) { return s_save == SV_NAME || s_save == SV_AUTHOR_OPEN || s_save == SV_AUTHOR; }
 int spooner_files_map_active(void) { return s_map_loading; }
 uint64_t spooner_files_build_model(void) { return __atomic_load_n(&s_build_model, __ATOMIC_ACQUIRE); }
+void spooner_files_set_name_hook(const char* (*hook)(uint64_t model)) { s_name_hook = hook; }
 int spooner_files_map_file(int index, char* out, unsigned cap)
 {
     uint64_t l = listed();
@@ -772,7 +776,7 @@ static void files_status(unsigned n)
 {
     char t[64];
     char* end = t + sizeof t;
-    /* v0.6 .text 0x2a8f4..: "files:" or "files (bad ones: loader.log):", then the number of listed files */
+    /* v0.6 .text 0x2ad24 ("files:") and 0x2ad2b ("files (bad ones: loader.log):"), then the number of listed files */
     char* o = put_text(t, s_bad ? "Files (bad ones: loader.log): " : "Files: ", end);
     o = put_uint(o, n, 1, end);
     *o = 0;
@@ -1168,12 +1172,17 @@ static void spawn_tick(void)
 {
     const MapStatus* st;
     if (s_map_loading) {
-        /* v0.6 .text 0x2a5e4..0x2a620: "spawned" or "spawned, some left out", sound 3 or 6 */
+        /* v0.6 .text 0x2a5e4..0x2a620: "spawned:" (.text 0x2a5eb, string 0xda934) or "spawned, some left out
+         * (menu.log, loader.log):" (.text 0x2a5db and 0x2a5f2, string 0xdbb74), sound 3 or 6; this port adds a count */
         st = map_load_status();
         if (st->state != MAP_DONE && st->state != MAP_ERROR && st->state != MAP_CANCELLED) return;
         s_map_loading = 0;
         if (st->state == MAP_DONE) {
-            set_status(st->skipped ? "Spawned (some left out)" : "Spawned");
+            char t[80];
+            char* o = put_text(t, st->skipped ? "Spawned, some left out (menu.log, loader.log): " : "Spawned: ", t + sizeof t);
+            o = put_uint(o, st->skipped ? st->skipped : st->placed, 1, t + sizeof t);
+            *o = 0;
+            set_status(t);
             if (st->skipped) fx_sound_fail(); else fx_sound_ok();
         } else if (st->state == MAP_ERROR) {
             char t[64] = "Spawn failed: ";

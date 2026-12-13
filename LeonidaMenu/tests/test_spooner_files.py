@@ -7,6 +7,7 @@ map_loader.c, spooner_spawn.c and osk.c runs against a scripted game (spooner_fi
 a temporary folder (fs_client_stub.c); the saved file is parsed back and spawned through map_loader.c.
 Gates: tools/v06_port.py --verify gives 0 mismatches and the PS5 cross-compile is clean."""
 import ctypes as C
+import json
 import os
 import pathlib
 import re
@@ -191,6 +192,9 @@ class Loader:
 
 
 # ---------------------------------------------------------------- the shared library ----------------------------------------
+HOOK = C.CFUNCTYPE(C.c_void_p, C.c_uint64)   # spooner_files_set_name_hook: model hash -> name (a kept buffer's address)
+
+
 class MenuItem(C.Structure):
     _fields_ = [('type', C.c_uint8), ('page', C.c_uint8), ('action', C.c_uint8), ('flags', C.c_uint8),
                 ('arg', C.c_int32), ('label', C.c_char_p), ('value', C.POINTER(C.c_int32)),
@@ -367,10 +371,11 @@ class MenuEvidence(unittest.TestCase):
         pins((0x2a89a, 'movl 0xfdec0(%rip), %eax'), (0x2a965, 'je 0x2b91d'), (0x2af5e, 'movl 0xef3e4(%rip), %eax'),
              (0x2af64, 'subl 0x132782(%rip), %eax'), (0x2af6a, 'cmpl $0x12d, %eax'), (0x2af6f, 'jb 0x2b131'),
              (0x2af75, 'movl $0x0, 0x132759(%rip)'), (0x2af7f, 'pushq $0x6'), (0x2aa3d, 'leaq 0xb28a0(%rip), %rdi'),
-             (0x2aa85, 'movl %r13d, 0x132c48(%rip)'))
+             (0x2aa85, 'movl %r13d, 0x132c48(%rip)'), (0x2ad24, 'leaq 0xb886e(%rip), %rax'), (0x2ad2b, 'leaq 0xb23f6(%rip), %rdi'))
         pins_rip((0x2a89a, 0x128760), (0x2af5e, 0x11a348), (0x2af64, 0x15d6ec), (0x2af75, 0x15d6d8), (0x2aa3d, 0xdd2e4),
-                 (0x2aa85, 0x15d6d4))
-        self.assertEqual(cstr(self.data, 0xdd2e4), "needs the loader's helper")
+                 (0x2aa85, 0x15d6d4), (0x2ad24, 0xe3599), (0x2ad2b, 0xdd128))
+        self.assertEqual([cstr(self.data, a) for a in (0xdd2e4, 0xe3599, 0xdd128)],
+                         ["needs the loader's helper", 'files:', 'files (bad ones: loader.log):'])
 
     def test_save_path(self):
         pins((0x2a636, 'cmpl $0x0, 0x1330a3(%rip)'), (0x2a7ae, 'movl $0x0, 0x132f28(%rip)'), (0x2a7d5, 'cmpl $0x5, %r12d'),
@@ -382,10 +387,13 @@ class MenuEvidence(unittest.TestCase):
              (0x2b989, 'callq 0xa884f'), (0x2b997, 'leaq 0x11aca2(%rip), %rbx'), (0x2b99e, 'leaq 0x120a5b(%rip), %r15'),
              (0x2b9a8, 'cmpq $0x20, %r12'), (0x2b9c2, 'pushq $0x1'), (0x2b9cb, 'pushq $0x3'), (0x2b9d4, 'callq 0xa884f'),
              (0x2bb77, 'callq 0x25d72'), (0x2acf7, 'cmpb $0x0, 0x30(%rax)'), (0x2ad17, 'vmovups %ymm0, 0xfdb61(%rip)'),
-             (0x2a5e4, 'cmpl $0x0, 0x4d30(%rbx)'), (0x2a620, 'callq 0x5c645'))
+             (0x2a5e4, 'cmpl $0x0, 0x4d30(%rbx)'), (0x2a620, 'callq 0x5c645'), (0x2a7c8, 'leaq 0xb2946(%rip), %rdi'),
+             (0x2a5db, 'leaq 0xb1592(%rip), %rdi'), (0x2a5eb, 'leaq 0xb0342(%rip), %rax'), (0x2a5f2, 'leaq 0xb157b(%rip), %rdi'))
         pins_rip((0x2a636, 0x15d6e0), (0x2a7ae, 0x15d6e0), (0x2a7df, 0xe2b30), (0x2b93c, 0x146cc0), (0x2b997, 0x146640),
-                 (0x2b99e, 0x14c400), (0x2ad17, 0x128880))
-        self.assertEqual(cstr(self.data, 0xe2b30), 'nothing spawned yet')
+                 (0x2b99e, 0x14c400), (0x2ad17, 0x128880), (0x2a7c8, 0xdd115), (0x2a5db, 0xdbb74), (0x2a5eb, 0xda934),
+                 (0x2a5f2, 0xdbb74))
+        self.assertEqual([cstr(self.data, a) for a in (0xe2b30, 0xdd115, 0xda934, 0xdbb74)],
+                         ['nothing spawned yet', 'get in a car first', 'spawned:', 'spawned, some left out (menu.log, loader.log):'])
 
     def test_entry_writer(self):
         # FUN_001a884f: handle at +0, type byte at +0x3e from the lane count, scale word 100 at +0x38, name cap 23
@@ -471,6 +479,29 @@ class LoaderEvidence(unittest.TestCase):
                          (0x48e09f, 'map'), (0x497d7b, 'vehicle build')):
             self.assertEqual(l.cstr(va), text, hex(va))
         self.assertEqual([l.cstr(a) for a in (0x48f559, 0x49eb2b, 0x49eb2d, 0x4aa2a9, 0x49a366, 0x4a4624)], ['X', 'Y', 'Z', 'Pitch', 'Roll', 'Yaw'])
+
+    def test_spoonertext_layout(self):
+        # sx_text (.text 0x24f10): header with the word and the folder, name and author escaped, then per kind
+        l = self.l
+        self.assertIn('sx_text', l.symbols[0x24f10])
+        self.assertIn('sx_ent', l.symbols[0x25530])
+        self.assertIn('tx_name', l.symbols[0x1fb20])
+        self.assertEqual([l.cstr(a) for a in (0x4a7f39, 0x49fd33, 0x4a4641, 0x498de4, 0x49fd61, 0x4a3493)],
+                         ['    ', '">\n', '  ', '      ', ' name="', '"'])
+        for site, needle in ((0x24f47, 'cmpq $0x4, %rcx'), (0x24f60, 'leaq 0x47bfc8(%rip), %rsi'), (0x24ff1, 'leaq 0x4876ed(%rip), %rsi'),
+                             (0x25079, 'leaq 0x47acb3(%rip), %rsi'), (0x25089, 'cmpl $0x4, -0x30(%rbp)'), (0x250a7, 'leaq 0x467efc(%rip), %rsi'),
+                             (0x250e0, 'leaq 0x46e676(%rip), %r15'), (0x250e7, 'leaq 0x482e4b(%rip), %r12'), (0x250ee, 'leaq 0x46e677(%rip), %r13'),
+                             (0x25104, 'cmpl $0x5, -0x30(%rbp)'), (0x2510a, 'leaq 0x47f530(%rip), %rcx'), (0x2511b, 'callq 0x25530'),
+                             (0x25120, 'leaq 0x4786ad(%rip), %rsi'), (0x25130, 'leaq 0x46b3c4(%rip), %r15'), (0x2513e, 'leaq 0x46d26e(%rip), %r13'),
+                             (0x2517d, 'callq 0x25530'), (0x251ce, 'cmpl $0x47, %ebx'), (0x251d5, 'cmpl $0x5, -0x30(%rbp)'),
+                             (0x251db, 'leaq 0x477727(%rip), %rsi'), (0x251ef, 'leaq 0x482d48(%rip), %rsi')):
+            self.assertIn(needle, ins(site, LOADER), hex(site))
+        for site, va in ((0x24f60, 0x4a0f2f), (0x24ff1, 0x4ac6e5), (0x25079, 0x49fd33), (0x250a7, 0x48cfaa), (0x250e0, 0x49375d),
+                         (0x250e7, 0x4a7f39), (0x250ee, 0x49376c), (0x2510a, 0x4a4641), (0x25120, 0x49d7d4), (0x25130, 0x4904fb),
+                         (0x2513e, 0x4923b3), (0x251db, 0x49c909), (0x251ef, 0x4a7f3e)):
+            self.assertEqual(rip(site, LOADER), va, hex(site))
+        self.assertEqual([l.cstr(a) for a in (0x49d7d4, 0x4904fb, 0x4923b3, 0x49c909)],
+                         ['  <SpoonerAttachments>\n', '    <Attachment>\n', '    </Attachment>\n', '  </SpoonerAttachments>\n'])
 
     def test_entry_fields_and_limits(self):
         # sx_ent: the entry byte + 0x3f bits, the attachment byte + 0x42, the type byte + 0x3e, the name at +0x68
@@ -707,9 +738,307 @@ class Behaviour(unittest.TestCase):
         m.sf_script_pos(-1.5, -2.5, -3.5); m.sf_script_rot(0.0, 0.0, 0.0)
         self.assertEqual(m.spooner_files_action(PAGE_MAPS, ACTION, 0x100), 1)
         m.sf_run(400)
-        self.assertEqual((m.sf_creates(), m.sf_roster(), m.sf_status(), m.sf_fail()), (2, 4, b'Spawned', 0))
+        self.assertEqual((m.sf_creates(), m.sf_roster(), m.sf_status(), m.sf_fail()), (2, 4, b'Spawned: 2', 0))
         for k in range(2):
             self.assertEqual(m.sf_created_model(k), MODEL_A)
             self.assertEqual([m.sf_created_pos(k, i) for i in range(3)], [f32(float(fmt(v))) for v in pos[k]])
         self.assertNotEqual(m.sf_map_state(), 0)                    # the loader was driven, not skipped
         self.assertEqual(m.sf_wrong(), 0)
+
+    # ---- save: guards, keyboard, file names ----
+    def test_save_left_out_at_32(self):
+        # at most 32 objects (loader table 0x4b1a30); the rest is left out and said so
+        m = self.lib
+        m.sf_run(3)
+        self.objects(33)
+        self.save(name=b'Big')
+        self.assertEqual(m.sf_status(), b'Saved: Big_by_Tom.xml (32 entries, 1 left out)')
+        text = (self.root / DIR_MAPS.lstrip('/') / 'Big_by_Tom.xml').read_text()
+        self.assertEqual((text.count('  <Placement>\n'), text.count('  </Placement>\n')), (32, 32))
+        self.assertEqual(m.sf_wrong(), 0)
+        self.objects(1, base=300.0)                                 # the 34th object never reaches a native
+        self.assertEqual(m.sf_wrong(), 0)
+
+    def test_broken_object_is_left_out(self):
+        # a handle the game does not resolve to a model: no entry, no native read for it
+        m = self.lib
+        m.sf_run(3)
+        self.objects(2)
+        m.sf_object_broken(77, 0, 0x500000)
+        self.save(name=b'Broke')
+        self.assertEqual(m.sf_status(), b'Saved: Broke_by_Tom.xml (2 entries)')
+        self.assertEqual(m.sf_wrong(), 0)                          # the broken one asked for nothing unscripted
+        root = ET.fromstring((self.root / DIR_MAPS.lstrip('/') / 'Broke_by_Tom.xml').read_text())
+        self.assertEqual(len(root.findall('Placement')), 2)
+
+    def test_empty_name_and_author(self):
+        # v0.6 accepts an empty name (tx_name leaves the slug empty) and writes an empty author as "unknown"
+        m = self.lib
+        m.sf_run(3)
+        self.objects(1)
+        self.save(name=b'', author=b'')
+        self.assertEqual(m.sf_status(), b'Saved: _by_unknown.xml (1 entry)')
+        root = ET.fromstring((self.root / DIR_MAPS.lstrip('/') / '_by_unknown.xml').read_text())
+        self.assertEqual((root.get('name'), root.get('author')), ('', 'unknown'))
+
+    def test_keyboard_closed_reopens_up_to_150(self):
+        m = self.lib
+        m.sf_run(3)
+        self.objects(1)
+        m.spooner_files_action(PAGE_MAPS, ACTION, SAVE_MAPS)
+        m.sf_run(1)
+        self.assertEqual((m.spooner_files_osk_busy(), m.sf_title(0)), (1, b'Map name'))
+        for _ in range(150):
+            m.sf_osk_answer(2, b'')                                # closed without text
+            m.sf_run(1)
+        self.assertEqual((m.sf_fail(), m.spooner_files_osk_busy()), (0, 1))   # reopened every time
+        self.assertEqual((m.sf_osk_opens(), m.sf_title(0)), (151, b'Map name'))
+        m.sf_osk_answer(2, b'')
+        m.sf_run(1)
+        self.assertEqual((m.sf_status(), m.sf_fail(), m.spooner_files_osk_busy()), (b'Keyboard closed: nothing saved', 1, 0))
+        self.assertFalse((self.root / DIR_MAPS.lstrip('/')).exists())
+
+    def test_keyboard_cancel_then_answer(self):
+        m = self.lib
+        m.sf_run(3)
+        self.objects(1)
+        m.spooner_files_action(PAGE_MAPS, ACTION, SAVE_MAPS)
+        m.sf_run(1)
+        m.sf_osk_answer(-1, b'')
+        m.sf_run(1)
+        m.sf_osk_answer(-1, b'')
+        m.sf_run(1)
+        self.assertEqual(m.sf_title(2), b'Map name')              # the same prompt a third time
+        m.sf_osk_answer(1, b'Pier')
+        m.sf_run(6)
+        m.sf_osk_answer(-1, b'')                                   # the author prompt reopens too
+        m.sf_run(1)
+        self.assertEqual(m.sf_title(4), b'Author (your name)')
+        m.sf_osk_answer(1, b'Tom')
+        m.sf_run(10)
+        self.assertEqual(m.sf_status(), b'Saved: Pier_by_Tom.xml (1 entry)')
+
+    def test_keyboard_refused(self):
+        m = self.lib
+        m.sf_run(3)
+        self.objects(1)
+        m.sf_osk_refuse(1)
+        m.spooner_files_action(PAGE_MAPS, ACTION, SAVE_MAPS)
+        m.sf_run(1)
+        self.assertEqual((m.sf_status(), m.sf_fail(), m.spooner_files_osk_busy()), (b'Keyboard refused', 1, 0))
+        m.sf_osk_refuse(0)
+
+    def test_name_is_cut_to_31(self):
+        # v0.6 .text 0x1d2b9 copies at most 31 characters; tx_name keeps the printable ones
+        m = self.lib
+        m.sf_run(3)
+        self.objects(1)
+        self.save(name=b'a' * 40 + b'/\\:x')
+        files = sorted(p.name for p in (self.root / DIR_MAPS.lstrip('/')).iterdir())
+        self.assertEqual(files, ['a' * 31 + '_by_Tom.xml'])
+        root = ET.fromstring((self.root / DIR_MAPS.lstrip('/') / files[0]).read_text())
+        self.assertEqual(root.get('name'), 'a' * 31)
+
+    def test_second_file_with_the_same_name_gets_a_number(self):
+        # loader cx_new 0x248b0..0x248d3: "<name>_by_<author>.xml", then " (2)" up to " (99)"
+        m = self.lib
+        m.sf_run(3)
+        self.objects(1)
+        self.save(name=b'Pier')
+        self.objects(1, base=200.0)
+        self.save(name=b'Pier')
+        self.assertEqual(m.sf_status(), b'Saved: Pier_by_Tom (2).xml (2 entries)')
+        self.assertEqual(sorted(p.name for p in (self.root / DIR_MAPS.lstrip('/')).iterdir()), ['Pier_by_Tom (2).xml', 'Pier_by_Tom.xml'])
+
+    def test_escaping_and_number_format(self):
+        # attributes escape & < > "; numbers print like %.4f, also at an exact tie and in the last decimal place
+        m = self.lib
+        m.sf_run(3)
+        values = [(0.03125, 0.09375, -0.0), (123456.789, -0.00005, 1e6 + 0.03), (0.5, -1.5, 2.5)]
+        for i, v in enumerate(values):
+            m.sf_object(i + 1, 0x11, 0x100000 + 0x100 * i, 0x200000 + 0x100 * i, MODEL_A)
+            m.sf_script_pos(*v)
+            m.sf_script_rot(0.03125, -0.09375, 3.1415927)
+        self.save(name=b'Pier & <deck> "q"')
+        path = self.root / DIR_MAPS.lstrip('/') / 'Pier & <deck> "q"_by_Tom.xml'
+        self.assertTrue(path.exists())
+        root = ET.fromstring(path.read_text())
+        self.assertEqual(root.get('name'), 'Pier & <deck> "q"')
+        for i, v in enumerate(values):
+            pr = root.findall('Placement')[i].find('PositionRotation')
+            self.assertEqual([pr.findtext(a) for a in ('X', 'Y', 'Z')], [fmt(x) for x in v], i)
+            self.assertEqual([pr.findtext(a) for a in ('Pitch', 'Roll', 'Yaw')], [fmt(deg(0.03125)), fmt(deg(-0.09375)), fmt(deg(3.1415927))], i)
+        self.assertEqual(fmt(deg(3.1415927)), '180.0000')          # the float product is exactly 180: no wrap
+        self.assertEqual(fmt(deg(3.2)), fmt(f32(f32(RAD_TO_DEG * f32(3.2)) - 360.0)))   # above 180: one wrap
+        self.assertEqual(fmt(deg(-3.2)), '176.6535')              # below -180: one wrap the other way
+        self.assertEqual(fmt(deg(6.3)), fmt(f32(f32(RAD_TO_DEG * f32(6.3)) - 360.0)))
+
+    # ---- action guard and the request token ----
+    def test_name_hook(self):
+        # HashName is the hex hash unless a hook resolves the model; 23 characters at most (loader .text 0x2559b)
+        m = self.lib
+        m.spooner_files_set_name_hook.argtypes = [HOOK]
+        names = {MODEL_A: C.create_string_buffer(b'RT197_1'), MODEL_B: C.create_string_buffer(b'x' * 40)}
+
+        @HOOK
+        def hook(model):
+            buf = names.get(model)           # any other model: 0, so the hex form
+            return C.addressof(buf) if buf is not None else None
+        m.spooner_files_set_name_hook(hook)
+        m.sf_run(3)
+        self.objects(1)
+        m.sf_object(5, 0, 0x900000, 0xa00000, MODEL_B)
+        m.sf_script_pos(1, 2, 3); m.sf_script_rot(0, 0, 0)
+        self.save(name=b'Named')
+        text = (self.root / DIR_MAPS.lstrip('/') / 'Named_by_Tom.xml').read_text()
+        self.assertEqual(text.count('<HashName>RT197_1</HashName>'), 1)
+        self.assertEqual(text.count('<HashName>%s</HashName>' % ('x' * 23)), 1)
+        m.spooner_files_set_name_hook(HOOK())
+
+    def test_action_guard(self):
+        m = self.lib
+        m.spooner_files_action(PAGE_MAPS, ACTION, 0x100)           # before any listing: refused
+        self.assertEqual(m.sf_fail(), 1)
+        self.put(DIR_MAPS, 'a.xml', v06_map('a', '', (0, 0, 0), []))
+        m.sf_run(6)
+        self.assertEqual(m.spooner_files_count(PAGE_MAPS), 4)
+        m.spooner_files_action(PAGE_MAPS, ACTION, 0x101)           # index 1 with one file: refused
+        self.assertEqual(m.sf_fail(), 2)
+        m.spooner_files_action(PAGE_MAPS, ACTION, 0x100)           # Spawn goes into the one-slot queue
+        self.assertEqual(m.sf_fail(), 2)
+        m.spooner_files_action(PAGE_MAPS, ACTION, 0x100)           # the queue is taken: refused
+        self.assertEqual(m.sf_fail(), 3)
+        m.sf_run(2)
+        self.assertEqual((m.spooner_files_map_active(), m.sf_status()), (1, b'Spawn: loading'))
+        m.spooner_files_action(PAGE_MAPS, ACTION, 0x100)           # a load is running: refused (.text 0xac1ec)
+        self.assertEqual(m.sf_fail(), 4)
+        m.sf_run(30)
+        self.assertEqual((m.spooner_files_map_active(), m.sf_status(), m.sf_fail()), (0, b'Spawn failed: no_placements', 5))
+        m.sf_page(73)
+        m.spooner_files_action(PAGE_MAPS, ACTION, 0x100)           # another page is open: not ours any more
+        self.assertEqual(m.sf_fail(), 5)
+        m.sf_page(PAGE_MAPS)
+
+    def test_delete_is_refused_and_explained(self):
+        m = self.lib
+        self.put(DIR_MAPS, 'a.xml', v06_map('a', '', (0, 0, 0), []))
+        m.sf_run(6)
+        m.sf_cross(1)
+        self.assertEqual(m.spooner_files_action(PAGE_MAPS, ACTION, 0x100), 1)   # Delete passes the guard (v0.6 .text 0xac1e0)
+        m.sf_run(2)
+        self.assertEqual((m.sf_status(), m.sf_fail()), (b'Delete needs an unlink request in the file service', 1))
+        self.assertTrue((self.root / DIR_MAPS.lstrip('/') / 'a.xml').exists())
+        m.sf_cross(0)
+
+    # ---- Saved vehicles (XML) ----
+    def car(self, model=VEHICLE_MODEL):
+        """the player sits in a car the game answers with; the menu asks the native twice (guard and entry)"""
+        m = self.lib
+        m.sf_car(9, 8, 0x300000, 0x400000, model)
+        m.sf_script_car(9, 8)
+        m.sf_script_car(9, 8)
+
+    def test_vehicles_page(self):
+        m = self.lib
+        m.sf_page(PAGE_VEHICLES)
+        m.sf_run(4)
+        self.assertEqual([r[:5] for r in self.rows(PAGE_VEHICLES)],
+                         [(1, 0, ACTION, SAVE_VEHICLES, 'Save my car + attachments'), (1, 4, 0, 0, 'Cross on a build'),
+                          (1, 0, ACTION, RELOAD_VEHICLES, 'Reload folder')])
+        self.assertEqual((m.sf_status(), m.sf_ok()), (b'Folder is empty', 1))
+        self.put(DIR_VEHICLES, 'wheels.xml', v06_build('Wheels', 'Tom', VEHICLE_MODEL, '0x%016X' % VEHICLE_MODEL))
+        self.put(DIR_MAPS, 'not-here.xml', v06_map('x', '', (0, 0, 0), []))
+        m.spooner_files_action(PAGE_VEHICLES, ACTION, RELOAD_VEHICLES)
+        m.sf_run(8)
+        self.assertEqual([(r[3], r[4], r[5]) for r in self.rows(PAGE_VEHICLES)[3:]], [(0x100, 'Wheels', 'by Tom')])
+        self.assertEqual(m.spooner_files_map_file(0, C.create_string_buffer(64), 64), 0)   # only the maps page hands out files
+
+    def test_build_needs_a_known_car(self):
+        m = self.lib
+        m.sf_page(PAGE_VEHICLES)
+        m.sf_run(3)
+        m.spooner_files_action(PAGE_VEHICLES, ACTION, SAVE_VEHICLES)
+        m.sf_run(1)
+        self.assertEqual((m.sf_status(), m.sf_fail(), m.sf_title(0)), (b'Get in a car first', 1, b''))
+        self.car(MODEL_A)                                          # a model outside kVeh: FUN_001a863c answers -1
+        m.spooner_files_action(PAGE_VEHICLES, ACTION, SAVE_VEHICLES)
+        m.sf_run(1)
+        self.assertEqual((m.sf_status(), m.sf_fail(), m.sf_title(1)), (b'Get in a car first', 2, b''))
+
+    def test_build_text_and_spawn(self):
+        m = self.lib
+        m.sf_page(PAGE_VEHICLES)
+        m.sf_run(3)
+        self.car()
+        self.save(name=b'Wheels', page=PAGE_VEHICLES, arg=SAVE_VEHICLES)
+        self.assertEqual((m.sf_title(0), m.sf_title(1)), (b'Build name', b'Author (your name)'))
+        path = self.root / DIR_VEHICLES.lstrip('/') / 'Wheels_by_Tom.xml'
+        self.assertEqual(path.read_text(), v06_build('Wheels', 'Tom', VEHICLE_MODEL, '0x%016X' % VEHICLE_MODEL))
+        self.assertEqual(m.sf_status(), b'Saved: Wheels_by_Tom.xml (1 entry)')
+        self.assertEqual((self.rows(PAGE_VEHICLES)[3][4:6]), ('Wheels', 'by Tom'))
+        # Cross on the build: the head is read and the model of the car comes back; the spawner is not wired here
+        self.assertEqual(m.spooner_files_action(PAGE_VEHICLES, ACTION, 0x100), 1)
+        m.sf_run(40)
+        self.assertEqual((m.spooner_files_build_model(), m.sf_status(), m.sf_creates()), (VEHICLE_MODEL, b'Build car: 0x%016X' % VEHICLE_MODEL, 0))
+        self.assertEqual(m.sf_wrong(), 0)
+
+
+def v06_build(name, author, model, hash_name):
+    """The vehicle build as the v0.6 loader's sx_text (.text 0x24f10) and sx_ent spell it: the car with indent "  ",
+    then the (here empty) SpoonerAttachments block."""
+    i = '  '
+    out = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<!-- Leonida Spooner vehicle build (XML_COMMUNITY.md, "Spooner maps and vehicles"). Share it: copy this file '
+           'into /data/leonida/xml/spooner/vehicles/ -->\n')
+    out += '<Vehicle version="1" name="%s" author="%s">\n' % (esc(name), esc(author))
+    out += i + '<ModelHash>0x%016X</ModelHash>\n' % model
+    out += i + '<Type>2</Type>\n' + i + '<HashName>%s</HashName>\n' % hash_name + i + '<InitialHandle>1</InitialHandle>\n'
+    for tag, on in (('FrozenPos', False), ('IsVisible', True), ('IsInvincible', False), ('IsCollisionProof', False)):
+        out += i + '<%s>%s</%s>\n' % (tag, 'true' if on else 'false', tag)
+    out += i + '<PlayerInvisible>false</PlayerInvisible>\n' + i + '<PlayerAlpha>0</PlayerAlpha>\n'
+    out += i + '<VehicleProperties neon="0">\n' + i + '</VehicleProperties>\n'
+    out += i + '<Attachment isAttached="false"/>\n'
+    out += '  <SpoonerAttachments>\n  </SpoonerAttachments>\n</Vehicle>\n'
+    return out
+
+
+# ---------------------------------------------------------------- gates -------------------------------------------------------
+class Gates(unittest.TestCase):
+    """The delivery gate of the port process: the verifier and the PS5 cross-compile."""
+
+    def test_verifier_gate(self):
+        out = subprocess.run([sys.executable, str(REPO / 'tools/v06_port.py'), '--verify', str(MODULE), '--elf', str(ELF)],
+                             capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        self.assertEqual(json.loads(out.stdout[out.stdout.index('{'):])['mismatches'], [])
+
+    def test_verifier_catches_a_wrong_native(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            wrong = pathlib.Path(tmp) / 'spooner_files.c'
+            text = MODULE.read_text()
+            self.assertIn('0x6f60530u', text)
+            wrong.write_text(text.replace('0x6f60530u', '0x6f60534u'))
+            out = subprocess.run([sys.executable, str(REPO / 'tools/v06_port.py'), '--verify', str(wrong), '--elf', str(ELF)],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(json.loads(out.stdout[out.stdout.index('{'):])['mismatches'], [])
+
+    def test_cross_compile_is_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = pathlib.Path(tmp) / 'spooner_files.o'
+            cmd = [CLANG, '-I', str(SRC), '-target', 'x86_64-pc-freebsd12-elf', '-ffreestanding', '-fno-builtin', '-nostdlib',
+                   '-fPIC', '-O2', '-std=gnu17', '-mavx2', '-mfma', '-mbmi', '-mbmi2', '-Wall', '-Wextra', '-DOL_TICK_RPC',
+                   '-DOL_VO_RELAY', '-c', str(MODULE), '-o', str(obj)]
+            out = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual((out.returncode, out.stderr), (0, ''), out.stderr[-2000:])
+            nm = subprocess.run([str(pathlib.Path(CLANG).with_name('llvm-nm')), '-u', str(obj)], capture_output=True, text=True, check=True).stdout
+            undefined = {line.split()[-1] for line in nm.splitlines() if line.strip()}
+        # everything the module needs from the rest of the menu or the game side, and nothing from a C library
+        self.assertEqual(undefined, {'fx_call', 'fx_coords', 'fx_native', 'fx_player', 'fx_read64', 'fx_sound_fail', 'fx_sound_ok',
+                                     'fx_vec3', 'g_frame', 'g_page', 'g_rev', 'g_spoonerFreeze', 'kVeh',
+                                     'map_load_begin_dir', 'map_load_status', 'ol_fs_busy', 'ol_fs_list', 'ol_fs_read',
+                                     'ol_fs_write', 'ol_osk_open', 'ol_osk_poll', 'spooner_effects_count',
+                                     'spooner_effects_entry'})
+
+
+if __name__ == '__main__':
+    unittest.main()
