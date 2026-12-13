@@ -179,6 +179,9 @@ static void dbg_read(int pid, uint64_t addr, void *buf, int len)
 	recv_all(buf, len);
 }
 
+/* De gevonden call-site in PLAYER_PED_ID, zodat de probe kan zien of de patch blijft staan. */
+static int g_ppid_site = -1;
+
 /* Draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos wordt door
  * beide hooks opgehoogd; samen zeggen ze of de haakjes vuren en of de tick doorloopt. */
 static void probe_menu(uint64_t image)
@@ -189,6 +192,34 @@ static void probe_menu(uint64_t image)
 		dbg_read(PID, image + MENU_SYM_g_hookPos, &hooks, sizeof(hooks));
 		dbg_read(PID, image + MENU_SYM_g_open, &opened, sizeof(opened));
 		LOG3("tick frame/hooks/open", frames, hooks, opened);
+		/* RPC-box: state (0 leeg, 2 wacht, 4 klaar), lengte, soort. Zo is te zien of de brug
+		 * een frame post en of de menu het opneemt. */
+		uint32_t box[6] = {0};
+		dbg_read(PID, image + MENU_SYM_ol_rpc_box, box, sizeof(box));
+		LOG3("box state/len/kind", box[2], box[3], box[4]);
+		/* De twee poorten van script_hook: g_args moet gevuld zijn (anders keert de hook meteen
+		 * terug) en g_scriptFrame moet bijblijven met g_frame. */
+		uint64_t args = 0;
+		uint32_t script_frame = 0;
+		dbg_read(PID, image + MENU_SYM_g_args, &args, sizeof(args));
+		dbg_read(PID, image + MENU_SYM_g_scriptFrame, &script_frame, sizeof(script_frame));
+		LOG3("g_args hi/scriptFrame/s-frame", (uint32_t)(args >> 32), script_frame, frames);
+		LOG3("g_args mid/lo", (uint32_t)((args >> 16) & 0xffff), (uint32_t)args, 0);
+		/* De hook-ring: 'S' is script_hook, 'P' de padtick, 'A' de acquire-hook. Zo is te zien
+		 * welke haak daadwerkelijk loopt, wat een oplopende teller niet zegt. */
+		uint8_t ring[64] = {0};
+		dbg_read(PID, image + MENU_SYM_g_hookLog, ring, sizeof(ring));
+		uint32_t ns = 0, np = 0, na = 0;
+		for (int k = 0; k < 64; ++k) { ns += ring[k] == 'S'; np += ring[k] == 'P'; na += ring[k] == 'A'; }
+		LOG3("ring S/P/A", ns, np, na);
+		/* Staat de call-patch er nog? E8 + rel32 op PLAYER_PED_ID+site; een teruggezette pagina
+		 * zou hier de originele bytes (naar GAME_NATIVE_LOCK) laten zien. */
+		if (g_ppid_site >= 0) {
+			uint8_t call5[8] = {0};
+			dbg_read(PID, (uint64_t)(GAME_PLAYER_PED_ID + g_ppid_site), call5, sizeof(call5));
+			uint32_t rel = (uint32_t)call5[1] | ((uint32_t)call5[2] << 8) | ((uint32_t)call5[3] << 16) | ((uint32_t)call5[4] << 24);
+			LOG3("ppid opcode/site/rel", call5[0], (uint32_t)g_ppid_site, rel);
+		}
 		usleep(1000000);
 	}
 }
@@ -581,6 +612,7 @@ int main(void)
 	for (int i = 0; i <= 0x3a && site < 0; ++i)
 		if (code[i] == 0xe8 && (int64_t)GAME_PLAYER_PED_ID + i + 5 + *(int32_t *)(code + i + 1) == GAME_NATIVE_LOCK)
 			site = i;
+	g_ppid_site = site;
 	if (site < 0) {
 		LOG("warn: PPID call site not found");
 	} else {
@@ -594,18 +626,7 @@ int main(void)
 		dbg_write(PID, GAME_PLAYER_PED_ID + site + 1, &rel, sizeof(rel));
 	}
 	LOG("menu installed: L3 + Square");
-	/* Diagnose: draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos
-	 * wordt door beide hooks opgehoogd, dus samen zeggen ze of de haakjes daadwerkelijk vuren en
-	 * of de menu-tick doorloopt. Tien seconden volstaan: de eerste hartslag van de oude menu kwam
-	 * binnen één seconde. */
-	for (int probe = 0; probe < 10; ++probe) {
-		uint32_t frames = 0, hooks = 0, opened = 0;
-		dbg_read(PID, image + MENU_SYM_g_frame, &frames, sizeof(frames));
-		dbg_read(PID, image + MENU_SYM_g_hookPos, &hooks, sizeof(hooks));
-		dbg_read(PID, image + MENU_SYM_g_open, &opened, sizeof(opened));
-		LOG3("tick frame/hooks/open", frames, hooks, opened);
-		usleep(1000000);
-	}
+	probe_menu(image);
 #ifdef OL_BRIDGE
 	return bridge_run(image);
 #else
