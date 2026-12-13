@@ -1,0 +1,187 @@
+{
+  "heading_deg_clockwise": 195.0,
+  "yaw_deg_ccw": 165.0,
+  "bron": [
+    "gta6-cruiseschipmod/docs/schijnvloer-bound-voorstel.json",
+    "gta6-cruiseschipmod/docs/stuurhutvloer-geheugenpatch-plan.json",
+    "openleonida-mcp/docs/metingen/blue205.json",
+    "openleonida-mcp/docs/metingen/bluecheck205.json"
+  ],
+  "formules": {
+    "lokaal": "v = vertex_centre + i16*vertex_scale",
+    "wereld": "w = origin + Rz(yaw)*v, Rz tegen de klok in (standaard 2D-rotatie); 165° tegen de klok in voor koers 195°",
+    "oriëntatie_check": "ship_transform_point en bridge_surface_survey.py; oud plan-centrum niet als ijkpunt gebruikt"
+  },
+  "checks": {
+    "bbox_midden_lokaal": [
+      2.451416492462158,
+      -1.3447246551513672
+    ],
+    "bbox_halve_afmetingen": [
+      11.046631336212158,
+      24.449708938598633
+    ],
+    "plan_half_sizes": [
+      11.05,
+      24.45
+    ],
+    "bbox_midden_wereld": [
+      226.58244885011194,
+      -258.85165645061403
+    ],
+    "plan_centre_xy": [
+      225.88895948069657,
+      -260.12479892089084
+    ],
+    "verschil_midden_m": 1.4497652413803657,
+    "z_vloer_wereld_min_max": [
+      30.627884039416088,
+      30.629348866833915
+    ],
+    "gemeten_mesh_z_blue205": 30.62889755439477,
+    "plan_floor_top_z": 30.628552000000003,
+    "gemeten_mesh_z_driehoek": 30,
+    "driehoeken": 94,
+    "randranden_uit_topologie": 64,
+    "randranden_uit_neighbours_65535": 64,
+    "driehoeken_omhoog_(+z-normaal) / totaal": 94,
+    "onderlinge_afstanden_m": {
+      "T1-T2": 29.189965254765777,
+      "T1-T3": 25.615113522890237,
+      "T2-T3": 41.16671253009799
+    },
+    "bluecheck205_pad0_lokaal": [
+      8.69628489361767,
+      -3.120601774853377,
+      2.8974480000000007
+    ],
+    "bluecheck205_pad0_in_driehoek": [
+      44
+    ],
+    "bluecheck205_pad0_afstand_rand_m": 4.729074555253326,
+    "blue205_triangle_30_midden_wereld": null,
+    "blue205_triangle_30_zwaartepunt_lokaal": [
+      7.018359834886571,
+      -7.648855058277692,
+      -1.2836914089720286
+    ],
+    "blue205_triangle_30_zwaartepunt_wereld": [
+      223.80274933960422,
+      -251.58032216701656,
+      30.628860591027973
+    ],
+    "blue205_triangle_30_mesh_z_berekend": 30.628860591027973,
+    "blue205_triangle_30_mesh_z_verschil_m": 3.696336679581691e-05,
+    "roundtrip_max_fout_m": 5.222345607651167e-14
+  },
+  "testpunten": [
+    {
+      "naam": "T1",
+      "driehoek_index": 45,
+      "vertex_indices": [
+        33,
+        36,
+        35
+      ],
+      "lokaal_m": {
+        "x": 12.271043005086536,
+        "y": -3.724317519660975,
+        "z": -1.2834167789059214
+      },
+      "wereld_m": {
+        "x": 217.71330194998035,
+        "y": -254.01163988947016,
+        "z": 30.62913522109408
+      },
+      "wereld_m_met_plan_yaw": {
+        "x": 217.71329912317424,
+        "y": -254.0116444338811,
+        "z": 30.62913522109408
+      },
+      "afstand_tot_buitenrand_m": 1.1073816402435894,
+      "inradius_driehoek_m": 1.0895222663075128,
+      "afstand_tot_dichtstbijzijnde_bekende_prop_m": 9.815897136886534,
+      "onzekerheid_m": {
+        "kwantisatie_vertex_xy_max": 0.0004093965429103317,
+        "yaw_afronding_195_vs_plan": 5.351869154243989e-06,
+        "origin_afronding": 7.071067811865476e-07,
+        "z_vlakhelling_op_punt_max": 0.001464827417828829,
+        "totaal_xy_worstcase": 0.0004154555188457622
+      }
+    },
+    {
+      "naam": "T2",
+      "driehoek_index": 73,
+      "vertex_indices": [
+        26,
+        55,
+        32
+      ],
+      "lokaal_m": {
+        "x": -5.7499735824353,
+        "y": 19.238631609897627,
+        "z": -1.2832031331660856
+      },
+      "wereld_m": {
+        "x": 229.17701872140123,
+        "y": -280.856327806432,
+        "z": 30.629348866833915
+      },
+      "wereld_m_met_plan_yaw": {
+        "x": 229.17702709795122,
+        "y": -280.85632756657515,
+        "z": 30.629348866833915
+      },
+      "afstand_tot_buitenrand_m": 2.003853027730153,
+      "inradius_driehoek_m": 0.823371739590501,
+      "afstand_tot_dichtstbijzijnde_bekende_prop_m": 20.654307912047273,
+      "onzekerheid_m": {
+        "kwantisatie_vertex_xy_max": 0.0004093965429103317,
+        "yaw_afronding_195_vs_plan": 8.37998335802792e-06,
+        "origin_afronding": 7.071067811865476e-07,
+        "z_vlakhelling_op_punt_max": 0.001464827417828829,
+        "totaal_xy_worstcase": 0.00041848363304954614
+      }
+    },
+    {
+      "naam": "T3",
+      "driehoek_index": 7,
+      "vertex_indices": [
+        69,
+        70,
+        63
+      ],
+      "lokaal_m": {
+        "x": -5.749973582435301,
+        "y": -21.92808092020036,
+        "z": -1.2832031331660856
+      },
+      "wereld_m": {
+        "x": 239.8317479484512,
+        "y": -241.0923369901925,
+        "z": 30.629348866833915
+      },
+      "wereld_m_met_plan_yaw": {
+        "x": 239.8317397299037,
+        "y": -241.09233230369645,
+        "z": 30.629348866833915
+      },
+      "afstand_tot_buitenrand_m": 2.0038530277301536,
+      "inradius_driehoek_m": 0.823371739590501,
+      "afstand_tot_dichtstbijzijnde_bekende_prop_m": 20.765370990720964,
+      "onzekerheid_m": {
+        "kwantisatie_vertex_xy_max": 0.0004093965429103317,
+        "yaw_afronding_195_vs_plan": 9.460854547297659e-06,
+        "origin_afronding": 7.071067811865476e-07,
+        "z_vlakhelling_op_punt_max": 0.001464827417828829,
+        "totaal_xy_worstcase": 0.0004195645042388159
+      }
+    }
+  ],
+  "voorbehouden": [
+    "Koersconventie van ship_steer.c. Het oude plan-centrum wijkt af. Geen live verificatie van de meshoriëntatie.",
+    "Meubels: geen meubellijst gevonden; alleen de eerste 7 van 12 roster-posities (bluecheck205) zijn gebruikt als indicatieve props, hun aard/afmeting is onbekend. Afstand tot meubels is dus NIET gegarandeerd.",
+    "Het lokale vlak is vrijwel vlak (z-spreiding ~1 mm); het gebonden voorstel is OFFLINE en dat de blauwe materiaal-/render-vloer exact gelijk is aan dit bound-voorstel is niet geverifieerd (original_blue_material_verified=false).",
+    "Geen live toets; punten zijn niet in-game bevestigd."
+  ]
+}

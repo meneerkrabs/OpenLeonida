@@ -1,0 +1,519 @@
+{
+  "beschrijving": "Offline analyzer: loslaatpositie, eerste gemeten positie en horizontale verschuiving.",
+  "definities": "zie docstring in loslaat_analyse.py",
+  "let_op": "Geen rand afgeleid; startpunten/target zijn alleen context.",
+  "runs": [
+    {
+      "loslaat_positie": [
+        215.79,
+        -260.36,
+        31.96
+      ],
+      "eerste_gemeten_positie": [
+        215.79,
+        -260.36,
+        31.81
+      ],
+      "horizontale_verschuiving_m": 0.0,
+      "dx_m": 0.0,
+      "dy_m": 0.0,
+      "verticale_verandering_m": -0.15,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": false,
+      "context": {
+        "target": [
+          215.785,
+          -260.364,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue212T1.json",
+      "run": "blue212T1"
+    },
+    {
+      "loslaat_positie": [
+        215.79,
+        -260.36,
+        31.96
+      ],
+      "eerste_gemeten_positie": [
+        215.79,
+        -260.36,
+        31.81
+      ],
+      "horizontale_verschuiving_m": 0.0,
+      "dx_m": 0.0,
+      "dy_m": 0.0,
+      "verticale_verandering_m": -0.15,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": false,
+      "context": {
+        "target": [
+          215.785,
+          -260.364,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue213T1.json",
+      "run": "blue213T1"
+    },
+    {
+      "loslaat_positie": [
+        225.89,
+        -260.12,
+        32.0
+      ],
+      "eerste_gemeten_positie": [
+        225.76,
+        -260.09,
+        -4.31
+      ],
+      "horizontale_verschuiving_m": 0.1334,
+      "dx_m": -0.13,
+      "dy_m": 0.03,
+      "verticale_verandering_m": -36.31,
+      "released_samples": 3,
+      "released_stabiel": false,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          225.88896,
+          -260.1248,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue214center.json",
+      "run": "blue214center"
+    },
+    {
+      "loslaat_positie": [
+        221.01,
+        -255.52,
+        32.0
+      ],
+      "eerste_gemeten_positie": [
+        220.79,
+        -255.58,
+        16.79
+      ],
+      "horizontale_verschuiving_m": 0.228,
+      "dx_m": -0.22,
+      "dy_m": -0.06,
+      "verticale_verandering_m": -15.21,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          221.01,
+          -255.516,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue214helm.json",
+      "run": "blue214helm"
+    },
+    {
+      "loslaat_positie": [
+        215.79,
+        -260.36,
+        32.03
+      ],
+      "eerste_gemeten_positie": [
+        215.79,
+        -260.36,
+        31.8
+      ],
+      "horizontale_verschuiving_m": 0.0,
+      "dx_m": 0.0,
+      "dy_m": 0.0,
+      "verticale_verandering_m": -0.23,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": false,
+      "context": {
+        "target": [
+          215.785,
+          -260.364,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue215cross.json",
+      "run": "blue215cross"
+    },
+    {
+      "loslaat_positie": [
+        218.0,
+        -258.72,
+        31.96
+      ],
+      "eerste_gemeten_positie": [
+        219.64,
+        -258.45,
+        16.79
+      ],
+      "horizontale_verschuiving_m": 1.6621,
+      "dx_m": 1.64,
+      "dy_m": 0.27,
+      "verticale_verandering_m": -15.17,
+      "released_samples": 3,
+      "released_stabiel": false,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          218.0,
+          -258.72,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue216ahead.json",
+      "run": "blue216ahead"
+    },
+    {
+      "loslaat_positie": [
+        217.54,
+        -259.21,
+        31.97
+      ],
+      "eerste_gemeten_positie": [
+        217.54,
+        -259.21,
+        31.81
+      ],
+      "horizontale_verschuiving_m": 0.0,
+      "dx_m": 0.0,
+      "dy_m": 0.0,
+      "verticale_verandering_m": -0.16,
+      "released_samples": 3,
+      "released_stabiel": false,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": false,
+      "context": {
+        "target": [
+          217.54,
+          -259.21,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue216last.json",
+      "run": "blue216last"
+    },
+    {
+      "loslaat_positie": [
+        217.77,
+        -258.96,
+        31.97
+      ],
+      "eerste_gemeten_positie": [
+        217.77,
+        -258.96,
+        31.8
+      ],
+      "horizontale_verschuiving_m": 0.0,
+      "dx_m": 0.0,
+      "dy_m": 0.0,
+      "verticale_verandering_m": -0.17,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": false,
+      "context": {
+        "target": [
+          217.77,
+          -258.965,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue216mid.json",
+      "run": "blue216mid"
+    },
+    {
+      "loslaat_positie": [
+        217.13,
+        -256.61,
+        31.96
+      ],
+      "eerste_gemeten_positie": [
+        217.13,
+        -256.61,
+        31.81
+      ],
+      "horizontale_verschuiving_m": 0.0,
+      "dx_m": 0.0,
+      "dy_m": 0.0,
+      "verticale_verandering_m": -0.15,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": false,
+      "context": {
+        "target": [
+          217.131,
+          -256.612,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue217other.json",
+      "run": "blue217other"
+    },
+    {
+      "loslaat_positie": [
+        220.5,
+        -269.17,
+        32.0
+      ],
+      "eerste_gemeten_positie": [
+        220.39,
+        -268.98,
+        -4.82
+      ],
+      "horizontale_verschuiving_m": 0.2195,
+      "dx_m": -0.11,
+      "dy_m": 0.19,
+      "verticale_verandering_m": -36.82,
+      "released_samples": 3,
+      "released_stabiel": false,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          220.496,
+          -269.169,
+          31.9
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue217port.json",
+      "run": "blue217port"
+    },
+    {
+      "loslaat_positie": [
+        218.0,
+        -258.72,
+        32.74
+      ],
+      "eerste_gemeten_positie": [
+        220.05,
+        -258.79,
+        16.79
+      ],
+      "horizontale_verschuiving_m": 2.0512,
+      "dx_m": 2.05,
+      "dy_m": -0.07,
+      "verticale_verandering_m": -15.95,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          218.0,
+          -258.72,
+          32.7
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue218ahead.json",
+      "run": "blue218ahead"
+    },
+    {
+      "loslaat_positie": [
+        217.71,
+        -254.01,
+        32.8
+      ],
+      "eerste_gemeten_positie": [
+        217.71,
+        -253.77,
+        31.8
+      ],
+      "horizontale_verschuiving_m": 0.24,
+      "dx_m": 0.0,
+      "dy_m": 0.24,
+      "verticale_verandering_m": -1.0,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          217.71330194998035,
+          -254.01163988947016,
+          32.7
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue220T1.json",
+      "run": "blue220T1"
+    },
+    {
+      "loslaat_positie": [
+        229.18,
+        -280.86,
+        32.76
+      ],
+      "eerste_gemeten_positie": [
+        229.1,
+        -281.09,
+        4.89
+      ],
+      "horizontale_verschuiving_m": 0.2435,
+      "dx_m": -0.08,
+      "dy_m": -0.23,
+      "verticale_verandering_m": -27.87,
+      "released_samples": 3,
+      "released_stabiel": true,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          229.17701872140123,
+          -280.856327806432,
+          32.7
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue220T2.json",
+      "run": "blue220T2"
+    },
+    {
+      "loslaat_positie": [
+        239.83,
+        -241.09,
+        32.76
+      ],
+      "eerste_gemeten_positie": [
+        239.77,
+        -241.15,
+        -4.59
+      ],
+      "horizontale_verschuiving_m": 0.0849,
+      "dx_m": -0.06,
+      "dy_m": -0.06,
+      "verticale_verandering_m": -37.35,
+      "released_samples": 3,
+      "released_stabiel": false,
+      "resolutie_m": 0.01,
+      "verschuiving_boven_resolutie": true,
+      "context": {
+        "target": [
+          239.8317479484512,
+          -241.0923369901925,
+          32.7
+        ],
+        "before": [
+          221.01,
+          -255.52,
+          34.81
+        ],
+        "sessie": 206
+      },
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue220T3.json",
+      "run": "blue220T3"
+    }
+  ],
+  "overgeslagen": [
+    {
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue205.json",
+      "reden": "geen bruikbare `path`"
+    },
+    {
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue211T1.json",
+      "reden": "geen bruikbare `released`"
+    },
+    {
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue217-analysis.json",
+      "reden": "geen bruikbare `path`"
+    },
+    {
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/blue218-heading-check.json",
+      "reden": "geen bruikbare `path`"
+    },
+    {
+      "bron": "/path/to/home/projects/openleonida-mcp/docs/metingen/bluecheck205.json",
+      "reden": "geen bruikbare `released`"
+    }
+  ]
+}

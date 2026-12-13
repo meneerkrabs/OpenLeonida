@@ -105,9 +105,9 @@ const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"
     {.type = 1, .page = OL_SELF_FLIGHT_PAGE, .label = "Walk on water / air, flight"},
     {.type = 1, .page = OL_SELF_LOOK_PAGE, .label = "Body, look, sound"},
     {.type = 6, .label = "Powers"},
-    {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs the combined ped/vehicle fire ownership and both cleanup paths when switching vehicle or ped (0x199239.c @ 0x99239, lines 93..175) */
+    {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs a console run and the self_powers_tick() call in hooks.c; transcribed in self_powers.c from v0.6 0x199239.c @ 0x99366..0x993dc and 0x996a6..0x996fd (three Fire loops on the ped bones, engine fire flag with saved bit, wheel trail forced to Fire in particles_effects.c, ped-change and off cleanup); test_self_powers */
     {.type = 4, .action = 58, .arg = 1285, .label = "Explode myself (deadly)", .value = &g_selfExplode, .min = 0, .max = 28, .names = kSelfExplosion}, /* effect: connected; v0.6 0x1959e2.c @ 0x95e05; test_explode_myself */
-    {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs the melee trigger and impulse operands in addition to the god/jump state ownership (0x199239.c @ 0x99239, branch at line 180) */
+    {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs a console run, the self_powers_tick() call in hooks.c and the Super punch / Explosive punch melee rows (Weapon p223); v0.6 0x199239.c @ 0x99702..0x9979c only flips the five rows God mode, No ragdoll, Super jump, Super punch, Explosive punch and owns what it switched on (self_powers.c); the melee trigger and impulse live in those two rows, not in Hulk; test_self_powers */
 };
 
 /* v0.6 p207: ignoring, then the Invisible section. */
@@ -135,7 +135,7 @@ const MenuItem kSelfPossess[9] __attribute__((section(".table.kSelfPossess"), us
 /* v0.6 p111: body, look and sound. */
 const MenuItem kSelfLook[9] __attribute__((section(".table.kSelfLook"), used)) = {
     {.type = 2, .label = "Flash invisibility", .value = &g_selfFlashInvis}, /* effect: connected; v0.6 0x13e60e.c @ 0x40910/0x40a2b; test_flash_invisibility; periodic, not triggered by hits */
-    {.type = 4, .label = "Stance", .value = &g_selfStance, .min = 0, .max = 2, .names = kSelfStance}, /* effect: needs a callable Crouch controller resolver and setter; Action mode already runs (0x19c202.c @ 0x9c202; 0x18ce49.c @ 0x8ce49; shapes.json: 0x411500 and 0x2b2b600 are fragments); existing test_thin_body_mute_pain_action_mode covers Action mode only */
+    {.type = 4, .label = "Stance", .value = &g_selfStance, .min = 0, .max = 2, .names = kSelfStance}, /* effect: needs a console run and the self_stance_crouch() call in the self tick (self_effects.c); Crouch (choice 1) transcribed in self_stance.c from v0.6 leonida06-menu.elf @ 0x9c202/0x8ce49 (resolver 0xaccc70, controller 0x411500, setter 0x2b2b600, all naked calls without bias); Action mode (choice 2) already runs in self_effects.c; test_self_stance */
     {.type = 2, .label = "Thin body (squeeze through gaps)", .value = &g_selfThinBody}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9c1bf; test_thin_body_mute_pain_action_mode */
     {.type = 2, .label = "Mute pain sounds", .value = &g_selfMutePain}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9c1e5; test_thin_body_mute_pain_action_mode */
     {.type = 4, .label = "Noise (?)", .value = &g_selfNoise, .min = 0, .max = 4, .names = kSelfNoise}, /* effect: connected; v0.6 0x19c2f1.c @ 0x9c30b/0x9c330; test_noise */

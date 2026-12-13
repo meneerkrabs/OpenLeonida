@@ -19,6 +19,9 @@ typedef struct {
 /* Script thread only, including MCP dispatch via tick_rpc. Name is a literal .xml basename. */
 int map_name_valid(const char *name);
 int map_load_begin(const char *name);
+/* Same machine with another folder: Object Spooner > Saved maps (XML) reads the v0.6 folder
+ * /data/leonida/xml/spooner/maps (spooner_files.c). `directory` may end with or without '/'. */
+int map_load_begin_dir(const char *directory, const char *name);
 void map_load_cancel(void); /* Drain pending I/O / in-flight creator; no rollback. */
 void map_loader_tick(void); /* Exactly once, immediately after spooner_spawn_tick. */
 const MapStatus *map_load_status(void);

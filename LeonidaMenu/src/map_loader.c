@@ -31,11 +31,15 @@ int map_name_valid(const char *name)
 static int active(void) { return status.state >= MAP_OPENING && status.state <= MAP_CANCELLING; }
 static void fail(const char *error) { status.error = error; status.state = MAP_ERROR; }
 
-int map_load_begin(const char *name)
+int map_load_begin(const char *name) { return map_load_begin_dir(MAP_DIRECTORY, name); }
+
+int map_load_begin_dir(const char *directory, const char *name)
 {
-    if (active() || !map_name_valid(name)) return 0;
+    if (active() || !directory || !map_name_valid(name)) return 0;
     unsigned n = 0;
-    for (; n < sizeof MAP_DIRECTORY - 1; ++n) path[n] = MAP_DIRECTORY[n];
+    while (directory[n] && n + 1 < sizeof path) { path[n] = directory[n]; ++n; }
+    if (directory[n]) return 0;
+    if (n && path[n - 1] != '/' && n + 1 < sizeof path) path[n++] = '/';
     do { path[n++] = *name; } while (*name++);
     map_xml_init(&parser);
     status.total = status.placed = status.skipped = status.failed = 0;

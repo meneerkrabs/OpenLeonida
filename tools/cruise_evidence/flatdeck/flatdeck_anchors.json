@@ -1,0 +1,93 @@
+{
+  "status": "anchors only; geometry, collision and waterline not installed",
+  "donor": {
+    "hash": "0xc5bd523449a93c6f",
+    "valid": 1,
+    "vehicle": 1,
+    "boat": 1,
+    "loaded": 1,
+    "seats": 1
+  },
+  "axis": "right, forward, up; provisional pivot at midpoint of model origins",
+  "origin": [
+    333.7804415,
+    -287.575249,
+    8.486441
+  ],
+  "forward_xy": [
+    -0.9659257842943901,
+    0.25881920182874235
+  ],
+  "local_m": {
+    "cruise_hull_bow": [
+      -7.105427357601002e-15,
+      128.33850334635895,
+      0.37314000000000114
+    ],
+    "cruise_hull_base_stern": [
+      5.391734596571496e-07,
+      -103.12174804735673,
+      -11.987787999999998
+    ],
+    "cruise_bridge_fakeint": [
+      -1.3447644916662078,
+      108.52810571176316,
+      23.426111000000002
+    ],
+    "cruise_hull_base_bow": [
+      -1.6656044582674667e-05,
+      122.1277898438858,
+      -12.086943999999999
+    ],
+    "cruise_hull_stern": [
+      -1.4210854715202004e-14,
+      -128.33850334635895,
+      -0.37313999999999936
+    ],
+    "cruise_td_upperdeck_c_dtl": [
+      1.256272443166445,
+      -77.96510383454888,
+      28.277147
+    ],
+    "cruise_bridge": [
+      -3.071715434899147e-05,
+      108.94801263296375,
+      23.607278
+    ],
+    "helm": [
+      1.7758358721720562,
+      117.22439111171373,
+      23.423559
+    ]
+  },
+  "donor_extent": [
+    15.872,
+    61.07,
+    11.812
+  ],
+  "anchor_span_m": 256.6770066927179,
+  "span_over_donor_length": 4.202996670913999,
+  "resources": {
+    "cruise_hull_bow": "8396db9b2d07f4ea",
+    "cruise_hull_base_stern": "cd9b746b219208e3",
+    "cruise_bridge_fakeint": "bd9f250a55f0670d",
+    "cruise_hull_base_bow": "7498b6958cf5b3b4",
+    "cruise_hull_stern": "4b1535512ad3b1f9",
+    "cruise_td_upperdeck_c_dtl": "faea3bbf39940b48",
+    "cruise_bridge": "eb984884bd58854b"
+  },
+  "donor_entries": {
+    "base": [
+      1366,
+      27
+    ],
+    "mid": [
+      1366,
+      19
+    ],
+    "hi": [
+      1366,
+      29
+    ]
+  }
+}

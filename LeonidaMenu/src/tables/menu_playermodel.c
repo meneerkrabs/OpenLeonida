@@ -77,13 +77,13 @@ const MenuItem kPmPresets[18] __attribute__((section(".table.kPmPresets"), used)
  * g_pmSlot on Jason. */
 const MenuItem kPmJason[2] __attribute__((section(".table.kPmJason"), used)) = {
     {.type = 1, .page = 20, .arg = 3, .label = "Ready outfits"}, /* v0.6 p20; open page 20 already is this list */
-    {.type = 0, .action = 52, .arg = 20, .label = "Load this slot on Jason"}, /* effect: needs the Jason slot load state machine and target-ped selection for requests 12/2 (0x1ac907.c @ 0xac907) */
+    {.type = 0, .action = 52, .arg = 20, .label = "Load this slot on Jason"}, /* effect: needs the wardrobe engine behind outfit_jl.c (jl_bind hooks for FUN_0015f39c .text 0x5f39c dress, FUN_0016055d 0x6055d undo snapshot, FUN_0015f24b 0x5f24b items ready), a slot store with items (Save current outfit here), jl_action and jl_tick in playermodel_effects.c and a console measurement; the claim, the request 12/2 gate and the ped selection are transcribed and host-tested */
 };
 
 /* v0.6 p197 Lucia: same shape, arg 2 and argument 21. */
 const MenuItem kPmLucia[2] __attribute__((section(".table.kPmLucia"), used)) = {
     {.type = 1, .page = 20, .arg = 2, .label = "Ready outfits"},
-    {.type = 0, .action = 52, .arg = 21, .label = "Load this slot on Lucia"}, /* effect: needs the Lucia slot load state machine and target-ped selection for requests 12/2 (0x1ac907.c @ 0xac907) */
+    {.type = 0, .action = 52, .arg = 21, .label = "Load this slot on Lucia"}, /* effect: needs the wardrobe engine behind outfit_jl.c (jl_bind hooks for FUN_0015f39c .text 0x5f39c dress, FUN_0016055d 0x6055d undo snapshot, FUN_0015f24b 0x5f24b items ready), a slot store with items (Save current outfit here), jl_action and jl_tick in playermodel_effects.c and a console measurement; the claim, the request 12/2 gate and the ped selection are transcribed and host-tested */
 };
 
 /* v0.6 p213 Soft swap. The info texts are .rodata strings of the v0.6 image (0xe77b1, 0xe8284,

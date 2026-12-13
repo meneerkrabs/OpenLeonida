@@ -94,15 +94,15 @@ const MenuItem kFunInsanity[6] __attribute__((section(".table.kFunInsanity"), us
     {2, 0, 0, 0, 0, "Launch everything (loop)", (int32_t *)&g_funLaunchLoop, 0, 0, 0, 0, 0, 0}, /* effect: ported by fun_extra.c; v0.6 FUN_00130dca VMA 0x3141a */
     {2, 0, 0, 0, 0, "Crazy traffic", (int32_t *)&g_funCrazyTraffic, 0, 0, 0, 0, 0, 0}, /* effect: verified; v0.6 0x130dca.c @ 0x347e7..0x348e4; test_crazy_traffic */
     {2, 0, 0, 0, 0, "Magnet mode", (int32_t *)&g_funMagnetMode, 0, 0, 0, 0, 0, 0}, /* effect: verified; v0.6 0x130dca.c @ 0x3482c..0x348cb; test_magnet */
-    {2, 0, 0, 0, 0, "Pinball mode", (int32_t *)&g_funPinballMode, 0, 0, 0, 0, 0, 0}, /* effect: needs the collision/impulse contract beyond the 0x16e954.c toggle reference, plus interaction with other movement effects */
-    {4, 0, 0, 0, 0, "Blood & gore", (int32_t *)&g_funBloodGore, 0, 2, 0, 0, kFunBloodGore, 0}, /* effect: needs validation of all four saved/restored fields and owned decals in 0x130dca.c:2132-2176 */
+    {2, 0, 0, 0, 0, "Pinball mode", (int32_t *)&g_funPinballMode, 0, 0, 0, 0, 0, 0}, /* effect: needs the object walk (.text 0x1002f..) and the tail of the v0.6 Forcefield machine, the tick call of fun_pinball_tick() and a console measurement; host: fun_pinball.c (gate, player stats, vehicle and ped push of the pinball path), test_fun_pinball.py */
+    {4, 0, 0, 0, 0, "Blood & gore", (int32_t *)&g_funBloodGore, 0, 2, 0, 0, kFunBloodGore, 0}, /* effect: needs the tick call of fun_bloodgore_tick() and a console measurement; host: fun_bloodgore.c (v0.6 .text 0x34924..0x35110: four game fields, 32 tracked peds, Extra gore ring), test_fun_bloodgore.py */
 };
 
 const MenuItem kFunWorld[8] __attribute__((section(".table.kFunWorld"), used)) = {
     {2, 0, 0, 0, 0, "No gravity (nearby)", (int32_t *)&g_funNoGravity, 0, 0, 0, 0, 0, 0}, /* effect: needs identity-checked per-entity gravity snapshots and Off/out-of-range restoration (0x130dca.c:1366-1416) */
-    {2, 0, 0, 0, 0, "Meteor shower", (int32_t *)&g_funMeteorShower, 0, 0, 0, 0, 0, 0}, /* effect: connected 12-2026 via spawn_moving.c: Spooner-creator 0x1fd8210 then SET_ENTITY_VELOCITY 0x6f61490, meteor every 20 ticks above the player; console run pending */
+    {2, 0, 0, 0, 0, "Meteor shower", (int32_t *)&g_funMeteorShower, 0, 0, 0, 0, 0, 0}, /* effect: needs a verified object spawn and ownership contract for the launch/impact/expiry loop (0x130dca.c:1644-1777) */
     {2, 0, 0, 0, 0, "Fireworks", (int32_t *)&g_funFireworks, 0, 0, 0, 0, 0, 0}, /* effect: ported by fun_extra.c; v0.6 VMA 0x33845 -> FUN_0016c95b / 0x6f55d00 */
-    {2, 0, 0, 0, 0, "Money rain", (int32_t *)&g_funMoneyRain, 0, 0, 0, 0, 0, 0}, /* effect: connected 12-2026 via spawn_moving.c: money model 0xcc8b2ec5037e818d at player+offset, z+12, falling -1 m/s, cadence 45 frames; console run pending */
+    {2, 0, 0, 0, 0, "Money rain", (int32_t *)&g_funMoneyRain, 0, 0, 0, 0, 0, 0}, /* effect: needs the pickup-specific consumer of the four-slot request queue (0x130dca.c:1779-1806 -> 0x1649b1.c), not a direct cash grant */
     {6, 0, 0, 0, 0, "Black hole", 0, 0, 0, 0, 0, 0, 0},
     {2, 0, 0, 0, 0, "Black hole", (int32_t *)&g_funBlackHole, 0, 0, 0, 0, 0, 0}, /* effect: needs entity eligibility and force dispatch for the bounded target cache (0x13831f.c:879-999) */
     {3, 0, 0, 0, 0, "Black hole strength", (int32_t *)&g_funBlackHoleStrength, 1, 10, 1, 0, 0, 0}, /* effect: needs the verified base/step formula (0x13831f.c:948-952) used by the same force consumer */
@@ -116,7 +116,7 @@ const MenuItem kFunAlien[8] __attribute__((section(".table.kFunAlien"), used)) =
     /* effect: verified; v0.6 0x16a328.c @ 0x6a614..0x6a635; test_fun_alien_row */
     {0, 0, 50, 0, 2, "Back to my character", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "UFO", 0, 0, 0, 0, 0, 0, 0},
-    {2, 0, 0, 0, 0, "Fly UFO", (int32_t *)&g_funFlyUfo, 0, 0, 0, 0, 0, 0}, /* effect: needs the complete helicopter/prop spawn and flight state machine, including the owned-entity teardown in 0x164827.c */
+    {2, 0, 0, 0, 0, "Fly UFO", (int32_t *)&g_funFlyUfo, 0, 0, 0, 0, 0, 0}, /* effect: needs the fun_ufo_tick() call in the script tick (after veh_spawn_tick and teleport_tick), the Invisible row of self_effects.c reading fun_ufo_flight(), the Spooner delete paths asking fun_ufo_owns() and a console measurement; host: fun_ufo.c (v0.6 .text 0x597f..0x6ab2 and FUN_00164827: five states, spawner row 218, 14-slot attach under the hidden helicopter, 16-entry roster, teardown with the waiting slot g_vsOld), test_fun_ufo.py */
     {6, 0, 0, 0, 0, "Screen effects", 0, 0, 0, 0, 0, 0, 0},
     {1, 35, 0, 0, 3, "UFO effects", 0, 0, 0, 0, 0, 0, 0}, /* effect: verified; v0.6 0x19f705.c @ 0xa2840..0xa2862; test_ufo_effects_list */
     /* effect: existing post-effect clear (pad.c case 24) */

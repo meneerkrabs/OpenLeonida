@@ -1,4 +1,5 @@
 #include "particles_menu.h"
+#include "self_menu.h" /* g_selfGhostRider: Self > Abilities > Ghost rider forces the wheel trail (below) */
 #include "fx.h"
 
 /* v0.6 .rodata: paired effect/bank hashes at 0x101f90, bones at 0xfbd20,
@@ -262,7 +263,9 @@ void particles_effects_tick(void)
     static uint32_t last_repeat, last_rainbow = UINT32_MAX;
     static int repeating;
     const unsigned body = (unsigned)gParticlesLoopedBodyFx;
-    const unsigned wheels = (unsigned)gParticlesCarWheelTrail;
+    /* v0.6 0x993dc..0x993e8: Ghost rider (Self > Abilities, word 0x182c54) forces the wheel trail to Fire
+     * (loop 1); the "Car wheel trail" choice is read only while that toggle is off. */
+    const unsigned wheels = g_selfGhostRider ? 1u : (unsigned)gParticlesCarWheelTrail;
     const unsigned aimed = (unsigned)gParticlesLoopedOnLastAimed;
     const unsigned car = (unsigned)gParticlesLoopedOnMyVehicle;
     const unsigned colour = (unsigned)gParticlesLoopColour;

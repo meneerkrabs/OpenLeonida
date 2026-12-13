@@ -1,0 +1,938 @@
+[
+{
+"name": "H_ALT_PED +1",
+"file": "c",
+"old": "#define H_ALT_PED 0x707c390u",
+"new": "#define H_ALT_PED 0x707c391u"
+},
+{
+"name": "JL_INFO 0x28",
+"file": "c",
+"old": "#define JL_INFO 0x20u",
+"new": "#define JL_INFO 0x28u"
+},
+{
+"name": "JL_NAME_HASH 0x60",
+"file": "c",
+"old": "#define JL_NAME_HASH 0x68u",
+"new": "#define JL_NAME_HASH 0x60u"
+},
+{
+"name": "JL_RAW_MODEL 0x68",
+"file": "c",
+"old": "#define JL_RAW_MODEL 0x60u",
+"new": "#define JL_RAW_MODEL 0x68u"
+},
+{
+"name": "JL_ARG_JASON 19",
+"file": "h",
+"old": "#define JL_ARG_JASON 20",
+"new": "#define JL_ARG_JASON 19"
+},
+{
+"name": "JL_ARG_LUCIA 22",
+"file": "h",
+"old": "#define JL_ARG_LUCIA 21",
+"new": "#define JL_ARG_LUCIA 22"
+},
+{
+"name": "JL_FLAG_ROW -1",
+"file": "h",
+"old": "#define JL_FLAG_ROW (-2)",
+"new": "#define JL_FLAG_ROW (-1)"
+},
+{
+"name": "JL_REQ_LOAD 3",
+"file": "h",
+"old": "#define JL_REQ_LOAD 2 ",
+"new": "#define JL_REQ_LOAD 3 "
+},
+{
+"name": "JL_REQ_ALT 11",
+"file": "h",
+"old": "#define JL_REQ_ALT 12 ",
+"new": "#define JL_REQ_ALT 11 "
+},
+{
+"name": "JL_SLOT_BOTH 20",
+"file": "h",
+"old": "#define JL_SLOT_BOTH 21 ",
+"new": "#define JL_SLOT_BOTH 20 "
+},
+{
+"name": "JL_UNDO_SLOT 19",
+"file": "h",
+"old": "#define JL_UNDO_SLOT 20 ",
+"new": "#define JL_UNDO_SLOT 19 "
+},
+{
+"name": "JL_WEAR_DELAY 9",
+"file": "h",
+"old": "#define JL_WEAR_DELAY 10 ",
+"new": "#define JL_WEAR_DELAY 9 "
+},
+{
+"name": "JL_WEAR_DELAY 11",
+"file": "h",
+"old": "#define JL_WEAR_DELAY 10 ",
+"new": "#define JL_WEAR_DELAY 11 "
+},
+{
+"name": "JL_WEAR_WAIT_MAX 298",
+"file": "h",
+"old": "#define JL_WEAR_WAIT_MAX 299",
+"new": "#define JL_WEAR_WAIT_MAX 298"
+},
+{
+"name": "JL_WEAR_WAIT_MAX 300",
+"file": "h",
+"old": "#define JL_WEAR_WAIT_MAX 299",
+"new": "#define JL_WEAR_WAIT_MAX 300"
+},
+{
+"name": "JL_MODEL_WAIT_MAX 899",
+"file": "h",
+"old": "#define JL_MODEL_WAIT_MAX 900",
+"new": "#define JL_MODEL_WAIT_MAX 899"
+},
+{
+"name": "JL_MODEL_WAIT_MAX 901",
+"file": "h",
+"old": "#define JL_MODEL_WAIT_MAX 900",
+"new": "#define JL_MODEL_WAIT_MAX 901"
+},
+{
+"name": "JL_MODEL_ROWS 1663",
+"file": "h",
+"old": "#define JL_MODEL_ROWS 1664",
+"new": "#define JL_MODEL_ROWS 1663"
+},
+{
+"name": "claim swap 12/2",
+"file": "c",
+"old": "return alt_is_row ? JL_REQ_ALT : JL_REQ_LOAD;",
+"new": "return alt_is_row ? JL_REQ_LOAD : JL_REQ_ALT;"
+},
+{
+"name": "claim drops Lucia row",
+"file": "c",
+"old": "if (arg == JL_ARG_JASON || arg == JL_ARG_LUCIA) return",
+"new": "if (arg == JL_ARG_JASON) return"
+},
+{
+"name": "claim drops Jason row",
+"file": "c",
+"old": "if (arg == JL_ARG_JASON || arg == JL_ARG_LUCIA) return",
+"new": "if (arg == JL_ARG_LUCIA) return"
+},
+{
+"name": "claim flag row 41",
+"file": "c",
+"old": "if (arg == 40) return JL_FLAG_ROW;",
+"new": "if (arg == 41) return JL_FLAG_ROW;"
+},
+{
+"name": "latched_is drops nonzero",
+"file": "c",
+"old": "return latched != 0 && latched == row_hash;",
+"new": "return latched == row_hash;"
+},
+{
+"name": "latched_is or",
+"file": "c",
+"old": "return latched != 0 && latched == row_hash;",
+"new": "return latched != 0 || latched == row_hash;"
+},
+{
+"name": "latched_is !=",
+"file": "c",
+"old": "return latched != 0 && latched == row_hash;",
+"new": "return latched != 0 && latched != row_hash;"
+},
+{
+"name": "pages drop presets",
+"file": "c",
+"old": "return page == OL_PM_PRESETS_PAGE || page == OL_PM_JASON_PAGE || page == OL_PM_LUCIA_PAGE;",
+"new": "return page == OL_PM_JASON_PAGE || page == OL_PM_LUCIA_PAGE;"
+},
+{
+"name": "pages drop Jason",
+"file": "c",
+"old": "return page == OL_PM_PRESETS_PAGE || page == OL_PM_JASON_PAGE || page == OL_PM_LUCIA_PAGE;",
+"new": "return page == OL_PM_PRESETS_PAGE || page == OL_PM_LUCIA_PAGE;"
+},
+{
+"name": "pages drop Lucia",
+"file": "c",
+"old": "return page == OL_PM_PRESETS_PAGE || page == OL_PM_JASON_PAGE || page == OL_PM_LUCIA_PAGE;",
+"new": "return page == OL_PM_PRESETS_PAGE || page == OL_PM_JASON_PAGE;"
+},
+{
+"name": "slot_of undo req 4",
+"file": "c",
+"old": "\tif (request == 5) return JL_UNDO_SLOT;",
+"new": "\tif (request == 4) return JL_UNDO_SLOT;"
+},
+{
+"name": "slot_of mask 0x14",
+"file": "c",
+"old": "\tif ((request & ~3) == 0x10) return JL_SLOT_BOTH;",
+"new": "\tif ((request & ~3) == 0x14) return JL_SLOT_BOTH;"
+},
+{
+"name": "slot_of mask ~1",
+"file": "c",
+"old": "\tif ((request & ~3) == 0x10) return JL_SLOT_BOTH;",
+"new": "\tif ((request & ~1) == 0x10) return JL_SLOT_BOTH;"
+},
+{
+"name": "slot_of no -1",
+"file": "c",
+"old": "\treturn slider - 1;",
+"new": "\treturn slider;"
+},
+{
+"name": "code_of condition",
+"file": "c",
+"old": "\tif (slot != JL_SLOT_BOTH) return request;",
+"new": "\tif (slot == JL_SLOT_BOTH) return request;"
+},
+{
+"name": "code_of 0x11",
+"file": "c",
+"old": "\treturn request == 0x10 ? JL_REQ_LOAD : JL_REQ_ALT;",
+"new": "\treturn request == 0x11 ? JL_REQ_LOAD : JL_REQ_ALT;"
+},
+{
+"name": "code_of swap",
+"file": "c",
+"old": "\treturn request == 0x10 ? JL_REQ_LOAD : JL_REQ_ALT;",
+"new": "\treturn request == 0x10 ? JL_REQ_ALT : JL_REQ_LOAD;"
+},
+{
+"name": "busy drops strip",
+"file": "c",
+"old": "\treturn (model_state | wear_state | mdl_req | strip_req) != 0;",
+"new": "\treturn (model_state | wear_state | mdl_req) != 0;"
+},
+{
+"name": "busy drops model",
+"file": "c",
+"old": "\treturn (model_state | wear_state | mdl_req | strip_req) != 0;",
+"new": "\treturn (wear_state | mdl_req | strip_req) != 0;"
+},
+{
+"name": "wear_arg 4 -> -2",
+"file": "c",
+"old": "\tcase 4: return -1;",
+"new": "\tcase 4: return -2;"
+},
+{
+"name": "wear_arg 15 -> -5",
+"file": "c",
+"old": "\tcase 15: return -6;",
+"new": "\tcase 15: return -5;"
+},
+{
+"name": "wear_arg 14 -> -6",
+"file": "c",
+"old": "\tcase 14: return -5;",
+"new": "\tcase 14: return -6;"
+},
+{
+"name": "wear_arg 6 -> 7",
+"file": "c",
+"old": "\tcase 6: return r14;",
+"new": "\tcase 7: return r14;"
+},
+{
+"name": "wear_arg 6 -> slot",
+"file": "c",
+"old": "\tcase 6: return r14;",
+"new": "\tcase 6: return slot;"
+},
+{
+"name": "pointer_ok low >",
+"file": "c",
+"old": "\treturn p >= 0x10000u && p < 0x800000000000ull && !(p & 7);",
+"new": "\treturn p > 0x10000u && p < 0x800000000000ull && !(p & 7);"
+},
+{
+"name": "pointer_ok low 0xfff8",
+"file": "c",
+"old": "\treturn p >= 0x10000u && p < 0x800000000000ull && !(p & 7);",
+"new": "\treturn p >= 0xfff8u && p < 0x800000000000ull && !(p & 7);"
+},
+{
+"name": "pointer_ok high <=",
+"file": "c",
+"old": "\treturn p >= 0x10000u && p < 0x800000000000ull && !(p & 7);",
+"new": "\treturn p >= 0x10000u && p <= 0x800000000000ull && !(p & 7);"
+},
+{
+"name": "pointer_ok mask 3",
+"file": "c",
+"old": "\treturn p >= 0x10000u && p < 0x800000000000ull && !(p & 7);",
+"new": "\treturn p >= 0x10000u && p < 0x800000000000ull && !(p & 3);"
+},
+{
+"name": "entity and",
+"file": "c",
+"old": "\tif (!(ped.slot[0] | ped.slot[1])) return 0;",
+"new": "\tif (!(ped.slot[0] & ped.slot[1])) return 0;"
+},
+{
+"name": "entity word0 only",
+"file": "c",
+"old": "\tif (!(ped.slot[0] | ped.slot[1])) return 0;",
+"new": "\tif (!ped.slot[0]) return 0;"
+},
+{
+"name": "entity passes slots",
+"file": "c",
+"old": "\tuint64_t args[] = {(uintptr_t)ped.slot};",
+"new": "\tuint64_t args[] = {ped.slot[0]};"
+},
+{
+"name": "entity 0 lanes",
+"file": "c",
+"old": "\treturn (uintptr_t)fx_call(GAME_ENTITY_FROM_HANDLE, args, 1);",
+"new": "\treturn (uintptr_t)fx_call(GAME_ENTITY_FROM_HANDLE, args, 0);"
+},
+{
+"name": "entity 2 lanes",
+"file": "c",
+"old": "\treturn (uintptr_t)fx_call(GAME_ENTITY_FROM_HANDLE, args, 1);",
+"new": "\treturn (uintptr_t)fx_call(GAME_ENTITY_FROM_HANDLE, args, 2);"
+},
+{
+"name": "info no pointer test",
+"file": "c",
+"old": "\treturn jl_pointer_ok(info) ? (uintptr_t)info : 0;",
+"new": "\treturn (uintptr_t)info;"
+},
+{
+"name": "effective hash == 0",
+"file": "c",
+"old": "\t\tif (hash != 0)\n\t\t\tfor (int32_t i = 0; i < JL_MODEL_ROWS; ++i)",
+"new": "\t\tif (hash == 0)\n\t\t\tfor (int32_t i = 0; i < JL_MODEL_ROWS; ++i)"
+},
+{
+"name": "effective row word u_00",
+"file": "c",
+"old": "\t\t\t\tif (kModels[i].u_08 == hash) return jl_model_id(i);",
+"new": "\t\t\t\tif (kModels[i].u_00 == hash) return jl_model_id(i);"
+},
+{
+"name": "effective row word u_04",
+"file": "c",
+"old": "\t\t\t\tif (kModels[i].u_08 == hash) return jl_model_id(i);",
+"new": "\t\t\t\tif (kModels[i].u_04 == hash) return jl_model_id(i);"
+},
+{
+"name": "effective loop from 1",
+"file": "c",
+"old": "\t\tif (hash != 0)\n\t\t\tfor (int32_t i = 0; i < JL_MODEL_ROWS; ++i)",
+"new": "\t\tif (hash != 0)\n\t\t\tfor (int32_t i = 1; i < JL_MODEL_ROWS; ++i)"
+},
+{
+"name": "effective loop from 2",
+"file": "c",
+"old": "\t\tif (hash != 0)\n\t\t\tfor (int32_t i = 0; i < JL_MODEL_ROWS; ++i)",
+"new": "\t\tif (hash != 0)\n\t\t\tfor (int32_t i = 2; i < JL_MODEL_ROWS; ++i)"
+},
+{
+"name": "effective id lo only",
+"file": "c",
+"old": "\treturn (uint64_t)kModels[row].u_10 | ((uint64_t)kModels[row].u_14 << 32);",
+"new": "\treturn (uint64_t)kModels[row].u_10 | ((uint64_t)kModels[row].u_0c << 32);"
+},
+{
+"name": "matches drops model != 0",
+"file": "c",
+"old": "\treturn model != 0 && (model == jl_effective_model(ped) || model == jl_raw_model(ped));",
+"new": "\treturn model == jl_effective_model(ped) || model == jl_raw_model(ped);"
+},
+{
+"name": "matches drops raw",
+"file": "c",
+"old": "\treturn model != 0 && (model == jl_effective_model(ped) || model == jl_raw_model(ped));",
+"new": "\treturn model != 0 && model == jl_effective_model(ped);"
+},
+{
+"name": "matches drops effective",
+"file": "c",
+"old": "\treturn model != 0 && (model == jl_effective_model(ped) || model == jl_raw_model(ped));",
+"new": "\treturn model != 0 && model == jl_raw_model(ped);"
+},
+{
+"name": "model_index from 1",
+"file": "c",
+"old": "\tfor (int32_t i = 0; i < JL_MODEL_ROWS; ++i)\n\t\tif (jl_model_id(i) == model) return i;",
+"new": "\tfor (int32_t i = 1; i < JL_MODEL_ROWS; ++i)\n\t\tif (jl_model_id(i) == model) return i;"
+},
+{
+"name": "model_index next row",
+"file": "c",
+"old": "\t\tif (jl_model_id(i) == model) return i;",
+"new": "\t\tif (jl_model_id(i) == model) return i + 1;"
+},
+{
+"name": "record slot > 0",
+"file": "c",
+"old": "\treturn slot >= 0 && slot <= PM_UNDO_SLOT ? &g_pmSlots[slot] : 0;",
+"new": "\treturn slot > 0 && slot <= PM_UNDO_SLOT ? &g_pmSlots[slot] : 0;"
+},
+{
+"name": "record slot < undo",
+"file": "c",
+"old": "\treturn slot >= 0 && slot <= PM_UNDO_SLOT ? &g_pmSlots[slot] : 0;",
+"new": "\treturn slot >= 0 && slot < PM_UNDO_SLOT ? &g_pmSlots[slot] : 0;"
+},
+{
+"name": "record slot +1",
+"file": "c",
+"old": "\treturn slot >= 0 && slot <= PM_UNDO_SLOT ? &g_pmSlots[slot] : 0;",
+"new": "\treturn slot >= 0 && slot <= PM_UNDO_SLOT ? &g_pmSlots[slot + 1] : 0;"
+},
+{
+"name": "fail no sound",
+"file": "c",
+"old": "\tg_jl.status = status;\n\tfx_sound_fail();",
+"new": "\tg_jl.status = status;"
+},
+{
+"name": "fail keeps state",
+"file": "c",
+"old": "static void jl_fail(int32_t status)\n{\n\tg_jl.state = 0;",
+"new": "static void jl_fail(int32_t status)\n{\n\tg_jl.state = 0;\n\tg_jl.state = 1;"
+},
+{
+"name": "sample no page test",
+"file": "c",
+"old": "\tif (!jl_page_samples(g_page)) return;\n\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;",
+"new": "\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;"
+},
+{
+"name": "sample AND (the old bug)",
+"file": "c",
+"old": "\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;",
+"new": "\tif (((uint32_t)g_frame & 0xf) != 0) return;\n\tif (g_jl.latched != 0) return;"
+},
+{
+"name": "sample mask 0xe",
+"file": "c",
+"old": "\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;",
+"new": "\tif (((uint32_t)g_frame & 0xe) != 0 && g_jl.latched != 0) return;"
+},
+{
+"name": "sample mask 0x7",
+"file": "c",
+"old": "\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;",
+"new": "\tif (((uint32_t)g_frame & 0x7) != 0 && g_jl.latched != 0) return;"
+},
+{
+"name": "sample or",
+"file": "c",
+"old": "\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;",
+"new": "\tif (((uint32_t)g_frame & 0xf) != 0 || g_jl.latched != 0) return;"
+},
+{
+"name": "sample word only",
+"file": "c",
+"old": "\tif (((uint32_t)g_frame & 0xf) != 0 && g_jl.latched != 0) return;",
+"new": "\tif (g_jl.latched != 0) return;"
+},
+{
+"name": "sample 1 lane",
+"file": "c",
+"old": "\tfx_native(H_ALT_PED, 0, 0, out);\n\tFxEntity alt = {{out[0], out[1]}};\n\tuintptr_t info = jl_info(alt);\n\tg_jl.latched",
+"new": "\tfx_native(H_ALT_PED, 0, 1, out);\n\tFxEntity alt = {{out[0], out[1]}};\n\tuintptr_t info = jl_info(alt);\n\tg_jl.latched"
+},
+{
+"name": "sample args",
+"file": "c",
+"old": "\tfx_native(H_ALT_PED, 0, 0, out);\n\tFxEntity alt = {{out[0], out[1]}};\n\tuintptr_t info = jl_info(alt);\n\tg_jl.latched",
+"new": "\tfx_native(H_ALT_PED, out, 0, out);\n\tFxEntity alt = {{out[0], out[1]}};\n\tuintptr_t info = jl_info(alt);\n\tg_jl.latched"
+},
+{
+"name": "sample swaps handle words",
+"file": "c",
+"old": "\tFxEntity alt = {{out[0], out[1]}};\n\tuintptr_t info = jl_info(alt);\n\tg_jl.latched",
+"new": "\tFxEntity alt = {{out[1], out[0]}};\n\tuintptr_t info = jl_info(alt);\n\tg_jl.latched"
+},
+{
+"name": "sample keeps old word",
+"file": "c",
+"old": "\tg_jl.latched = info ? fx_read32(info + JL_NAME_HASH) : 0;",
+"new": "\tg_jl.latched = info ? fx_read32(info + JL_NAME_HASH) : g_jl.latched;"
+},
+{
+"name": "sample only when changed",
+"file": "c",
+"old": "\tg_jl.latched = info ? fx_read32(info + JL_NAME_HASH) : 0;",
+"new": "\tif (info) g_jl.latched = fx_read32(info + JL_NAME_HASH);"
+},
+{
+"name": "model timeout >=",
+"file": "c",
+"old": "\tif (++g_jl.wait > JL_MODEL_WAIT_MAX) {",
+"new": "\tif (++g_jl.wait >= JL_MODEL_WAIT_MAX) {"
+},
+{
+"name": "model wait no increment",
+"file": "c",
+"old": "\tif (++g_jl.wait > JL_MODEL_WAIT_MAX) {",
+"new": "\tif (g_jl.wait += 2, g_jl.wait > JL_MODEL_WAIT_MAX) {"
+},
+{
+"name": "model waits only state",
+"file": "c",
+"old": "\tif ((g_mdl.state | g_mdlReq) != 0) return;",
+"new": "\tif (g_mdl.state != 0) return;"
+},
+{
+"name": "model waits only request",
+"file": "c",
+"old": "\tif ((g_mdl.state | g_mdlReq) != 0) return;",
+"new": "\tif (g_mdlReq != 0) return;"
+},
+{
+"name": "model waits and",
+"file": "c",
+"old": "\tif ((g_mdl.state | g_mdlReq) != 0) return;",
+"new": "\tif (g_mdl.state != 0 && g_mdlReq != 0) return;"
+},
+{
+"name": "model no player test",
+"file": "c",
+"old": "\tif ((g_mdl.state | g_mdlReq) != 0) return;\n\tif (!fx_player(&player)) {\n\t\tjl_fail(JL_ST_NO_PLAYER);\n\t\treturn;\n\t}\n\trec = jl_record(g_jl.arg);",
+"new": "\tif ((g_mdl.state | g_mdlReq) != 0) return;\n\tfx_player(&player);\n\trec = jl_record(g_jl.arg);"
+},
+{
+"name": "model match inverted",
+"file": "c",
+"old": "\tif (!rec || !jl_model_matches(player, rec->model)) {",
+"new": "\tif (!rec || jl_model_matches(player, rec->model)) {"
+},
+{
+"name": "model match dropped",
+"file": "c",
+"old": "\tif (!rec || !jl_model_matches(player, rec->model)) {\n\t\tjl_fail(JL_ST_WRONG_MODEL);\n\t\treturn;\n\t}",
+"new": "\tif (!rec) {\n\t\tjl_fail(JL_ST_WRONG_MODEL);\n\t\treturn;\n\t}"
+},
+{
+"name": "model state stays 1",
+"file": "c",
+"old": "\tg_jl.state = 2;\n\tg_jl.wait = 0;\n\tg_jl.status = JL_ST_WEAR;\n}\n\n/* .text 0x184b",
+"new": "\tg_jl.state = 1;\n\tg_jl.wait = 0;\n\tg_jl.status = JL_ST_WEAR;\n}\n\n/* .text 0x184b"
+},
+{
+"name": "model keeps wait",
+"file": "c",
+"old": "\tg_jl.state = 2;\n\tg_jl.wait = 0;\n\tg_jl.status = JL_ST_WEAR;\n}\n\n/* .text 0x184b",
+"new": "\tg_jl.state = 2;\n\tg_jl.wait = 5;\n\tg_jl.status = JL_ST_WEAR;\n}\n\n/* .text 0x184b"
+},
+{
+"name": "wear delay <=",
+"file": "c",
+"old": "\tif (wait < JL_WEAR_DELAY) return;",
+"new": "\tif (wait <= JL_WEAR_DELAY) return;"
+},
+{
+"name": "wear wait < 299",
+"file": "c",
+"old": "if (wait <= JL_WEAR_WAIT_MAX && g_jl.arg >= 0 && have && jl_available_hook &&",
+"new": "if (wait < JL_WEAR_WAIT_MAX && g_jl.arg >= 0 && have && jl_available_hook &&"
+},
+{
+"name": "wear wait no arg test",
+"file": "c",
+"old": "if (wait <= JL_WEAR_WAIT_MAX && g_jl.arg >= 0 && have && jl_available_hook &&",
+"new": "if (wait <= JL_WEAR_WAIT_MAX && have && jl_available_hook &&"
+},
+{
+"name": "wear wait no have",
+"file": "c",
+"old": "if (wait <= JL_WEAR_WAIT_MAX && g_jl.arg >= 0 && have && jl_available_hook &&",
+"new": "if (wait <= JL_WEAR_WAIT_MAX && g_jl.arg >= 0 && jl_available_hook &&"
+},
+{
+"name": "wear wait no hook test",
+"file": "c",
+"old": "g_jl.arg >= 0 && have && jl_available_hook &&\n\t    !jl_available_hook(g_jl.arg, player)) return;",
+"new": "g_jl.arg >= 0 && have &&\n\t    !jl_available_hook(g_jl.arg, player)) return;"
+},
+{
+"name": "wear available inverted",
+"file": "c",
+"old": "\t    !jl_available_hook(g_jl.arg, player)) return;",
+"new": "\t    jl_available_hook(g_jl.arg, player)) return;"
+},
+{
+"name": "wear asks other slot",
+"file": "c",
+"old": "\t    !jl_available_hook(g_jl.arg, player)) return;",
+"new": "\t    !jl_available_hook(g_jl.arg + 1, player)) return;"
+},
+{
+"name": "wear no player fail",
+"file": "c",
+"old": "\tg_jl.state = 0;\n\tif (!have) {\n\t\tjl_fail(JL_ST_NO_PLAYER);",
+"new": "\tg_jl.state = 0;\n\tif (0) {\n\t\tjl_fail(JL_ST_NO_PLAYER);"
+},
+{
+"name": "wear hook inverted",
+"file": "c",
+"old": "\tif (!jl_wear_hook(player, g_jl.arg)) {\n\t\tjl_fail(JL_ST_WEAR_REFUSED);",
+"new": "\tif (jl_wear_hook(player, g_jl.arg)) {\n\t\tjl_fail(JL_ST_WEAR_REFUSED);"
+},
+{
+"name": "wear hook other arg",
+"file": "c",
+"old": "\tif (!jl_wear_hook(player, g_jl.arg)) {\n\t\tjl_fail(JL_ST_WEAR_REFUSED);",
+"new": "\tif (!jl_wear_hook(player, g_jl.arg + 1)) {\n\t\tjl_fail(JL_ST_WEAR_REFUSED);"
+},
+{
+"name": "begin arg <= 0",
+"file": "c",
+"old": "\tif (arg < 0) {\n\t\tg_jl.status = JL_ST_WEAR;",
+"new": "\tif (arg <= 0) {\n\t\tg_jl.status = JL_ST_WEAR;"
+},
+{
+"name": "begin skip wear status",
+"file": "c",
+"old": "\tg_jl.state = 2;\n\tif (arg < 0) {\n\t\tg_jl.status = JL_ST_WEAR;\n\t\treturn;\n\t}",
+"new": "\tg_jl.state = 2;\n\tif (arg < 0) {\n\t\treturn;\n\t}"
+},
+{
+"name": "begin match inverted",
+"file": "c",
+"old": "\tif (rec && jl_model_matches(player, rec->model)) {",
+"new": "\tif (rec && !jl_model_matches(player, rec->model)) {"
+},
+{
+"name": "begin direct on other model",
+"file": "c",
+"old": "\tif (rec && jl_model_matches(player, rec->model)) {\n\t\tg_jl.status = JL_ST_WEAR;",
+"new": "\tif (rec) {\n\t\tg_jl.status = JL_ST_WEAR;"
+},
+{
+"name": "begin index 0",
+"file": "c",
+"old": "\tindex = rec ? jl_model_index(rec->model) : -1;",
+"new": "\tindex = rec ? 0 : -1;"
+},
+{
+"name": "begin index always found",
+"file": "c",
+"old": "\tindex = rec ? jl_model_index(rec->model) : -1;",
+"new": "\tindex = rec ? 0 : 0;"
+},
+{
+"name": "begin no fail",
+"file": "c",
+"old": "\tif (index < 0) {\n\t\tjl_fail(JL_ST_NO_MODEL);\n\t\treturn;\n\t}",
+"new": "\tif (0) {\n\t\tjl_fail(JL_ST_NO_MODEL);\n\t\treturn;\n\t}"
+},
+{
+"name": "begin mdlReq 1",
+"file": "c",
+"old": "\tg_mdlReq = 2;\n\tg_jl.state = 1;",
+"new": "\tg_mdlReq = 1;\n\tg_jl.state = 1;"
+},
+{
+"name": "begin mdlIdx +1",
+"file": "c",
+"old": "\tg_mdlIdx = index;\n\tg_mdlReq = 2;",
+"new": "\tg_mdlIdx = index + 1;\n\tg_mdlReq = 2;"
+},
+{
+"name": "begin state 2",
+"file": "c",
+"old": "\tg_mdlReq = 2;\n\tg_jl.state = 1;",
+"new": "\tg_mdlReq = 2;\n\tg_jl.state = 2;"
+},
+{
+"name": "begin wait 1",
+"file": "c",
+"old": "\tg_jl.arg = arg;\n\tg_jl.wait = 0;\n\tg_jl.state = 2;",
+"new": "\tg_jl.arg = arg;\n\tg_jl.wait = 1;\n\tg_jl.state = 2;"
+},
+{
+"name": "slot_empty no count test",
+"file": "c",
+"old": "\treturn !rec || rec->count == 0;",
+"new": "\treturn !rec;"
+},
+{
+"name": "slot_empty first word",
+"file": "c",
+"old": "\treturn !rec || rec->count == 0;",
+"new": "\treturn !rec || rec->first == 0;"
+},
+{
+"name": "slot_empty inverted",
+"file": "c",
+"old": "\treturn !rec || rec->count == 0;",
+"new": "\treturn rec && rec->count == 0;"
+},
+{
+"name": "load no empty test",
+"file": "c",
+"old": "\tif (jl_slot_empty(slot)) {\n\t\tjl_fail(JL_ST_EMPTY_SLOT);\n\t\treturn;\n\t}\n\tif (jl_undo_hook)",
+"new": "\tif (jl_undo_hook)"
+},
+{
+"name": "dispatch no request-0 guard",
+"file": "c",
+"old": "\tif (request == 0) return;\n\tif (g_jl.presets_busy != 0) return;",
+"new": "\tif (g_jl.presets_busy != 0) return;"
+},
+{
+"name": "alt no empty test",
+"file": "c",
+"old": "\tif (jl_slot_empty(slot)) {\n\t\tjl_fail(JL_ST_EMPTY_SLOT);\n\t\treturn;\n\t}\n\tif (!jl_entity(alt)) {",
+"new": "\tif (!jl_entity(alt)) {"
+},
+{
+"name": "alt empty then object swapped",
+"file": "c",
+"old": "\tif (jl_slot_empty(slot)) {\n\t\tjl_fail(JL_ST_EMPTY_SLOT);\n\t\treturn;\n\t}\n\tif (!jl_entity(alt)) {\n\t\tjl_fail(JL_ST_NO_ALT);\n\t\treturn;\n\t}",
+"new": "\tif (!jl_entity(alt)) {\n\t\tjl_fail(JL_ST_NO_ALT);\n\t\treturn;\n\t}\n\tif (jl_slot_empty(slot)) {\n\t\tjl_fail(JL_ST_EMPTY_SLOT);\n\t\treturn;\n\t}"
+},
+{
+"name": "load undo slot 19",
+"file": "c",
+"old": "\tif (jl_undo_hook) jl_undo_hook(JL_UNDO_SLOT);",
+"new": "\tif (jl_undo_hook) jl_undo_hook(JL_UNDO_SLOT - 1);"
+},
+{
+"name": "load no undo",
+"file": "c",
+"old": "\tif (jl_undo_hook) jl_undo_hook(JL_UNDO_SLOT);",
+"new": "\tif (0) jl_undo_hook(JL_UNDO_SLOT);"
+},
+{
+"name": "load begin other slot",
+"file": "c",
+"old": "\tjl_begin(player, slot, jl_wear_arg(code, slot, -2));",
+"new": "\tjl_begin(player, slot + 1, jl_wear_arg(code, slot, -2));"
+},
+{
+"name": "load wear arg -2",
+"file": "c",
+"old": "\tjl_begin(player, slot, jl_wear_arg(code, slot, -2));",
+"new": "\tjl_begin(player, slot, -2);"
+},
+{
+"name": "alt no object test",
+"file": "c",
+"old": "\tif (!jl_entity(alt)) {\n\t\tjl_fail(JL_ST_NO_ALT);\n\t\treturn;\n\t}",
+"new": "\tif (0) {\n\t\tjl_fail(JL_ST_NO_ALT);\n\t\treturn;\n\t}"
+},
+{
+"name": "alt model dropped",
+"file": "c",
+"old": "\tif (!jl_model_matches(alt, rec->model)) {\n\t\tjl_fail(JL_ST_MODEL_MISMATCH);",
+"new": "\tif (0) {\n\t\tjl_fail(JL_ST_MODEL_MISMATCH);"
+},
+{
+"name": "alt model inverted",
+"file": "c",
+"old": "\tif (!jl_model_matches(alt, rec->model)) {\n\t\tjl_fail(JL_ST_MODEL_MISMATCH);",
+"new": "\tif (jl_model_matches(alt, rec->model)) {\n\t\tjl_fail(JL_ST_MODEL_MISMATCH);"
+},
+{
+"name": "alt model on player",
+"file": "c",
+"old": "\tif (!jl_model_matches(alt, rec->model)) {",
+"new": "\tif (!jl_model_matches(player, rec->model)) {"
+},
+{
+"name": "alt wears on player",
+"file": "c",
+"old": "\tif (!jl_wear_hook(alt, slot)) {",
+"new": "\tif (!jl_wear_hook(player, slot)) {"
+},
+{
+"name": "alt wears other slot",
+"file": "c",
+"old": "\tif (!jl_wear_hook(alt, slot)) {",
+"new": "\tif (!jl_wear_hook(alt, slot + 1)) {"
+},
+{
+"name": "alt hook inverted",
+"file": "c",
+"old": "\tif (!jl_wear_hook(alt, slot)) {\n\t\tjl_fail(JL_ST_WEAR_REFUSED);",
+"new": "\tif (jl_wear_hook(alt, slot)) {\n\t\tjl_fail(JL_ST_WEAR_REFUSED);"
+},
+{
+"name": "alt 1 lane",
+"file": "c",
+"old": "\tfx_native(H_ALT_PED, 0, 0, out);\n\talt.slot[0] = out[0];",
+"new": "\tfx_native(H_ALT_PED, 0, 1, out);\n\talt.slot[0] = out[0];"
+},
+{
+"name": "alt swaps handle words",
+"file": "c",
+"old": "\talt.slot[0] = out[0];\n\talt.slot[1] = out[1];",
+"new": "\talt.slot[0] = out[1];\n\talt.slot[1] = out[0];"
+},
+{
+"name": "dispatch busy inverted",
+"file": "c",
+"old": "\tif (g_jl.presets_busy != 0) return;",
+"new": "\tif (g_jl.presets_busy == 0) return;"
+},
+{
+"name": "dispatch keeps request",
+"file": "c",
+"old": "\tg_jl.request = 0;\n\tslot = jl_slot_of(request, g_pmSlot);",
+"new": "\tslot = jl_slot_of(request, g_pmSlot);"
+},
+{
+"name": "dispatch slider +1",
+"file": "c",
+"old": "\tslot = jl_slot_of(request, g_pmSlot);",
+"new": "\tslot = jl_slot_of(request, g_pmSlot + 1);"
+},
+{
+"name": "dispatch signed slot test",
+"file": "c",
+"old": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(",
+"new": "\tif (slot > JL_SLOT_BOTH || jl_busy("
+},
+{
+"name": "dispatch no slot test",
+"file": "c",
+"old": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(g_mdl.state, g_mdl.outfit_active, g_mdlReq, 0)) {",
+"new": "\tif (jl_busy(g_mdl.state, g_mdl.outfit_active, g_mdlReq, 0)) {"
+},
+{
+"name": "dispatch busy drops model state",
+"file": "c",
+"old": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(g_mdl.state, g_mdl.outfit_active, g_mdlReq, 0)) {",
+"new": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(0, g_mdl.outfit_active, g_mdlReq, 0)) {"
+},
+{
+"name": "dispatch busy drops wear state",
+"file": "c",
+"old": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(g_mdl.state, g_mdl.outfit_active, g_mdlReq, 0)) {",
+"new": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(g_mdl.state, 0, g_mdlReq, 0)) {"
+},
+{
+"name": "dispatch busy drops request",
+"file": "c",
+"old": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(g_mdl.state, g_mdl.outfit_active, g_mdlReq, 0)) {",
+"new": "\tif ((uint32_t)slot > JL_SLOT_BOTH || jl_busy(g_mdl.state, g_mdl.outfit_active, 0, 0)) {"
+},
+{
+"name": "dispatch no unbound guard",
+"file": "c",
+"old": "\tif (!jl_wear_hook) {\n\t\tjl_fail(JL_ST_UNBOUND);",
+"new": "\tif (0) {\n\t\tjl_fail(JL_ST_UNBOUND);"
+},
+{
+"name": "dispatch no player test",
+"file": "c",
+"old": "\tif (!fx_player(&player)) {\n\t\tjl_fail(JL_ST_REFUSED_PLAYER);",
+"new": "\tif (0) {\n\t\tjl_fail(JL_ST_REFUSED_PLAYER);"
+},
+{
+"name": "dispatch routes swapped",
+"file": "c",
+"old": "\tif (code == JL_REQ_ALT) jl_wear_alt(slot);\n\telse if (code == JL_REQ_LOAD) jl_load(player, code, slot);",
+"new": "\tif (code == JL_REQ_LOAD) jl_wear_alt(slot);\n\telse if (code == JL_REQ_ALT) jl_load(player, code, slot);"
+},
+{
+"name": "dispatch drops request 12",
+"file": "c",
+"old": "\tif (code == JL_REQ_ALT) jl_wear_alt(slot);\n\telse if (code == JL_REQ_LOAD) jl_load(player, code, slot);",
+"new": "\tif (0) jl_wear_alt(slot);\n\telse if (code == JL_REQ_LOAD) jl_load(player, code, slot);"
+},
+{
+"name": "dispatch drops request 2",
+"file": "c",
+"old": "\tif (code == JL_REQ_ALT) jl_wear_alt(slot);\n\telse if (code == JL_REQ_LOAD) jl_load(player, code, slot);",
+"new": "\tif (code == JL_REQ_ALT) jl_wear_alt(slot);"
+},
+{
+"name": "action row 0 only",
+"file": "c",
+"old": "\tif (row != 0 && row != 1) return 0;",
+"new": "\tif (row != 0) return 0;"
+},
+{
+"name": "action row 1 only",
+"file": "c",
+"old": "\tif (row != 0 && row != 1) return 0;",
+"new": "\tif (row != 1) return 0;"
+},
+{
+"name": "action rows 0 and 2",
+"file": "c",
+"old": "\tif (row != 0 && row != 1) return 0;",
+"new": "\tif (row != 0 && row != 2) return 0;"
+},
+{
+"name": "action tests row 0 always",
+"file": "c",
+"old": "\talt_is_row = jl_latched_is(g_jl.latched, kModels[row].u_08);",
+"new": "\talt_is_row = jl_latched_is(g_jl.latched, kModels[0].u_08);"
+},
+{
+"name": "action tests row 1 always",
+"file": "c",
+"old": "\talt_is_row = jl_latched_is(g_jl.latched, kModels[row].u_08);",
+"new": "\talt_is_row = jl_latched_is(g_jl.latched, kModels[1].u_08);"
+},
+{
+"name": "action tests model id",
+"file": "c",
+"old": "\talt_is_row = jl_latched_is(g_jl.latched, kModels[row].u_08);",
+"new": "\talt_is_row = jl_latched_is(g_jl.latched, kModels[row].u_10);"
+},
+{
+"name": "action no status",
+"file": "c",
+"old": "\tg_jl.request = jl_claim(arg, alt_is_row);\n\tg_jl.status = JL_ST_CLAIMED;",
+"new": "\tg_jl.request = jl_claim(arg, alt_is_row);"
+},
+{
+"name": "tick no sample",
+"file": "c",
+"old": "void jl_tick(void)\n{\n\tjl_sample();",
+"new": "void jl_tick(void)\n{"
+},
+{
+"name": "tick state 0 is model",
+"file": "c",
+"old": "\tif (g_jl.state == 1) {\n\t\tjl_tick_model();",
+"new": "\tif (g_jl.state == 0) {\n\t\tjl_tick_model();"
+},
+{
+"name": "tick state 1 is wear",
+"file": "c",
+"old": "\tif (g_jl.state == 2) {\n\t\tjl_tick_wear();",
+"new": "\tif (g_jl.state == 1) {\n\t\tjl_tick_wear();"
+},
+{
+"name": "tick state 3 is wear",
+"file": "c",
+"old": "\tif (g_jl.state == 2) {\n\t\tjl_tick_wear();",
+"new": "\tif (g_jl.state == 3) {\n\t\tjl_tick_wear();"
+},
+{
+"name": "tick model does not return",
+"file": "c",
+"old": "\t\tjl_tick_model();\n\t\treturn;",
+"new": "\t\tjl_tick_model();"
+},
+{
+"name": "tick wear does not return",
+"file": "c",
+"old": "\t\tjl_tick_wear();\n\t\treturn;",
+"new": "\t\tjl_tick_wear();"
+}
+]

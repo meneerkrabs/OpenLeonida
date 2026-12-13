@@ -141,11 +141,15 @@ void fx_sound_fail(void)
 }
 
 /* Plain game function call. The four 32-byte integer aggregates of the Spooner creator are MEMORY class in the
- * x86-64 SysV ABI: they are passed on the stack, which is why this one address has its own call shape. */
+ * x86-64 SysV ABI: they are passed on the stack, which is why this one address has its own call shape.
+ * GAME_APPEARANCE_APPLY has two such aggregates (FxRawStack2). */
 typedef struct { _Alignas(32) uint64_t w[4]; } FxStack32;
 typedef uint64_t (*FxRaw6)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 typedef uint64_t (*FxRawStack)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
                               FxStack32, FxStack32, FxStack32, FxStack32);
+/* The appearance request finalize (GAME_APPEARANCE_APPLY) takes two of them: its load and done callback
+ * objects (v0.6 .text 0x5fc32..0x5fc54 zeroes 0x40 bytes at rsp and rdx..r9 before the call). */
+typedef uint64_t (*FxRawStack2)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, FxStack32, FxStack32);
 uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n)
 {
 	if (!fn || n < 0 || n > 6 || (n && !args)) return 0;
@@ -156,51 +160,15 @@ uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n)
 		const FxStack32 z = {{0}};
 		return ((FxRawStack)fn)(a[0], a[1], a[2], a[3], a[4], a[5], z, z, z, z);
 	}
+	if (fn == GAME_APPEARANCE_APPLY) { /* v0.6 .text 0x5fc32..0x5fc54: (id, mode, 0, 0, 0, 0) + two zero objects */
+		if (n != 6) return 0;
+		const FxStack32 z = {{0}};
+		return ((FxRawStack2)fn)(a[0], a[1], a[2], a[3], a[4], a[5], z, z);
+	}
 	return ((FxRaw6)fn)(a[0], a[1], a[2], a[3], a[4], a[5]);
 }
 uint64_t fx_read64(uintptr_t addr) { return *(const volatile uint64_t*)addr; }
 uint32_t fx_read32(uintptr_t addr) { return *(const volatile uint32_t*)addr; }
+void fx_write8(uintptr_t addr, uint8_t value) { *(volatile uint8_t*)addr = value; }
 void fx_write16(uintptr_t addr, uint16_t value) { *(volatile uint16_t*)addr = value; }
 void fx_write32(uintptr_t addr, uint32_t value) { *(volatile uint32_t*)addr = value; }
-
-/* Spelhandle naar entiteit. Het adres is hetzelfde als GAME_ENTITY_FROM_HANDLE in offsets.h,
- * dat de voertuig- en bewakerflows al gebruiken; hier staat het los, zodat een module die
- * offsets.h niet includeert het ook kan pakken. */
-uintptr_t fx_entity_from_handle(const uint64_t* handle)
-{
-	if (!handle || !(handle[0] | handle[1])) return 0;
-	return ((uintptr_t (*)(const void*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(handle);
-}
-
-/* Ray: LOS-probe plus uitslag. De twee aanroepen en de uitvoerpointers volgen de v0.6-wrapper
- * 0x5ebd4 (self_swim.c gebruikt hetzelfde paar op 0x40642). */
-int fx_ray(float ax, float ay, float az, float bx, float by, float bz,
-           const uint64_t* ignore, uint32_t flags, float* hit_pos)
-{
-	uint64_t start[8] = {
-		fx_xy(ax, ay), fx_float(az),
-		fx_xy(bx, by), fx_float(bz),
-		flags,
-		ignore ? ignore[0] : 0, ignore ? ignore[1] : 0, 0,
-	};
-	uint64_t id[4] = {0, 0, 0, 0};
-	fx_native(GAME_SHAPE_TEST_LOS_PROBE, start, 8, id);
-
-	int32_t hit = 0;
-	float pos[3] = {0.0f, 0.0f, 0.0f};
-	float material[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	float normal[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	uint64_t result[6] = {
-		id[0],
-		(uint64_t)(uintptr_t)&hit, (uint64_t)(uintptr_t)pos,
-		(uint64_t)(uintptr_t)material, (uint64_t)(uintptr_t)normal, 0,
-	};
-	uint64_t out[4] = {0, 0, 0, 0};
-	fx_native(GAME_SHAPE_TEST_RESULT, result, 6, out);
-
-	int ok = ((int32_t)out[0] == 2 && hit != 0);
-	if (ok && hit_pos) {
-		hit_pos[0] = pos[0]; hit_pos[1] = pos[1]; hit_pos[2] = pos[2];
-	}
-	return ok;
-}

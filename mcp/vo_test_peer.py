@@ -166,7 +166,7 @@ def play(sock, sid, key, nick, player, seconds):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--relay', default='192.0.2.13:47371', metavar='IPv4:PORT')
+    p.add_argument('--relay', default='192.168.178.13:47371', metavar='IPv4:PORT')
     p.add_argument('--session-id', type=int, required=True)
     p.add_argument('--nick', default='Test Peer')
     p.add_argument('--chat', action='append', help='repeat to send multiple lines')

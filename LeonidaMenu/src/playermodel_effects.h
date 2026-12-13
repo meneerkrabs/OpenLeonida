@@ -16,13 +16,15 @@
 
 /* v0.6 slot store at 0x136d98: 0x10-byte records from +0x10, twenty slots plus the undo slot 20
  * (FUN_0015f39c and FUN_0016055d(0x14) use slot 20 for "Undo last change"). Record layout from
- * FUN_00160814: +0x00 u64 model id, +0x08 u16 item count, +0x0a u16 first item index, +0x0c u32. */
+ * FUN_00160814, which stores them: +0x00 u64 model id, +0x08 u16 first item index
+ * ((&DAT_00236db0)[slot * 8] = start in the item array 0x237628), +0x0a u16 item count
+ * ((&DAT_00236db2)[slot * 8] = count; .text 0x21f37 and 0x22370 test this word for an empty slot), +0x0c u32. */
 #define PM_SLOT_COUNT 20
 #define PM_UNDO_SLOT 20
 typedef struct PmSlotRecord {
 	uint64_t model;
-	uint16_t items;
 	uint16_t first;
+	uint16_t count;
 	uint32_t extra;
 } PmSlotRecord;
 extern PmSlotRecord g_pmSlots[PM_SLOT_COUNT + 1];

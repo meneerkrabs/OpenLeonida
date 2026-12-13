@@ -105,8 +105,8 @@ class Transport(unittest.TestCase):
         label, text = C.create_string_buffer(160), C.create_string_buffer(160)
         self.assertEqual(host.lib.probe_row(144, last - 1, *map(C.byref, columns[:4]), label,
                                             *map(C.byref, columns[4:]), text), 1)
-        self.assertEqual((label.value, text.value), (b'Relay address', b'192.0.2.13:47371'))
-        for address, expected in [(b'192.168.1.3:0', b'192.0.2.13:47371'), (b'192.168.1.3:12345', b'192.168.1.3:12345')]:
+        self.assertEqual((label.value, text.value), (b'Relay address', b'192.168.178.13:47371'))
+        for address, expected in [(b'192.168.1.3:0', b'192.168.178.13:47371'), (b'192.168.1.3:12345', b'192.168.1.3:12345')]:
             self.assertEqual(host.lib.viceonline_menu_enqueue(144, 57, 107), 1)
             host.tick()
             host.lib.osk_host_type(address, 1)

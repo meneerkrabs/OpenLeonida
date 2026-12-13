@@ -4,6 +4,7 @@
 #include <string.h>
 
 int world_extras_test_context = 1;
+int32_t g_selfGhostRider; /* self_menu.h: read by the Ghost rider wheel-trail override of particles_effects.c */
 static uint32_t object[32];
 
 void world_extras_test_transform(void)

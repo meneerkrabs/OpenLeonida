@@ -3,9 +3,9 @@
 # Bron is ../leonida-watch/leonida-watch.c uit dit project. De paden, het log en de
 # pauzevlag zijn OpenLeonida-specifiek; de logica is ongewijzigd.
 #
-# Bouwen: make PS5_PAYLOAD_SDK=$(HOME)/ps5-payload-sdk-install
+# Bouwen: make PS5_PAYLOAD_SDK=/path/to/home/ps5-payload-sdk-install
 
-PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk-install
+PS5_PAYLOAD_SDK ?= /path/to/home/ps5-payload-sdk-install
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
 CFLAGS ?= -Wall -Wextra -Werror -O2 -g

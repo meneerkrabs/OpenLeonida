@@ -88,7 +88,7 @@ def menu_status(console):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--elf", help="loader-ELF op deze Mac")
-    ap.add_argument("--console", default="192.0.2.73")
+    ap.add_argument("--console", default="192.168.178.73")
     ap.add_argument("--apply", action="store_true", help="ook echt uitvoeren")
     ap.add_argument("--rollback", help="zet deze loader op de console terug in plaats van een nieuwe")
     ap.add_argument("--restart-game", action="store_true",

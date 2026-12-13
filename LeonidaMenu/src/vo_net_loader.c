@@ -3,7 +3,7 @@
 #include "vo_net.h"
 
 volatile struct ol_vo_box ol_vo_box = {.magic = VO_BOX_MAGIC};
-char g_voRelayEndpoint[VO_ENDPOINT_ROOM] = "192.0.2.13:47371";
+char g_voRelayEndpoint[VO_ENDPOINT_ROOM] = "192.168.178.13:47371";
 
 static VoBridgeResp status;
 static uint8_t rx[VO_FRAME_ROOM], tx[VO_FRAME_ROOM];
