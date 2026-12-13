@@ -179,6 +179,20 @@ static void dbg_read(int pid, uint64_t addr, void *buf, int len)
 	recv_all(buf, len);
 }
 
+/* Draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos wordt door
+ * beide hooks opgehoogd; samen zeggen ze of de haakjes vuren en of de tick doorloopt. */
+static void probe_menu(uint64_t image)
+{
+	for (int probe = 0; probe < 10; ++probe) {
+		uint32_t frames = 0, hooks = 0, opened = 0;
+		dbg_read(PID, image + MENU_SYM_g_frame, &frames, sizeof(frames));
+		dbg_read(PID, image + MENU_SYM_g_hookPos, &hooks, sizeof(hooks));
+		dbg_read(PID, image + MENU_SYM_g_open, &opened, sizeof(opened));
+		LOG3("tick frame/hooks/open", frames, hooks, opened);
+		usleep(1000000);
+	}
+}
+
 // 0x9630
 static void dbg_write(int pid, uint64_t addr, const void *buf, int len)
 {
@@ -428,7 +442,11 @@ int main(void)
 	if (rd64(CTRL_ADDR) == CTRL_MAGIC) {
 #ifdef OL_BRIDGE
 		LOG("menu already loaded - attaching bridge only");
-		return bridge_run(rd64(CTRL_ADDR + 0x20));
+		{
+			uint64_t img = rd64(CTRL_ADDR + 0x20);
+			probe_menu(img);
+			return bridge_run(img);
+		}
 #else
 		LOG("menu already loaded - restart the game");
 		return 0;
