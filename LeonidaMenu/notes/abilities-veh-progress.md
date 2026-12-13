@@ -10,3 +10,7 @@
 - NOTE: awk with exit on missing label dumps 1MB: use sed -n LINE ranges. Plan: abilities_more (tint 0x6f4f140 {id,r,g,b,0}, vehicle_valid, superman pose 0x9a193, punch consumers 3b4bb), bodyguard_veh (waypoint, ground z 0x71739e0, heading, ped create block 0x15d11c, vehicle queue 0x19bc68 + 0x71dd370 machine). clone row stays inert.
 - Hulk punch = two blocks in 0x13831f: B (0x1591e0.., decomp 1110-1260, asm 3a439..3a9xx acquire via pool 0xdc27180 + phase 0x1591fc=3 + impulse) and A (0x1591b0.., decomp 1298-1375, asm 3b31f..3b5e2). funguns_melee_impulse_a/b exist.
 - decided: abilities_more.c = ghost tint+vehicle_valid, superman pose (0x9a193+registry 0x172a60), punch blocks A(3b31f) & B(3a439); bodyguard_veh.c = waypoint/ground/heading/ped-request/vehicle machine; clone row stays inert unless time
+- WRITING NOW: abilities_more.{c,h} then bodyguard_veh.{c,h}; tests tests/test_abilities_more.{c,py}, tests/test_bodyguard_veh.{c,py}
+- Ghost tint slots {id,R/255,G/255,B/255,0}; table bytes at ELF 0x10224c (tint 1..5, 3 bytes), rainbow = tri(hue) 0..90 *255/90 (0x9bb39), tick>>(0x14ea28!=0)
+- 0x15b90e = atan2(-fwd.x... ) poly consts d3620,d3a90,d3a68,d3930,d3934,d3938, pi/2 d383c, pi d39ec
+- ground probe native 0x71739e0 {xy,z,1,&outf}->int==2 found; 0x15cca6 waypoint: ctx=*0xb392958, byte+0x14a==0, floats +0xd0,+0xd4
