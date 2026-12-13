@@ -46,6 +46,9 @@ void bodyguard_more_bind_guards(BmGuardList list);
 void bodyguard_more_anim_stop(void);     /* release typed facial / swing dictionary */
 int bodyguard_more_delete_spawned(void); /* FUN_0019b039 mask 0x28: pets (kind 3) and chauffeur (kind 5) */
 
+/* FUN_0016b7b8 (0x6b7b8): 1 added, 0 already listed, -1 convoy full. owned 1 is the p38 spawn lane (not a row here). */
+int bodyguard_more_convoy_add(FxEntity handle, int owned);
+
 /* ---- state read-outs ---- */
 int bodyguard_more_convoy_slot(int index, FxEntity* handle, int* owned, int* release, uint32_t* stamp);
 int bodyguard_more_convoy_count(void);
@@ -70,9 +73,11 @@ int bm_vehicle_class(uint64_t model);
 uint32_t bm_grant_ammo(int index);
 /* Tennis, case 0x13 of group 8: decision only. */
 enum { BM_TENNIS_ASK = 0, BM_TENNIS_GIVE_PLAY = 1, BM_TENNIS_PLAY = 2, BM_TENNIS_PLAY_ON_MSG = 3 };
-int bm_tennis_step(int has_racket, uint32_t now, uint32_t* stamp, int slow_game, int play_on);
+/* flag_set = v0.6 DAT_0024ea28 != 0 (window 0xb4 frames, else 0x5a); stamp = DAT_0028428c, now = frame counter. */
+int bm_tennis_step(int has_racket, uint32_t now, uint32_t* stamp, int flag_set, int play_on);
 /* FUN_0019bec5 (0x9bec5..0x9bfe0): fills args and returns the slot count; *handler is the native.
- * has_waypoint = 0 selects the 7-slot wander task. Used by no row until vehicle creation exists. */
+ * has_waypoint = 0 selects the 7-slot wander task. z is the ground z FUN_0019b396 would return. Used by no row
+ * until vehicle creation exists. */
 int bm_chauffeur_task(FxEntity ped, FxEntity vehicle, int speed_choice, int has_waypoint, float wx, float wy,
                       float z, uint64_t args[9], uintptr_t* handler);
 /* Pet follow task (0x44d55..0x44db1): 14 slots for native 0x713c070. */
