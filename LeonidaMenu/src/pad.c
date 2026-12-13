@@ -827,11 +827,12 @@ int pad_hook(int handle, uint32_t* pad)
 	g_args->pad_status = *pad;
 	if (!g_args->probe_trigger) run_probe(g_args);
 #ifdef OL_PAD_TICK
-	/* Proef: de menu-tick vanuit de padtick, zonder enige patch in de codepagina van het spel.
-	 * script_hook is gegate op één keer per frame, dus dit is één tick per padtick. */
+	/* De menu-tick vanuit de padtick, zonder enige patch in de codepagina van het spel.
+	 * Niet elke padtick: de volledige tick met alle modules is te zwaar voor de invoercallback
+	 * en het spel viel na een minuut om. Eén op de vier houdt hem op ongeveer 10 Hz. */
 	{
 		void script_hook(void);
-		script_hook();
+		if (((uint32_t)g_frame & 3) == 0) script_hook();
 	}
 #endif
 	return result;
