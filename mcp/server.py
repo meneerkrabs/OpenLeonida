@@ -241,7 +241,7 @@ def menu_search(arguments):
     if type(limit) is not int or not 1 <= limit <= MENU_LIMIT_MAX:
         raise ValueError(f'menu_search: limit must be an integer from 1 to {MENU_LIMIT_MAX}')
 
-    index = load_menu_index()
+    index = _catalog.index(load_menu_index)
     return {
         'source': 'compiled_in_menu_tables',
         'datasets': {name: {'count': status.count, 'reason': status.reason}
@@ -282,7 +282,19 @@ tools.extend(ROUTE_TOOL_SPECS)
 tools.extend(BOUND_ROUTE_TOOL_SPECS)
 tools.extend(PRESET_TOOL_SPECS)
 
+if __package__:
+    from .catalog_reload import Catalog, DESCRIPTIONS as CATALOG_TOOLS, MUTATIONS as CATALOG_WRITES
+else:
+    from catalog_reload import Catalog, DESCRIPTIONS as CATALOG_TOOLS, MUTATIONS as CATALOG_WRITES
+
+_catalog = Catalog()
+for _name, _description in CATALOG_TOOLS.items():
+    _props = {'expected_revision': {'type': 'string', 'pattern': '^[a-f0-9]{64}$'}} if _name in CATALOG_WRITES else {}
+    tools.append(tool(_name, 'Host catalog only, not the PS5 menu. ' + _description, _props))
+
 def invoke(n,a):
+    if isinstance(n, str) and n in CATALOG_TOOLS:
+        return _catalog.invoke(n, a, load_menu_index)
     if isinstance(n, str) and n in ROUTE_HANDLERS:return ROUTE_HANDLERS[n](a)
     if isinstance(n, str) and n in BOUND_ROUTE_HANDLERS:return BOUND_ROUTE_HANDLERS[n](a)
     if isinstance(n, str) and n in PRESET_HANDLERS:return invoke_preset_tool(n,a)
