@@ -146,6 +146,12 @@ const char* game_name(uint32_t hash, const char* fallback) { (void)hash; return 
 const ModelRow kModels[1664] = {{0, 0, 0, 0, 0, 0}};
 const char kModelText[33244] = "";
 
+static int kb_opens, kb_open_ok = 1, kb_result;
+static const char* kb_title; static const char* kb_default; static char kb_text[200];
+static void kb_reset(void) { kb_opens = 0; kb_open_ok = 1; kb_result = 0; kb_title = 0; kb_default = (const char*)1; kb_text[0] = 0; }
+static int kb_open(const char* title, const char* def) { ++kb_opens; kb_title = title; kb_default = def; return kb_open_ok; }
+static int kb_poll(char* out, unsigned size) { if (kb_result) { strncpy(out, kb_text, size - 1); out[size - 1] = 0; } return kb_result; }
+
 static void reset(void)
 {
 	fx_host_reset(); ntrace = 0; spooner_ped_reset();
@@ -355,6 +361,93 @@ int main(void)
 	reset(); h[0] = handle_table[0]; h[1] = handle_table[1]; spooner_ped_ring_push(h, 1, 1);
 	spooner_ped_tick(60); CHECK(spooner_ped_ring_live() == 1);                   /* a live entity stays */
 
+
+	/* ---- gaps found by the mutation run ---- */
+	/* the native result is tested on bit 0 only (.text 0x65929: testb $1) */
+	reset(); spooner_ped_begin(0x42, 7); model_loaded = 2; spooner_ped_tick(1);
+	CHECK(spooner_ped_state() == SPOONER_PED_MODEL_WAIT && spooner_ped_poll_count() == 1);
+	reset(); spooner_ped_begin(0x42, 7); token_ready = 2; model_loaded = 1; spooner_ped_tick(1); spooner_ped_tick(2);
+	CHECK(spooner_ped_state() == SPOONER_PED_TOKEN_WAIT);
+	reset(); spooner_ped_begin(0x42, 7);
+	for (int i = 0; i < 3; ++i) spooner_ped_tick(i);
+	CHECK(spooner_ped_poll_count() == 3);
+	{ int before = fx_host_count; model_loaded = 1; spooner_ped_tick(9);
+	  CHECK(fx_host_calls[before].handler == 0x70d0cd0u && fx_host_calls[before].slots == 2 && fx_host_calls[before].args[1] == 0);
+	  CHECK(spooner_ped_state() == SPOONER_PED_TOKEN_WAIT && spooner_ped_poll_count() == 0); }   /* the poll counter restarts (.text 0x6598e) */
+	/* begin() clears the made counter */
+	reset(); spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready();
+	CHECK(spooner_ped_made() == 1); spooner_ped_begin(0x42, 1); CHECK(spooner_ped_made() == 0);
+
+	/* the position of the ped: forward vector from local + 0x50, normalised, refused below 0.01 */
+	{ struct { float fx, fy, x, y; } cases[] = {
+		{0.0f, 1.0f, 10.0f, 24.0f}, {1.0f, 0.0f, 14.0f, 20.0f}, {3.0f, 4.0f, 12.4f, 23.2f},      /* length 5 */
+		{0.0f, 0.0f, 10.0f, 24.0f}, {0.001f, 0.0f, 10.0f, 24.0f}, {0.0f, 0.009f, 10.0f, 24.0f},   /* too short: default (0, 1) */
+		{0.0f, 0.02f, 10.0f, 24.0f - 0.0f}, };
+	  for (unsigned i = 0; i < sizeof cases / sizeof *cases; ++i) {
+		reset(); float fwd[2] = {cases[i].fx, cases[i].fy}; memcpy(&local_forward, fwd, 8);
+		spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready();
+		float x, y; memcpy(&x, last_block + 0x40, 4); memcpy(&y, last_block + 0x44, 4);
+		float dx = x - cases[i].x, dy = y - cases[i].y;
+		CHECK(builds == 1 && dx < 0.001f && dx > -0.001f && dy < 0.001f && dy > -0.001f);
+	  } }
+
+	/* the handle is only asked when object + 0x20 is set; without a free pool no handle is created */
+	reset(); handle_field_zero = 1; spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready();
+	CHECK(builds == 1 && spooner_ped_ring_live() == 0);
+	{ int asked = 0; for (int i = 0; i < ntrace; ++i) asked += !strcmp(trace[i].kind, "call") && trace[i].a == 0xc962f0; CHECK(asked == 0); }
+	{ struct { uint32_t used_a, used_b; int live; } pools[] = { {0xfdff, 0, 1}, {0xfe00, 0, 0}, {0, 0xfdff, 1}, {0, 0xfe00, 0}, {0xffff, 0xffff, 0} };
+	  for (unsigned i = 0; i < sizeof pools / sizeof *pools; ++i) {
+		reset(); pool_used_a = pools[i].used_a; pool_used_b = pools[i].used_b;
+		spooner_ped_request_row(SPOONER_PED_ROW_ARG_BASE + 5); run_to_ready();
+		CHECK(builds == 1 && (spooner_ped_ring_live() == 1) == (pools[i].live == 1));
+	  } }
+
+	/* ring: an overwritten slot loses its animal bit; removal skips the local ped and passes id +0x9c */
+	reset(); handle_exists = 1;
+	for (int i = 0; i < 32; ++i) { h[0] = 0x200 + i; h[1] = 1; spooner_ped_ring_push(h, i, i == 0); }
+	CHECK(spooner_ped_ring_animal_mask() == 1u);
+	h[0] = 0x300; spooner_ped_ring_push(h, 0, 0);
+	CHECK(spooner_ped_ring_animal_mask() == 0u && budget_arg == 0x55 && removes == 1);
+	reset(); handle_exists = 1; h[0] = 0x400; h[1] = 1; local_override = ped_object; spooner_ped_ring_push(h, 0, 0);
+	for (int i = 0; i < 31; ++i) spooner_ped_ring_push(h, 0, 0);
+	removes = 0; spooner_ped_ring_push(h, 0, 0); CHECK(removes == 0);            /* the ped under the local pointer is never removed */
+
+	/* the cleared block: a dirty buffer comes out zero in every gap */
+	{ uint8_t dirty[SPOONER_PED_BLOCK_BYTES]; memset(dirty, 0xff, sizeof dirty);
+	  float where[3] = {1, 2, 3}; SpoonerPedToken tk = {0x1122334455667788ull, 0x99aabbccu};
+	  reset(); spooner_ped_fill_block(dirty, 0x77, where, (uintptr_t)local_mem, &tk);
+	  CHECK(dirty[0x3ff] == 0 && dirty[0x100] == 0 && dirty[0x20f] == 0 && dirty[0x70] == 0 && dirty[0x4c] == 0 && dirty[0x50] == 0 && dirty[0x6a] == 0);
+	  CHECK(u64le(dirty + 0x10) == 0x0101010101010101ull && u64le(dirty + 0x38) == 0x0606060606060606ull);   /* six qwords: local + 0x40..0x6f */
+	  CHECK(u64le(dirty + 0x54) == tk.lo && dirty[0x5c] == 0xcc && dirty[0x5d] == 0xbb && dirty[0x5e] == 0xaa && dirty[0x5f] == 0x99 && dirty[0x60] == 0); }
+
+	/* typed-name key: 95 bytes are hashed, nothing beyond */
+	{ char a95[97], a94[96], a96[98]; memset(a95, 'a', 95); a95[95] = 0; memset(a94, 'a', 94); a94[94] = 0; memset(a96, 'a', 96); a96[96] = 0;
+	  CHECK(spooner_ped_name_key(a95) != spooner_ped_name_key(a94));
+	  CHECK(spooner_ped_name_key(a95) == spooner_ped_name_key(a96)); }
+
+	/* the keyboard: one request, title and NULL default, trimmed text, sound 6 when it cannot open */
+	CHECK(spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 32) == 0 && spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 0) == 0);
+	reset(); kb_reset();
+	CHECK(spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33) == 1);
+	spooner_ped_keyboard_tick(1, kb_open, kb_poll);
+	CHECK(kb_opens == 1 && !strcmp(kb_title, "Ped / animal model name") && kb_default == 0 && spooner_ped_keyboard_busy() == 1);
+	spooner_ped_keyboard_tick(1, kb_open, kb_poll); CHECK(kb_opens == 1 && spooner_ped_keyboard_busy() == 1);   /* polling, no second open */
+	kb_result = 2; strcpy(kb_text, "cs_tal_kb"); spooner_ped_keyboard_tick(1, kb_open, kb_poll);                /* closed: result 2, no spawn */
+	CHECK(spooner_ped_keyboard_busy() == 0 && spooner_ped_state() == 0 && spooner_ped_pending() == 0);
+	kb_reset(); spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33); spooner_ped_keyboard_tick(1, kb_open, kb_poll);
+	kb_result = 1; strcpy(kb_text, "   CS_TAL_KB   "); spooner_ped_keyboard_tick(1, kb_open, kb_poll);
+	CHECK(spooner_ped_keyboard_busy() == 0 && spooner_ped_model() == rows[350].model && spooner_ped_pending() == 1);
+	reset(); kb_reset(); kb_open_ok = 0; spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33);
+	spooner_ped_keyboard_tick(1, kb_open, kb_poll);
+	CHECK(kb_opens == 1 && spooner_ped_keyboard_busy() == 0 && fx_host_fail == 1 && fx_host_ok == 0);
+	reset(); kb_reset(); spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33);
+	spooner_ped_keyboard_tick(0, kb_open, kb_poll);                               /* keyboard not available */
+	CHECK(kb_opens == 0 && spooner_ped_keyboard_busy() == 0 && fx_host_fail == 1);
+	reset(); kb_reset(); spooner_ped_keyboard_tick(1, kb_open, kb_poll); CHECK(kb_opens == 0 && fx_host_fail == 0);   /* nothing queued */
+	kb_reset(); spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33); spooner_ped_keyboard_tick(1, kb_open, kb_poll);
+	kb_result = 1; kb_text[0] = 0; spooner_ped_keyboard_tick(1, kb_open, kb_poll);   /* empty text: sound 6, nothing spawned */
+	CHECK(spooner_ped_state() == 0 && fx_host_fail == 1 && spooner_ped_pending() == 0);
+
 	/* ---- pages ---- */
 	CHECK(spooner_ped_page(178) && spooner_ped_page(179) && !spooner_ped_page(177) && !spooner_ped_page(180) && !spooner_ped_page(74));
 	CHECK(!strcmp(spooner_ped_title(178), "Peds & animals") && spooner_ped_title(180) == 0);
@@ -382,6 +475,5 @@ int main(void)
 	CHECK(spooner_ped_action(179, SPOONER_MENU_ACTION_TYPE_NAME, 5) == 0);
 	CHECK(spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33) == 1 && !spooner_ped_keyboard_busy());
 	CHECK(spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 33) == 0);   /* one request at a time */
-	CHECK(spooner_ped_action(SPOONER_MENU_PAGE_SPAWN, SPOONER_MENU_ACTION_TYPE_NAME, 32) == 0);   /* arg 32 is the object keyboard */
 	return failures ? (printf("failures\t%d\n", failures), 1) : (printf("failures\t0\n"), 0);
 }
