@@ -25,6 +25,13 @@ static void* at(uintptr_t addr, unsigned n)
 
 uint64_t fx_read64(uintptr_t addr) { uint64_t v = 0; void* p = at(addr, 8); if (p) memcpy(&v, p, 8); return v; }
 uint32_t fx_read32(uintptr_t addr) { uint32_t v = 0; void* p = at(addr, 4); if (p) memcpy(&v, p, 4); return v; }
+/* Host stand-ins for the call shapes added for the v0.6 ten-argument and rax:rdx call sites.
+ * They record nothing: modules that use them pin the argument lists in their own workers. */
+uint64_t fx_call10(uintptr_t fn, const uint64_t* args, int n) { (void)fn; (void)args; (void)n; return 0; }
+FxPair fx_call_pair(uintptr_t fn, const uint64_t* args, int n) { (void)fn; (void)args; (void)n; return (FxPair){0, 0}; }
+uint64_t fx_call_tail20(uintptr_t fn, const uint64_t* args, int n) { (void)fn; (void)args; (void)n; return 0; }
+uint64_t fx_call_tail60(uintptr_t fn, const uint64_t* args, int n) { (void)fn; (void)args; (void)n; return 0; }
+void fx_write8(uintptr_t addr, uint8_t v) { void* p = at(addr, 1); if (!p) return; memcpy(p, &v, 1); ++g_fx_stub_writes; }
 void fx_write16(uintptr_t addr, uint16_t v) { void* p = at(addr, 2); if (!p) return; memcpy(p, &v, 2); ++g_fx_stub_writes; }
 void fx_write32(uintptr_t addr, uint32_t v) { void* p = at(addr, 4); if (!p) return; memcpy(p, &v, 4); ++g_fx_stub_writes; }
 /* bodyguard_effects.c calls this hook; bodyguard_more.c is not part of every harness that links

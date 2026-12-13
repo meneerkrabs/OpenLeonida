@@ -26,18 +26,34 @@ void fx_sound_ok(void);
 void fx_sound_fail(void);
 /* Plain game function (not a native) with 0..6 register arguments. The Spooner object creator (0x1fd8210) also reads
  * four 32-byte aggregates from the stack (v0.6 .text 0x6585d..0x6586f zeroes rsp+0/+0x20/+0x40/+0x60 before the call),
- * so for that one address the call carries a zero stack tail. Returns the low 64 bits of rax.
- * GAME_APPEARANCE_APPLY (0x6048470) reads two such aggregates: n must be 6 (request id, mode, then nothing in
- * rdx..r9) and both callback objects arrive zeroed (v0.6 .text 0x5fc32..0x5fc54); another count returns 0. */
+ * so for that one address the call carries a zero stack tail. Returns the low 64 bits of rax. */
 uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n);
+/* Same call shape, but up to ten integer arguments. SysV passes the first six in registers and the
+ * rest on the stack, which this wrapper does by using a ten-argument function pointer. Needed by rows
+ * whose v0.6 call site passes more than six (for example the 9-argument racket grant). */
+uint64_t fx_call10(uintptr_t fn, const uint64_t* args, int n);
+/* Both integer return registers: rax and rdx. The ped create machine returns its result through
+ * rax plus a second value in edx (v0.6 .text 0x65d1c callers read both). */
+typedef struct FxPair { uint64_t rax, rdx; } FxPair;
+FxPair fx_call_pair(uintptr_t fn, const uint64_t* args, int n);
+/* Calls whose fourth parameter is a zeroed block passed on the stack (MEMORY class in SysV):
+ * 0x20 bytes for the Spooner creator, 0x60 bytes for the ped create routine 0x1d07e80. */
+uint64_t fx_call_tail20(uintptr_t fn, const uint64_t* args, int n);
+uint64_t fx_call_tail60(uintptr_t fn, const uint64_t* args, int n);
 uint64_t fx_read64(uintptr_t addr);
 uint32_t fx_read32(uintptr_t addr);
 /* Schrijven naar spelgeheugen. Nodig voor rijen die een veld in een game-object moeten
  * zetten en later moeten terugzetten (No recoil, No sway, Forcefield, Focus on any model).
- * Alleen gebruiken op een adres dat uit een bewezen v0.6-aanroep komt, nooit op een gok.
- * De breedste schrijfactie die past bij de v0.6-instructie: fx_write8 bij een movb (Self > Stance "Crouch",
- * v0.6 .text 0x8cebc), niet een breder woord dat de buurbytes meeneemt. */
+ * Alleen gebruiken op een adres dat uit een bewezen v0.6-aanroep komt, nooit op een gok. */
 void fx_write8(uintptr_t addr, uint8_t value);
 void fx_write16(uintptr_t addr, uint16_t value);
 void fx_write32(uintptr_t addr, uint32_t value);
+/* Spelhandle (2 lanes) naar het entiteitsobject. 0 als de handle leeg is. Bewezen pad:
+ * runtime.c gebruikt hetzelfde adres voor de voertuig- en bewakerflows. */
+uintptr_t fx_entity_from_handle(const uint64_t* handle);
+/* Ray zoals de v0.6-wrapper 0x5ebd4 hem doet: LOS-probe 0x70d06f0 (8 slots) en
+ * GET_SHAPE_TEST_RESULT 0x70cf0a0 (6 slots, uitvoerpointers als slotwaarden). Geeft 1 bij
+ * een treffer (status 2 en hit). hit_pos mag NULL zijn; anders krijgt het het raakpunt. */
+int fx_ray(float ax, float ay, float az, float bx, float by, float bz,
+           const uint64_t* ignore, uint32_t flags, float* hit_pos);
 #endif

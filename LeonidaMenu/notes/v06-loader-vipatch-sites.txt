@@ -1,0 +1,368 @@
+== no depth of field (1 sites)
+  site 0: addr=0x44252bb len=1 expect@0x4a0e07 patch@0x4f69a7
+     expect: 02
+     patch : 00
+== no vignette (2 sites)
+  site 0: addr=0xe722b0 len=1 expect@0x4ac687 patch@0x4904c1
+     expect: 85
+     patch : 81
+  site 1: addr=0xe724ce len=1 expect@0x4ac687 patch@0x4904c1
+     expect: 85
+     patch : 81
+== no dark edges (2 sites)
+  site 0: addr=0x68b746a len=4 expect@0x4aeccd patch@0x49c890
+     expect: fe 2b 2e 07
+     patch : e2 76 7c 03
+  site 1: addr=0x68b7481 len=8 expect@0x48e060 patch@0x4a343d
+     expect: c5 fa 10 05 ff 2b 2e 07
+     patch : c5 fa 10 05 57 f7 7d 03
+== no lens flare (3 sites)
+  site 0: addr=0xe72ff4 len=4 expect@0x4946f9 patch@0x4a7e58
+     expect: 2c 5e 92 4b
+     patch : 94 ad e9 17
+  site 1: addr=0xe7300a len=8 expect@0x4ab49e patch@0x49593e
+     expect: 81 7c d6 48 2c 5e 92 4b
+     patch : 81 7c d6 48 94 ad e9 17
+  site 2: addr=0xe727e9 len=23 expect@0x4f69a9 patch@0x4f69c1
+     expect: c4 c1 7a 10 86 f4 01 00 00 c5 f0 57 c9 c5 f8 2e c1 0f 87 ec 07 00 00
+     patch : c5 fa 10 05 77 a3 45 09 e9 f6 07 00 00 90 90 90 90 90 90 90 90 90 90
+== no bloom (3 sites)
+  site 0: addr=0x936bf00 len=90 expect=None patch=5204441
+  site 1: addr=0xe727e9 len=23 expect@0x4f69a9 patch@0x4f69c1
+     expect: c4 c1 7a 10 86 f4 01 00 00 c5 f0 57 c9 c5 f8 2e c1 0f 87 ec 07 00 00
+     patch : c5 fa 10 05 77 a3 45 09 e9 f6 07 00 00 90 90 90 90 90 90 90 90 90 90
+  site 2: addr=0xe732bb len=4 expect@0x48cee8 patch@0x4a4570
+     expect: 11 c7 f0 02
+     patch : 41 8c 4f 08
+== no motion blur (2 sites)
+  site 0: addr=0x3cec0e8 len=12 expect@0x4f6a34 patch@0x4ac689
+     expect: 0f 97 05 25 03 d4 08 e8 fc 18 00 00
+     patch : 0f 97 05 25 03 d4 08 c5 f8 57 c0 90
+  site 1: addr=0x3cec232 len=5 expect@0x4f6a41 patch@0x4a4575
+     expect: e8 b9 17 00 00
+     patch : c5 f8 57 c0 90
+== close game fix (1 sites)
+  site 0: addr=0x69743b2 len=1 expect@0x48df7f patch@0x4ac696
+     expect: 20
+     patch : 01
+== uncensored (1 sites)
+  site 0: addr=0x887b8a4 len=8 expect@0x4f6a47 patch@0x4a7e5d
+     expect: 89 f9 81 c9 00 10 00 00
+     patch : 40 0f b6 cf 80 cd 10 90
+== freecam (3 sites)
+  site 0: addr=0x936b000 len=945 expect=None patch=5204560
+  site 1: addr=0x880f873 len=7 expect@0x48ceed patch@0x4e45c8
+     expect: 48 8b 3d ce 54 c5 05
+     patch : e9 88 b7 b5 00 90 90
+  site 2: addr=0xe79b4c len=7 expect@0x48f37e patch@0x4a7e66
+     expect: 4c 8d b5 80 f1 ff ff
+     patch : e9 9a 17 4f 08 90 90
+== mandy replaces lucia (5 sites)
+  site 0: addr=0x9369700 len=233 expect=None patch=5205506
+  site 1: addr=0x936ac00 len=286 expect=None patch=5205740
+  site 2: addr=0x9369b80 len=1127 expect=None patch=5206027
+  site 3: addr=0x153c28c len=5 expect@0x4f7473 patch@0x4a7e6e
+     expect: e8 0f 21 00 00
+     patch : e9 6f d4 e2 07
+  site 4: addr=0x707c29c len=4 expect@0x4904c3 patch@0x496c8a
+     expect: b0 4d 38 f9
+     patch : e0 d8 2e 02
+== vicky replaces lucia (5 sites)
+  site 0: addr=0x9369700 len=233 expect=None patch=5207161
+  site 1: addr=0x936ac00 len=286 expect=None patch=5207395
+  site 2: addr=0x9369b80 len=1127 expect=None patch=5207682
+  site 3: addr=0x153c28c len=5 expect@0x4f7473 patch@0x4a7e6e
+     expect: e8 0f 21 00 00
+     patch : e9 6f d4 e2 07
+  site 4: addr=0x707c29c len=4 expect@0x4904c3 patch@0x496c8a
+     expect: b0 4d 38 f9
+     patch : e0 d8 2e 02
+== weather fix (4 sites)
+  site 0: addr=0x18e7406 len=10 expect@0x4904c8 patch@0x4904c8
+     expect: 48 8b 15 bb fc 2a 0c 49 89 17
+     patch : 48 8b 15 bb fc 2a 0c 49 89 17
+  site 1: addr=0x18e7421 len=9 expect@0x4ac698 patch@0x4ac698
+     expect: 48 8b 74 d6 08 48 8d 3c bf
+     patch : 48 8b 74 d6 08 48 8d 3c bf
+  site 2: addr=0x936a400 len=506 expect=None patch=5208810
+  site 3: addr=0x191bf25 len=7 expect@0x4e4540 patch@0x492317
+     expect: 83 3d d4 64 ab 09 00
+     patch : e9 d6 e4 a4 07 cc cc
+== weather fix classic (9 sites)
+  site 0: addr=0x191bf25 len=7 expect@0x4e4540 patch@0x4e4540
+     expect: 83 3d d4 64 ab 09 00
+     patch : 83 3d d4 64 ab 09 00
+  site 1: addr=0x18e7406 len=10 expect@0x4904c8 patch@0x4904c8
+     expect: 48 8b 15 bb fc 2a 0c 49 89 17
+     patch : 48 8b 15 bb fc 2a 0c 49 89 17
+  site 2: addr=0x18e7421 len=9 expect@0x4ac698 patch@0x4f7ce5
+     expect: 48 8b 74 d6 08 48 8d 3c bf
+     patch : 6b c0 43 66 0f 1f 44 00 00
+  site 3: addr=0x18e742c len=6 expect@0x49ea57 patch@0x4f7cef
+     expect: 44 0f b7 4c fe 10
+     patch : 41 b9 b5 00 00 00
+  site 4: addr=0x18e7435 len=4 expect@0x48f386 patch@0x4f7cf6
+     expect: 41 89 57 08
+     patch : 0f 1f 40 00
+  site 5: addr=0x18e7439 len=5 expect@0x4a6fa4 patch@0x4f7cfb
+     expect: 4c 8b 44 fe 08
+     patch : 0f 1f 44 00 00
+  site 6: addr=0x18e7445 len=3 expect@0x498d5c patch@0x4ab4a7
+     expect: 41 8b 04
+     patch : 89 d0 66
+  site 7: addr=0x18e744f len=1 expect@0x49a29a patch@0x4a451d
+     expect: ff
+     patch : 72
+  site 8: addr=0x18e749b len=8 expect@0x4a6faa patch@0x4a9106
+     expect: 49 c1 e9 20 41 8b 0c 90
+     patch : 49 c1 e9 20 89 d1 66 90
+== 40 fps (2 sites)
+  site 0: addr=0x4373e5d len=1 expect@0x49a29a patch@0x48e069
+     expect: ff
+     patch : 03
+  site 1: addr=0x44d2bce len=1 expect@0x49a29a patch@0x48e069
+     expect: ff
+     patch : 03
+== 1080p (1 sites)
+  site 0: addr=0x66eadc0 len=21 expect@0x4f7d01 patch@0x4f7d17
+     expect: c4 e2 79 18 05 23 0c 99 03 c5 f8 13 87 90 00 00 00 c3 cc cc cc
+     patch : c7 87 90 00 00 00 00 00 00 3f c7 87 94 00 00 00 00 00 00 3f c3
+== 720p (1 sites)
+  site 0: addr=0x66eadc0 len=21 expect@0x4f7d01 patch@0x4f7d2d
+     expect: c4 e2 79 18 05 23 0c 99 03 c5 f8 13 87 90 00 00 00 c3 cc cc cc
+     patch : c7 87 90 00 00 00 ab aa aa 3e c7 87 94 00 00 00 ab aa aa 3e c3
+== ps5 preset on ps5 pro with taa (44 sites)
+  site 0: addr=0x4f3445 len=6 expect@0x491295 patch@0x4a457b
+     expect: 80 3d 04 42 ff 0d
+     patch : 80 3d 8c 37 ba 09
+  site 1: addr=0x4f348a len=4 expect@0x4aa290 patch@0x49ea5e
+     expect: c1 41 ff 0d
+     patch : 49 37 ba 09
+  site 2: addr=0x4f6e24 len=4 expect@0x48e06b patch@0x493735
+     expect: 27 08 ff 0d
+     patch : af fd b9 09
+  site 3: addr=0x4f6e73 len=4 expect@0x48bb2f patch@0x4a7e74
+     expect: d8 07 ff 0d
+     patch : 60 fd b9 09
+  site 4: addr=0x4f7014 len=4 expect@0x4a6fb3 patch@0x4a210e
+     expect: 37 06 ff 0d
+     patch : bf fb b9 09
+  site 5: addr=0x4f7053 len=6 expect@0x495947 patch@0x4a4582
+     expect: 80 3d f6 05 ff 0d
+     patch : 80 3d 7e fb b9 09
+  site 6: addr=0x4fb9c9 len=4 expect@0x48e070 patch@0x498d60
+     expect: 82 bc fe 0d
+     patch : 0a b2 b9 09
+  site 7: addr=0x756283 len=6 expect@0x4ad8b2 patch@0x496c8f
+     expect: 80 3d c6 13 d9 0d
+     patch : 80 3d 4e 09 94 09
+  site 8: addr=0x1471014 len=4 expect@0x4a4589 patch@0x49fcd0
+     expect: 38 66 07 0d
+     patch : c0 5b c2 08
+  site 9: addr=0x18960f2 len=4 expect@0x4ab4ab patch@0x49594e
+     expect: 59 15 c5 0c
+     patch : e1 0a 80 08
+  site 10: addr=0x18997a4 len=6 expect@0x4904d3 patch@0x4a3446
+     expect: 80 3d a5 de c4 0c
+     patch : 80 3d 2d d4 7f 08
+  site 11: addr=0x2096653 len=4 expect@0x49231f patch@0x4f7d43
+     expect: f9 0f 45 0c
+     patch : 81 05 00 08
+  site 12: addr=0x2d93532 len=4 expect@0x492324 patch@0x48f38b
+     expect: 19 41 75 0b
+     patch : a1 36 30 07
+  site 13: addr=0x2efc165 len=6 expect@0x4a6fb8 patch@0x4946fe
+     expect: 80 3d e4 b4 5e 0b
+     patch : 80 3d 6c aa 19 07
+  site 14: addr=0x3909c44 len=4 expect@0x4a2113 patch@0x49373a
+     expect: 07 da bd 0a
+     patch : 8f cf 78 06
+  site 15: addr=0x3c5824a len=4 expect@0x49ea63 patch@0x49ea68
+     expect: 01 f4 88 0a
+     patch : 89 e9 43 06
+  site 16: addr=0x3c5829c len=6 expect@0x48cef5 patch@0x48bb34
+     expect: 80 3d ad f3 88 0a
+     patch : 80 3d 35 e9 43 06
+  site 17: addr=0x3c583dc len=4 expect@0x497cd5 patch@0x49b62d
+     expect: 6f f2 88 0a
+     patch : f7 e7 43 06
+  site 18: addr=0x3ce6aba len=7 expect@0x49373f patch@0x4a2118
+     expect: 0f b6 05 8f 0b 80 0a
+     patch : 0f b6 05 17 01 3b 06
+  site 19: addr=0x420fb6b len=4 expect@0x496c96 patch@0x4a5b06
+     expect: e0 7a 2d 0a
+     patch : 68 70 e8 05
+  site 20: addr=0x4371ee0 len=4 expect@0x4a5b0b patch@0x4ad8b9
+     expect: 6c 57 17 0a
+     patch : f4 4c d2 05
+  site 21: addr=0x45c5882 len=4 expect@0x4ac6a2 patch@0x498d65
+     expect: ca 1d f2 09
+     patch : 52 13 ad 05
+  site 22: addr=0x48a46e3 len=4 expect@0x49ea6d patch@0x49fcd5
+     expect: 69 2f c4 09
+     patch : f1 24 7f 05
+  site 23: addr=0x499bcaa len=7 expect@0x4a2120 patch@0x4a2128
+     expect: 0f b6 05 9f b9 b4 09
+     patch : 0f b6 05 27 af 6f 05
+  site 24: addr=0x499d560 len=4 expect@0x4a344d patch@0x4a910f
+     expect: ec a0 b4 09
+     patch : 74 96 6f 05
+  site 25: addr=0x66e5ef3 len=6 expect@0x495953 patch@0x4a9114
+     expect: 80 3d 56 17 e0 07
+     patch : 80 3d de 0c 9b 03
+  site 26: addr=0x66e5f8b len=6 expect@0x4a458e patch@0x4a4595
+     expect: 80 3d be 16 e0 07
+     patch : 80 3d 46 0c 9b 03
+  site 27: addr=0x66e676a len=4 expect@0x49a29c patch@0x49c895
+     expect: e1 0e e0 07
+     patch : 69 04 9b 03
+  site 28: addr=0x66e6c98 len=4 expect@0x4aecd2 patch@0x4aa295
+     expect: b3 09 e0 07
+     patch : 3b ff 9a 03
+  site 29: addr=0x67ef6b0 len=4 expect@0x4904da patch@0x494705
+     expect: 9b 7f cf 07
+     patch : 23 75 8a 03
+  site 30: addr=0x682b77c len=4 expect@0x498d6a patch@0x4a459c
+     expect: cf be cb 07
+     patch : 57 b4 86 03
+  site 31: addr=0x68b09cc len=4 expect@0x49595a patch@0x498d6f
+     expect: 7f 6c c3 07
+     patch : 07 62 7e 03
+  site 32: addr=0x68b1040 len=4 expect@0x48cefc patch@0x492329
+     expect: 0b 66 c3 07
+     patch : 93 5b 7e 03
+  site 33: addr=0x7356c15 len=6 expect@0x49232e patch@0x497cda
+     expect: 80 3d 34 0a 19 07
+     patch : 80 3d bc ff d3 02
+  site 34: addr=0x8828de8 len=4 expect@0x49595f patch@0x4a45a1
+     expect: 63 e8 cb 05
+     patch : eb dd 86 01
+  site 35: addr=0x8828e03 len=6 expect@0x492335 patch@0x4904df
+     expect: 80 3d 46 e8 cb 05
+     patch : 80 3d ce dd 86 01
+  site 36: addr=0x8828ec3 len=6 expect@0x49d75d patch@0x496c9b
+     expect: 80 3d 86 e7 cb 05
+     patch : 80 3d 0e dd 86 01
+  site 37: addr=0x8828ee2 len=4 expect@0x4904e6 patch@0x4a5b10
+     expect: 69 e7 cb 05
+     patch : f1 dc 86 01
+  site 38: addr=0x882a873 len=6 expect@0x48e075 patch@0x49129c
+     expect: 80 3d d6 cd cb 05
+     patch : 80 3d 5e c3 86 01
+  site 39: addr=0x882a892 len=4 expect@0x497ce1 patch@0x497ce6
+     expect: b9 cd cb 05
+     patch : 41 c3 86 01
+  site 40: addr=0x882a954 len=6 expect@0x4aa29a patch@0x49ea72
+     expect: 80 3d f5 cc cb 05
+     patch : 80 3d 7d c2 86 01
+  site 41: addr=0x882a973 len=4 expect@0x49a2a1 patch@0x49ea79
+     expect: d8 cc cb 05
+     patch : 60 c2 86 01
+  site 42: addr=0x891ca7b len=4 expect@0x48f390 patch@0x4ab4b0
+     expect: d0 ab bc 05
+     patch : 58 a1 77 01
+  site 43: addr=0x8f6eab8 len=4 expect@0x4ac6a7 patch@0x49a2a6
+     expect: 94 8b 57 05
+     patch : 1c 81 12 01
+== ps5 preset on ps5 pro with pssr (22 sites)
+  site 0: addr=0x1471014 len=4 expect@0x4a4589 patch@0x49fcd0
+     expect: 38 66 07 0d
+     patch : c0 5b c2 08
+  site 1: addr=0x2096653 len=4 expect@0x49231f patch@0x4f7d43
+     expect: f9 0f 45 0c
+     patch : 81 05 00 08
+  site 2: addr=0x3909c44 len=4 expect@0x4a2113 patch@0x49373a
+     expect: 07 da bd 0a
+     patch : 8f cf 78 06
+  site 3: addr=0x3ce6aba len=7 expect@0x49373f patch@0x4a2118
+     expect: 0f b6 05 8f 0b 80 0a
+     patch : 0f b6 05 17 01 3b 06
+  site 4: addr=0x420fb6b len=4 expect@0x496c96 patch@0x4a5b06
+     expect: e0 7a 2d 0a
+     patch : 68 70 e8 05
+  site 5: addr=0x4371ee0 len=4 expect@0x4a5b0b patch@0x4ad8b9
+     expect: 6c 57 17 0a
+     patch : f4 4c d2 05
+  site 6: addr=0x45c5882 len=4 expect@0x4ac6a2 patch@0x498d65
+     expect: ca 1d f2 09
+     patch : 52 13 ad 05
+  site 7: addr=0x48a46e3 len=4 expect@0x49ea6d patch@0x49fcd5
+     expect: 69 2f c4 09
+     patch : f1 24 7f 05
+  site 8: addr=0x499bcaa len=7 expect@0x4a2120 patch@0x4a2128
+     expect: 0f b6 05 9f b9 b4 09
+     patch : 0f b6 05 27 af 6f 05
+  site 9: addr=0x499d560 len=4 expect@0x4a344d patch@0x4a910f
+     expect: ec a0 b4 09
+     patch : 74 96 6f 05
+  site 10: addr=0x67ef6b0 len=4 expect@0x4904da patch@0x494705
+     expect: 9b 7f cf 07
+     patch : 23 75 8a 03
+  site 11: addr=0x7356c15 len=6 expect@0x49232e patch@0x497cda
+     expect: 80 3d 34 0a 19 07
+     patch : 80 3d bc ff d3 02
+  site 12: addr=0x8828de8 len=4 expect@0x49595f patch@0x4a45a1
+     expect: 63 e8 cb 05
+     patch : eb dd 86 01
+  site 13: addr=0x8828e03 len=6 expect@0x492335 patch@0x4904df
+     expect: 80 3d 46 e8 cb 05
+     patch : 80 3d ce dd 86 01
+  site 14: addr=0x8828ec3 len=6 expect@0x49d75d patch@0x496c9b
+     expect: 80 3d 86 e7 cb 05
+     patch : 80 3d 0e dd 86 01
+  site 15: addr=0x8828ee2 len=4 expect@0x4904e6 patch@0x4a5b10
+     expect: 69 e7 cb 05
+     patch : f1 dc 86 01
+  site 16: addr=0x882a873 len=6 expect@0x48e075 patch@0x49129c
+     expect: 80 3d d6 cd cb 05
+     patch : 80 3d 5e c3 86 01
+  site 17: addr=0x882a892 len=4 expect@0x497ce1 patch@0x497ce6
+     expect: b9 cd cb 05
+     patch : 41 c3 86 01
+  site 18: addr=0x882a954 len=6 expect@0x4aa29a patch@0x49ea72
+     expect: 80 3d f5 cc cb 05
+     patch : 80 3d 7d c2 86 01
+  site 19: addr=0x882a973 len=4 expect@0x49a2a1 patch@0x49ea79
+     expect: d8 cc cb 05
+     patch : 60 c2 86 01
+  site 20: addr=0x891ca7b len=4 expect@0x48f390 patch@0x4ab4b0
+     expect: d0 ab bc 05
+     patch : 58 a1 77 01
+  site 21: addr=0x8f6eab8 len=4 expect@0x4ac6a7 patch@0x49a2a6
+     expect: 94 8b 57 05
+     patch : 1c 81 12 01
+== ultrawide 21:9 (3 sites)
+  site 0: addr=0x936a220 len=76 expect=None patch=5209416
+  site 1: addr=0x1d6c03c len=8 expect@0x4f7d95 patch@0x4f7d9e
+     expect: c5 fa 11 8b dc 06 00 00
+     patch : e9 df e1 5f 07 0f 1f 00
+  site 2: addr=0xe7a30c len=8 expect@0x48bb3b patch@0x4f7da7
+     expect: c5 fa 10 0d 04 18 d4 0d
+     patch : e9 35 ff 4e 08 0f 1f 00
+== ultrawide 32:9 (3 sites)
+  site 0: addr=0x936a220 len=76 expect=None patch=5209520
+  site 1: addr=0x1d6c03c len=8 expect@0x4f7d95 patch@0x4f7d9e
+     expect: c5 fa 11 8b dc 06 00 00
+     patch : e9 df e1 5f 07 0f 1f 00
+  site 2: addr=0xe7a30c len=8 expect@0x48bb3b patch@0x4f7da7
+     expect: c5 fa 10 0d 04 18 d4 0d
+     patch : e9 35 ff 4e 08 0f 1f 00
+== skip intro logos (2 sites)
+  site 0: addr=0x4877f43 len=9 expect@0x48f395 patch@0x4f7dfd
+     expect: cc cc cc cc cc cc cc cc cc
+     patch : c7 47 08 01 00 00 00 eb 0f
+  site 1: addr=0x4877f50 len=16 expect@0x4a7e79 patch@0x4a45a6
+     expect: e9 4b e8 ff ff cc cc cc cc cc cc cc cc cc cc cc
+     patch : 81 7f 04 a4 5f 0e 05 75 02 eb e8 e9 40 e8 ff ff
+== no clothing (7 sites)
+  site 0: addr=0x9369580 len=378 expect=None patch=5209607
+  site 1: addr=0x9369800 len=893 expect=None patch=5209986
+  site 2: addr=0x936a000 len=501 expect=None patch=5210880
+  site 3: addr=0x936a39e len=88 expect=None patch=4825771
+  site 4: addr=0x936ae00 len=109 expect=None patch=5211382
+  site 5: addr=0x6038f59 len=11 expect@0x4f8564 patch@0x4f8570
+     expect: 0f 84 ac 00 00 00 48 89 df 31 f6
+     patch : 0f 84 ac 00 00 00 e9 9c 1e 33 03
+  site 6: addr=0x707c1fb len=5 expect@0x4a5b15 patch@0x4f857c
+     expect: e8 50 4e 38 f9
+     patch : e9 00 d6 2e 02
