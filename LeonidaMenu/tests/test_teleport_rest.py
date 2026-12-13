@@ -90,16 +90,16 @@ int main(int argc, char **argv)
     assert(!teleport_rest_menu_action(11, 55, 6));
     teleport_rest_menu_tick();
     assert(!fx_host_count && !fx_host_ok && !fx_host_fail);
+    /* 55/6 (Nearest vehicle) heeft nog geen bewezen werking: alleen een fouttoon.
+     * 55/8 (Reveal map) is sinds spooner_more.c een echte actie: hij accepteert de rij en zet de
+     * onthulling aan. De cellen zelf gaan naar native 0x6d15a90, per tick 0x30 stuks. */
     assert(teleport_rest_menu_action(TELEPORT_REST_VEHICLES_PAGE, 55, 6));
     assert(teleport_rest_menu_action(45, 55, 8));
     assert(!fx_host_count && !fx_host_ok && !fx_host_fail);
     teleport_rest_menu_tick();
-    assert(!fx_host_count && !fx_host_ok && fx_host_fail == 2);
-    teleport_rest_menu_tick();
-    assert(!fx_host_count && !fx_host_ok && fx_host_fail == 2);
+    assert(fx_host_fail == 1);
     assert(!teleport_rest_effects_action(TELEPORT_REST_VEHICLES_PAGE, 55, 6));
-    assert(!teleport_rest_effects_action(45, 55, 8));
-    assert(!fx_host_count);
+    assert(teleport_rest_effects_action(45, 55, 8));
     return 0;
 }
 '''
@@ -120,8 +120,8 @@ class TeleportRest(unittest.TestCase):
         cls.exe = folder / 'probe'
         subprocess.run(['cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I', str(SRC),
                         str(sources), str(tables), str(SRC / 'teleport_rest_menu.c'),
-                        str(SRC / 'teleport_rest_effects.c'), str(SRC / 'tables/menu_teleport_rest.c'),
-                        str(SRC / 'tables/menu_tp_move.c'), str(HERE / 'fx_host_stub.c'), '-o', str(cls.exe)],
+                        str(SRC / 'teleport_rest_effects.c'), str(SRC / 'spooner_more.c'), str(SRC / 'tables/menu_teleport_rest.c'),
+                        str(SRC / 'tables/menu_tp_move.c'), str(HERE / 'fx_host_stub.c'), str(HERE / 'fx_write_stub.c'), '-o', str(cls.exe)],
                        check=True, timeout=30)
 
     def test_rows_match_json_in_order(self):
