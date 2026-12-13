@@ -8,17 +8,12 @@ import ctypes as C
 import pathlib
 import struct
 import subprocess
-import sys
 import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
 REPO = HERE.parents[1]
-# v06_evidence.py staat naast dit bestand; zonder deze regel loopt de test alleen groen als een andere test de map
-# al op sys.path zette (alleen gedraaid: ModuleNotFoundError in test_every_game_address_matches_the_v06_binary)
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
 
 SECOND_PED = 0x707c390   # hash DA47D31E9BE29968, v0.6 0x12d66, () -> Entity
 FLASH = 0x6fc8ac0        # hash AEF05F7FC9624A4D (FORCE_LIGHTNING_FLASH), v0.6 0x13135, 0 slots

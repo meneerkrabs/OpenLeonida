@@ -5,7 +5,6 @@
 
 int world_extras_test_context = 1;
 uint32_t particles_test_time_ms;
-int32_t g_selfGhostRider; /* self_menu.h: read by the Ghost rider wheel-trail override of particles_effects.c */
 FxEntity particles_test_aim;
 uint64_t particles_test_aim_hit;
 
