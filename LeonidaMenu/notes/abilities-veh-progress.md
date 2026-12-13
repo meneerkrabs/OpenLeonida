@@ -8,3 +8,5 @@
 - Ghost tint: native 0x6b4f140 (+0x400000 = 0x6f4f140), 5 slots {idx,r,g,b,0}; 0x165cc8 = vehicle valid (type byte+0x30==2, ptr +0x38, fn 0x422430(obj+0x9c))
 - Hulk punch: post-hit impulse @3b4bb..3b5e2 (4 ticks, force 0x6c56f), explosion 0x16e954 (lr_swap_begin); hit source @3b31f..3b4a2
 - NOTE: awk with exit on missing label dumps 1MB: use sed -n LINE ranges. Plan: abilities_more (tint 0x6f4f140 {id,r,g,b,0}, vehicle_valid, superman pose 0x9a193, punch consumers 3b4bb), bodyguard_veh (waypoint, ground z 0x71739e0, heading, ped create block 0x15d11c, vehicle queue 0x19bc68 + 0x71dd370 machine). clone row stays inert.
+- Hulk punch = two blocks in 0x13831f: B (0x1591e0.., decomp 1110-1260, asm 3a439..3a9xx acquire via pool 0xdc27180 + phase 0x1591fc=3 + impulse) and A (0x1591b0.., decomp 1298-1375, asm 3b31f..3b5e2). funguns_melee_impulse_a/b exist.
+- decided: abilities_more.c = ghost tint+vehicle_valid, superman pose (0x9a193+registry 0x172a60), punch blocks A(3b31f) & B(3a439); bodyguard_veh.c = waypoint/ground/heading/ped-request/vehicle machine; clone row stays inert unless time
