@@ -98,7 +98,7 @@ int32_t rm_save_value(uint64_t k0, uint64_t k1);  /* 0x62fda: table 0xc754bb8 el
 uintptr_t rm_save_scan(uint32_t key, uint64_t k[2], uint8_t* chars); /* 0x62e10, container 0xc754770 */
 uint32_t rm_partner(uint32_t key, int* found);    /* 0x63ad: menu table 0xf9df0 + stat word check by caller */
 uintptr_t rm_story_object(uint32_t key);          /* 0x63412: table 0xb5424a0, object +0x158 */
-int rm_marker_found(uint32_t key); /* 0x3eef..0x3fbd (main scan; the 0x6277 fallback is R-OBJ) */
+int rm_marker_found(uint32_t key, uint32_t partner); /* 0x3eef..0x3fbd stat scan + 0x6277..0x14d2c partner fallback */
 
 /* ---- decisions on plain values ---- */
 int rm_is_jason(void);                            /* 0x642d + 0x6449: two fx_native calls */
@@ -132,6 +132,7 @@ typedef struct RmBuild {
     int entry_found;      /* stat entry of key exists */
     int32_t w0, w1;       /* entry +0x18 / +0x40 */
     const RmStory* story; int nstory; /* backup-object story keys (cap 0x40), may be 0 */
+    int has_window; uint32_t win_a, win_b, now; /* time-of-day window of an 0xa50dec0 object (0x14b4d), now = [0xe0ec6e0]; only this decision is modelled */
 } RmBuild;
 /* 0x63ad..0x6649 + 0x14926..0x14955. Returns the queue length, or -1 with s->msg = RM_M_* set and the
  * queue cleared (character gate, partner missing from the stat table, contact cooldown). The other
@@ -139,6 +140,7 @@ typedef struct RmBuild {
 int rm_build_queue(RmState* s, const RmBuild* b);
 void rm_end(RmState* s, int msg);                 /* 0x62fae */
 void rm_step_run(RmState* s, uint32_t frame, int ready, RmAct* a);        /* state 1, 0x3cfa */
+/* marker = rm_marker_found(); ignored (treated 0) when a backup exists and save_value < 0 (0x3ee9 js). */
 int rm_step_marker(RmState* s, uint32_t frame, int32_t save_value, int marker); /* state 2, 0x3ebb */
 int rm_step_done(RmState* s, uint32_t frame, int32_t word, int32_t save_value); /* state 3, 0x3e66 */
 typedef int (*RmReadyFn)(const RmState* s, int idx, void* ctx);
