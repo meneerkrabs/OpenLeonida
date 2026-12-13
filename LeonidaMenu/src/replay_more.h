@@ -83,7 +83,7 @@ typedef struct RmAct {
 enum { RM_M_FINISH_FIRST, RM_M_RESTORE_FIRST, RM_M_NOT_DONE, RM_M_NOT_REPLAYABLE, RM_M_NO_STORY,
        RM_M_RESTORED, RM_M_NOT_NOW, RM_M_HELD_BACK, RM_M_RELOAD, RM_M_REPLAYING, RM_M_COMPLETED,
        RM_M_OVER, RM_M_REFUSED, RM_M_INCOMPLETE, RM_M_NOT_EXACT, RM_M_JASON_ONLY, RM_M_LUCIA_ONLY,
-       RM_M_MARKER, RM_M_NO_MARKER, RM_M_LOCKED, RM_M_TIME_OF_DAY, RM_M_COUNT };
+       RM_M_MARKER, RM_M_NO_MARKER, RM_M_LOCKED, RM_M_TIME_OF_DAY, RM_M_COOLDOWN, RM_M_COUNT };
 /* menu.log formats (v0.6 .rodata) */
 enum { RM_L_ISSUE, RM_L_NOT_TAKEN, RM_L_END, RM_L_UNDO_STUCK, RM_L_NO_MARKER, RM_L_TOAST, RM_L_START,
        RM_L_TIME, RM_L_COUNT };
@@ -98,7 +98,7 @@ int32_t rm_save_value(uint64_t k0, uint64_t k1);  /* 0x62fda: table 0xc754bb8 el
 uintptr_t rm_save_scan(uint32_t key, uint64_t k[2], uint8_t* chars); /* 0x62e10, container 0xc754770 */
 uint32_t rm_partner(uint32_t key, int* found);    /* 0x63ad: menu table 0xf9df0 + stat word check by caller */
 uintptr_t rm_story_object(uint32_t key);          /* 0x63412: table 0xb5424a0, object +0x158 */
-int rm_marker_found(uint32_t key, uint32_t partner); /* 0x3eef..0x3fbd and 0x6277..0x67e3 */
+int rm_marker_found(uint32_t key); /* 0x3eef..0x3fbd (main scan; the 0x6277 fallback is R-OBJ) */
 
 /* ---- decisions on plain values ---- */
 int rm_is_jason(void);                            /* 0x642d + 0x6449: two fx_native calls */
@@ -116,11 +116,27 @@ int rm_entry_ready(const RmState* s, int idx);    /* same, reading the game */
 /* ---- queue and state machine ---- */
 void rm_init(RmState* s);
 int rm_push(RmState* s, int kind, uint32_t key);  /* 0 when full */
-/* 0x63ad..0x6649 (backup-object walk through story_keys, the 0xa50dd80 type of 0x14b73, only).
- * Returns the queue length or -1 with *msg set. */
-int rm_build_queue(RmState* s, int record, uint32_t key, int32_t stat, int partner_found, uint32_t partner,
-                   int32_t partner_word, int backup, int chars, int jason, int flag_exists, int entry_found,
-                   int32_t w0, int32_t w1, const uint32_t* story_keys, int nstory, int* msg);
+/* One story key of a backup object of type 0xa50dd80 (0x14b73..0x14c12), resolved through 0x63412. */
+typedef struct RmStory { uint32_t key; int exists; uint8_t b12, b13; } RmStory;
+typedef struct RmBuild {
+    int record;           /* [0x118e44] */
+    uint32_t key;         /* done hash of the record (mx_status out) */
+    int32_t stat;         /* 0x631b0(key) */
+    int partner_found;    /* key present in table 0xf9df0 */
+    uint32_t partner;
+    int32_t partner_word; /* 0x631b0(partner), only read when partner_found */
+    int backup;           /* 0x62e10 returned an object */
+    int chars;            /* byte 0x118e6a */
+    int jason;            /* player probe */
+    int flag_exists;      /* 0x632e4 */
+    int entry_found;      /* stat entry of key exists */
+    int32_t w0, w1;       /* entry +0x18 / +0x40 */
+    const RmStory* story; int nstory; /* backup-object story keys (cap 0x40), may be 0 */
+} RmBuild;
+/* 0x63ad..0x6649 + 0x14926..0x14955. Returns the queue length, or -1 with s->msg = RM_M_* set and the
+ * queue cleared (character gate, partner missing from the stat table, contact cooldown). The other
+ * backup-object types (0xa50de20, 0xa50dec0, 0xa50f040, 0xa50ecd0) are blocker R-OBJ. */
+int rm_build_queue(RmState* s, const RmBuild* b);
 void rm_end(RmState* s, int msg);                 /* 0x62fae */
 void rm_step_run(RmState* s, uint32_t frame, int ready, RmAct* a);        /* state 1, 0x3cfa */
 int rm_step_marker(RmState* s, uint32_t frame, int32_t save_value, int marker); /* state 2, 0x3ebb */
