@@ -16,3 +16,4 @@
 - ground probe native 0x71739e0 {xy,z,1,&outf}->int==2 found; 0x15cca6 waypoint: ctx=*0xb392958, byte+0x14a==0, floats +0xd0,+0xd4
 - abilities_more.{c,h} written, compiling (clang freestanding)
 - abilities_more compiles. NEXT: bodyguard_veh.{c,h}: waypoint 0x15cca6, ground z 0x19b396 (native 0x71739e0 {xy,z,1,&out}), heading atan2(-fx,fy) poly, queue 0x19bc68, vehicle machine (13e60e@3755: req 0x71dd370), ped create 0x15d11c(0x57a8970, buf 0x400), chauffeur kind5 / crew kind6, slot release 0x19b27c
+- both modules compile. NEXT: tests + verify
