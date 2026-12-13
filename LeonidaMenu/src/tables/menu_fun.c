@@ -41,21 +41,21 @@ const MenuItem kFunRoot[10] __attribute__((section(".table.kFunRoot"), used)) = 
 };
 
 const MenuItem kFunChaos[13] __attribute__((section(".table.kFunChaos"), used)) = {
-    {2, 0, 0, 0, 0, "Chaos mode", (int32_t *)&g_funChaosMode, 0, 0, 0, 0, 0, 0}, /* effect: needs ownership of the v0.6 event table (0x130dca.c:301-339), including restoration of only the selected event */
-    {3, 0, 0, 0, 0, "Chaos every (s)", (int32_t *)&g_funChaosEvery, 5, 120, 5, 0, 0, 0}, /* effect: needs the same scheduler with proven tick-rate selection and timer reset on change (0x130dca.c:301-318) */
-    {4, 0, 0, 0, 0, "Ped chaos", (int32_t *)&g_funPedChaos, 0, 3, 0, 0, kFunPedChaos, 0}, /* effect: needs readers of v0.6 menu global 0x153640 for all three active modes and Off restoration */
+    {2, 0, 0, 0, 0, "Chaos mode", (int32_t *)&g_funChaosMode, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; chaos_more.c planner over the 11-event table at .data 0xbd540 (0x310e0..0x31228), tick wired; test_chaos_more */
+    {3, 0, 0, 0, 0, "Chaos every (s)", (int32_t *)&g_funChaosEvery, 5, 120, 5, 0, 0, 0}, /* effect: needs a console run; chaos_more.c interval every*30 frames (150 when every<=4) with the timer reset, tick wired; test_chaos_more */
+    {4, 0, 0, 0, 0, "Ped chaos", (int32_t *)&g_funPedChaos, 0, 3, 0, 0, kFunPedChaos, 0}, /* effect: needs a console run; chaos_more.c ped-chaos roster on 0x153640 with the restore natives 0x6c5db90/0x6d293e0, tick wired; test_chaos_more */
     /* effect: needs the action 45/1 consumer, weapon assignment ABI and protected-ped exclusions; dispatcher alone only posts the arg */
     {0, 0, 45, 0, 1, "Arm nearby peds", 0, 0, 0, 0, 0, 0, 0},
-    {2, 0, 0, 0, 0, "Massacre", (int32_t *)&g_funMassacre, 0, 0, 0, 0, 0, 0}, /* effect: needs verified state save/restore (0x19a373.c) and alternating protected vehicle/ped selection (0x19d37b.c); not the nearby kill command */
+    {2, 0, 0, 0, 0, "Massacre", (int32_t *)&g_funMassacre, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; chaos_more.c weather save/restore plus the 30 Hz alternating vehicle/ped blast profile (0x19a373/0x19d37b), tick wired; test_chaos_more */
     {2, 0, 0, 0, 0, "Jump-around", (int32_t *)&g_funJumpAround, 0, 0, 0, 0, 0, 0},
-    {4, 0, 0, 0, 0, "Waypoint blasts", (int32_t *)&g_funWaypointBlasts, 0, 2, 0, 0, kFunWaypointBlasts, 0}, /* effect: needs waypoint/ground validation plus the protected-area filter of 0x19dad6.c before the 8-slot blast in 0x19d37b.c */
+    {4, 0, 0, 0, 0, "Waypoint blasts", (int32_t *)&g_funWaypointBlasts, 0, 2, 0, 0, kFunWaypointBlasts, 0}, /* effect: needs a console run; chaos_more.c waypoint jitter, ground probe 0x6d739e0 and the 8-slot blast 0x6b55d00, tick wired; test_chaos_more */
     {6, 0, 0, 0, 0, "Lightning", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs the full arg-2 branch at v0.6 0x12d17: aim/raycast failure handling and the exact visual/blast call order */
+    /* effect: needs a console run; chaos_more.c aim-strike (0x12d17): fx_ray with flags 0x17 over 300 m, fail below 10 m, 0x6bc8ac0 plus the 9-slot blast 0x6b54b00; action 45/2 wired in pad.c */
     {0, 0, 45, 0, 2, "Lightning strike (aim)", 0, 0, 0, 0, 0, 0, 0},
     {2, 0, 0, 0, 0, "Lightning storm", (int32_t *)&g_funLightningStorm, 0, 0, 0, 0, 0, 0}, /* effect: needs the tick reader of menu global 0x153648, including storm cadence, strike placement and Off behavior */
     {6, 0, 0, 0, 0, "Zombies", 0, 0, 0, 0, 0, 0, 0},
-    {2, 0, 0, 0, 0, "Zombie mode", (int32_t *)&g_funZombieMode, 0, 0, 0, 0, 0, 0}, /* effect: needs the 0x130dca.c:419 zombie lifecycle: model readiness, owned spawn/AI and removal on Off */
-    {3, 0, 0, 0, 0, "Zombies", (int32_t *)&g_funZombieCount, 1, 24, 1, 0, 0, 0}, /* effect: needs a verified live population cap/reconcile path for owned zombies (0x130dca.c:522-524) */
+    {2, 0, 0, 0, 0, "Zombie mode", (int32_t *)&g_funZombieMode, 0, 0, 0, 0, 0, 0}, /* effect: needs the ped create machine 0x1d07e80 (tail60) plus 0x2ec0430/0x2eee7d0 and the sweep FUN_0016c370; chaos_more.c leaves this row inert */
+    {3, 0, 0, 0, 0, "Zombies", (int32_t *)&g_funZombieCount, 1, 24, 1, 0, 0, 0}, /* effect: needs the zombie lifecycle first (row above); chaos_more.c only reads min(count,24) */
 };
 
 const MenuItem kFunNearby[18] __attribute__((section(".table.kFunNearby"), used)) = {
