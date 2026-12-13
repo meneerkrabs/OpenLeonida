@@ -109,6 +109,25 @@ static void LOG(const char *msg)
 	fclose(f);
 }
 
+/* Vaste vorm: label plus drie getallen. De payload heeft geen printf, dus dit telt zelf. */
+static void LOG3(const char *label, uint32_t a, uint32_t b, uint32_t c)
+{
+	char buf[112];
+	int n = 0;
+	while (label[n] && n < 72) { buf[n] = label[n]; ++n; }
+	uint32_t v[3] = {a, b, c};
+	for (int k = 0; k < 3; ++k) {
+		buf[n++] = ' ';
+		char tmp[10];
+		int m = 0;
+		if (!v[k]) tmp[m++] = '0';
+		while (v[k]) { tmp[m++] = (char)('0' + (v[k] % 10u)); v[k] /= 10u; }
+		while (m) buf[n++] = tmp[--m];
+	}
+	buf[n] = 0;
+	LOG(buf);
+}
+
 static bool send_all(const void *buf, int len)
 {
 	const uint8_t *p = buf;
@@ -557,6 +576,18 @@ int main(void)
 		dbg_write(PID, GAME_PLAYER_PED_ID + site + 1, &rel, sizeof(rel));
 	}
 	LOG("menu installed: L3 + Square");
+	/* Diagnose: draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos
+	 * wordt door beide hooks opgehoogd, dus samen zeggen ze of de haakjes daadwerkelijk vuren en
+	 * of de menu-tick doorloopt. Tien seconden volstaan: de eerste hartslag van de oude menu kwam
+	 * binnen één seconde. */
+	for (int probe = 0; probe < 10; ++probe) {
+		uint32_t frames = 0, hooks = 0, opened = 0;
+		dbg_read(PID, image + MENU_SYM_g_frame, &frames, sizeof(frames));
+		dbg_read(PID, image + MENU_SYM_g_hookPos, &hooks, sizeof(hooks));
+		dbg_read(PID, image + MENU_SYM_g_open, &opened, sizeof(opened));
+		LOG3("tick frame/hooks/open", frames, hooks, opened);
+		usleep(1000000);
+	}
 #ifdef OL_BRIDGE
 	return bridge_run(image);
 #else
