@@ -506,6 +506,14 @@ static int pm_return_model(void)
 // 0x6260
 void teleport_tick(void)
 {
+#ifdef OL_MIN_TICK
+	/* Bisect: alleen RPC en teleport. Zo is te meten of de volle keten (outfit, world data,
+	 * model, bodyguard, nearveh, savedloc, settings) het spel kost of dat het iets anders is. */
+	tp_update();
+	teleport_request();
+	ol_menu_tick_completed();
+	return;
+#endif
 	outfit_tick();
 	wd_tick();
 	wv_scan();

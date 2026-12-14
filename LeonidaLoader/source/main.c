@@ -444,7 +444,11 @@ static int bridge_run(uint64_t image)
 {
 	static struct ol_bridge br;
 	uint64_t box = image + MENU_SYM_ol_rpc_box;
+#ifdef MENU_SYM_ol_vo_box
 	uint64_t vo_box = image + MENU_SYM_ol_vo_box;
+#else
+	uint64_t vo_box = 0;   /* MINTICK-build: de VO-relay is dan niet gelinkt */
+#endif
 	char msg[0x80];
 	br.rd = bridge_rd; br.wr = bridge_wr; br.ctx = &box; br.dir = BRIDGE_DIR;
 	br.waiting = 0; br.last_len = 0;	/* static across game sessions: a relay cut off by a closing game must not linger */
