@@ -516,6 +516,14 @@ int main(void)
 	}
 	snprintf(msg, sizeof(msg), "pid %d, ps5debug ok", PID);
 	LOG(msg);
+	/* De proloog van de native-lock, vroeg gelezen: dit is het kandidaat-haakpunt waar elke
+	 * native-aanroep doorheen gaat. Zonder deze bytes is een inline haak niet verantwoord. */
+	{
+		uint32_t lockb[4] = {0};
+		dbg_read(PID, GAME_NATIVE_LOCK, lockb, sizeof(lockb));
+		LOG3("lock proloog 1/2", lockb[0], lockb[1], 0);
+		LOG3("lock proloog 3/4", lockb[2], lockb[3], 0);
+	}
 
 	if (rd64(CTRL_ADDR) == CTRL_MAGIC) {
 #ifdef OL_BRIDGE
@@ -709,6 +717,47 @@ int main(void)
 		tramp_sites_patched = (uint32_t)sites;
 #endif
 	}
+
+#ifdef OL_LOCK_HOOK
+	/* Echte inline haak op GAME_NATIVE_LOCK. De proloog is gemeten:
+	 *   55                    push rbp
+	 *   48 89 e5              mov rbp, rsp
+	 *   41 57 41 56 41 55 41 54 push r15..r12
+	 *   53 50                 push rbx, push rax
+	 * Dat is precies 14 bytes en dus een veilige grens: veertien bytes overschrijven met
+	 *   ff 25 00 00 00 00 | <8-byte trampoline>
+	 * en de trampoline voert die veertien bytes zelf uit, telt mee, roept script_hook aan en
+	 * springt terug naar LOCK+14. Zo draait de tick in de native-aanroep zelf. */
+	{
+		uint8_t saved[14];
+		dbg_read(PID, GAME_NATIVE_LOCK, saved, sizeof(saved));
+		if (saved[0] == 0x55 && saved[1] == 0x48 && saved[2] == 0x89 && saved[3] == 0xe5 && saved[4] == 0x41) {
+			uint8_t t[32];
+			uint8_t inc[7] = {0x48, 0xff, 0x05, 0, 0, 0, 0};
+			int32_t inc_disp = (int32_t)((tramp + 0x100) - (tramp + 7));
+			memcpy(inc + 3, &inc_disp, sizeof(inc_disp));
+			memcpy(t, inc, sizeof(inc));
+			memcpy(t + 7, saved, sizeof(saved));
+			/* call qword [rip+disp]: na deze instructie staat RIP op tramp+27, doel is tramp+0x40,
+			 * dus disp = 0x40 - 27 = 0x25. */
+			uint8_t call[6] = {0xff, 0x15, 0x25, 0x00, 0x00, 0x00};
+			memcpy(t + 21, call, sizeof(call));
+			uint8_t jmpb[5] = {0xe9, 0, 0, 0, 0};
+			int32_t back = (int32_t)((GAME_NATIVE_LOCK + 14) - (tramp + 32));
+			memcpy(jmpb + 1, &back, sizeof(back));
+			memcpy(t + 27, jmpb, sizeof(jmpb));
+			dbg_write(PID, tramp, t, sizeof(t));
+			put64(tramp + 0x40, image + MENU_SYM_script_hook);
+			uint8_t entry[14] = {0xff, 0x25, 0x00, 0x00, 0x00, 0x00};
+			memcpy(entry + 6, &tramp, sizeof(tramp));
+			dbg_protect(PID, GAME_NATIVE_LOCK & ~(uint64_t)0xfff, 0x2000);
+			dbg_write(PID, GAME_NATIVE_LOCK, entry, sizeof(entry));
+			LOG("lock hook geplaatst");
+		} else {
+			LOG("warn: lock-proloog onverwacht, geen haak");
+		}
+	}
+#endif
 	LOG("menu installed: L3 + Square");
 	probe_menu(image);
 #ifdef OL_BRIDGE
