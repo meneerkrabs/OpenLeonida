@@ -170,9 +170,18 @@ static void tp_request_collision(float x, float y, float z)
 	nat_call(NATIVE_0x99BABF1DDA091077, (const uint64_t*)packed, 4);
 }
 
+/* Marker voor de bisect: de loader leest deze plek elke seconde en schrijft hem weg, zodat na een
+ * crash te zien is welke stap van tp_start_floor als laatste begon. */
+static void tp_mark(uint32_t code)
+{
+	if (!g_args) return;
+	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
+}
+
 // 0x128a0
 void tp_start_floor(float x, float y, float z)
 {
+	tp_mark(1);
 	g_tp.active = 1;
 	g_tp.phase = 0;
 	g_tp.collision_ready_frames = g_tp.phase_frames = g_tp.scene_handle = 0;
@@ -184,8 +193,11 @@ void tp_start_floor(float x, float y, float z)
 	g_tp.fallback_x = x;
 	g_tp.fallback_y = y;
 	g_tp.fallback_z = z;
+	tp_mark(2);
 	tp_request_collision(x, y, z);
+	tp_mark(3);
 	sound(3);
+	tp_mark(4);
 }
 
 // 0x12c90

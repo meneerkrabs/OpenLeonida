@@ -237,13 +237,18 @@ static void teleport_request(void)
 	int request = g_tpReq;
 	if (!request) return;
 	g_tpReq = 0;
+	/* Markers voor de loader (CTRL+0x120): 10 = aangevraagd, 11 = ped gelezen, 12 = coords
+	 * gelezen, 13 = tp_start_floor ingegaan. Zo wijst de laatste regel de crash aan. */
+	if (g_args) *(volatile uint32_t*)((char*)g_args + 0x120) = 10;
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
+	if (g_args) *(volatile uint32_t*)((char*)g_args + 0x120) = 11;
 	if (!(ped.slot[0] | ped.slot[1])) {
 		sound(6);
 		return;
 	}
 	uint64_t coord_args[] = {ped.slot[0], ped.slot[1], 1};
 	NativeVector3 pos = nat_vec3(NATIVE_GET_ENTITY_COORDS, coord_args, 3);
+	if (g_args) *(volatile uint32_t*)((char*)g_args + 0x120) = 12;
 	switch (request) {
 	case 6:
 		g_tpSaved[0] = pos.x;
