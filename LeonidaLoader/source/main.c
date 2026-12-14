@@ -512,7 +512,7 @@ static int bridge_run(uint64_t image)
 		if (i % 2 == 0) {
 			/* De menu schrijft +/- 0x120 een markercode voor tp_start_floor; wij schrijven elke
 			 * wijziging direct weg, zodat de laatste stap bekend is ook als het spel daarna valt. */
-			uint32_t mark = 0;
+			uint32_t mark = 0xfffffffeu; /* sentinel: een mislukte dbg_read mag niet als 0 lezen */
 			dbg_read(PID, CTRL_ADDR + 0x120, &mark, sizeof(mark));
 			if (mark != last_mark) { last_mark = mark; LOG3("menu mark", mark, 0, 0); }
 		}

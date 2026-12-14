@@ -640,7 +640,9 @@ void teleport_tick(void)
 int ol_action_teleport(float x, float y, float z)
 {
 	if (!ol_menu_ready()) return 0;
+	tp2_mark(40);          /* RPC-handler bereikt; daarna 1..4 uit tp_start_floor */
 	tp_start_floor(x, y, z);
+	tp2_mark(41);          /* tp_start_floor teruggekeerd */
 	return 1;
 }
 
