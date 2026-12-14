@@ -580,6 +580,8 @@ int main(void)
 			 * hookslots heeft teruggezet, en dan meet je een dode tick die niets zegt. */
 			LOG(hook_slots_ok(img, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
 			slot_probe(img);
+			usleep(10000000);
+			slot_probe(img);
 			probe_menu(img);
 			return bridge_run(img);
 		}
@@ -711,6 +713,11 @@ int main(void)
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
 	/* Lees terug in plaats van aan te nemen: het spel zet zijn slots soms zelf terug. */
 	LOG(hook_slots_ok(image, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
+	slot_probe(image);
+	/* Tweede en derde lezing van de teller op het derde slot: vuurt die callback, en hoe vaak? */
+	usleep(10000000);
+	slot_probe(image);
+	usleep(10000000);
 	slot_probe(image);
 
 	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
