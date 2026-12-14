@@ -832,7 +832,10 @@ int pad_hook(int handle, uint32_t* pad)
 	 * en het spel viel na een minuut om. Eén op de vier houdt hem op ongeveer 10 Hz. */
 	{
 		void script_hook(void);
-		if (((uint32_t)g_frame & 3) == 0) script_hook();
+#ifndef OL_TICK_DIV
+#define OL_TICK_DIV 4
+#endif
+		if (((uint32_t)g_frame % OL_TICK_DIV) == 0) script_hook();
 	}
 #endif
 	return result;
