@@ -482,6 +482,7 @@ void ped_delete(uint8_t (*ped)[16])
 // 0x13eb0
 void tp_finish(float x, float y, float z, uint64_t* entity, int vehicle)
 {
+	tp_mark(26);
 	uint32_t args[16] = {0};
 	*(uint64_t*)&args[0] = entity[0];
 	*(uint64_t*)&args[2] = entity[1];
@@ -490,10 +491,13 @@ void tp_finish(float x, float y, float z, uint64_t* entity, int vehicle)
 	*(float*)&args[6] = z;
 	*(float*)&args[7] = g_tp.heading;
 	nat_call(NATIVE_0xA3DF0FC3F6E71CA9, (uint64_t*)args, 8);
+	tp_mark(27);
 	if (vehicle) {
 		uint64_t a[5] = {entity[0], entity[1], 0, 0, 0};
 		nat_call(NATIVE_0xFE1F80AD8D9CCCDA, a, 5);
 	}
+	tp_mark(30);
 	nat0(NATIVE_0x1B6C104179335083);
 	g_tp.active = 0;
+	tp_mark(31);
 }

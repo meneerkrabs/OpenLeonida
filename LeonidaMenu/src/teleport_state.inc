@@ -9,9 +9,17 @@ typedef union TpVectorSlots {
 } TpVectorSlots;
 
 // inlined into teleport_tick @ 0xa33a-0xade8
+/* Fase-markers voor de zelftest: de loader schrijft elke wijziging van CTRL+0x120 weg. */
+static void tp2_mark(uint32_t code)
+{
+	if (!g_args) return;
+	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
+}
+
 static void tp_update(void)
 {
 	if (g_tp.active != 1) return;
+	tp2_mark(20);
 
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
 	if (!(ped.slot[0] | ped.slot[1])) {
@@ -28,8 +36,10 @@ static void tp_update(void)
 		entity[1] = vehicle.slot[1];
 	}
 	int in_vehicle = (entity[0] != ped.slot[0] || entity[1] != ped.slot[1]);
+	tp2_mark(21);
 
 	if (g_tp.phase == 1) {
+		tp2_mark(22);
 		if (!nat1(GAME_SCENE_READY, (uint32_t)g_tp.scene_handle) && (uint32_t)++g_tp.phase_frames < 151) {
 			TpVectorSlots pos = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.stream_z, 0}};
 			uint64_t args[8] = {entity[0], entity[1], pos.slots[0], pos.slots[1], nat_float(g_tp.heading), 0, 0, 0};
@@ -44,6 +54,7 @@ static void tp_update(void)
 	TpVectorSlots probe = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.probe_z, 0}};
 	uint64_t probe_args[4] = {probe.slots[0], probe.slots[1], 1, (uintptr_t)&ground};
 	uint32_t found = (uint32_t)nat_call(GAME_GROUND_PROBE, probe_args, 4);
+	tp2_mark(found ? 23u : 29u);
 	if (found) {
 		if (found == 1 && in_vehicle) {
 			uintptr_t object = ((uintptr_t (*)(uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(entity);
@@ -65,6 +76,7 @@ static void tp_update(void)
 		g_tp.ground_z = ground;
 		TpVectorSlots landing = {.vector = {g_tp.target_x, g_tp.target_y, ground + 1.0f, 0}};
 		g_tp.scene_handle = (int32_t)nat_call(GAME_SCENE_START, landing.slots, 2);
+		tp2_mark(g_tp.scene_handle ? 24u : 28u);
 		if (g_tp.scene_handle) {
 			nat1(GAME_SCENE_LOAD, (uint32_t)g_tp.scene_handle);
 			g_tp.phase = 1;

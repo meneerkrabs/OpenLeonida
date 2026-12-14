@@ -764,7 +764,7 @@ int main(void)
 	/* Zelftest: zet na twintig seconden een teleport naar het dek klaar, zodat de
 	 * teleportroute te meten is zonder het bestandskanaal. */
 	{
-		float dst[3] = {255.74f, -250.67f, 37.65f};
+		float dst[3] = {-2139.20f, -5542.18f, 5.08f};   /* veilige straat uit de opgeslagen locatie "gh" */
 		usleep(20000000);
 		dbg_write(PID, CTRL_ADDR + 0x134, dst, sizeof(dst));
 		uint32_t one = 1;
