@@ -194,7 +194,9 @@ void tp_start_floor(float x, float y, float z)
 	g_tp.fallback_y = y;
 	g_tp.fallback_z = z;
 	tp_mark(2);
+#ifndef OL_NO_TP_COLLISION
 	tp_request_collision(x, y, z);
+#endif
 	tp_mark(3);
 	sound(3);
 	tp_mark(4);

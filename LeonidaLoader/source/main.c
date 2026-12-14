@@ -760,6 +760,18 @@ int main(void)
 #endif
 	LOG("menu installed: L3 + Square");
 	probe_menu(image);
+#ifdef OL_SELF_TELEPORT
+	/* Zelftest: zet na twintig seconden een teleport naar het dek klaar, zodat de
+	 * teleportroute te meten is zonder het bestandskanaal. */
+	{
+		float dst[3] = {255.74f, -250.67f, 37.65f};
+		usleep(20000000);
+		dbg_write(PID, CTRL_ADDR + 0x134, dst, sizeof(dst));
+		uint32_t one = 1;
+		dbg_write(PID, CTRL_ADDR + 0x130, &one, sizeof(one));
+		LOG("zelftest: teleport naar dek gezet");
+	}
+#endif
 #ifdef OL_BRIDGE
 	return bridge_run(image);
 #else

@@ -234,6 +234,22 @@ static void warp_tick(void)
 /* inlined into teleport_tick @ 0xb44e-0xc392 */
 static void teleport_request(void)
 {
+#ifdef OL_SELF_TELEPORT
+	/* Zelftest zonder RPC: de loader zet coördinaten op CTRL+0x134 en een vlag op CTRL+0x130.
+	 * Zo is de teleport te beproeven ook als het bestandskanaal wegvalt. */
+	if (g_args) {
+		volatile uint32_t *trig = (volatile uint32_t *)((char *)g_args + 0x130);
+		if (*trig) {
+			const volatile float *c = (const volatile float *)((char *)g_args + 0x134);
+			g_tpSaved[0] = c[0];
+			g_tpSaved[1] = c[1];
+			g_tpSaved[2] = c[2];
+			g_tpHasSaved = true;
+			*trig = 0;
+			g_tpReq = 7;
+		}
+	}
+#endif
 	int request = g_tpReq;
 	if (!request) return;
 	g_tpReq = 0;
