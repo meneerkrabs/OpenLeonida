@@ -383,6 +383,28 @@ static void put64(uint64_t addr, uint64_t v)
  * acquire-slot wezen niet meer naar ons, en dan loopt er geen enkele tick). Controleer daarom na het
  * schrijven wat er werkelijk staat en herstel het; meld het resultaat in plaats van aan te nemen dat
  * een schrijfactie gelukt is. */
+/* Lees de drie callback-slots die de v0.6-loader gebruikt en volg de pointer in het derde slot.
+ * Het derde slot (0xa7df5a0) bevat in rust een geldige spelpointer; als dat de frame- of tick-
+ * callback is, is daar een tick te hangen zonder ooit in een codepagina te schrijven. */
+static void slot_probe(void)
+{
+	struct { uint64_t addr; const char *name; } slots[3] = {
+		{0xa7ea780ull, "pad"},
+		{0xa7df5a0ull, "extra"},
+		{0xa6caff0ull, "acq"},
+	};
+	for (int i = 0; i < 3; ++i) {
+		uint64_t val = 0;
+		dbg_read(PID, slots[i].addr, &val, 8);
+		LOG3(slots[i].name, (uint32_t)(val & 0xffffffffu), (uint32_t)(val >> 32), (uint32_t)i);
+		if (i == 1 && val > 0x400000ull && val < 0x800000000000ull) {
+			uint32_t code[4] = {0};
+			dbg_read(PID, val, code, sizeof(code));
+			LOG3("extra target bytes", code[0], code[1], code[2]);
+		}
+	}
+}
+
 static int hook_slots_ok(uint64_t image, int repair)
 {
 	int ok = 1;
@@ -533,6 +555,7 @@ int main(void)
 			/* Eerst herstellen, dan pas meten: de image kan er staan terwijl het spel zijn
 			 * hookslots heeft teruggezet, en dan meet je een dode tick die niets zegt. */
 			LOG(hook_slots_ok(img, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
+			slot_probe();
 			probe_menu(img);
 			return bridge_run(img);
 		}
@@ -664,6 +687,7 @@ int main(void)
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
 	/* Lees terug in plaats van aan te nemen: het spel zet zijn slots soms zelf terug. */
 	LOG(hook_slots_ok(image, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
+	slot_probe();
 
 	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
 	 * trampoline werd nooit uitgevoerd (teller bleef 0) terwijl de patch er wel stond, dus het
