@@ -509,7 +509,7 @@ static int bridge_run(uint64_t image)
 	uint32_t last_mark = 0xffffffffu;
 	for (unsigned i = 0;; ++i) {
 		if (i % 10 == 0 && find_eboot_pid() != PID) { vo_relay_stop(); LOG("bridge: game gone, stopping"); return 0; }
-		if (i % 20 == 0) {
+		if (i % 2 == 0) {
 			/* De menu schrijft +/- 0x120 een markercode voor tp_start_floor; wij schrijven elke
 			 * wijziging direct weg, zodat de laatste stap bekend is ook als het spel daarna valt. */
 			uint32_t mark = 0;
