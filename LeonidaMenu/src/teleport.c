@@ -529,11 +529,13 @@ void teleport_tick(void)
 	                         ol_osk_open, ol_osk_poll);
 	bodyguard_extra_tick();
 	bodyguard_effects_tick(); /* same script tick, before the Model Changer can overwrite the result */
+#ifndef OL_NO_NEW_TICKS
 	if (!s_bodyguardMoreBound) { /* v0.6 gives the guard slot roster to the weapon-grant row once */
 		bodyguard_more_bind_guards(bodyguard_effects_guard_list);
 		s_bodyguardMoreBound = 1;
 	}
 	bodyguard_more_tick(); /* convoy upkeep, pet/chauffeur jobs, typed prompts, guard grant */
+#endif
 	preview_refresh();
 	label_refresh();
 	tp_update();
