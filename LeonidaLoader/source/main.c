@@ -83,6 +83,8 @@ struct cmd_proc_alloc_hinted_packet {
 #define GAME_PAD_CALLBACK_SLOT 0xa7ea780ul  /* fn ptr called with the pad state; replaced by pad_hook */
 #define GAME_ONACQUIRE_SLOT 0xa6caff0ul     /* fn ptr; replaced by acq_hook */
 #define GAME_ONACQUIRE_ORIG 0x1b53b30ul     /* expected original value of GAME_ONACQUIRE_SLOT */
+#define GAME_EXTRA_SLOT 0xa7df5a0ul        /* third callback the v0.6 loader also replaces */
+#define GAME_EXTRA_ORIG 0x90f0c10ul        /* expected original value (ordinary function prologue) */
 #define GAME_PLAYER_PED_ID 0x707c1d0ul      /* native handler PLAYER_PED_ID (0x6471F11FF69D8A77) */
 #define GAME_NATIVE_LOCK 0x401050ul         /* called at the start of every native handler */
 #define GAME_HUD_LIST 0xeb6f4d0ul           /* pointer to {.., +0x1c u32 count, +0x20 entries[]} */
@@ -386,7 +388,7 @@ static void put64(uint64_t addr, uint64_t v)
 /* Lees de drie callback-slots die de v0.6-loader gebruikt en volg de pointer in het derde slot.
  * Het derde slot (0xa7df5a0) bevat in rust een geldige spelpointer; als dat de frame- of tick-
  * callback is, is daar een tick te hangen zonder ooit in een codepagina te schrijven. */
-static void slot_probe(void)
+static void slot_probe(uint64_t image)
 {
 	struct { uint64_t addr; const char *name; } slots[3] = {
 		{0xa7ea780ull, "pad"},
@@ -403,6 +405,13 @@ static void slot_probe(void)
 			LOG3("extra target bytes", code[0], code[1], code[2]);
 		}
 	}
+	{
+		uint64_t calls = 0;
+		uint8_t ring[8] = {0};
+		dbg_read(PID, image + MENU_SYM_g_extraCalls, &calls, 8);
+		dbg_read(PID, image + MENU_SYM_g_extraLog, ring, sizeof(ring));
+		LOG3("extra calls", (uint32_t)calls, (uint32_t)(calls >> 32), (uint32_t)ring[0]);
+	}
 }
 
 static int hook_slots_ok(uint64_t image, int repair)
@@ -417,6 +426,21 @@ static int hook_slots_ok(uint64_t image, int repair)
 			else LOG("warn: pad slot herstel mislukt");
 		}
 	}
+#ifdef OL_EXTRA_HOOK
+	{
+		uint64_t want_extra = image + MENU_SYM_ol_extra_tick;
+		uint64_t old = rd64(GAME_EXTRA_SLOT);
+		if (old != want_extra) {
+			LOG3("extra slot oud", (uint32_t)old, (uint32_t)(old >> 32), 0);
+			dbg_protect(PID, GAME_EXTRA_SLOT & ~0xfffull, 0x2000);
+			put64(GAME_EXTRA_SLOT, want_extra);
+			uint64_t now = rd64(GAME_EXTRA_SLOT);
+			LOG3("extra slot nieuw", (uint32_t)now, (uint32_t)(now >> 32), 0);
+			if (now != want_extra) { LOG("warn: extra slot niet bevestigd"); ok = 0; }
+			else LOG("extra slot gezet");
+		}
+	}
+#endif
 	if (rd64(GAME_ONACQUIRE_SLOT) != want_acq) {
 		ok = 0;
 		if (repair) {
@@ -555,7 +579,7 @@ int main(void)
 			/* Eerst herstellen, dan pas meten: de image kan er staan terwijl het spel zijn
 			 * hookslots heeft teruggezet, en dan meet je een dode tick die niets zegt. */
 			LOG(hook_slots_ok(img, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
-			slot_probe();
+			slot_probe(img);
 			probe_menu(img);
 			return bridge_run(img);
 		}
@@ -687,7 +711,7 @@ int main(void)
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
 	/* Lees terug in plaats van aan te nemen: het spel zet zijn slots soms zelf terug. */
 	LOG(hook_slots_ok(image, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
-	slot_probe();
+	slot_probe(image);
 
 	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
 	 * trampoline werd nooit uitgevoerd (teller bleef 0) terwijl de patch er wel stond, dus het
