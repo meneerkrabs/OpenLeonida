@@ -718,6 +718,43 @@ int main(void)
 #endif
 	}
 
+#ifdef OL_SITE_STUB
+	/* v0.6-vorm: de stub staat op de call-site zelf, geen aparte trampoline.
+	 *   57            push rdi
+	 *   e8 rel32      call script_hook        (vanaf site+6, wijst naar onze image)
+	 *   5f            pop rdi
+	 *   e9 rel32      jmp GAME_NATIVE_LOCK    (vanaf site+12)
+	 * Samen 12 van de 13 beschikbare bytes; de dertiende blijft staan als nop-ruimte.
+	 * Het originele `call GAME_NATIVE_LOCK` (5 bytes) verdwijnt hiermee, precies zoals v0.6 doet. */
+	{
+		uint8_t code2[0x400];
+		dbg_read(PID, GAME_PLAYER_PED_ID, code2, sizeof(code2));
+		int site2 = -1;
+		for (int i = 0; i < (int)sizeof(code2) - 5 && site2 < 0; ++i)
+			if (code2[i] == 0xe8 && (int64_t)GAME_PLAYER_PED_ID + i + 5 + *(int32_t *)(code2 + i + 1) == GAME_NATIVE_LOCK)
+				site2 = i;
+		if (site2 < 0) {
+			LOG("warn: geen call-site voor de site-stub");
+		} else {
+			uint64_t at = GAME_PLAYER_PED_ID + site2;
+			uint8_t stub2[13];
+			dbg_read(PID, at, stub2, sizeof(stub2));          /* bewaar wat er staat, voor de zekerheid */
+			uint8_t out[13] = {0x57, 0xe8, 0, 0, 0, 0, 0x5f, 0xe9, 0, 0, 0, 0, stub2[12]};
+			int32_t to_hook = (int32_t)((image + MENU_SYM_script_hook) - (at + 6));
+			memcpy(out + 2, &to_hook, sizeof(to_hook));
+			int32_t to_lock = (int32_t)(GAME_NATIVE_LOCK - (at + 12));
+			memcpy(out + 8, &to_lock, sizeof(to_lock));
+			dbg_protect(PID, at & ~(uint64_t)0xfff, 0x2000);
+			dbg_write(PID, at, out, sizeof(out));
+			{
+				uint32_t chk[4] = {0};
+				dbg_read(PID, at, chk, sizeof(chk));
+				LOG3("site stub bytes 1/2", chk[0], chk[1], (uint32_t)site2);
+			}
+			LOG("site stub geplaatst");
+		}
+	}
+#endif
 #ifdef OL_LOCK_HOOK
 	/* Echte inline haak op GAME_NATIVE_LOCK. De proloog is gemeten:
 	 *   55                    push rbp
