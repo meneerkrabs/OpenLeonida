@@ -44,23 +44,32 @@ _Static_assert(offsetof(ControlBlock, pad_status) == 0x108, "pad status");
 _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag");
 
 /* Tick watchdog block, in the free part of the control block (0x110 patches magic, 0x114 fps magic, 0x120 teleport marker and
- * 0x130..0x13f self-test request are taken). The menu writes it, the resident loader reads it over ps5debug every second and acts:
+ * 0x130..0x13f self-test request are taken). The menu writes the counters, the resident loader reads them over ps5debug once a
+ * second and acts on them. Everything the loader tells the menu goes through this page too, never into the menu image, so an
+ * older menu in the game ignores it.
  *   +0x140 ticks    completed script ticks (ol_menu_tick_completed): the one number that proves the tick runs, RPC tick included
- *   +0x144 pads     every pad_hook call, whatever handle or result: proves the pad slot still points at us
- *   +0x148 force    written by the loader: run one script tick on the next pad call, whatever the gate and the divider say
- *   +0x14c passed   pad_hook calls that passed the gate (handle == g_handle0, result 0, pad != NULL): the ones that count frames
+ *   +0x144 passed   pad_hook calls that passed the gate (handle == g_handle0, result 0, pad != NULL): the frames that count
+ *   +0x148 force    loader -> menu: run one script tick on the next pad call, whatever the gate and the divider say
+ *   +0x14c calls    every pad_hook call, whatever handle or result: proves the pad slot still points at us
  *   +0x150 handle   g_handle0 as the menu sees it
- *   +0x154 relatch  how often the menu moved g_handle0 to another handle because the latched one went silent
+ *   +0x154 relatch  how often g_handle0 moved to another handle because the latched one went silent
  *   +0x158 lasth    handle of the most recent pad_hook call
- * pads rising with passed standing still means the gate blocks (wrong handle or failing pad read); pads standing still means the
- * slot no longer points at pad_hook; passed rising with ticks standing still means the tick itself does not complete. */
+ *   +0x15c relreq   loader -> menu: drop the latched handle, the next pad call latches again
+ *   +0x160 magic    OL_WATCH_MAGIC once the menu publishes this block (a menu without it leaves the words zero)
+ *   +0x164 build    ol_build_flags of this menu (globals.c)
+ * calls standing still: the slot no longer points at pad_hook. calls rising, passed standing still: the gate blocks (wrong handle
+ * or failing pad read). passed rising, ticks standing still: the tick itself does not complete. */
 #define OL_CTRL_TICKS 0x140u
-#define OL_CTRL_PADS 0x144u
+#define OL_CTRL_PASSED 0x144u
 #define OL_CTRL_FORCE 0x148u
-#define OL_CTRL_PASSED 0x14cu
+#define OL_CTRL_CALLS 0x14cu
 #define OL_CTRL_HANDLE 0x150u
 #define OL_CTRL_RELATCH 0x154u
 #define OL_CTRL_LASTH 0x158u
+#define OL_CTRL_RELREQ 0x15cu
+#define OL_CTRL_MAGIC 0x160u
+#define OL_CTRL_BUILD 0x164u
+#define OL_WATCH_MAGIC 0x31574b54u /* "TKW1" */
 
 /* Read-only row that can receive focus so long lists remain scrollable. */
 enum { MENU_ITEM_BROWSE = 7 };

@@ -14,6 +14,7 @@
 #include <ps5/kernel.h>
 
 #include <elf.h>
+#include <stddef.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,11 +27,14 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #include <sys/user.h>
+#include <sys/time.h>
+#include <time.h>
 #include <netinet/in.h>
 #include <unistd.h>
 
 #include "menu_syms.h" /* MENU_SYM_* offsets of the embedded menu image (generated from its symtab) */
 #include "bridge.h"
+#include "tick_watch.h"
 #ifdef OL_BRIDGE
 #include "vo_relay.h"
 #endif
@@ -95,19 +99,50 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
 
+/* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Ten u32 words from
+ * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. magic says the menu publishes the block at all
+ * (a menu from before the watchdog leaves it zero), build carries the menu's ol_build_flags. */
+#define CTRL_WATCH_OFF 0x140
+#define CTRL_WATCH_MAGIC 0x31574b54u /* "TKW1" */
+struct ctrl_watch {
+	uint32_t ticks;   /* +0x140 completed script ticks */
+	uint32_t passed;  /* +0x144 pad_hook calls that passed the gate */
+	uint32_t force;   /* +0x148 loader -> menu: run one tick on the next pad call */
+	uint32_t calls;   /* +0x14c every pad_hook call */
+	uint32_t handle;  /* +0x150 latched pad handle */
+	uint32_t relatch; /* +0x154 how often the menu re-latched by itself */
+	uint32_t lasth;   /* +0x158 handle of the latest pad_hook call */
+	uint32_t relreq;  /* +0x15c loader -> menu: drop the latched handle */
+	uint32_t magic;   /* +0x160 CTRL_WATCH_MAGIC */
+	uint32_t build;   /* +0x164 ol_build_flags of the menu */
+};
+_Static_assert(sizeof(struct ctrl_watch) == 0x28, "watchdog block");
+
 extern const uint8_t menu_elf_start[];
 extern const uint8_t menu_elf_end[];
 
 static int PID = -1;
 static int g_sock = -1;
 
+/* Milliseconds on the monotonic clock. The console's wall clock is not trusted in a payload, and a log line needs only a place in
+ * time relative to its own run. */
+static uint64_t mono_ms(void)
+{
+	struct timespec ts;
+	if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
+	return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
+}
+static uint64_t g_t0_ms;
+
 // 0x9370
+/* Every line starts with "[<pid> +<s>.<tenths>s]": two loaders writing the same file can be told apart and the time between lines is
+ * readable. Tools that look for a line search for the text; they do not anchor on the start of the line. */
 static void LOG(const char *msg)
 {
 	FILE *f = fopen(LOG_PATH, "a");
 	if (!f) return;
-	fputs(msg, f);
-	fputc('\n', f);
+	uint64_t dt = mono_ms() - g_t0_ms;
+	fprintf(f, "[%d +%lu.%lus] %s\n", (int)getpid(), (unsigned long)(dt / 1000u), (unsigned long)((dt / 100u) % 10u), msg);
 	fclose(f);
 }
 
@@ -173,12 +208,13 @@ static int dbg_status(void)
 }
 
 // 0x9a80
-static void dbg_read(int pid, uint64_t addr, void *buf, int len)
+/* false when the read did not complete: the buffer is then untouched or partial and must not be believed. */
+static bool dbg_read(int pid, uint64_t addr, void *buf, int len)
 {
 	struct cmd_proc_rw_packet rp = {pid, addr, len};
-	if (!send_cmd(CMD_PROC_READ, &rp, sizeof(rp))) return;
-	if (!recv_status_ok()) return;
-	recv_all(buf, len);
+	if (!send_cmd(CMD_PROC_READ, &rp, sizeof(rp))) return false;
+	if (!recv_status_ok()) return false;
+	return recv_all(buf, len);
 }
 
 /* De gevonden call-site in PLAYER_PED_ID, zodat de probe kan zien of de patch blijft staan. */
@@ -452,6 +488,56 @@ static int hook_slots_ok(uint64_t image, int repair)
 	return ok;
 }
 
+/* ---- tick watchdog: glue between the menu's counters, the hook slots and tick_watch.c -------------------------------------- */
+static struct tickw g_tw;
+static const char *g_tick_why = "";    /* the standing verdict as a sentence, appended to the relay's error answers */
+static const char *tick_why(void) { return g_tick_why; }
+
+/* Read-only: do both hook slots still point into the menu image? */
+static int slots_good(uint64_t image)
+{
+	return rd64(GAME_PAD_CALLBACK_SLOT) == image + MENU_SYM_pad_hook && rd64(GAME_ONACQUIRE_SLOT) == image + MENU_SYM_acq_hook;
+}
+
+/* One watchdog step, called once a second from the bridge loop. Logs a verdict only when it changes (plus a heartbeat every minute
+ * so a log tail always shows the tick state) and performs the action the verdict asks for. */
+static void tick_watch(uint64_t image)
+{
+	struct ctrl_watch w;
+	struct tickw_sample sm = {0};
+	static unsigned beat;
+	memset(&w, 0, sizeof w);
+	sm.read_ok = dbg_read(PID, CTRL_ADDR + CTRL_WATCH_OFF, &w, sizeof w);
+	sm.has_watch = w.magic == CTRL_WATCH_MAGIC;
+	sm.ticks = w.ticks; sm.passed = w.passed; sm.calls = w.calls; sm.handle = w.handle; sm.lasth = w.lasth; sm.relatch = w.relatch;
+	sm.slots_ok = slots_good(image);
+	unsigned act = tick_watch_step(&g_tw, &sm);
+	g_tick_why = tick_watch_text(g_tw.verdict);
+	if (act & TICKW_FIX_SLOTS) {
+		int ok = hook_slots_ok(image, 1);
+		LOG(ok ? "tick watch: hook slots written back" : "tick watch: warn: hook slots could not be written back");
+	}
+	if (act & TICKW_RELATCH) {
+		uint32_t one = 1;
+		dbg_write(PID, CTRL_ADDR + CTRL_WATCH_OFF + offsetof(struct ctrl_watch, relreq), &one, sizeof one);
+		LOG3("tick watch: pad handle relatch requested, handle/lasth/relatch", w.handle, w.lasth, w.relatch);
+	}
+	if (act & TICKW_FORCE) {
+		uint32_t one = 1;
+		dbg_write(PID, CTRL_ADDR + CTRL_WATCH_OFF + offsetof(struct ctrl_watch, force), &one, sizeof one);
+		LOG3("tick watch: tick forced, ticks/passed/calls", w.ticks, w.passed, w.calls);
+	}
+	if (g_tw.changed || ++beat % 60 == 0) {
+		const char *what = g_tw.verdict == TICKW_OK ? "tick ok" : g_tw.verdict == TICKW_FEW ? "tick slow" : g_tw.verdict == TICKW_UNKNOWN ? "tick unknown" :
+		                   g_tw.verdict == TICKW_SLOT ? "tick STALLED: slot reset" : g_tw.verdict == TICKW_SILENT ? "tick STALLED: pad silent" :
+		                   g_tw.verdict == TICKW_GATE ? "tick STALLED: gate blocks" : g_tw.verdict == TICKW_STUCK ? "tick STALLED: tick hangs" :
+		                   g_tw.verdict == TICKW_BLIND ? "tick not observable (menu without watchdog block)" : "tick unreadable";
+		char m[96];
+		snprintf(m, sizeof m, "%s (ticks/passed/calls)", what);
+		LOG3(m, w.ticks, w.passed, w.calls);
+	}
+}
+
 #ifdef OL_BRIDGE
 /* Resident relay between /data/openleonida-menu-rpc/{request,response} and the menu's own mailbox.  The loader
  * only carries bytes: every reply is produced by ol_rpc_tick() inside the menu's script tick. */
@@ -496,36 +582,57 @@ static int bridge_run(uint64_t image)
 	uint64_t vo_box = 0;   /* MINTICK-build: de VO-relay is dan niet gelinkt */
 #endif
 	char msg[0x80];
+	memset(&br, 0, sizeof br);	/* static across game sessions: a relay cut off by a closing game must not linger */
 	br.rd = bridge_rd; br.wr = bridge_wr; br.ctx = &box; br.dir = BRIDGE_DIR;
-	br.waiting = 0; br.last_len = 0;	/* static across game sessions: a relay cut off by a closing game must not linger */
 	br.root = "/";	/* the menu's file service reaches the whole filesystem, as Leonida v0.6 does */
-	br.note = LOG;	/* one log line per served file request */
+	br.note = LOG;	/* diagnostics of the relay: first exchanges in full, errors always */
+	br.why = tick_why;	/* a request the menu does not answer gets the watchdog's verdict in its error */
 	mkdir(BRIDGE_DIR, 0777);
 	LOG("bridge: start");
 	remove(BRIDGE_DIR "/request");  /* drop any stale challenge so it cannot seed a new menu instance */
 	remove(BRIDGE_DIR "/response");
+	/* A half-finished exchange of an earlier loader (killed mid-request) must not linger in the box. */
+	{
+		int rr = ol_bridge_reset(&br);
+		if (rr == 1) LOG("bridge: mailbox normalised");
+		else if (rr < 0) LOG(rr == -2 ? "bridge: no OpenLeonida mailbox at the menu image" : "bridge: mailbox unreadable at start");
+	}
+	memset(&g_tw, 0, sizeof g_tw);
 	snprintf(msg, sizeof(msg), "bridge: mailbox 0x%lx, holding %s", box, LEO_LOCK);
 	LOG(msg);
 	uint32_t last_mark = 0xffffffffu;
+	unsigned bridge_miss = 0;
+	uint64_t next_watch = mono_ms();
 	for (unsigned i = 0;; ++i) {
-		if (i % 10 == 0 && find_eboot_pid() != PID) { vo_relay_stop(); LOG("bridge: game gone, stopping"); return 0; }
+		if (i % 10 == 0 && find_eboot_pid() != PID) {
+			vo_relay_stop();
+			ol_bridge_abort(&br, "the game closed while the request was waiting");
+			LOG("bridge: game gone, stopping");
+			return 0;
+		}
 		if (i % 2 == 0) {
 			/* De menu schrijft +/- 0x120 een markercode voor tp_start_floor; wij schrijven elke
 			 * wijziging direct weg, zodat de laatste stap bekend is ook als het spel daarna valt. */
 			uint32_t mark = 0xfffffffeu; /* sentinel: een mislukte dbg_read mag niet als 0 lezen */
-			dbg_read(PID, CTRL_ADDR + 0x120, &mark, sizeof(mark));
-			if (mark != last_mark) { last_mark = mark; LOG3("menu mark", mark, 0, 0); }
+			if (dbg_read(PID, CTRL_ADDR + 0x120, &mark, sizeof(mark)) && mark != last_mark) { last_mark = mark; LOG3("menu mark", mark, 0, 0); }
 		}
+		if (mono_ms() >= next_watch) { next_watch += 1000; tick_watch(image); }
 		int r = ol_bridge_step(&br);
-		if (r < 0) {
-			/* De mailbox kan even wegvallen terwijl het spel nog leeft (tijdens een teleport).
-			 * Blijf de mark lezen in plaats van meteen te stoppen: anders missen we juist de
-			 * markers die de crashfase aanwijzen. */
-			static int bridge_miss;
+		if (r >= 0) bridge_miss = 0;
+		else {
+			/* De mailbox (-2: magic weg) kan even wegvallen terwijl het spel nog leeft (tijdens een teleport).
+			 * Blijf de mark lezen in plaats van meteen te stoppen: anders missen we juist de markers die de
+			 * crashfase aanwijzen. Een korte onderbreking telt niet mee zodra de mailbox terug is (bridge_miss
+			 * gaat dan op nul). -1 (de ps5debug-stroom is uit de maat) herstelt niet door te wachten. */
 			if (r == -2 && find_eboot_pid() == PID && ++bridge_miss < 400) { usleep(50000); continue; }
 			vo_relay_stop();
-			if (find_eboot_pid() != PID) LOG("bridge: game gone, stopping");
-			else LOG(r == -2 ? "bridge: no OpenLeonida mailbox in this menu, stopping" : "bridge: game memory unreachable, stopping");
+			if (find_eboot_pid() != PID) {
+				ol_bridge_abort(&br, "the game closed while the request was waiting");
+				LOG("bridge: game gone, stopping");
+			} else {
+				ol_bridge_abort(&br, r == -2 ? "the menu has no mailbox any more" : "the game memory became unreachable");
+				LOG(r == -2 ? "bridge: no OpenLeonida mailbox in this menu, stopping" : "bridge: game memory unreachable, stopping");
+			}
 			return 6;
 		}
 		vo_relay_step(&vo_box, vo_bridge_rd, vo_bridge_wr);

@@ -1,3 +1,4 @@
+#include "pad_watch.h"
 #include "community_favorites_menu.h"
 #include "community_presets_menu.h"
 #include "spooner_menu.h"
@@ -695,43 +696,14 @@ static bool pad_repeat(int held, int32_t* previous, int32_t* frames, bool* repea
 // 0x10170
 uint32_t g_padButtons;
 
-/* Tick watchdog bookkeeping (types.h OL_CTRL_*; the resident loader reads these words once a second).
- * Every pad_hook call is counted, whatever its handle or result, so "pad_hook is not called any more" (the game moved the slot
- * back) is told apart from "it is called but the gate blocks" (wrong handle or failing pad read). The handle latch follows the
- * first handle the game ever used; when only other handles show up for OL_HANDLE_STALE calls in a row, the latched one went
- * silent (controller reconnected, Remote Play, another user) and the latch moves to the handle that is being polled.
- * Returns 1 when the loader asked for a tick (OL_CTRL_FORCE), which pad_hook then runs whatever the gate and divider say. */
-#define OL_HANDLE_STALE 240
-static uint32_t g_padCalls, g_padPassed, g_padForeign, g_padRelatch;
-
-static int pad_watch(int handle)
-{
-	volatile uint32_t* w = g_args ? (volatile uint32_t*)g_args : 0;
-	++g_padCalls;
-	if (!g_handle0) g_handle0 = handle;
-	if (handle == g_handle0) g_padForeign = 0;
-	else if (++g_padForeign >= OL_HANDLE_STALE) {
-		g_handle0 = handle;
-		g_padForeign = 0;
-		++g_padRelatch;
-	}
-	if (!w) return 0;
-	w[OL_CTRL_PADS / 4] = g_padCalls;
-	w[OL_CTRL_HANDLE / 4] = (uint32_t)g_handle0;
-	w[OL_CTRL_RELATCH / 4] = g_padRelatch;
-	w[OL_CTRL_LASTH / 4] = (uint32_t)handle;
-	if (w[OL_CTRL_FORCE / 4]) {
-		w[OL_CTRL_FORCE / 4] = 0;
-		return 1;
-	}
-	return 0;
-}
+/* Tick watchdog bookkeeping lives in pad_watch.h (host-tested); the resident loader reads the words it writes once a second. */
+static PadWatch g_padWatch;
 
 int pad_hook(int handle, uint32_t* pad)
 {
 	typedef int (*PadCallback)(int, uint32_t*);
 	int result = ((PadCallback)g_orig)(handle, pad);
-	int forced = pad_watch(handle);
+	int forced = pad_watch_call(&g_padWatch, (volatile uint32_t*)g_args, &g_handle0, handle, ol_build_flags);
 	if (handle != g_handle0 || result || !pad) {
 #ifdef OL_PAD_TICK
 		/* The gate blocks (foreign handle, failing pad read) but the loader's watchdog saw no tick and asked for one. */
@@ -745,7 +717,7 @@ int pad_hook(int handle, uint32_t* pad)
 #endif
 		return result;
 	}
-	if (g_args) ((volatile uint32_t*)g_args)[OL_CTRL_PASSED / 4] = ++g_padPassed;
+	pad_watch_passed(&g_padWatch, (volatile uint32_t*)g_args);
 
 	++g_frame;
 	unsigned log_index = (unsigned)__atomic_fetch_add(&g_hookPos, 1, __ATOMIC_SEQ_CST);
