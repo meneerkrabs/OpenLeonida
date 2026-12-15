@@ -175,6 +175,30 @@ const char* g_sepLbl[48];
 float g_sepW[48];
 uint32_t g_dbgSig[2];
 int32_t g_handle0;
+
+/* How this menu was built, for the loader's log line (it reads the word from the installed image): a menu without a tick source is
+ * visible there at once. bit0 OL_PAD_TICK, bit1 OL_MIN_TICK, bit2 OL_NO_NEW_TICKS, bit3 OL_NO_TP_COLLISION, bit4 OL_SELF_TELEPORT,
+ * bits 8..23 the pad tick divider (OL_TICK_DIV, 4 by default). Kept alive with -u in the Makefile (LTO would drop it). */
+#ifndef OL_TICK_DIV
+#define OL_TICK_DIV 4
+#endif
+const uint32_t ol_build_flags =
+#ifdef OL_PAD_TICK
+    1u |
+#endif
+#ifdef OL_MIN_TICK
+    2u |
+#endif
+#ifdef OL_NO_NEW_TICKS
+    4u |
+#endif
+#ifdef OL_NO_TP_COLLISION
+    8u |
+#endif
+#ifdef OL_SELF_TELEPORT
+    16u |
+#endif
+    ((uint32_t)(OL_TICK_DIV) & 0xffffu) << 8;
 int32_t g_fakeFrames;
 int32_t g_fakePad;
 int32_t g_prevBack;

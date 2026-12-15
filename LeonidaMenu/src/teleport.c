@@ -524,6 +524,12 @@ static int pm_return_model(void)
 	return playermodel_return(&g_mdl);
 }
 
+/* The loader's tick watchdog reads this word (types.h, OL_CTRL_TICKS): it only rises when a whole tick got as far as the RPC. */
+static void tick_publish(void)
+{
+	if (g_args) *(volatile uint32_t*)((char*)g_args + OL_CTRL_TICKS) = ol_menu_tick_count();
+}
+
 // 0x6260
 void teleport_tick(void)
 {
@@ -533,6 +539,7 @@ void teleport_tick(void)
 	tp_update();
 	teleport_request();
 	ol_menu_tick_completed();
+	tick_publish();
 	return;
 #endif
 	outfit_tick();
@@ -572,6 +579,7 @@ void teleport_tick(void)
 	teleport_request();
 	teleport_rest_menu_tick();
 	ol_menu_tick_completed();
+	tick_publish();
 	community_favorites_menu_tick();
 	community_presets_menu_tick();
 	xml_slots_menu_tick();

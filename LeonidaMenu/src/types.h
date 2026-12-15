@@ -44,21 +44,23 @@ _Static_assert(offsetof(ControlBlock, pad_status) == 0x108, "pad status");
 _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag");
 
 /* Tick watchdog block, in the free part of the control block (0x110 patches magic, 0x114 fps magic, 0x120 teleport marker and
- * 0x130..0x13f self-test request are taken). The menu writes it, the resident loader reads it over ps5debug and acts on it:
- *   +0x140 u32 ticks    completed script ticks (ol_menu_tick_completed): the only number that proves the tick runs
- *   +0x144 u32 pads     pad_hook calls that passed the gate (g_handle0, result 0, pad != NULL): proves the pad slot is alive
- *   +0x148 u32 force    written by the loader: run one script tick on the next pad call, whatever the divider says
- *   +0x14c u32 foreign  pad_hook calls with a handle other than g_handle0 since the last matching call (handle-latch health)
- *   +0x150 u32 handle   g_handle0 as the menu sees it
- *   +0x154 u32 relatch  how many times the menu re-latched g_handle0 by itself (stale handle)
- *   +0x158 u32 build    OL_CTRL_BUILD_FLAGS: bit0 PADTICK, bit1 MINTICK, then the tick divider << 8 */
+ * 0x130..0x13f self-test request are taken). The menu writes it, the resident loader reads it over ps5debug every second and acts:
+ *   +0x140 ticks    completed script ticks (ol_menu_tick_completed): the one number that proves the tick runs, RPC tick included
+ *   +0x144 pads     every pad_hook call, whatever handle or result: proves the pad slot still points at us
+ *   +0x148 force    written by the loader: run one script tick on the next pad call, whatever the gate and the divider say
+ *   +0x14c passed   pad_hook calls that passed the gate (handle == g_handle0, result 0, pad != NULL): the ones that count frames
+ *   +0x150 handle   g_handle0 as the menu sees it
+ *   +0x154 relatch  how often the menu moved g_handle0 to another handle because the latched one went silent
+ *   +0x158 lasth    handle of the most recent pad_hook call
+ * pads rising with passed standing still means the gate blocks (wrong handle or failing pad read); pads standing still means the
+ * slot no longer points at pad_hook; passed rising with ticks standing still means the tick itself does not complete. */
 #define OL_CTRL_TICKS 0x140u
 #define OL_CTRL_PADS 0x144u
 #define OL_CTRL_FORCE 0x148u
-#define OL_CTRL_FOREIGN 0x14cu
+#define OL_CTRL_PASSED 0x14cu
 #define OL_CTRL_HANDLE 0x150u
 #define OL_CTRL_RELATCH 0x154u
-#define OL_CTRL_BUILD 0x158u
+#define OL_CTRL_LASTH 0x158u
 
 /* Read-only row that can receive focus so long lists remain scrollable. */
 enum { MENU_ITEM_BROWSE = 7 };

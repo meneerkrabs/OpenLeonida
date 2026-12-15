@@ -273,6 +273,7 @@ extern const char* g_sepLbl[48];
 extern float g_sepW[48];
 extern uint32_t g_dbgSig[2];
 extern int32_t g_handle0;
+extern const uint32_t ol_build_flags;
 extern int32_t g_fakeFrames;
 extern int32_t g_fakePad;
 extern int32_t g_prevBack;
