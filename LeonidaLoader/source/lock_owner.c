@@ -106,7 +106,7 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 			ls->fd = fd;
 			ls->stage = LOCK_ST_START;
 			lock_beat(ls, LOCK_ST_START);
-			if (now - t0 >= 1000) snprintf(m, sizeof m, "lock: taken after %llu s", (unsigned long long)((now - t0) / 1000u));
+			if (now - t0 >= 1000) snprintf(m, sizeof m, "lock: taken after %llu s (owner record: pid %d, started %ld)", (unsigned long long)((now - t0) / 1000u), ops->self_pid(), ls->start);
 			else snprintf(m, sizeof m, "lock: taken (owner record: pid %d, started %ld)", ops->self_pid(), ls->start);
 			ops->log(m);
 			return 1;
@@ -174,7 +174,11 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 				ops->sleep_ms(500);
 				continue;
 			}
-			snprintf(m, sizeof m, "another loader holds the lock but looks wedged (pid %d, %s, heartbeat %ld s ago) and is not a loader process I can identify, stopping",
+			/* The record is old and its pid is no loader of ours. Either the real holder is somebody else (a v0.6 loader, which never writes
+			 * a record, over the leftover record of a dead OpenLeonida loader), or nobody holds the lock for longer than the moment of a
+			 * watcher's flock probe: a dead holder releases its flock, and a probe lets go within milliseconds. Look again before deciding. */
+			if (++noown <= noown_max) { ops->sleep_ms(200); continue; }
+			snprintf(m, sizeof m, "another loader holds the lock but its record is stale (pid %d, %s, heartbeat %ld s ago) and that is not a loader process I can identify, stopping",
 			         o.pid, lock_stage_name(o.stage), age);
 			ops->log(m);
 			return 0;

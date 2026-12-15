@@ -130,17 +130,17 @@ static uint64_t mono_ms(void)
 	if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
 	return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
 }
-static uint64_t g_t0_ms;
 
 // 0x9370
-/* Every line starts with "[<pid> +<s>.<tenths>s]": two loaders writing the same file can be told apart and the time between lines is
- * readable. Tools that look for a line search for the text; they do not anchor on the start of the line. */
+/* Een regel is exact de tekst: de meetscripts (ol_measure.py, chain_phases.py, mark_run.py) herkennen regels aan hun begin
+ * ("bridge: start", "menu mark 0 0 0", "fs request"), en een tijd-/pid-prefix zou ze allemaal breken. Wie wil weten welke loader een
+ * regel schreef, leest de regel "loader build ... pid N" die elke run opent. */
 static void LOG(const char *msg)
 {
 	FILE *f = fopen(LOG_PATH, "a");
 	if (!f) return;
-	uint64_t dt = mono_ms() - g_t0_ms;
-	fprintf(f, "[%d +%lu.%lus] %s\n", (int)getpid(), (unsigned long)(dt / 1000u), (unsigned long)((dt / 100u) % 10u), msg);
+	fputs(msg, f);
+	fputc('\n', f);
 	fclose(f);
 }
 
@@ -655,11 +655,12 @@ static int bridge_run(uint64_t image)
 #endif
 
 // 0x8820
-/* One line that says exactly which loader wrote this log: build time, the flags it was built with, and the pid in the line prefix. */
+/* Eén regel die zegt welke loader dit log schreef: bouwtijd, pid en de vlaggen waarmee hij gebouwd is. Elke run opent ermee, zodat twee loaders
+ * in dezelfde logfile uit elkaar te houden zijn zonder dat elke regel een prefix nodig heeft. */
 static void log_build(void)
 {
 	char m[256];
-	snprintf(m, sizeof m, "loader build %s %s, flags:"
+	snprintf(m, sizeof m, "loader build %s %s, pid %d, flags:"
 #ifdef OL_BRIDGE
 	         " BRIDGE"
 #endif
@@ -675,7 +676,7 @@ static void log_build(void)
 #ifdef OL_SELF_TELEPORT
 	         " SELFTEST"
 #endif
-	         "", __DATE__, __TIME__);
+	         "", __DATE__, __TIME__, (int)getpid());
 	LOG(m);
 }
 
@@ -683,7 +684,6 @@ int main(void)
 {
 	char msg[0x100];
 
-	g_t0_ms = mono_ms();
 	log_build();
 #ifdef OL_BRIDGE
 	/* Resident waiter: hold the loader lock, then wait for GTA to appear, like v0.6. One loader at a time: a second send waits for an
