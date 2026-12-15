@@ -28,6 +28,11 @@ struct ol_bridge {
 	uint64_t wait_since_ms;
 	/* Optional: why the menu is silent (the loader's tick watchdog verdict, "" when it has none). Appended to the error text. */
 	const char *(*why)(void);
+	/* Relay state: modification time of the request file last taken. The same text with a newer mtime is a new request
+	 * (a client retrying after an error answer), the same text with the same mtime is the one already served. */
+	int64_t last_mtime;
+	/* Relay state: how long the box has shown the same state while no request of ours is in flight (stuck-box detection). */
+	uint64_t busy_since_ms; uint32_t busy_sig; int busy_logged;
 };
 /* 0 idle, 1 request delivered, 2 response published (an error answer included), -1 target unreadable, -2 no mailbox at that address */
 int ol_bridge_step(struct ol_bridge *b);
@@ -40,4 +45,7 @@ int ol_bridge_step(struct ol_bridge *b);
  * Also clears the relay's own in-flight state. Returns 1 when something was changed, 0 when the box was fine, -1 unreadable,
  * -2 no mailbox. */
 int ol_bridge_reset(struct ol_bridge *b);
+/* The relay is going away (game gone, mailbox lost) while a client waits: answer it with an error carrying why instead of
+ * leaving it to its own timeout. 2 when an answer was published, 0 when no request was in flight or it could not be written. */
+int ol_bridge_abort(struct ol_bridge *b, const char *why);
 #endif
