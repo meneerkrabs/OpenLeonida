@@ -518,6 +518,11 @@ static int bridge_run(uint64_t image)
 		}
 		int r = ol_bridge_step(&br);
 		if (r < 0) {
+			/* De mailbox kan even wegvallen terwijl het spel nog leeft (tijdens een teleport).
+			 * Blijf de mark lezen in plaats van meteen te stoppen: anders missen we juist de
+			 * markers die de crashfase aanwijzen. */
+			static int bridge_miss;
+			if (r == -2 && find_eboot_pid() == PID && ++bridge_miss < 400) { usleep(50000); continue; }
 			vo_relay_stop();
 			if (find_eboot_pid() != PID) LOG("bridge: game gone, stopping");
 			else LOG(r == -2 ? "bridge: no OpenLeonida mailbox in this menu, stopping" : "bridge: game memory unreachable, stopping");
