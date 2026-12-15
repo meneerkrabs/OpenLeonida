@@ -29,6 +29,7 @@
 #define LOCK_WAIT_S 240      /* how long a second loader waits for an installing holder (HUD wait 180 s + install) */
 #define LOCK_NOOWN_POLLS 15  /* looks at a lock without a record, 200 ms apart, before it counts as somebody else's */
 #define LOCK_KILL_WAIT_MS 15000
+#define LOCK_START_SLACK_S 5 /* the record's start (taken when the loader began) against the kernel's start time of that pid */
 
 enum { LOCK_ST_START, LOCK_ST_WAIT_GAME, LOCK_ST_INSTALL, LOCK_ST_HUD, LOCK_ST_BRIDGE, LOCK_ST_COUNT };
 const char *lock_stage_name(int stage);

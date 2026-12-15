@@ -1,3 +1,4 @@
+#include "menu_lifecycle.h"
 #include "globals.h"
 #include "natives.h"
 #include "noclothing.h"
@@ -249,6 +250,11 @@ void script_hook(void)
 	}
 	script_sounds();
 	teleport_tick();
+	/* The loader's tick watchdog reads this word (types.h OL_CTRL_TICKS). It is written here, after teleport_tick() returned, and not in
+	 * ol_menu_tick_completed(): that function is linked by host harnesses that have no control block, and a tick that is cut short
+	 * (a native that does not come back) must not count as completed. ol_menu_tick_count() only rises once teleport_tick() got as far
+	 * as its RPC step, so a stalled value here means a tick that does not complete. */
+	*(volatile uint32_t*)((char*)g_args + OL_CTRL_TICKS) = ol_menu_tick_count();
 	/* Health & body > Infinite focus en Movement > Super run / Run speed, in de
 	 * v0.6-tickvolgorde: het focus-blok (0x9fbe..0xa654) komt vóór Super run
 	 * (0xa2bc..0xa75b) in de v0.6 zelf-tick. Elke module heeft zijn eigen poorten. */

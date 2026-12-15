@@ -133,6 +133,11 @@ class LockOwner(unittest.TestCase):
         r = self.second(wait=30, noown=15)
         self.assertEqual(r['ok'], 1, r['logs'])
         self.assertLess(r['dt'], 5)
+    def test_a_record_from_before_a_reboot_is_not_a_heartbeat(self):
+        self.holder(ST_BRIDGE, -100000, 'nobeat')               # a heartbeat far in the future: CLOCK_MONOTONIC restarted since it was written
+        r = self.second(wait=30, noown=2)
+        self.assertEqual(r['ok'], 0)
+        self.assertTrue(any('earlier boot' in l for l in r['logs']), r['logs'])
     def test_the_old_log_phrase_is_kept_for_tools_that_look_for_it(self):
         self.holder(ST_BRIDGE, 0, 'norecord')
         r = self.second(noown=1); self.assertTrue(any('another loader holds the lock' in l for l in r['logs']))

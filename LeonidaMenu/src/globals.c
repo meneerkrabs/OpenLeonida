@@ -204,12 +204,6 @@ const uint32_t ol_build_flags =
 #endif
     ((uint32_t)(OL_TICK_DIV) & 0xffffu) << 8;
 const char ol_build_stamp[48] = "OLM " __DATE__ " " __TIME__;
-
-/* Called from ol_menu_tick_completed (menu_lifecycle.c) after every finished script tick: the word the loader's watchdog reads. */
-void ol_tick_publish(unsigned completed)
-{
-	if (g_args) *(volatile uint32_t*)((char*)g_args + OL_CTRL_TICKS) = completed;
-}
 int32_t g_fakeFrames;
 int32_t g_fakePad;
 int32_t g_prevBack;

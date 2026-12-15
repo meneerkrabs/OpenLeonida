@@ -133,8 +133,13 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 			ops->log("another loader holds the lock (no owner record: a v0.6 loader or an older build), stopping");
 			return 0;
 		}
-		noown = 0;
 		long age = (long)(now / 1000u) - (long)o.beat_s;
+		if (age < -2) {              /* a heartbeat from the future: the record is from before a reboot, not from the holder of this lock */
+			if (++noown <= noown_max) { ops->sleep_ms(200); continue; }
+			ops->log("another loader holds the lock (the owner record is from an earlier boot), stopping");
+			return 0;
+		}
+		noown = 0;
 		if (age < 0) age = 0;
 		int fresh = (unsigned long)age <= wedged_s;
 		if (fresh && (o.stage == LOCK_ST_WAIT_GAME || o.stage == LOCK_ST_BRIDGE)) {
@@ -154,7 +159,13 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 		/* A heartbeat that stopped: the holder lives (it has the flock) but does nothing. */
 		if (!killed) {
 			long start_s = 0;
-			if (o.pid > 1 && o.pid != ops->self_pid() && ops->proc_is_loader(o.pid, &start_s) && start_s - o.start <= 5 && o.start - start_s <= 5) {
+			int alive = o.pid > 1 && o.pid != ops->self_pid() && ops->proc_is_loader(o.pid, &start_s);
+			if (alive && !(start_s - o.start <= LOCK_START_SLACK_S && o.start - start_s <= LOCK_START_SLACK_S)) {
+				snprintf(m, sizeof m, "lock: pid %d exists but started at %ld, the record says %ld (pid reuse, or the clocks differ): not killing it", o.pid, start_s, o.start);
+				ops->log(m);
+				alive = 0;
+			}
+			if (alive) {
 				snprintf(m, sizeof m, "lock: holder pid %d is wedged (%s, heartbeat %ld s ago): SIGKILL", o.pid, lock_stage_name(o.stage), age);
 				ops->log(m);
 				ops->kill_pid(o.pid);

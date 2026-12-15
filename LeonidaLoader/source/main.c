@@ -29,12 +29,14 @@
 #include <sys/user.h>
 #include <sys/time.h>
 #include <time.h>
+#include <signal.h>
 #include <netinet/in.h>
 #include <unistd.h>
 
 #include "menu_syms.h" /* MENU_SYM_* offsets of the embedded menu image (generated from its symtab) */
 #include "bridge.h"
 #include "tick_watch.h"
+#include "lock_owner.h"
 #ifdef OL_BRIDGE
 #include "vo_relay.h"
 #endif
@@ -535,16 +537,43 @@ static bool bridge_wr(void *ctx, uint64_t off, const void *buf, uint32_t len)
 	struct cmd_proc_rw_packet wp = {PID, *(uint64_t *)ctx + off, len};
 	return send_cmd(CMD_PROC_WRITE, &wp, sizeof(wp)) && recv_status_ok() && send_all(buf, (int)len) && recv_status_ok();
 }
-/* Hold the same lock the Leonida ecosystem uses, so leonida-watch sees a loader is
- * resident (waiting for the game, then running) and does not keep sending more.
- * Released only when this process exits. */
+/* Hold the same lock the Leonida ecosystem uses, so leonida-watch sees a loader is resident (waiting for the game, then running) and
+ * does not keep sending more. Released only when this process exits. Besides the flock the file carries an owner record with a
+ * heartbeat (lock_owner.c): a second loader reads it to tell a healthy loader (stop), an installing one (wait for it), and a wedged
+ * one (kill it and take over) apart, instead of only ever giving up. */
 #define LEO_LOCK "/data/leonida/loader.lock"
-static int g_lock = -1;
+static struct lock_state g_lockst;
+
+/* Is pid a loader of ours, and when did it start? The kernel's process table names a payload by its executable name; the start time
+ * together with the pid is what identifies a process when pids are reused. Only a process named like this one is ever killed. */
+static int g_self_comm_set;
+static char g_self_comm[COMMLEN + 1];
+static int proc_is_loader(int pid, long *start_s)
+{
+	int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+	struct kinfo_proc kp;
+	size_t len = sizeof kp;
+	memset(&kp, 0, sizeof kp);
+	if (sysctl(mib, 4, &kp, &len, NULL, 0) != 0 || len < sizeof kp || kp.ki_pid != pid) return 0;
+	if (!g_self_comm_set) {
+		struct kinfo_proc me;
+		int mm[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)getpid()};
+		size_t ml = sizeof me;
+		memset(&me, 0, sizeof me);
+		if (sysctl(mm, 4, &me, &ml, NULL, 0) == 0 && ml >= sizeof me) { memcpy(g_self_comm, me.ki_comm, sizeof g_self_comm); g_self_comm_set = 1; }
+	}
+	if (!g_self_comm_set || strcmp(kp.ki_comm, g_self_comm) != 0) return 0;
+	*start_s = (long)kp.ki_start.tv_sec;
+	return 1;
+}
+static long lock_wall_s(void) { return (long)time(NULL); }
+static int lock_self_pid(void) { return (int)getpid(); }
+static int lock_kill(int pid) { return kill(pid, SIGKILL); }
+static void lock_sleep_ms(unsigned ms) { usleep(ms * 1000u); }
+static const struct lock_ops g_lock_ops = {mono_ms, lock_wall_s, lock_self_pid, proc_is_loader, lock_kill, lock_sleep_ms, LOG};
 static int take_lock(void)
 {
-	g_lock = open(LEO_LOCK, O_RDWR | O_CREAT, 0644);
-	if (g_lock >= 0 && flock(g_lock, LOCK_EX | LOCK_NB) != 0) { close(g_lock); g_lock = -1; return 0; }
-	return 1;
+	return lock_take(&g_lockst, &g_lock_ops, NULL, LEO_LOCK, "/data/leonida");
 }
 /* SDK ps5/kernel.h process-copy API; the VO mailbox does not share the ps5debug socket. */
 static bool vo_bridge_rd(void *ctx, uint64_t off, void *buf, uint32_t len)
@@ -583,6 +612,7 @@ static int bridge_run(uint64_t image)
 	memset(&g_tw, 0, sizeof g_tw);
 	snprintf(msg, sizeof(msg), "bridge: mailbox 0x%lx, holding %s", box, LEO_LOCK);
 	LOG(msg);
+	lock_beat(&g_lockst, LOCK_ST_BRIDGE);
 	uint32_t last_mark = 0xffffffffu;
 	unsigned bridge_miss = 0;
 	uint64_t next_watch = mono_ms();
@@ -599,7 +629,7 @@ static int bridge_run(uint64_t image)
 			uint32_t mark = 0xfffffffeu; /* sentinel: een mislukte dbg_read mag niet als 0 lezen */
 			if (dbg_read(PID, CTRL_ADDR + 0x120, &mark, sizeof(mark)) && mark != last_mark) { last_mark = mark; LOG3("menu mark", mark, 0, 0); }
 		}
-		if (mono_ms() >= next_watch) { next_watch += 1000; tick_watch(image); }
+		if (mono_ms() >= next_watch) { next_watch += 1000; lock_beat(&g_lockst, -1); tick_watch(image); }
 		int r = ol_bridge_step(&br);
 		if (r >= 0) bridge_miss = 0;
 		else {
@@ -655,17 +685,21 @@ int main(void)
 
 	g_t0_ms = mono_ms();
 	log_build();
-	PID = find_eboot_pid();
 #ifdef OL_BRIDGE
-	/* Resident waiter: hold the loader lock, then wait for GTA to appear, like v0.6.
-	 * One loader at a time; a second send exits here. */
-	if (!take_lock()) { LOG("another loader holds the lock, stopping"); return 7; }
+	/* Resident waiter: hold the loader lock, then wait for GTA to appear, like v0.6. One loader at a time: a second send waits for an
+	 * installing holder, replaces a wedged one, and stops next to a healthy one (lock_owner.c logs which). The game's pid is read after
+	 * the lock is ours: waiting for the lock can take a while, and the game may have been restarted meanwhile. */
+	if (!take_lock()) return 7;
+	PID = find_eboot_pid();
 	for (unsigned w = 0; PID < 0; ++w) {
 		if (w == 0) LOG("waiting for GTA VI (holding loader lock)");
+		lock_beat(&g_lockst, LOCK_ST_WAIT_GAME);
 		usleep(1000000);
 		PID = find_eboot_pid();
 	}
+	lock_beat(&g_lockst, LOCK_ST_INSTALL);
 #else
+	PID = find_eboot_pid();
 	if (PID < 0) {
 		LOG("game not running");
 		return 1;
@@ -798,6 +832,7 @@ int main(void)
 	uint64_t hud = 0;
 	for (int w = 0; w < 360 && !(hud = find_hud()); ++w) {
 		if (w == 0) LOG("waiting for in-game HUD");
+		lock_beat(&g_lockst, LOCK_ST_HUD);
 		if (find_eboot_pid() != PID) { LOG("game gone while waiting for HUD"); return 8; }
 		usleep(500000);
 	}
