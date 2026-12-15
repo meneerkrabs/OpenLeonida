@@ -226,21 +226,8 @@ void esp_line(float x0, float y0, float x1, float y1, int color, unsigned alpha)
 #include "hook_vehicle.inc"
 #include "hook_esp.inc"
 
-/* Entry voor het derde callback-slot (0xa7df5a0). De v0.6-loader vervangt dat slot ook,
- * dus het spel roept deze functie zelf aan. We tellen alleen en delegeren naar script_hook,
- * dat zelf al dedupliceert op g_scriptFrame. */
-uint64_t g_extraCalls;
-uint8_t g_extraLog[64];
-
 // 0x1d0
 void script_hook(void);
-
-void ol_extra_tick(void)
-{
-	unsigned i = (unsigned)__atomic_fetch_add(&g_extraCalls, 1, __ATOMIC_SEQ_CST);
-	g_extraLog[i & 63] = 'X';
-	script_hook();
-}
 
 void script_hook(void)
 {
