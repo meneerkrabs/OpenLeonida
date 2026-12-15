@@ -105,8 +105,9 @@ class LockOwner(unittest.TestCase):
         self.assertEqual(p.wait(timeout=5), -signal.SIGKILL)
     def test_a_stale_record_whose_process_is_not_a_loader_is_never_killed(self):
         p, pid, start = self.holder(ST_INSTALL, 120)
-        r = self.second(wait=30, kill_ok=0, rec_start=start)   # proc_is_loader says no
+        r = self.second(wait=30, noown=3, kill_ok=0, rec_start=start)   # proc_is_loader says no
         self.assertEqual(r['ok'], 0); self.assertIsNone(p.poll())
+        self.assertLess(r['dt'], 6)
         self.assertTrue(any('not a loader process I can identify' in l for l in r['logs']), r['logs'])
     def test_pid_reuse_is_not_mistaken_for_the_holder(self):
         p, pid, start = self.holder(ST_INSTALL, 120)
@@ -133,33 +134,32 @@ class LockOwner(unittest.TestCase):
         r = self.second(wait=30, noown=15)
         self.assertEqual(r['ok'], 1, r['logs'])
         self.assertLess(r['dt'], 5)
-    def write_stale_record(self, pid=999999, age=3600, stage=ST_INSTALL):
-        """what a dead loader leaves behind: its last record, in a lock file nobody holds any more"""
-        out = self.run_w('record', str(pid), str(int(time.time()) - 7200), str(stage), str(int(time.monotonic() if False else 1)))
-        # the heartbeat is relative to CLOCK_MONOTONIC of this host: take it from a real holder record instead of guessing
+    def write_stale_record(self, pid=999999, age=120, stage=ST_INSTALL):
+        """what a dead loader leaves behind: its last record (an old heartbeat, a pid nobody has) in a lock file nobody holds any more.
+        The heartbeat is relative to this host's CLOCK_MONOTONIC, so the record is taken from a real holder and only its pid is changed."""
         p, hpid, _ = self.holder(stage, age)
-        raw = open(self.lock, 'rb').read(64)
+        with open(self.lock, 'rb') as f: raw = f.read(64).decode()
         p.kill(); p.wait()
-        rec = raw.decode().replace('pid=%d' % hpid, 'pid=%d' % pid)
-        rec = (rec.rstrip() + ' ' * 64)[:63] + '\n'
-        open(self.lock, 'wb').write(rec.encode())
+        rec = raw.replace('pid=%d' % hpid, 'pid=%d' % pid)
+        with open(self.lock, 'wb') as f: f.write(((rec.rstrip() + ' ' * 64)[:63] + '\n').encode())
     def test_a_stale_record_of_a_dead_loader_does_not_stop_a_new_loader_when_the_lock_is_free(self):
         self.write_stale_record()
-        r = self.second(wait=30, noown=3)
-        self.assertEqual(r['ok'], 1, r['logs'])                  # the lock is free: the leftover record is only a record
+        r = self.second(wait=30, noown=3, kill_ok=0)
+        self.assertEqual(r['ok'], 1, r['logs'])                  # nobody holds the flock: the leftover record is only a record
+        self.assertLess(r['dt'], 3)
     def test_a_stale_record_plus_a_watcher_probe_does_not_stop_a_new_loader(self):
         self.write_stale_record()
         self.holder(ST_BRIDGE, 0, 'probe')                      # the watcher's flock check holds the lock for 400 ms, writes nothing
-        r = self.second(wait=30, noown=15)
+        r = self.second(wait=30, noown=15, kill_ok=0)
         self.assertEqual(r['ok'], 1, r['logs'])
         self.assertLess(r['dt'], 5)
     def test_a_stale_record_over_somebody_elses_lock_is_respected(self):
         self.write_stale_record()
-        p, pid, _ = self.holder(ST_BRIDGE, 0, 'norecord')       # a v0.6 loader took the lock and writes no record
-        # (norecord leaves the leftover record of the dead loader in place)
-        r = self.second(wait=30, noown=3)
+        p, pid, _ = self.holder(ST_BRIDGE, 0, 'norecord')       # a v0.6 loader took the lock; it writes no record, so the dead loader's stays
+        r = self.second(wait=30, noown=3, kill_ok=0)
         self.assertEqual(r['ok'], 0); self.assertIsNone(p.poll())
-        self.assertTrue(any('another loader holds the lock' in l for l in r['logs']), r['logs'])
+        self.assertLess(r['dt'], 6)                              # decided after a few looks, not after the 30 s wait
+        self.assertTrue(any('another loader holds the lock' in l and 'stale' in l for l in r['logs']), r['logs'])
     def test_a_record_from_before_a_reboot_is_not_a_heartbeat(self):
         self.holder(ST_BRIDGE, -100000, 'nobeat')               # a heartbeat far in the future: CLOCK_MONOTONIC restarted since it was written
         r = self.second(wait=30, noown=2)

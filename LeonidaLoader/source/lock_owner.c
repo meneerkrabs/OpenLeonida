@@ -84,7 +84,7 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 	unsigned wait_s = cfg && cfg->wait_s ? cfg->wait_s : LOCK_WAIT_S;
 	unsigned noown_max = cfg && cfg->noown_polls ? cfg->noown_polls : LOCK_NOOWN_POLLS;
 	unsigned kill_wait_ms = cfg && cfg->kill_wait_ms ? cfg->kill_wait_ms : LOCK_KILL_WAIT_MS;
-	unsigned noown = 0;
+	unsigned noown = 0, unident = 0;   /* consecutive looks without a usable record / at a stale record whose pid is no loader of ours */
 	int killed = 0;
 	uint64_t t0 = ops->mono_ms(), killed_at = 0, noted_at = 0;
 	char m[200];
@@ -142,6 +142,7 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 		noown = 0;
 		if (age < 0) age = 0;
 		int fresh = (unsigned long)age <= wedged_s;
+		if (fresh) unident = 0;
 		if (fresh && (o.stage == LOCK_ST_WAIT_GAME || o.stage == LOCK_ST_BRIDGE)) {
 			snprintf(m, sizeof m, "another loader holds the lock and is healthy (pid %d, %s, heartbeat %ld s ago), stopping", o.pid, lock_stage_name(o.stage), age);
 			ops->log(m);
@@ -177,7 +178,7 @@ int lock_take(struct lock_state *ls, const struct lock_ops *ops, const struct lo
 			/* The record is old and its pid is no loader of ours. Either the real holder is somebody else (a v0.6 loader, which never writes
 			 * a record, over the leftover record of a dead OpenLeonida loader), or nobody holds the lock for longer than the moment of a
 			 * watcher's flock probe: a dead holder releases its flock, and a probe lets go within milliseconds. Look again before deciding. */
-			if (++noown <= noown_max) { ops->sleep_ms(200); continue; }
+			if (++unident <= noown_max) { ops->sleep_ms(200); continue; }
 			snprintf(m, sizeof m, "another loader holds the lock but its record is stale (pid %d, %s, heartbeat %ld s ago) and that is not a loader process I can identify, stopping",
 			         o.pid, lock_stage_name(o.stage), age);
 			ops->log(m);
