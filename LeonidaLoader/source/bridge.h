@@ -32,7 +32,7 @@ struct ol_bridge {
 	 * (a client retrying after an error answer), the same text with the same mtime is the one already served. */
 	int64_t last_mtime;
 	/* Relay state: how long the box has shown the same state while no request of ours is in flight (stuck-box detection). */
-	uint64_t busy_since_ms; uint32_t busy_sig; int busy_logged;
+	uint64_t busy_since_ms; uint32_t busy_sig; int busy_active, busy_logged;
 };
 /* 0 idle, 1 request delivered, 2 response published (an error answer included), -1 target unreadable, -2 no mailbox at that address */
 int ol_bridge_step(struct ol_bridge *b);

@@ -391,9 +391,9 @@ static int relay_blocked(struct ol_bridge *b, uint32_t state, uint32_t kind)
 	size_t n = 0;
 	int64_t mt = 0;
 	uint32_t sig = state << 8 | kind;
-	if (!req_fetch(b, in, sizeof in, &n, &mt)) { b->busy_since_ms = 0; b->busy_logged = 0; return 0; }
+	if (!req_fetch(b, in, sizeof in, &n, &mt)) { b->busy_active = 0; b->busy_logged = 0; return 0; }
 	uint64_t now = clock_ms(b);
-	if (!b->busy_since_ms || sig != b->busy_sig) { b->busy_since_ms = now ? now : 1; b->busy_sig = sig; }
+	if (!b->busy_active || sig != b->busy_sig) { b->busy_active = 1; b->busy_since_ms = now; b->busy_sig = sig; b->busy_logged = 0; }
 	uint64_t waited = now - b->busy_since_ms;
 	if (waited < limit_ms(b)) {
 		if (!b->busy_logged) { b->busy_logged = 1; NOTE(b, "relay: request waiting, mailbox busy (state %s kind %u)", state_name(state), kind); }
@@ -402,7 +402,7 @@ static int relay_blocked(struct ol_bridge *b, uint32_t state, uint32_t kind)
 	char msg[360], why[200];
 	why_text(b, why, sizeof why);
 	req_taken(b, in, n, mt);     /* this request is answered now: it is not served again */
-	b->busy_since_ms = 0; b->busy_logged = 0;
+	b->busy_active = 0; b->busy_logged = 0;
 	snprintf(msg, sizeof msg, "menu mailbox busy for %llu s (state %s, kind %u): the menu tick is not freeing it%s",
 	         (unsigned long long)(waited / 1000u), state_name(state), kind, why);
 	++relay_n;
@@ -427,9 +427,9 @@ int ol_bridge_step(struct ol_bridge *b)
 		return b->wr(b->ctx, OFF(state), &state, sizeof state) ? 0 : -1;
 	}
 	/* a file reply (DONE, FS_RESP) belongs to the menu's own client and waits there until the menu tick takes it */
-	if (state == OL_RPC_PENDING && kind == OL_RPC_FS_REQ) { b->busy_since_ms = 0; return ol_bridge_fs(b); }
+	if (state == OL_RPC_PENDING && kind == OL_RPC_FS_REQ) { b->busy_active = 0; return ol_bridge_fs(b); }
 	if (state != OL_RPC_EMPTY) return relay_blocked(b, state, kind);
-	b->busy_since_ms = 0; b->busy_logged = 0;
+	b->busy_active = 0; b->busy_logged = 0;
 	static char in[OL_RPC_CAP + 1];
 	size_t n = 0;
 	int64_t mt = 0;
@@ -449,7 +449,7 @@ int ol_bridge_step(struct ol_bridge *b)
 int ol_bridge_reset(struct ol_bridge *b)
 {
 	uint64_t magic = 0; uint32_t state = 0, kind = 0, changed = 0;
-	b->waiting = 0; b->last_len = 0; b->last_mtime = 0; b->wait_since_ms = 0; b->busy_since_ms = 0; b->busy_logged = 0;
+	b->waiting = 0; b->last_len = 0; b->last_mtime = 0; b->wait_since_ms = 0; b->busy_since_ms = 0; b->busy_active = 0; b->busy_logged = 0;
 	if (!b->rd(b->ctx, OFF(magic), &magic, sizeof magic)) return -1;
 	if (magic != OL_RPC_MAGIC) return -2;
 	if (!b->rd(b->ctx, OFF(state), &state, 4) || !b->rd(b->ctx, OFF(kind), &kind, 4)) return -1;
