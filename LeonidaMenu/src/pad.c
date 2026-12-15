@@ -703,7 +703,7 @@ int pad_hook(int handle, uint32_t* pad)
 {
 	typedef int (*PadCallback)(int, uint32_t*);
 	int result = ((PadCallback)g_orig)(handle, pad);
-	int forced = pad_watch_call(&g_padWatch, (volatile uint32_t*)g_args, &g_handle0, handle, ol_build_flags);
+	int forced = pad_watch_call(&g_padWatch, (volatile uint32_t*)g_args, &g_handle0, handle);
 	if (handle != g_handle0 || result || !pad) {
 #ifdef OL_PAD_TICK
 		/* The gate blocks (foreign handle, failing pad read) but the loader's watchdog saw no tick and asked for one. */

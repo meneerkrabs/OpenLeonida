@@ -176,9 +176,13 @@ float g_sepW[48];
 uint32_t g_dbgSig[2];
 int32_t g_handle0;
 
-/* How this menu was built, for the loader's log line (it reads the word from the installed image): a menu without a tick source is
- * visible there at once. bit0 OL_PAD_TICK, bit1 OL_MIN_TICK, bit2 OL_NO_NEW_TICKS, bit3 OL_NO_TP_COLLISION, bit4 OL_SELF_TELEPORT,
- * bits 8..23 the pad tick divider (OL_TICK_DIV, 4 by default). Kept alive with -u in the Makefile (LTO would drop it). */
+/* How this menu was built, for the loader's log line and its tick watchdog. The loader reads both from the installed image by symbol
+ * offset (LeonidaLoader/Makefile MENU_SYMS):
+ *   ol_build_flags  bit0 OL_PAD_TICK, bit1 OL_MIN_TICK, bit2 OL_NO_NEW_TICKS, bit3 OL_NO_TP_COLLISION, bit4 OL_SELF_TELEPORT,
+ *                   bits 8..23 the pad tick divider (OL_TICK_DIV, 4 by default)
+ *   ol_build_stamp  text, unique per build; a loader that attaches to a menu that is already in the game compares it with its own
+ *                   embedded menu: only an identical build has the symbol offsets and the watchdog words the loader assumes.
+ * Both are kept alive with -u in the Makefile (LTO would drop them: nothing in the menu reads them). */
 #ifndef OL_TICK_DIV
 #define OL_TICK_DIV 4
 #endif
@@ -199,6 +203,13 @@ const uint32_t ol_build_flags =
     16u |
 #endif
     ((uint32_t)(OL_TICK_DIV) & 0xffffu) << 8;
+const char ol_build_stamp[48] = "OLM " __DATE__ " " __TIME__;
+
+/* Called from ol_menu_tick_completed (menu_lifecycle.c) after every finished script tick: the word the loader's watchdog reads. */
+void ol_tick_publish(unsigned completed)
+{
+	if (g_args) *(volatile uint32_t*)((char*)g_args + OL_CTRL_TICKS) = completed;
+}
 int32_t g_fakeFrames;
 int32_t g_fakePad;
 int32_t g_prevBack;

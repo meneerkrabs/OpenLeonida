@@ -46,7 +46,8 @@ _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag
 /* Tick watchdog block, in the free part of the control block (0x110 patches magic, 0x114 fps magic, 0x120 teleport marker and
  * 0x130..0x13f self-test request are taken). The menu writes the counters, the resident loader reads them over ps5debug once a
  * second and acts on them. Everything the loader tells the menu goes through this page too, never into the menu image, so an
- * older menu in the game ignores it.
+ * older menu in the game ignores it. Whether the running menu keeps these words at all is decided by the loader from the menu's
+ * build stamp (globals.c, ol_build_stamp), not from the words themselves: a menu that never ran a pad call must still be judged.
  *   +0x140 ticks    completed script ticks (ol_menu_tick_completed): the one number that proves the tick runs, RPC tick included
  *   +0x144 passed   pad_hook calls that passed the gate (handle == g_handle0, result 0, pad != NULL): the frames that count
  *   +0x148 force    loader -> menu: run one script tick on the next pad call, whatever the gate and the divider say
@@ -55,8 +56,6 @@ _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag
  *   +0x154 relatch  how often g_handle0 moved to another handle because the latched one went silent
  *   +0x158 lasth    handle of the most recent pad_hook call
  *   +0x15c relreq   loader -> menu: drop the latched handle, the next pad call latches again
- *   +0x160 magic    OL_WATCH_MAGIC once the menu publishes this block (a menu without it leaves the words zero)
- *   +0x164 build    ol_build_flags of this menu (globals.c)
  * calls standing still: the slot no longer points at pad_hook. calls rising, passed standing still: the gate blocks (wrong handle
  * or failing pad read). passed rising, ticks standing still: the tick itself does not complete. */
 #define OL_CTRL_TICKS 0x140u
@@ -67,9 +66,6 @@ _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag
 #define OL_CTRL_RELATCH 0x154u
 #define OL_CTRL_LASTH 0x158u
 #define OL_CTRL_RELREQ 0x15cu
-#define OL_CTRL_MAGIC 0x160u
-#define OL_CTRL_BUILD 0x164u
-#define OL_WATCH_MAGIC 0x31574b54u /* "TKW1" */
 
 /* Read-only row that can receive focus so long lists remain scrollable. */
 enum { MENU_ITEM_BROWSE = 7 };

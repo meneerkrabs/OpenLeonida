@@ -1,4 +1,7 @@
 #include "menu_lifecycle.h"
+/* Publishes the count of completed ticks to the resident loader's watchdog (globals.c overrides this; host harnesses without a control
+ * block keep the empty default, the same weak-default pattern as mcp_protocol.c). */
+__attribute__((weak)) void ol_tick_publish(unsigned completed){(void)completed;}
 static unsigned ready,ticks;
 unsigned ol_menu_tick_count(void){return __atomic_load_n(&ticks,__ATOMIC_RELAXED);}
 #ifdef OL_TICK_RPC
@@ -30,7 +33,9 @@ int ol_menu_status_reply(const char *challenge, unsigned length, char out[33]){
 void ol_menu_poll_status(void);
 #endif
 void ol_menu_tick_completed(void){
- __atomic_add_fetch(&ticks,1u,__ATOMIC_RELAXED);
+ unsigned done=__atomic_add_fetch(&ticks,1u,__ATOMIC_RELAXED);
+ /* The resident loader's tick watchdog reads the number of completed ticks from the control block. */
+ ol_tick_publish(done);
  __atomic_store_n(&ready,1u,__ATOMIC_RELEASE);
 #ifdef OL_TICK_RPC
  ol_rpc_tick();

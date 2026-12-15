@@ -1,6 +1,6 @@
 /* Host harness for the pad-hook bookkeeping (LeonidaMenu/src/pad_watch.h): handle latch, counters, forced tick.
  * One command per line, one answer line per command:
- *   call <handle> [<build>]   one pad_hook call -> "<forced> <latched>"
+ *   call <handle>             one pad_hook call -> "<forced> <latched>"
  *   passed                    the call passed the gate
  *   noctl | ctl               run without / with the control block (g_args not set yet / set)
  *   word <hexoff> [<value>]   read (or write) a u32 of the control block -> value
@@ -18,9 +18,9 @@ int main(void)
 	char in[256];
 	memset(&pw, 0, sizeof pw);
 	while (fgets(in, sizeof in, stdin)) {
-		unsigned h = 0, b = 0, off = 0, val = 0;
+		unsigned h = 0, off = 0, val = 0;
 		int n;
-		if ((n = sscanf(in, "call %u %u", &h, &b)) >= 1) printf("%d %d\n", pad_watch_call(&pw, use_ctl ? (volatile uint32_t*)ctl : 0, &latched, (int32_t)h, n == 2 ? b : 0xb1d), latched);
+		if (sscanf(in, "call %u", &h) == 1) printf("%d %d\n", pad_watch_call(&pw, use_ctl ? (volatile uint32_t*)ctl : 0, &latched, (int32_t)h), latched);
 		else if (!strncmp(in, "passed", 6)) { pad_watch_passed(&pw, use_ctl ? (volatile uint32_t*)ctl : 0); puts("ok"); }
 		else if (!strncmp(in, "noctl", 5)) { use_ctl = 0; puts("ok"); }
 		else if (!strncmp(in, "ctl", 3)) { use_ctl = 1; puts("ok"); }

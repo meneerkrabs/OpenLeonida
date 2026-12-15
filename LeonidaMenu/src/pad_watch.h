@@ -20,7 +20,7 @@ typedef struct PadWatch {
 
 /* One pad_hook call. ctl is the control block as u32 words (NULL before the loader set g_args), latched the latch (g_handle0).
  * Returns 1 when the loader asked for a tick (OL_CTRL_FORCE): pad_hook then runs one, whatever the gate and the divider say. */
-static inline int pad_watch_call(PadWatch* pw, volatile uint32_t* ctl, int32_t* latched, int32_t handle, uint32_t build_flags)
+static inline int pad_watch_call(PadWatch* pw, volatile uint32_t* ctl, int32_t* latched, int32_t handle)
 {
 	++pw->calls;
 	if (ctl && ctl[OL_CTRL_RELREQ / 4]) {
@@ -41,10 +41,6 @@ static inline int pad_watch_call(PadWatch* pw, volatile uint32_t* ctl, int32_t* 
 	ctl[OL_CTRL_HANDLE / 4] = (uint32_t)*latched;
 	ctl[OL_CTRL_RELATCH / 4] = pw->relatch;
 	ctl[OL_CTRL_LASTH / 4] = (uint32_t)handle;
-	if (ctl[OL_CTRL_MAGIC / 4] != OL_WATCH_MAGIC) {
-		ctl[OL_CTRL_BUILD / 4] = build_flags;
-		ctl[OL_CTRL_MAGIC / 4] = OL_WATCH_MAGIC;
-	}
 	if (ctl[OL_CTRL_FORCE / 4]) {
 		ctl[OL_CTRL_FORCE / 4] = 0;
 		return 1;

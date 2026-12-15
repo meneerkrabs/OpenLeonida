@@ -99,11 +99,9 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
 
-/* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Ten u32 words from
- * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. magic says the menu publishes the block at all
- * (a menu from before the watchdog leaves it zero), build carries the menu's ol_build_flags. */
+/* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
+ * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
 #define CTRL_WATCH_OFF 0x140
-#define CTRL_WATCH_MAGIC 0x31574b54u /* "TKW1" */
 struct ctrl_watch {
 	uint32_t ticks;   /* +0x140 completed script ticks */
 	uint32_t passed;  /* +0x144 pad_hook calls that passed the gate */
@@ -113,10 +111,8 @@ struct ctrl_watch {
 	uint32_t relatch; /* +0x154 how often the menu re-latched by itself */
 	uint32_t lasth;   /* +0x158 handle of the latest pad_hook call */
 	uint32_t relreq;  /* +0x15c loader -> menu: drop the latched handle */
-	uint32_t magic;   /* +0x160 CTRL_WATCH_MAGIC */
-	uint32_t build;   /* +0x164 ol_build_flags of the menu */
 };
-_Static_assert(sizeof(struct ctrl_watch) == 0x28, "watchdog block");
+_Static_assert(sizeof(struct ctrl_watch) == 0x20, "watchdog block");
 
 extern const uint8_t menu_elf_start[];
 extern const uint8_t menu_elf_end[];
@@ -221,52 +217,39 @@ static bool dbg_read(int pid, uint64_t addr, void *buf, int len)
 static int g_ppid_site = -1;
 static uint32_t tramp_sites_patched;
 
-/* Draait de menu?  g_frame komt alleen omhoog uit de padtick (pad.c) en g_hookPos wordt door
- * beide hooks opgehoogd; samen zeggen ze of de haakjes vuren en of de tick doorloopt. */
+/* Draait de menu?  Eén momentopname na de installatie (de tickwatchdog houdt het daarna bij): g_frame komt alleen omhoog uit de
+ * padtick (pad.c) en g_hookPos wordt door beide hooks opgehoogd; samen zeggen ze of de haakjes vuren en of de tick doorloopt.
+ * Geen wachtlus: de bridge moet direct starten, en de watchdog geeft de verandering in de tijd. */
 static void probe_menu(uint64_t image)
 {
-	for (int probe = 0; probe < 10; ++probe) {
-		uint32_t frames = 0, hooks = 0, opened = 0;
-		dbg_read(PID, image + MENU_SYM_g_frame, &frames, sizeof(frames));
-		dbg_read(PID, image + MENU_SYM_g_hookPos, &hooks, sizeof(hooks));
-		dbg_read(PID, image + MENU_SYM_g_open, &opened, sizeof(opened));
-		LOG3("tick frame/hooks/open", frames, hooks, opened);
-		/* RPC-box: state (0 leeg, 2 wacht, 4 klaar), lengte, soort. Zo is te zien of de brug
-		 * een frame post en of de menu het opneemt. */
-		uint32_t box[6] = {0};
-		dbg_read(PID, image + MENU_SYM_ol_rpc_box, box, sizeof(box));
-		LOG3("box state/len/kind", box[2], box[3], box[4]);
-		/* De twee poorten van script_hook: g_args moet gevuld zijn (anders keert de hook meteen
-		 * terug) en g_scriptFrame moet bijblijven met g_frame. */
-		uint64_t args = 0;
-		uint32_t script_frame = 0;
-		dbg_read(PID, image + MENU_SYM_g_args, &args, sizeof(args));
-		dbg_read(PID, image + MENU_SYM_g_scriptFrame, &script_frame, sizeof(script_frame));
-		LOG3("g_args hi/scriptFrame/s-frame", (uint32_t)(args >> 32), script_frame, frames);
-		LOG3("g_args mid/lo", (uint32_t)((args >> 16) & 0xffff), (uint32_t)args, 0);
-		/* De hook-ring: 'S' is script_hook, 'P' de padtick, 'A' de acquire-hook. Zo is te zien
-		 * welke haak daadwerkelijk loopt, wat een oplopende teller niet zegt. */
-		uint8_t ring[64] = {0};
-		dbg_read(PID, image + MENU_SYM_g_hookLog, ring, sizeof(ring));
-		uint32_t ns = 0, np = 0, na = 0;
-		for (int k = 0; k < 64; ++k) { ns += ring[k] == 'S'; np += ring[k] == 'P'; na += ring[k] == 'A'; }
-		LOG3("ring S/P/A", ns, np, na);
-		uint64_t pad_slot = 0, acq_slot = 0;
-		dbg_read(PID, GAME_PAD_CALLBACK_SLOT, &pad_slot, sizeof(pad_slot));
-		dbg_read(PID, GAME_ONACQUIRE_SLOT, &acq_slot, sizeof(acq_slot));
-		LOG3("pad/acq slot ok", pad_slot == image + MENU_SYM_pad_hook, acq_slot == image + MENU_SYM_acq_hook, 0);
-		/* Staat de call-patch er nog? E8 + rel32 op PLAYER_PED_ID+site; een teruggezette pagina
-		 * zou hier de originele bytes (naar GAME_NATIVE_LOCK) laten zien. */
-		if (g_ppid_site >= 0) {
-			uint8_t call5[8] = {0};
-			dbg_read(PID, (uint64_t)(GAME_PLAYER_PED_ID + g_ppid_site), call5, sizeof(call5));
-			uint32_t rel = (uint32_t)call5[1] | ((uint32_t)call5[2] << 8) | ((uint32_t)call5[3] << 16) | ((uint32_t)call5[4] << 24);
-			LOG3("ppid opcode/site/rel", call5[0], (uint32_t)g_ppid_site, rel);
-			uint32_t tramp_hits = 0;
-			dbg_read(PID, CTRL_ADDR + 0x110, &tramp_hits, sizeof(tramp_hits));
-			LOG3("trampoline hits/sites", tramp_hits, tramp_sites_patched, 0);
-		}
-		usleep(1000000);
+	uint32_t frames = 0, hooks = 0, opened = 0;
+	dbg_read(PID, image + MENU_SYM_g_frame, &frames, sizeof(frames));
+	dbg_read(PID, image + MENU_SYM_g_hookPos, &hooks, sizeof(hooks));
+	dbg_read(PID, image + MENU_SYM_g_open, &opened, sizeof(opened));
+	LOG3("tick frame/hooks/open", frames, hooks, opened);
+	/* RPC-box: state (0 leeg, 2 wacht, 4 klaar), lengte, soort. Zo is te zien of de brug een frame post en of de menu het opneemt. */
+	uint32_t box[6] = {0};
+	dbg_read(PID, image + MENU_SYM_ol_rpc_box, box, sizeof(box));
+	LOG3("box state/len/kind", box[2], box[3], box[4]);
+	/* De twee poorten van script_hook: g_args moet gevuld zijn (anders keert de hook meteen terug) en g_scriptFrame moet bijblijven met g_frame. */
+	uint64_t args = 0;
+	uint32_t script_frame = 0;
+	dbg_read(PID, image + MENU_SYM_g_args, &args, sizeof(args));
+	dbg_read(PID, image + MENU_SYM_g_scriptFrame, &script_frame, sizeof(script_frame));
+	LOG3("g_args hi/scriptFrame/s-frame", (uint32_t)(args >> 32), script_frame, frames);
+	uint64_t pad_slot = 0, acq_slot = 0;
+	dbg_read(PID, GAME_PAD_CALLBACK_SLOT, &pad_slot, sizeof(pad_slot));
+	dbg_read(PID, GAME_ONACQUIRE_SLOT, &acq_slot, sizeof(acq_slot));
+	LOG3("pad/acq slot ok", pad_slot == image + MENU_SYM_pad_hook, acq_slot == image + MENU_SYM_acq_hook, 0);
+	/* Staat de call-patch er nog? E8 + rel32 op PLAYER_PED_ID+site; een teruggezette pagina zou hier de originele bytes laten zien. */
+	if (g_ppid_site >= 0) {
+		uint8_t call5[8] = {0};
+		dbg_read(PID, (uint64_t)(GAME_PLAYER_PED_ID + g_ppid_site), call5, sizeof(call5));
+		uint32_t rel = (uint32_t)call5[1] | ((uint32_t)call5[2] << 8) | ((uint32_t)call5[3] << 16) | ((uint32_t)call5[4] << 24);
+		LOG3("ppid opcode/site/rel", call5[0], (uint32_t)g_ppid_site, rel);
+		uint32_t tramp_hits = 0;
+		dbg_read(PID, CTRL_ADDR + 0x110, &tramp_hits, sizeof(tramp_hits));
+		LOG3("trampoline hits/sites", tramp_hits, tramp_sites_patched, 0);
 	}
 }
 
@@ -417,39 +400,9 @@ static void put64(uint64_t addr, uint64_t v)
 	dbg_write(PID, addr, &v, sizeof(v));
 }
 
-/* Het spel zet zijn eigen hookslots soms terug (gemeten: image en g_args stonden goed, maar de pad- en
- * acquire-slot wezen niet meer naar ons, en dan loopt er geen enkele tick). Controleer daarom na het
- * schrijven wat er werkelijk staat en herstel het; meld het resultaat in plaats van aan te nemen dat
- * een schrijfactie gelukt is. */
-/* Lees de drie callback-slots die de v0.6-loader gebruikt en volg de pointer in het derde slot.
- * Het derde slot (0xa7df5a0) bevat in rust een geldige spelpointer; als dat de frame- of tick-
- * callback is, is daar een tick te hangen zonder ooit in een codepagina te schrijven. */
-static void slot_probe(uint64_t image)
-{
-	struct { uint64_t addr; const char *name; } slots[3] = {
-		{0xa7ea780ull, "pad"},
-		{0xa7df5a0ull, "extra"},
-		{0xa6caff0ull, "acq"},
-	};
-	for (int i = 0; i < 3; ++i) {
-		uint64_t val = 0;
-		dbg_read(PID, slots[i].addr, &val, 8);
-		LOG3(slots[i].name, (uint32_t)(val & 0xffffffffu), (uint32_t)(val >> 32), (uint32_t)i);
-		if (i == 1 && val > 0x400000ull && val < 0x800000000000ull) {
-			uint32_t code[4] = {0};
-			dbg_read(PID, val, code, sizeof(code));
-			LOG3("extra target bytes", code[0], code[1], code[2]);
-		}
-	}
-	{
-		uint64_t calls = 0;
-		uint8_t ring[8] = {0};
-		dbg_read(PID, image + MENU_SYM_g_extraCalls, &calls, 8);
-		dbg_read(PID, image + MENU_SYM_g_extraLog, ring, sizeof(ring));
-		LOG3("extra calls", (uint32_t)calls, (uint32_t)(calls >> 32), (uint32_t)ring[0]);
-	}
-}
-
+/* Het spel zet zijn eigen hookslots soms terug (gemeten: image en g_args stonden goed, maar de pad- en acquire-slot wezen niet meer
+ * naar ons, en dan loopt er geen enkele tick). Controleer daarom na het schrijven wat er werkelijk staat en herstel het; meld het
+ * resultaat in plaats van aan te nemen dat een schrijfactie gelukt is. De tickwatchdog doet hetzelfde elke seconde. */
 static int hook_slots_ok(uint64_t image, int repair)
 {
 	int ok = 1;
@@ -462,21 +415,6 @@ static int hook_slots_ok(uint64_t image, int repair)
 			else LOG("warn: pad slot herstel mislukt");
 		}
 	}
-#ifdef OL_EXTRA_HOOK
-	{
-		uint64_t want_extra = image + MENU_SYM_ol_extra_tick;
-		uint64_t old = rd64(GAME_EXTRA_SLOT);
-		if (old != want_extra) {
-			LOG3("extra slot oud", (uint32_t)old, (uint32_t)(old >> 32), 0);
-			dbg_protect(PID, GAME_EXTRA_SLOT & ~0xfffull, 0x2000);
-			put64(GAME_EXTRA_SLOT, want_extra);
-			uint64_t now = rd64(GAME_EXTRA_SLOT);
-			LOG3("extra slot nieuw", (uint32_t)now, (uint32_t)(now >> 32), 0);
-			if (now != want_extra) { LOG("warn: extra slot niet bevestigd"); ok = 0; }
-			else LOG("extra slot gezet");
-		}
-	}
-#endif
 	if (rd64(GAME_ONACQUIRE_SLOT) != want_acq) {
 		ok = 0;
 		if (repair) {
@@ -492,6 +430,8 @@ static int hook_slots_ok(uint64_t image, int repair)
 static struct tickw g_tw;
 static const char *g_tick_why = "";    /* the standing verdict as a sentence, appended to the relay's error answers */
 static const char *tick_why(void) { return g_tick_why; }
+static int g_menu_watch;               /* the menu in the game keeps the watchdog counters */
+static uint32_t g_menu_div;            /* ... and this is its pad tick divider */
 
 /* Read-only: do both hook slots still point into the menu image? */
 static int slots_good(uint64_t image)
@@ -499,8 +439,50 @@ static int slots_good(uint64_t image)
 	return rd64(GAME_PAD_CALLBACK_SLOT) == image + MENU_SYM_pad_hook && rd64(GAME_ONACQUIRE_SLOT) == image + MENU_SYM_acq_hook;
 }
 
-/* One watchdog step, called once a second from the bridge loop. Logs a verdict only when it changes (plus a heartbeat every minute
- * so a log tail always shows the tick state) and performs the action the verdict asks for. */
+/* What the menu in the game is: its build stamp against the one embedded in this loader. Only an identical build has the symbol
+ * offsets (MENU_SYM_*) and the watchdog words this loader assumes; a different one (the game kept an older menu while a newer loader
+ * attached) is reported and left alone: a watchdog that writes force/relatch requests into a menu that does not know them is noise, and
+ * the symbol offsets of the other build are not ours to read. Also logs the build line: stamp, flags, divider. */
+static void menu_identify(uint64_t image)
+{
+	char theirs[48] = {0}, ours[48] = {0};
+	uint32_t flags = 0;
+	char m[128];
+	g_menu_watch = 0; g_menu_div = 0;
+	const uint8_t *emb = menu_elf_start;
+	/* the embedded menu's stamp: the symbol is an offset in the image, the image is laid out as file offset == vaddr for .data/.rodata
+	 * only after loading; so read the stamp from the running image and compare it with what this loader would have installed (its
+	 * own copy of the same bytes), found through the program headers */
+	const Elf64_Ehdr *eh = (const Elf64_Ehdr *)emb;
+	const Elf64_Phdr *ph = (const Elf64_Phdr *)(emb + eh->e_phoff);
+	for (uint64_t i = 0; i < eh->e_phnum; ++i) {
+		if (ph[i].p_type != PT_LOAD) continue;
+		uint64_t at = MENU_SYM_ol_build_stamp;
+		if (at >= ph[i].p_vaddr && at + sizeof ours <= ph[i].p_vaddr + ph[i].p_filesz) {
+			memcpy(ours, emb + ph[i].p_offset + (at - ph[i].p_vaddr), sizeof ours - 1);
+			break;
+		}
+	}
+	if (!dbg_read(PID, image + MENU_SYM_ol_build_stamp, theirs, sizeof theirs - 1) ||
+	    !dbg_read(PID, image + MENU_SYM_ol_build_flags, &flags, sizeof flags)) {
+		LOG("menu build: unreadable");
+		return;
+	}
+	theirs[sizeof theirs - 1] = 0;
+	snprintf(m, sizeof m, "menu build: %s, flags 0x%x (padtick %u, divider %u)", theirs, flags, flags & 1u, (flags >> 8) & 0xffffu);
+	LOG(m);
+	if (strcmp(theirs, ours) == 0) {
+		g_menu_watch = 1;
+		g_menu_div = (flags >> 8) & 0xffffu;
+		if (!(flags & 1u)) LOG("warn: this menu has no pad tick source (built without PADTICK): the tick will not run unless a lock hook is installed");
+	} else {
+		snprintf(m, sizeof m, "warn: the menu in the game is another build than this loader's (%s): tick watchdog off", ours);
+		LOG(m);
+	}
+}
+
+/* One watchdog step, called once a second from the bridge loop. Logs a verdict only when it changes (plus a heartbeat every minute so
+ * a log tail always shows the tick state) and performs the actions the verdict asks for. */
 static void tick_watch(uint64_t image)
 {
 	struct ctrl_watch w;
@@ -508,8 +490,8 @@ static void tick_watch(uint64_t image)
 	static unsigned beat;
 	memset(&w, 0, sizeof w);
 	sm.read_ok = dbg_read(PID, CTRL_ADDR + CTRL_WATCH_OFF, &w, sizeof w);
-	sm.has_watch = w.magic == CTRL_WATCH_MAGIC;
-	sm.ticks = w.ticks; sm.passed = w.passed; sm.calls = w.calls; sm.handle = w.handle; sm.lasth = w.lasth; sm.relatch = w.relatch;
+	sm.has_watch = g_menu_watch;
+	sm.ticks = w.ticks; sm.passed = w.passed; sm.calls = w.calls; sm.div = g_menu_div;
 	sm.slots_ok = slots_good(image);
 	unsigned act = tick_watch_step(&g_tw, &sm);
 	g_tick_why = tick_watch_text(g_tw.verdict);
@@ -528,12 +510,13 @@ static void tick_watch(uint64_t image)
 		LOG3("tick watch: tick forced, ticks/passed/calls", w.ticks, w.passed, w.calls);
 	}
 	if (g_tw.changed || ++beat % 60 == 0) {
-		const char *what = g_tw.verdict == TICKW_OK ? "tick ok" : g_tw.verdict == TICKW_FEW ? "tick slow" : g_tw.verdict == TICKW_UNKNOWN ? "tick unknown" :
-		                   g_tw.verdict == TICKW_SLOT ? "tick STALLED: slot reset" : g_tw.verdict == TICKW_SILENT ? "tick STALLED: pad silent" :
-		                   g_tw.verdict == TICKW_GATE ? "tick STALLED: gate blocks" : g_tw.verdict == TICKW_STUCK ? "tick STALLED: tick hangs" :
-		                   g_tw.verdict == TICKW_BLIND ? "tick not observable (menu without watchdog block)" : "tick unreadable";
+		static const char *const name[] = {
+			[TICKW_UNKNOWN] = "tick: measuring", [TICKW_OK] = "tick ok", [TICKW_SLOT] = "tick STALLED: slot reset",
+			[TICKW_SILENT] = "tick STALLED: pad silent", [TICKW_GATE] = "tick STALLED: gate blocks", [TICKW_STUCK] = "tick STALLED: tick hangs",
+			[TICKW_FEW] = "tick slow (divider)", [TICKW_NOREAD] = "tick: control page unreadable", [TICKW_BLIND] = "tick: not observable (other menu build)",
+		};
 		char m[96];
-		snprintf(m, sizeof m, "%s (ticks/passed/calls)", what);
+		snprintf(m, sizeof m, "%s, ticks/passed/calls", name[g_tw.verdict]);
 		LOG3(m, w.ticks, w.passed, w.calls);
 	}
 }
@@ -642,10 +625,36 @@ static int bridge_run(uint64_t image)
 #endif
 
 // 0x8820
+/* One line that says exactly which loader wrote this log: build time, the flags it was built with, and the pid in the line prefix. */
+static void log_build(void)
+{
+	char m[256];
+	snprintf(m, sizeof m, "loader build %s %s, flags:"
+#ifdef OL_BRIDGE
+	         " BRIDGE"
+#endif
+#ifdef OL_NO_PPID_PATCH
+	         " NOPATCH"
+#endif
+#ifdef OL_LOCK_HOOK
+	         " LOCKHOOK"
+#endif
+#ifdef OL_SITE_STUB
+	         " SITESTUB"
+#endif
+#ifdef OL_SELF_TELEPORT
+	         " SELFTEST"
+#endif
+	         "", __DATE__, __TIME__);
+	LOG(m);
+}
+
 int main(void)
 {
 	char msg[0x100];
 
+	g_t0_ms = mono_ms();
+	log_build();
 	PID = find_eboot_pid();
 #ifdef OL_BRIDGE
 	/* Resident waiter: hold the loader lock, then wait for GTA to appear, like v0.6.
@@ -691,9 +700,7 @@ int main(void)
 			/* Eerst herstellen, dan pas meten: de image kan er staan terwijl het spel zijn
 			 * hookslots heeft teruggezet, en dan meet je een dode tick die niets zegt. */
 			LOG(hook_slots_ok(img, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
-			slot_probe(img);
-			usleep(10000000);
-			slot_probe(img);
+			menu_identify(img);
 			probe_menu(img);
 			return bridge_run(img);
 		}
@@ -825,12 +832,7 @@ int main(void)
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
 	/* Lees terug in plaats van aan te nemen: het spel zet zijn slots soms zelf terug. */
 	LOG(hook_slots_ok(image, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
-	slot_probe(image);
-	/* Tweede en derde lezing van de teller op het derde slot: vuurt die callback, en hoe vaak? */
-	usleep(10000000);
-	slot_probe(image);
-	usleep(10000000);
-	slot_probe(image);
+	menu_identify(image);
 
 	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
 	 * trampoline werd nooit uitgevoerd (teller bleef 0) terwijl de patch er wel stond, dus het
