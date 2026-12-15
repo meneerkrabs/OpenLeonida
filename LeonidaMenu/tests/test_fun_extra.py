@@ -18,6 +18,27 @@ def xy(x, y):
     return f(x) | f(y) << 32
 
 
+# spawn_moving.c zelf (Spooner-creator + snelheid) heeft zijn eigen test (test_spawn_moving.py); hier telt alleen wat fun_extra.c
+# aan spawn_moving_meteor / spawn_moving_money doorgeeft en hoe vaak.
+SPAWN_STUB = r'''
+#include <stdint.h>
+#include "spawn_moving.h"
+int sm_meteors, sm_moneys, sm_cash;
+float sm_meteor_pos[3], sm_meteor_dir[3], sm_meteor_speed, sm_money_player[3], sm_money_r1, sm_money_r2;
+void sm_reset(void) { sm_meteors = sm_moneys = sm_cash = 0; }
+int spawn_moving_meteor(const float pos[3], const float dir[3], float speed)
+{
+    for (int i = 0; i < 3; i++) { sm_meteor_pos[i] = pos[i]; sm_meteor_dir[i] = dir[i]; }
+    sm_meteor_speed = speed; ++sm_meteors; return 1;
+}
+int spawn_moving_money(const float player[3], float r1, float r2, int32_t cash)
+{
+    for (int i = 0; i < 3; i++) sm_money_player[i] = player[i];
+    sm_money_r1 = r1; sm_money_r2 = r2; sm_cash = cash; ++sm_moneys; return 1;
+}
+'''
+
+
 class Call(C.Structure):
     _fields_ = [('handler', C.c_uint64), ('slots', C.c_int), ('args', C.c_uint64 * 12)]
 
@@ -28,9 +49,11 @@ class FunExtra(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         lib = pathlib.Path(tmp.name) / 'fun_extra.so'
+        spawn_stub = pathlib.Path(tmp.name) / 'spawn_moving_stub.c'
+        spawn_stub.write_text(SPAWN_STUB)
         subprocess.run(['cc', '-shared', '-fPIC', '-std=gnu17', '-Wall', '-Wextra', '-Werror',
                         '-I', str(SRC), str(SRC / 'fun_extra.c'), str(SRC / 'fun_menu.c'),
-                        str(HERE / 'fx_host_stub.c'), '-o', str(lib)],
+                        str(HERE / 'fx_host_stub.c'), str(spawn_stub), '-o', str(lib)],
                        check=True, capture_output=True, text=True, timeout=60)
         cls.lib = C.CDLL(str(lib))
         cls.lib.fun_extra_action.argtypes = [C.c_int32, C.c_uint8, C.c_int32]
@@ -42,6 +65,7 @@ class FunExtra(unittest.TestCase):
         self.lib.fun_menu_reset()
         self.lib.fx_host_reset()
         self.lib.fun_extra_reset()
+        self.lib.sm_reset()
 
     def rule(self, handler, *slots):
         count = self.state('fx_host_rules')
@@ -63,6 +87,42 @@ class FunExtra(unittest.TestCase):
     def ticks(self, total):
         for _ in range(total):
             self.lib.fun_extra_tick()
+
+    def test_meteor_shower_every_twenty_ticks_above_the_player(self):
+        player = (C.c_float * 3).in_dll(self.lib, 'fx_host_player_pos')
+        self.state('g_funMeteorShower').value = 1
+        self.ticks(1)
+        self.assertEqual(self.state('sm_meteors').value, 1)
+        pos = (C.c_float * 3).in_dll(self.lib, 'sm_meteor_pos')
+        self.assertTrue(45 <= pos[2] - player[2] < 75, pos[2] - player[2])
+        self.assertEqual((C.c_float * 3).in_dll(self.lib, 'sm_meteor_dir')[2], -1.0)
+        self.assertTrue(40 <= C.c_float.in_dll(self.lib, 'sm_meteor_speed').value < 70)
+        self.ticks(19)
+        self.assertEqual(self.state('sm_meteors').value, 1)
+        self.ticks(1)
+        self.assertEqual(self.state('sm_meteors').value, 2)
+        self.state('g_funMeteorShower').value = 0
+        self.ticks(100)
+        self.assertEqual(self.state('sm_meteors').value, 2)
+        self.assertEqual(self.state('sm_moneys').value, 0)
+
+    def test_money_rain_every_45_frames_with_the_default_cash_slider(self):
+        player = (C.c_float * 3).in_dll(self.lib, 'fx_host_player_pos')
+        self.state('g_funMoneyRain').value = 1
+        self.ticks(44)
+        self.assertEqual(self.state('sm_moneys').value, 0)
+        self.ticks(1)
+        self.assertEqual(self.state('sm_moneys').value, 1)
+        self.assertEqual(list((C.c_float * 3).in_dll(self.lib, 'sm_money_player')), list(player))
+        self.assertTrue(0 <= C.c_float.in_dll(self.lib, 'sm_money_r1').value <= 10)
+        self.assertTrue(0 <= C.c_float.in_dll(self.lib, 'sm_money_r2').value <= 10)
+        self.assertEqual(self.state('sm_cash').value, 10000)  # v0.6-slider 0x11902c, standaard
+        self.ticks(45)
+        self.assertEqual(self.state('sm_moneys').value, 2)
+        self.state('g_funMoneyRain').value = 0
+        self.ticks(100)
+        self.assertEqual(self.state('sm_moneys').value, 2)
+        self.assertEqual(self.state('sm_meteors').value, 0)
 
     def test_vehicle_explosion_excludes_current_vehicle_and_pins_call(self):
         self.entities('vehicles', (3, 4), (7, 8))

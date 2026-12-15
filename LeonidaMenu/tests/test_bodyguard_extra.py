@@ -26,10 +26,12 @@ class BodyguardExtra(unittest.TestCase):
 #include "bodyguard_menu.h"
 #include "bodyguard_extra.h"
 #include "playermodel_menu.h"
+#include "bodyguard_more.h"
 BodyguardState g_bodyguard;
 int32_t g_bodyguardModel;
 int room = 1, active, stopped, opens, osk_result;
 int returns, return_ready;
+int more_stops;
 int playermodel_effects_action(int32_t page, uint8_t action, int32_t arg) {
     if (page != OL_PM_OPTIONS_PAGE || action != 50 || arg != 2) return 0;
     ++returns;
@@ -48,6 +50,8 @@ static int poll_model(char* out, unsigned cap) {
 }
 int ol_bodyguard_task_room(void) { return room; }
 int anim_effects_stop_all(void) { ++stopped; return 1; }
+/* bodyguard_more.c sleept de halve menu mee; hier telt alleen dat Stop animation hem aanroept. */
+void bodyguard_more_anim_stop(void) { ++more_stops; }
 int anim_effects_active(void) { return active; }
 uint32_t pm_name_hash(const char* text) {
     static const char expected[] = "CS_TAL_KB";
@@ -75,7 +79,7 @@ void test_keyboard(int available) { bodyguard_extra_keyboard(available, open_mod
         self.lib.fx_host_reset()
         self.lib.bodyguard_extra_reset()
         self.lib.test_set(0, 0, 0, 0, 1)
-        for field in ('active', 'stopped', 'opens', 'osk_result', 'returns', 'return_ready'):
+        for field in ('active', 'stopped', 'more_stops', 'opens', 'osk_result', 'returns', 'return_ready'):
             self.state(field).value = 0
         self.state('room').value = 1
         self.state('g_bodyguardModel').value = 768
@@ -160,6 +164,7 @@ void test_keyboard(int available) { bodyguard_extra_keyboard(available, open_mod
         self.assertEqual(self.action(5, 66, 53), 1)
         self.assertEqual(self.action(5, 67, 53), 1)
         self.assertEqual(self.state('stopped').value, 2)
+        self.assertEqual(self.state('more_stops').value, 2)  # ook het getypte gezicht en de swing-dict van bodyguard_more.c
 
     def test_return_body_routes_only_its_row_to_saved_model_action(self):
         post = self.lib.bodyguard_extra_post

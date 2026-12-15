@@ -54,9 +54,9 @@ class AnimationQuickBrowser(unittest.TestCase):
             probe = Path(tmp) / 'probe.c'
             exe = Path(tmp) / 'quick-browser'
             probe.write_text(PROBE)
-            sources = ('globals.c', 'tables/menu_pages.c', 'tables/menu_settings.c', 'tables/menu_tp_move.c', 'tables/menu_fun.c', 'fun_menu.c', 'tables/menu_spooner.c', 'spooner_menu.c', 'tables/menu_consumables.c', 'consumables_menu.c', 'tables/menu_weapon.c', 'weapon_menu.c', 'tables/menu_bodyguard.c', 'bodyguard_menu.c', 'tables/menu_self.c', 'self_menu.c', 'tables/menu_world_rest.c', 'world_rest_menu.c', 'world_rest_effects.c', 'tables/menu_patches.c', 'patches_menu.c', 'patches_effects.c', 'tables/menu_teleport_rest.c', 'teleport_rest_menu.c', 'teleport_rest_effects.c', 'tables/decoded.c')
+            sources = ('globals.c', 'tables/menu_pages.c', 'tables/menu_settings.c', 'tables/menu_tp_move.c', 'tables/menu_fun.c', 'fun_menu.c', 'tables/menu_spooner.c', 'spooner_menu.c', 'tables/menu_consumables.c', 'consumables_menu.c', 'tables/menu_weapon.c', 'weapon_menu.c', 'tables/menu_bodyguard.c', 'bodyguard_menu.c', 'tables/menu_self.c', 'self_menu.c', 'tables/menu_world_rest.c', 'world_rest_menu.c', 'world_rest_effects.c', 'tables/menu_patches.c', 'patches_menu.c', 'patches_effects.c', 'tables/menu_teleport_rest.c', 'teleport_rest_menu.c', 'teleport_rest_effects.c', 'spooner_more.c', 'tables/decoded.c')
             subprocess.run(['cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
-                            '-I', str(SRC), str(probe), *(str(SRC / f) for f in sources), str(SRC.parent / 'tests' / 'fx_host_stub.c'), '-o', str(exe)],
+                            '-I', str(SRC), str(probe), *(str(SRC / f) for f in sources), str(SRC.parent / 'tests' / 'fx_host_stub.c'), str(SRC.parent / 'tests' / 'fx_write_stub.c'), '-o', str(exe)],
                            check=True, timeout=20)
             run = subprocess.run([exe], capture_output=True, text=True, timeout=5)
         self.assertEqual(run.returncode, 0, run.stderr)
