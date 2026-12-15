@@ -7,6 +7,8 @@ def parse(raw,nonce,rid):
     """Accept only this request's own answer; anything else means unknown."""
     try:r=json.loads(raw)
     except ValueError:return None
+    if isinstance(r,dict) and r.get('id')==rid and isinstance(r.get('error'),dict):
+        raise ValueError('menu: '+str(r['error'].get('message','error')))   # the loader relay answered for a silent menu: a named failure, not "unknown"
     if not isinstance(r,dict) or r.get('id')!=rid or 'result' not in r or r['result'].get('isError'):return None
     try:m=PAT.fullmatch(r['result']['content'][0]['text'])
     except (KeyError,IndexError,TypeError):return None

@@ -13,7 +13,9 @@ def _rpc(method,params,tries=40,delay=.25):
         except (ValueError,KeyError):continue
         try:r=json.loads(raw)
         except ValueError:continue
-        if isinstance(r,dict) and r.get('id')==rid:return r
+        if isinstance(r,dict) and r.get('id')==rid:
+            if isinstance(r.get('error'),dict):raise ValueError('menu: '+str(r['error'].get('message','error')))   # the relay answers a silent menu with an error: fail fast with its reason
+            return r
     raise ValueError('Geen menuantwoord: onbekend of menu niet actief')
 def teleport(x,y,z):
     for v in (x,y,z):

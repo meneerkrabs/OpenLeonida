@@ -9,3 +9,10 @@ class Parse(unittest.TestCase):
         self.assertIsNone(m.parse(reply(7,f'menu_ready=true nonce={a} tick=12'),a,7))
         self.assertIsNone(m.parse('{"protocol":1,"component":"openleonida-status-only"}',a,7))
         self.assertIsNone(m.parse('garbage',a,7))
+
+    def test_relay_error_for_own_id_is_a_named_failure(self):
+        a='a'*32
+        err=json.dumps({'jsonrpc':'2.0','id':7,'error':{'code':-32001,'message':'menu did not answer within 5 s (mailbox PENDING: the menu tick is not taking requests)'}})
+        with self.assertRaises(ValueError) as c:m.parse(err,a,7)
+        self.assertIn('menu did not answer',str(c.exception))
+        self.assertIsNone(m.parse(err,a,8))   # an error answer for another request is somebody else's, never ours

@@ -43,6 +43,23 @@ _Static_assert(offsetof(ControlBlock, hud) == 0x100, "HUD pointer");
 _Static_assert(offsetof(ControlBlock, pad_status) == 0x108, "pad status");
 _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag");
 
+/* Tick watchdog block, in the free part of the control block (0x110 patches magic, 0x114 fps magic, 0x120 teleport marker and
+ * 0x130..0x13f self-test request are taken). The menu writes it, the resident loader reads it over ps5debug and acts on it:
+ *   +0x140 u32 ticks    completed script ticks (ol_menu_tick_completed): the only number that proves the tick runs
+ *   +0x144 u32 pads     pad_hook calls that passed the gate (g_handle0, result 0, pad != NULL): proves the pad slot is alive
+ *   +0x148 u32 force    written by the loader: run one script tick on the next pad call, whatever the divider says
+ *   +0x14c u32 foreign  pad_hook calls with a handle other than g_handle0 since the last matching call (handle-latch health)
+ *   +0x150 u32 handle   g_handle0 as the menu sees it
+ *   +0x154 u32 relatch  how many times the menu re-latched g_handle0 by itself (stale handle)
+ *   +0x158 u32 build    OL_CTRL_BUILD_FLAGS: bit0 PADTICK, bit1 MINTICK, then the tick divider << 8 */
+#define OL_CTRL_TICKS 0x140u
+#define OL_CTRL_PADS 0x144u
+#define OL_CTRL_FORCE 0x148u
+#define OL_CTRL_FOREIGN 0x14cu
+#define OL_CTRL_HANDLE 0x150u
+#define OL_CTRL_RELATCH 0x154u
+#define OL_CTRL_BUILD 0x158u
+
 /* Read-only row that can receive focus so long lists remain scrollable. */
 enum { MENU_ITEM_BROWSE = 7 };
 

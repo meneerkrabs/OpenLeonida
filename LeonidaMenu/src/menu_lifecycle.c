@@ -1,4 +1,7 @@
 #include "menu_lifecycle.h"
+#ifndef OL_HOST_LIFECYCLE
+#include "globals.h"   /* g_args: the control block the loader reads (tick watchdog) */
+#endif
 static unsigned ready,ticks;
 unsigned ol_menu_tick_count(void){return __atomic_load_n(&ticks,__ATOMIC_RELAXED);}
 #ifdef OL_TICK_RPC
@@ -30,7 +33,13 @@ int ol_menu_status_reply(const char *challenge, unsigned length, char out[33]){
 void ol_menu_poll_status(void);
 #endif
 void ol_menu_tick_completed(void){
- __atomic_add_fetch(&ticks,1u,__ATOMIC_RELAXED);
+ unsigned done=__atomic_add_fetch(&ticks,1u,__ATOMIC_RELAXED);
+#ifndef OL_HOST_LIFECYCLE
+ /* The loader's watchdog reads this word: a number that only rises when a whole tick got here, the RPC tick included. */
+ if(g_args)*(volatile uint32_t*)((char*)g_args+OL_CTRL_TICKS)=done;
+#else
+ (void)done;
+#endif
  __atomic_store_n(&ready,1u,__ATOMIC_RELEASE);
 #ifdef OL_TICK_RPC
  ol_rpc_tick();
