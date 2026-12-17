@@ -456,6 +456,7 @@ int get_item(int page, int index, MenuItem* item, char* label)
 		case 3: *item = (MenuItem){.type = 1, .page = IPL_PAGE_219, .label = "IPL Menu"}; return 1;
 		case 4: *item = (MenuItem){.type = 1, .page = STATS_MENU_PAGE, .label = "Stats Menu"}; return 1;
 		case 5: *item = (MenuItem){.type = 1, .page = WANTED_MENU_PAGE, .label = "Wanted Level Menu"}; return 1;
+		case 6: *item = (MenuItem){.type = 1, .page = SPOONER_MENU_PAGE_OBJECTS, .label = "Object Spooner Menu"}; return 1;
 		default: return 0;
 		}
 	}

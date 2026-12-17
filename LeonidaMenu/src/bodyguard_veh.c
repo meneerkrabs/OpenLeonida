@@ -272,7 +272,7 @@ uintptr_t bv_ped_create(uint32_t model_id, const float pos[3], uintptr_t local_p
 	return ped;
 }
 
-/* ---- appearance prepare + start (FUN_0019bb8a .text 0x9bc05..0x9bc4a, same pair + 0x60 tail as funguns2) ---- */
+/* ---- appearance prepare + start (FUN_0019bb8a .text 0x9bc05..0x9bc4a, same pair + 0x40 outgoing tail as funguns2) ---- */
 #define BV_F_PED_PREPARE 0x02ec0430u /* plain function, .text 0x9bc0f: (model, 0) -> rax + edx */
 #define BV_F_PED_START 0x01d07e80u   /* plain function, .text 0x9bc4a: (&result12, 0, 0x284290) + zero stack tail */
 int bv_ped_prepare(uint64_t model, uint64_t result[2])
@@ -290,8 +290,74 @@ void bv_ped_start(uint64_t result[2], void *scratch)
 	(void)fx_call_tail60(BV_F_PED_START, a, 3);
 }
 
+static void ped_job_release(BvPedJob *job)
+{
+	if (!job->model) return;
+	if ((uint32_t)job->prepared[0]) {
+		uint64_t r[1] = {(uintptr_t)job->prepared};
+		fx_call(BV_F_PED_RELEASE, r, 1);
+	}
+	uint64_t m[2] = {job->model, 0};
+	fx_native(BV_N_MODEL_RELEASE, m, 2, 0);
+	job->model = 0;
+}
+
+int bv_ped_job_begin(BvPedJob *job, uint64_t model)
+{
+	if (job->model || job->unresolved || !model) return 0;
+	*job = (BvPedJob){.model = model};
+	uint64_t m[2] = {model, 0};
+	fx_native(BV_N_MODEL_REQUEST, m, 2, 0);
+	if (!bv_ped_prepare(model, job->prepared)) {
+		ped_job_release(job);
+		return 0;
+	}
+	bv_ped_start(job->prepared, job->scratch);
+	return 1;
+}
+
+int bv_ped_job_tick(BvPedJob *job, const float pos[3], uint32_t limit, FxEntity *out)
+{
+	if (!job->model) return 0;
+	FxEntity h = {{0, 0}};
+	if (!pos || !out) goto done;
+	uint64_t a[2] = {job->prepared[0], (uint32_t)job->prepared[1]}, poll[4] = {0};
+	fx_native(BV_N_PED_POLL, a, 2, poll);
+	uint64_t b[2] = {job->model, 0}, ready[4] = {0};
+	if (poll[0] & 1u) fx_native(BV_N_MODEL_LOADED, b, 2, ready);
+	if (!(ready[0] & 1u)) {
+		if (++job->ticks < limit) return 0;
+		goto done;
+	}
+	uintptr_t me = gptr(BV_A_LOCAL_PED);
+	uint32_t id = bv_model_id(job->model);
+	if (!me || !id) goto done;
+	uint32_t tail[3] = {(uint32_t)a[0], (uint32_t)(a[0] >> 32), (uint32_t)a[1]};
+	uintptr_t ped = bv_ped_create(id, pos, me, tail);
+	if (!ped || ped == me) goto done;
+	uint64_t g[3] = {ped, (uintptr_t)&h, 0};
+	fx_call(0xc962f0u, g, 3); /* FUN_0015ce1b */
+	if (is_zero(h)) job->unresolved = 1; /* no verified raw-object retirement */
+done:
+	ped_job_release(job);
+	if (is_zero(h)) return -1;
+	*out = h;
+	return 1;
+}
+
 /* ---- chauffeur ---- */
 void bv_chauffeur_reset(BvChauffeur *c) { __builtin_memset(c, 0, sizeof *c); }
+
+void bv_chauffeur_cancel(BvChauffeur *c, BvQueue *q)
+{
+	if (c->state == BV_CH_CAR && q->state) {
+		uint64_t m[2] = {q->model, 0};
+		fx_native(BV_N_MODEL_RELEASE, m, 2, 0);
+		q->state = 0;
+	}
+	if (c->state == BV_CH_PED_WAIT) ped_job_release(&c->job);
+	c->state = BV_CH_IDLE;
+}
 
 int bv_chauffeur_seat(FxEntity ped, FxEntity player, FxEntity car, int speed_choice)
 {
@@ -320,9 +386,10 @@ int bv_chauffeur_start(BvChauffeur *c, BvQueue *q, FxEntity player, const float 
 	float xy[2];
 	(void)slow_timers;
 	if (toast) *toast = 0;
+	if (c->state != BV_CH_IDLE && c->state != BV_CH_DRIVE) return 0;
 	if (!bv_waypoint(xy)) { if (toast) *toast = 1; return 0; }            /* FUN_0019b396 toast */
 	c->speed_choice = speed_choice;
-	c->ticks = 0;
+	c->job.ticks = 0;
 	uintptr_t car = obj_of(existing_car), ped = obj_of(existing_ped);
 	if (car && ped && (fx_read32(car + 0x30) & 0xffu) == 2) { /* 0x3ee..: reuse */
 		c->ped = existing_ped;
@@ -348,53 +415,34 @@ int bv_chauffeur_tick(BvChauffeur *c, BvQueue *q, FxEntity player, int slow_time
 		c->state = BV_CH_PED_REQUEST;
 		return 0;
 	}
-	case BV_CH_PED_REQUEST: {
-		uint64_t m[2] = {BV_CHAUFFEUR_PED, 0};
-		fx_native(BV_N_MODEL_REQUEST, m, 2, 0);                         /* FUN_0019bb8a: REQUEST_MODEL */
-		if (!bv_ped_prepare(BV_CHAUFFEUR_PED, c->prepared)) { c->state = BV_CH_IDLE; return -1; } /* FUN_0019afe3 */
-		bv_ped_start(c->prepared, c->scratch);                          /* 0x9bc4a */
+	case BV_CH_PED_REQUEST:
+		if (!bv_ped_job_begin(&c->job, BV_CHAUFFEUR_PED)) goto fail;
 		c->state = BV_CH_PED_WAIT;
-		c->ticks = 0;
 		return 0;
-	}
 	case BV_CH_PED_WAIT: {
-		uint64_t a[2] = {c->prepared[0], c->prepared[1] & 0xffffffffu}, out[4] = {0, 0, 0, 0};
-		fx_native(BV_N_PED_POLL, a, 2, out);                            /* thunk_FUN_00169ff0(0x6badd30, ...) */
-		uint64_t b[2] = {BV_CHAUFFEUR_PED, 0}, ready[4] = {0, 0, 0, 0};
-		if (out[0] & 1u) fx_native(BV_N_MODEL_LOADED, b, 2, ready);     /* FUN_0015d01a(0x6cd0cd0, model) */
-		if (!(out[0] & 1u) || !(ready[0] & 1u)) {
-			if (++c->ticks > limit) goto fail;
+		/* A wait without an owned request can never produce a handle. */
+		if (!c->job.model) {
+			if (++c->job.ticks > limit) goto fail;
 			return 0;
 		}
-		uintptr_t cobj = obj_of(car), me = gptr(BV_A_LOCAL_PED);
-		uint32_t id = bv_model_id(BV_CHAUFFEUR_PED);
-		if (!cobj || !me || !id) goto fail;
+		uintptr_t cobj = obj_of(car);
+		if (!cobj) goto fail;
 		int16_t sx = (int16_t)fx_read32(cobj + 0x7c), sy = (int16_t)(fx_read32(cobj + 0x7c) >> 16);
 		float pos[3] = {BV_POS_SCALE * (float)sx + f_of(fx_read32(cobj + 0x70)),
 		                BV_POS_SCALE * (float)sy + f_of(fx_read32(cobj + 0x74)),
 		                f_of(fx_read32(cobj + 0x78)) + BV_CHAUFFEUR_PED_DZ};
-		uint32_t tail[3] = {(uint32_t)c->prepared[0], (uint32_t)(c->prepared[0] >> 32), (uint32_t)c->prepared[1]};
-		uintptr_t ped = bv_ped_create(id, pos, me, tail);               /* FUN_0015d11c */
-		if (!ped) goto fail;
-		FxEntity h = {{0, 0}};
-		uint64_t g[3] = {ped, (uintptr_t)&h, 0};
-		fx_call(0xc962f0u, g, 3);                                      /* FUN_0015ce1b */
-		if (is_zero(h)) goto fail;
-		uint64_t r[1] = {(uint64_t)(uintptr_t)c->prepared};
-		fx_call(BV_F_PED_RELEASE, r, 1);                                /* 0x2eee7d0 */
-		uint64_t rel[2] = {BV_CHAUFFEUR_PED, 0};
-		fx_native(BV_N_MODEL_RELEASE, rel, 2, 0);
-		c->ped = h;
-		bv_chauffeur_seat(h, player, car, c->speed_choice);
+		int rc = bv_ped_job_tick(&c->job, pos, limit + 1, &c->ped);
+		if (!rc) return 0;
+		if (rc < 0) goto fail;
+		bv_chauffeur_seat(c->ped, player, car, c->speed_choice);
 		c->state = BV_CH_DRIVE;
-		if (ped_out) *ped_out = h;
+		if (ped_out) *ped_out = c->ped;
 		return 1;
 	}
 	default: return 0;
 	}
 fail:
-	{ uint64_t r[1] = {(uint64_t)(uintptr_t)c->prepared}; fx_call(BV_F_PED_RELEASE, r, 1); }
-	{ uint64_t rel[2] = {BV_CHAUFFEUR_PED, 0}; fx_native(BV_N_MODEL_RELEASE, rel, 2, 0); }
+	ped_job_release(&c->job);
 	c->state = BV_CH_IDLE;
 	return -1;
 }

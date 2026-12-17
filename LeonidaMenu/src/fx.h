@@ -36,8 +36,9 @@ uint64_t fx_call10(uintptr_t fn, const uint64_t* args, int n);
  * rax plus a second value in edx (v0.6 .text 0x65d1c callers read both). */
 typedef struct FxPair { uint64_t rax, rdx; } FxPair;
 FxPair fx_call_pair(uintptr_t fn, const uint64_t* args, int n);
-/* Calls whose fourth parameter is a zeroed block passed on the stack (MEMORY class in SysV):
- * 0x20 bytes for the Spooner creator, 0x60 bytes for the ped create routine 0x1d07e80. */
+/* Four integer arguments, then a zeroed MEMORY aggregate. The historic tail60
+ * name is not a size: the two observed outgoing ped blocks total 0x40. */
+#define FX_PED_TAIL_BYTES 0x40
 uint64_t fx_call_tail20(uintptr_t fn, const uint64_t* args, int n);
 uint64_t fx_call_tail60(uintptr_t fn, const uint64_t* args, int n);
 uint64_t fx_read64(uintptr_t addr);

@@ -31,7 +31,7 @@ static const char* const kBlock2[13] = {
 	"opzoeken 0x6af25 (entity-record) en aim-origin 0x67d8f niet getranscribeerd; voorwaarde/gating wel",
 	"pool-walker 0x5b322/0x6c24c niet getranscribeerd; bereik-/duplicaat-/kiesregel wel",
 	"",
-	"0x1d07e80 leest 0x40 byte nulstaart; fx_call_tail60 geeft 0x60 (superset, niet bewezen gelijk); tick-koppeling ontbreekt",
+	"0x1d07e80: aanroeper geeft 0x40 byte nulstaart; consolemeting en tick-koppeling ontbreken",
 	"0x5ebd4 ray en 0x5c6b0 niet gelezen; tweede rij-lus 0x3aa72 (0x6d902f0/0x6c3ee80, tijdvenster 30) deels",
 	"",
 	"",

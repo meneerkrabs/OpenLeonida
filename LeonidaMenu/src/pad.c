@@ -107,7 +107,7 @@ int32_t page_items(int32_t page)
 	if (xml_slots_menu_page(page)) return xml_slots_menu_count(page);
 	if (patches_menu_page(page)) return patches_menu_count(page);
 	if (bodyguard_model_picker_page(page)) return bodyguard_model_picker_count(page);
-	if (page == 0) return (int32_t)kPages[0].count + 6; /* Particles, Game Mods, XML, IPL, Stats, Wanted */
+	if (page == 0) return (int32_t)kPages[0].count + 7; /* Particles, Game Mods, XML, IPL, Stats, Wanted, Spooner */
 	if (page == COMMUNITY_GARAGE_MENU_PAGE || page == COMMUNITY_OUTFIT_MENU_PAGE)
 		return community_presets_menu_count(page) + 1;
 	switch (page) {

@@ -181,7 +181,15 @@ FxPair fx_call_pair(uintptr_t fn, const uint64_t* args, int n)
 	return out;
 }
 
+/* v0.6 .text 0x65941/48 and 0x9bc11/18 save rax and low edx; acceptance
+ * tests eax only. At 0x65974/7a and 0x9bc3c/42 the caller stores two zero
+ * ymm blocks at pre-call rsp + 0x20 and + 0 (SysV callee rsp + 0x28/+8).
+ * The store at rbp-0x40 is a local, not evidence for a third argument block.
+ * rdi=&prepared, esi=0, rdx=scratch. The callee's read extent, meaning of
+ * the zero fields and required scratch size are not measured on console. */
 typedef struct { _Alignas(32) uint64_t w[8]; } FxStack64;
+_Static_assert(sizeof(FxStack32) == 0x20 && _Alignof(FxStack32) == 32, "short tail");
+_Static_assert(sizeof(FxStack64) == FX_PED_TAIL_BYTES && _Alignof(FxStack64) == 32, "ped start tail");
 typedef uint64_t (*FxRawTail20)(uint64_t, uint64_t, uint64_t, uint64_t, FxStack32);
 typedef uint64_t (*FxRawTail60)(uint64_t, uint64_t, uint64_t, uint64_t, FxStack64);
 uint64_t fx_call_tail20(uintptr_t fn, const uint64_t* args, int n)

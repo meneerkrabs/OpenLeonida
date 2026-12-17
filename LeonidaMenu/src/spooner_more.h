@@ -12,6 +12,13 @@
 #include <stdint.h>
 #include "fx.h"
 
+/* Host fixtures may supply a target and collect handles. No console capability
+ * until scratch, placement, handle ownership and seat results are measured. */
+#ifndef OL_HOST_PED_JOB
+#define OL_HOST_PED_JOB 0
+#endif
+#define SPOONER_MORE_PED_CAPABLE (__STDC_HOSTED__ && OL_HOST_PED_JOB)
+
 /* ---- natives (menu-ELF dispatcher 0x5b9cf adds 0x400000) ---- */
 #define SPOONER_MORE_NAT_REVEAL        0x7115a90 /* v0.6 0x7845: 3 slots {xy, 0, 0}, out 32 B zeroed (tsv _0xA99134918CCB7BFD) */
 #define SPOONER_MORE_NAT_IS_PED        0x70d2250 /* v0.6 0x9147: 2 slots {model, 0}, out[0] & 1 (tsv IS_MODEL_A_PED) */
@@ -21,7 +28,7 @@
 #define SPOONER_MORE_NAT_PED_POLL      0x6fadd30 /* v0.6 0x659be: 2 slots {pedinfo, aux}, out[0] & 1 (state 2 of the animal machine) */
 /* Plain functions, absolute (unshifted), `callq *%rax`. Not callable yet: see SPOONER_MORE_BLOCKED_PED_CREATE. */
 #define SPOONER_MORE_FN_PED_PREPARE    0x02ec0430 /* .text 0x65938: (rdi=model, esi=0) -> rax + edx (12-byte result) */
-#define SPOONER_MORE_FN_PED_CREATE     0x01d07e80 /* .text 0x65968: (rdi=&result12, esi=0, rdx=0x14cd60) + 0x60 zero stack bytes */
+#define SPOONER_MORE_FN_PED_CREATE     0x01d07e80 /* .text 0x65968: (rdi=&result12, esi=0, rdx=0x14cd60) + 0x40 outgoing zero bytes */
 #define SPOONER_MORE_FN_BAG_NAME       0x0004c15a /* ELF .text 0x4c15a: string localiser used for "Stash bag" (menu-internal) */
 
 /* ---- menu globals (v0.6 .data/.bss, menu-internal, not game memory) ---- */
@@ -98,10 +105,12 @@ typedef enum SpoonerMoreRow {
 typedef enum SpoonerMoreResult {
 	SPOONER_MORE_OK = 0,
 	SPOONER_MORE_BLOCKED_SAVED_FILES = -1, /* directory lister (state 0x15d6cc/0x15d6f0, 0x58-byte entries), XML writer, action 0x43 consumer */
-	SPOONER_MORE_BLOCKED_PED_CREATE = -2,  /* 0x2ec0430 returns rax+edx and 0x1d07e80 wants a 0x60-byte zero stack tail; fx_call gives neither */
+	SPOONER_MORE_BLOCKED_PED_CREATE = -2,  /* console capability unavailable */
 	SPOONER_MORE_BLOCKED_BAG_CONSUMER = -3,/* spoon-tick cash branch .text 0x651ba..0x65258 + 4-slot queue 0x649b1/0x64d83 */
 	SPOONER_MORE_NO_MODEL = -4,            /* no stash model known to the registry / name not in table */
-	SPOONER_MORE_BAD_ARG = -5
+	SPOONER_MORE_BAD_ARG = -5,
+	SPOONER_MORE_BUSY = -6,
+	SPOONER_MORE_PED_FAILED = -7
 } SpoonerMoreResult;
 
 const char* spooner_more_blocker_name(SpoonerMoreRow row); /* 0 for a row with no blocker */
@@ -127,10 +136,19 @@ int spooner_more_stash_plan(int cash, const float ped[3], const float dir[2], Sp
 /* Rows ------------------------------------------------------------------------------------------------------- */
 int spooner_more_saved_maps(void);       /* inert: BLOCKED_SAVED_FILES */
 int spooner_more_saved_vehicles(void);   /* inert: BLOCKED_SAVED_FILES */
-int spooner_more_peds_animals(int row_arg); /* arg = 0x200000 + row; validates, returns BLOCKED_PED_CREATE */
-int spooner_more_type_ped(const char* name);  /* resolves via the table, then BLOCKED_PED_CREATE */
+int spooner_more_peds_animals(int row_arg); /* arg = 0x200000 + row; script thread only */
+int spooner_more_type_ped(const char* name);  /* resolves via the table */
 int spooner_more_drop_stash(int cash);        /* plans from live state; then BLOCKED_BAG_CONSUMER (no game call besides registry reads) */
-int spooner_more_spawn_animal(int group);     /* picks (rolls), then BLOCKED_PED_CREATE (no game call) */
+int spooner_more_spawn_animal(int group);     /* model from first roll, variant from second */
+int spooner_more_chauffeur(int speed_choice);
+#if SPOONER_MORE_PED_CAPABLE
+int spooner_more_chauffeur_tick(void);
+int spooner_more_chauffeur_dismiss(void);
+#endif
+/* Host only: OK on submission is not completion. Tick returns 0 idle/waiting,
+ * 1 with the new handle (caller owns non-animals), negative on failure.
+ * Supply a target for standalone peds; the chauffeur uses the car position. */
+int spooner_more_ped_tick(const float target[3], FxEntity* out);
 /* Reveal map: connected. begin() = .text 0x88ad; tick() = .text 0x77f3, call once per script tick. */
 void spooner_more_reveal_begin(void);
 int spooner_more_reveal_tick(void);      /* cells sent this tick; 0 when idle */

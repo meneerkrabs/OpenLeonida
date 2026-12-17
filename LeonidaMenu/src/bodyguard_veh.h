@@ -15,7 +15,7 @@
  *   FUN_0015d11c (.text 0x5d11c)  ped create block + game 0x57a8970   bv_ped_create
  *   FUN_0019bec5 (.text 0x9bec5)  chauffeur drive task, already built as bm_chauffeur_task
  *
- * Nothing is wired: the table rows still point at the existing inert actions (this module may not touch them).
+ * The host fixture exercises both consumers. Live rows remain gated pending console measurements.
  * Script thread only. Handlers are runtime addresses (dispatcher immediate + 0x400000); plain functions and game
  * words are absolute. State is held in the caller's structs. */
 #include <stdint.h>
@@ -124,15 +124,26 @@ void bv_ped_start(uint64_t result[2], void *scratch);   /* 0x1d07e80 via fx_call
 #define BV_CHAUFFEUR_GIVEUP 0x4b0u         /* 600 when 0x24ea28 == 0 */
 #define BV_CHAUFFEUR_GIVEUP_SLOW 600u
 enum { BV_CH_IDLE = 0, BV_CH_CAR = 1, BV_CH_PED_REQUEST = 2, BV_CH_PED_WAIT = 3, BV_CH_DRIVE = 4 };
+/* Keep this storage alive from begin through the last poll on the script thread. */
+typedef struct BvPedJob {
+	uint64_t model;                /* zero when no model request is owned */
+	int unresolved;                /* no safe handle: refuse further creation this session */
+	uint32_t ticks;
+	uint64_t prepared[2];          /* rax + zero-extended edx */
+	uint8_t scratch[0x100];        /* existing fixture size, not a measured callee bound */
+} BvPedJob;
+int bv_ped_job_begin(BvPedJob *job, uint64_t model);
+/* 0 waiting, 1 handle returned, -1 failed. A null target cancels the request. */
+int bv_ped_job_tick(BvPedJob *job, const float pos[3], uint32_t limit, FxEntity *out);
+
 typedef struct BvChauffeur {
 	int state;
-	uint32_t ticks;
-	uint64_t prepared[2];          /* 0x282df0 / 0x282df8: rax + edx of 0x2ec0430 */
-	uint8_t scratch[0x100];        /* 0x284290: third argument of 0x1d07e80 */
+	BvPedJob job;
 	FxEntity ped;                  /* the kind-5 roster entry */
 	int speed_choice;              /* word 0x1842a4: 0..2 */
 } BvChauffeur;
 void bv_chauffeur_reset(BvChauffeur *c);
+void bv_chauffeur_cancel(BvChauffeur *c, BvQueue *q); /* release outstanding stream requests */
 /* Step 1 of the row. Needs a waypoint (v0.6 toasts "Set a waypoint first" otherwise: returns 0 with *toast = 1). The
  * existing car and ped (if any) are given by the caller. Returns 1 started, 0 refused, 2 = the existing pair was
  * reused. `q` is the queue shared with Vehicle attackers. */

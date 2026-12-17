@@ -1,5 +1,10 @@
 #include "spooner_more.h"
 #include "spooner_more_table.inc"
+#if SPOONER_MORE_PED_CAPABLE
+#include "bodyguard_veh.h"
+#include "bodyguard_effects.h"
+#include "spooner_effects.h"
+#endif
 
 const uint64_t spooner_more_bag_hashes[SPOONER_MORE_BAG_MODELS] = {
 	UINT64_C(0xcc8b2ec5037e818d), UINT64_C(0xd0eb066852f87a30), UINT64_C(0xefffd54f1d2716a5), /* ELF 0xfb230 */
@@ -17,7 +22,7 @@ const char* spooner_more_blocker_name(SpoonerMoreRow row)
 	case SPOONER_MORE_ROW_PEDS_ANIMALS:
 	case SPOONER_MORE_ROW_TYPE_PED:
 	case SPOONER_MORE_ROW_SPAWN_ANIMAL:
-		return "ped create path 0x2ec0430 (rax+edx) and 0x1d07e80 (0x60 byte zero stack tail): fx_call lacks both";
+		return "ped start 0x1d07e80: scratch, placement and ownership await console measurement";
 	case SPOONER_MORE_ROW_DROP_STASH:
 		return "spoon-tick cash branch .text 0x651ba..0x65258 and 4-slot queue 0x649b1/0x64d83";
 	default: return 0;
@@ -118,18 +123,97 @@ int spooner_more_stash_plan(int cash, const float ped[3], const float dir[2], Sp
 int spooner_more_saved_maps(void) { return SPOONER_MORE_BLOCKED_SAVED_FILES; }
 int spooner_more_saved_vehicles(void) { return SPOONER_MORE_BLOCKED_SAVED_FILES; }
 
+#if SPOONER_MORE_PED_CAPABLE
+/* One script-thread owner. Neither prepared nor scratch may move between ticks. */
+static BvChauffeur s_driver;
+static BvQueue s_car;
+static FxEntity s_player;
+static int s_animal;
+
+static int ped_busy(void) { return s_driver.state != BV_CH_IDLE || s_driver.job.model != 0 || s_driver.job.unresolved; }
+static int roster_full(void) { return spooner_effects_count(SPOONER_KIND_ANY) >= SPOONER_ROSTER_MAX; }
+#endif
+
+static int submit_ped(uint64_t model, int animal)
+{
+#if SPOONER_MORE_PED_CAPABLE
+	if (ped_busy() || roster_full()) return SPOONER_MORE_BUSY;
+	if (!bv_ped_job_begin(&s_driver.job, model)) return SPOONER_MORE_PED_FAILED;
+	s_animal = animal;
+	return SPOONER_MORE_OK;
+#else
+	(void)model; (void)animal;
+	return SPOONER_MORE_BLOCKED_PED_CREATE;
+#endif
+}
+
+int spooner_more_chauffeur(int speed_choice)
+{
+	if ((unsigned)speed_choice > 2) return SPOONER_MORE_BAD_ARG;
+#if SPOONER_MORE_PED_CAPABLE
+	if (ped_busy()) return SPOONER_MORE_BUSY;
+	FxVec3 p;
+	float fwd[2];
+	if (!fx_player(&s_player) || !fx_coords(s_player, &p) || !bv_local_forward(fwd)) return SPOONER_MORE_PED_FAILED;
+	float pos[3] = {p.x, p.y, p.z};
+	FxEntity none = {{0, 0}};
+	return bv_chauffeur_start(&s_driver, &s_car, s_player, pos, fwd, none, none, speed_choice, 0, 0)
+	    ? SPOONER_MORE_OK : SPOONER_MORE_PED_FAILED;
+#else
+	return SPOONER_MORE_BLOCKED_PED_CREATE;
+#endif
+}
+
+#if SPOONER_MORE_PED_CAPABLE
+int spooner_more_chauffeur_dismiss(void)
+{
+	if (s_driver.state == BV_CH_IDLE) return 1; /* may own a standalone ped request */
+	bv_chauffeur_cancel(&s_driver, &s_car);
+	if (fx_valid(s_driver.ped)) {
+		if (!ol_bodyguard_ped_remove(s_driver.ped)) s_driver.job.unresolved = 1;
+		s_driver.ped = (FxEntity){{0, 0}};
+	}
+	if (s_car.slot_h[0][0] || s_car.slot_h[0][1]) bv_slot_release(&s_car, 0, s_player);
+	return !s_driver.job.unresolved && !s_car.release_mask;
+}
+
+int spooner_more_chauffeur_tick(void)
+{
+	if (s_driver.state == BV_CH_IDLE || s_driver.state == BV_CH_DRIVE) return 0;
+	int rc = bv_chauffeur_tick(&s_driver, &s_car, s_player, 0, 0);
+	if (rc < 0 && (s_car.slot_h[0][0] || s_car.slot_h[0][1])) bv_slot_release(&s_car, 0, s_player);
+	return rc;
+}
+#endif
+
+int spooner_more_ped_tick(const float target[3], FxEntity* out)
+{
+#if SPOONER_MORE_PED_CAPABLE
+	if (s_driver.state != BV_CH_IDLE || !s_driver.job.model) return 0;
+	int rc = bv_ped_job_tick(&s_driver.job, roster_full() ? 0 : target, SPOONER_MORE_PED_RETRY_MAX, out);
+	if (rc > 0 && s_animal && !spooner_effects_adopt(*out, SPOONER_KIND_ANIMAL)) {
+		if (!ol_bodyguard_ped_remove(*out)) s_driver.job.unresolved = 1;
+		return SPOONER_MORE_PED_FAILED;
+	}
+	return rc;
+#else
+	(void)target; (void)out;
+	return SPOONER_MORE_BLOCKED_PED_CREATE;
+#endif
+}
+
 int spooner_more_peds_animals(int row_arg)
 {
-	unsigned r = (unsigned)(row_arg - SPOONER_MORE_ARG_PED_ROW_BASE);
+	unsigned r = (unsigned)row_arg - SPOONER_MORE_ARG_PED_ROW_BASE;
 	if (r >= SPOONER_MORE_MODEL_ROWS) return SPOONER_MORE_BAD_ARG;
-	return SPOONER_MORE_BLOCKED_PED_CREATE;
+	return submit_ped(k_models[r].model, 0);
 }
 
 int spooner_more_type_ped(const char* name)
 {
 	int r = spooner_more_find_ped_row(name);
 	if (r < 0) return SPOONER_MORE_NO_MODEL; /* v0.6 would fall back to the 0x667a6 string hash: not ported */
-	return SPOONER_MORE_BLOCKED_PED_CREATE;
+	return spooner_more_peds_animals(SPOONER_MORE_ARG_PED_ROW_BASE + r);
 }
 
 int spooner_more_drop_stash(int cash)
@@ -146,8 +230,11 @@ static uint32_t g_rng = SPOONER_MORE_RNG_SEED0;
 int spooner_more_spawn_animal(int group)
 {
 	uint64_t model; int row;
-	spooner_more_animal_pick(group, &g_rng, &model, &row);
-	return SPOONER_MORE_BLOCKED_PED_CREATE;
+	uint32_t next = g_rng;
+	spooner_more_animal_pick(group, &next, &model, &row);
+	int rc = submit_ped(model, 1);
+	if (rc == SPOONER_MORE_OK) g_rng = next;
+	return rc;
 }
 
 static int g_rv_count, g_rv_active, g_rv_done;

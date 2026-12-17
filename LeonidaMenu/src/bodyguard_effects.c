@@ -18,6 +18,7 @@
 #include "bodyguard_model_picker.h"
 #include "tables.h"
 #include "bodyguard_menu.h"
+#include "spooner_more.h"
 
 /* ---- natives with a name and parameters in the tsv ---- */
 #define BG_N_IS_ENTITY_A_PED 0x6f5b4f0u            /* tsv:5453 (Entity p0) -> Any, 2 slots */
@@ -432,8 +433,15 @@ static int clamp(int value, int low, int high)
 	return value < low ? low : value > high ? high : value;
 }
 
+static int chauffeur_supported(uint8_t action, int32_t arg)
+{
+	return SPOONER_MORE_PED_CAPABLE && action == BODYGUARD_ACTION_EXTRA &&
+	       (arg == BODYGUARD_PED_CHAUFFEUR || arg == BODYGUARD_PED_DISMISS_CHAUFFEUR);
+}
+
 int bodyguard_effects_supported(uint8_t action, int32_t arg)
 {
+	if (chauffeur_supported(action, arg)) return 1;
 	if (action == BODYGUARD_ACTION_PEDS)
 		return arg == BODYGUARD_PEDS_SPAWN || arg == BODYGUARD_PEDS_DELETE || arg == BODYGUARD_PEDS_KILL ||
 		       arg == BODYGUARD_PEDS_REVIVE || arg == BODYGUARD_PEDS_GIVE_WEAPON;
@@ -446,6 +454,7 @@ int bodyguard_effects_supported(uint8_t action, int32_t arg)
 static int supported_at(int32_t page, uint8_t action, int32_t arg)
 {
 	if (!bodyguard_effects_supported(action, arg)) return 0;
+	if (chauffeur_supported(action, arg)) return page == BODYGUARD_OTHER_PEDS_PAGE;
 	if (action == BODYGUARD_ACTION_PEDS) return page == BODYGUARD_MENU_PAGE;
 	return page == (arg == BODYGUARD_PED_DELETE_SPAWNED ? BODYGUARD_OTHER_PEDS_PAGE : BODYGUARD_ATTACKERS_PAGE);
 }
@@ -490,6 +499,15 @@ int bodyguard_effects_action(int32_t page, uint8_t action, int32_t arg)
 		}
 	} else {
 		switch (arg) {
+#if SPOONER_MORE_PED_CAPABLE
+		case BODYGUARD_PED_CHAUFFEUR:
+			ok = !bodyguard_effects_busy() && !ba2_busy() && !bodyguard_more_busy() &&
+			     spooner_more_chauffeur(g_bodyguard.chauffeur) == SPOONER_MORE_OK;
+			if (!ok) fx_sound_fail();
+			return ok;
+		case BODYGUARD_PED_DISMISS_CHAUFFEUR:
+			return spooner_more_chauffeur_dismiss();
+#endif
 		case BODYGUARD_PED_SPAWN_ATTACKERS: /* v0.6 group 8 case 1: FUN_0019bb8a(model, Count, kind 1, 0) */
 			ok = job_start(BG_KIND_ATTACKER, attacker_model(), clamp(g_bodyguard.attacker_count, 1, 20));
 			if (!ok) fx_sound_fail();
@@ -643,6 +661,9 @@ void bodyguard_effects_tick(void)
 {
 	uint64_t word = __atomic_exchange_n(&s_posted, 0, __ATOMIC_ACQ_REL);
 	if (word) bodyguard_effects_action((int32_t)(word >> 40), (uint8_t)(word >> 32), (int32_t)word);
+#if SPOONER_MORE_PED_CAPABLE
+	if (spooner_more_chauffeur_tick() < 0) fx_sound_fail();
+#endif
 	toggles_tick();
 	job_tick();
 	/* Hetzelfde loader-slot als job_tick, dus nooit tegelijk: alleen als de effectenjob vrij is. */
