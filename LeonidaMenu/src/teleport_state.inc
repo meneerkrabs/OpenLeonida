@@ -15,7 +15,7 @@ typedef union TpVectorSlots {
  *   20 binnen, 21 ped/voertuig gelezen, 22 fase 1 (scene-wacht) betreden
  *   23 grond gevonden / 29 grondmis (na GROUND_PROBE)
  *   35 voor SCENE_START, 24 SCENE_START gaf een handle / 28 handle 0
- *   25 voor SCENE_LOAD, 32 SCENE_LOAD terug
+ *   25 voor SCENE_LOAD, 32 SCENE_LOAD terug (OL_SKIP_SCENE_LOAD slaat de native over: dan is 32 meteen na 25)
  *   33 voor SCENE_READY, 34 SCENE_READY terug
  *   50 voor SET_POSITION (fase 1), 51 terug, 52 fase 1 klaar of verlopen -> tp_finish
  *   53/54 voor/na COLLISION_READY, 55/56 voor/na REQUEST_STREAMING, 57/58 voor/na SET_POSITION (wachtlus)
@@ -23,14 +23,17 @@ typedef union TpVectorSlots {
  *   60 OL_SKIP_SCENE: scene-blok en wachtlus overgeslagen -> tp_finish
  * De loader pollt CTRL+0x120 ongeveer elke 100 ms, dus markers uit dezelfde tick vallen samen tot de laatste. Met
  * -DOL_MARK_SLOW=<us> (make MARKSLOW=<us>, alleen voor een testbuild) wacht de schrijver na elke marker >= 23 (de eerste
- * 60 keer), zodat de loader ze allemaal in volgorde ziet. */
+ * OL_MARK_SLOW_N keer, standaard 60; make MARKSLOWN=<n>), zodat de loader ze allemaal in volgorde ziet. */
 static void tp2_mark(uint32_t code)
 {
 	if (!g_args) return;
 	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
 #ifdef OL_MARK_SLOW
+#ifndef OL_MARK_SLOW_N
+#define OL_MARK_SLOW_N 60
+#endif
 	{
-		static uint32_t left = 60;
+		static uint32_t left = OL_MARK_SLOW_N;
 		if (code >= 23 && left && g_args->usleep) {
 			--left;
 			g_args->usleep(OL_MARK_SLOW);
@@ -116,7 +119,9 @@ static void tp_update(void)
 		tp2_mark(g_tp.scene_handle ? 24u : 28u);
 		if (g_tp.scene_handle) {
 			tp2_mark(25);
+#ifndef OL_SKIP_SCENE_LOAD /* testbuild (make SKIPSCENELOAD=1): alleen SCENE_LOAD overslaan; SCENE_START en wachtlus blijven */
 			nat1(GAME_SCENE_LOAD, (uint32_t)g_tp.scene_handle);
+#endif
 			tp2_mark(32);
 			g_tp.phase = 1;
 			g_tp.phase_frames = 0;
