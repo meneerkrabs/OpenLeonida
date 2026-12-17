@@ -149,11 +149,11 @@ void bv_chauffeur_cancel(BvChauffeur *c, BvQueue *q); /* release outstanding str
  * reused. `q` is the queue shared with Vehicle attackers. */
 int bv_chauffeur_start(BvChauffeur *c, BvQueue *q, FxEntity player, const float pos[3], const float fwd[2],
                        FxEntity existing_ped, FxEntity existing_car, int speed_choice, int slow_timers, int *toast);
-/* One tick. Returns 1 when the chauffeur was seated and the drive task issued, -1 on failure (everything released),
+/* One tick. Returns 1 when seat and drive calls were issued (acceptance unmeasured), -1 on failure,
  * 0 while waiting. *ped_out is set on 1. */
 int bv_chauffeur_tick(BvChauffeur *c, BvQueue *q, FxEntity player, int slow_timers, FxEntity *ped_out);
 /* Seats `ped` in the driver seat of `car`, the player beside it and issues the drive task toward the waypoint (with its
- * ground z). Returns the number of natives issued, 0 when the waypoint disappeared. */
+ * ground z). Returns the number of natives issued; no readback of seat or task success. */
 int bv_chauffeur_seat(FxEntity ped, FxEntity player, FxEntity car, int speed_choice);
 
 #endif

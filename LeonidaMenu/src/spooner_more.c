@@ -4,6 +4,7 @@
 #include "bodyguard_veh.h"
 #include "bodyguard_effects.h"
 #include "spooner_effects.h"
+#include "spooner_menu.h"
 #endif
 
 const uint64_t spooner_more_bag_hashes[SPOONER_MORE_BAG_MODELS] = {
@@ -129,8 +130,14 @@ static BvChauffeur s_driver;
 static BvQueue s_car;
 static FxEntity s_player;
 static int s_animal;
+static FxEntity s_retire;
+static uintptr_t s_retire_object;
 
-static int ped_busy(void) { return s_driver.state != BV_CH_IDLE || s_driver.job.model != 0 || s_driver.job.unresolved; }
+static int ped_busy(void)
+{
+	return s_driver.state != BV_CH_IDLE || s_driver.job.model || s_driver.job.unresolved ||
+	       fx_valid(s_driver.ped) || s_car.release_mask || fx_valid(s_retire);
+}
 static int roster_full(void) { return spooner_effects_count(SPOONER_KIND_ANY) >= SPOONER_ROSTER_MAX; }
 #endif
 
@@ -167,21 +174,37 @@ int spooner_more_chauffeur(int speed_choice)
 #if SPOONER_MORE_PED_CAPABLE
 int spooner_more_chauffeur_dismiss(void)
 {
-	if (s_driver.state == BV_CH_IDLE) return 1; /* may own a standalone ped request */
-	bv_chauffeur_cancel(&s_driver, &s_car);
+	if (s_driver.state != BV_CH_IDLE) bv_chauffeur_cancel(&s_driver, &s_car);
 	if (fx_valid(s_driver.ped)) {
-		if (!ol_bodyguard_ped_remove(s_driver.ped)) s_driver.job.unresolved = 1;
+		if (!ol_bodyguard_ped_remove(s_driver.ped)) return 0; /* keep for retry */
 		s_driver.ped = (FxEntity){{0, 0}};
 	}
 	if (s_car.slot_h[0][0] || s_car.slot_h[0][1]) bv_slot_release(&s_car, 0, s_player);
 	return !s_driver.job.unresolved && !s_car.release_mask;
 }
 
+int spooner_more_ped_menu_tick(int row_arg, const char* name, const float target[3], FxEntity* out)
+{
+	/* Host producer and consumer run on the same thread. No live OSK or
+	 * category choice is inferred from the request argument. */
+	if (s_driver.job.model || fx_valid(s_retire)) return spooner_more_ped_tick(target, out);
+	int rc;
+	if (g_spoonerReq == SPOONER_MENU_ACTION_UNAVAILABLE && g_spoonerArg == 74)
+		rc = spooner_more_peds_animals(row_arg);
+	else if (g_spoonerReq == SPOONER_MENU_ACTION_TYPE_NAME && g_spoonerArg == SPOONER_MORE_ARG_TYPE_PED)
+		rc = spooner_more_type_ped(name);
+	else if (g_spoonerReq == SPOONER_MENU_ACTION_SPAWN_ANIMAL && g_spoonerArg == SPOONER_MORE_ARG_SPAWN_ANIMAL)
+		rc = spooner_more_spawn_animal(g_spoonerAnimal);
+	else return 0;
+	g_spoonerReq = 0;
+	return rc;
+}
+
 int spooner_more_chauffeur_tick(void)
 {
 	if (s_driver.state == BV_CH_IDLE || s_driver.state == BV_CH_DRIVE) return 0;
 	int rc = bv_chauffeur_tick(&s_driver, &s_car, s_player, 0, 0);
-	if (rc < 0 && (s_car.slot_h[0][0] || s_car.slot_h[0][1])) bv_slot_release(&s_car, 0, s_player);
+	if (rc < 0) spooner_more_chauffeur_dismiss();
 	return rc;
 }
 #endif
@@ -189,10 +212,17 @@ int spooner_more_chauffeur_tick(void)
 int spooner_more_ped_tick(const float target[3], FxEntity* out)
 {
 #if SPOONER_MORE_PED_CAPABLE
+	if (fx_valid(s_retire)) {
+		if (!s_retire_object || fx_entity_from_handle(s_retire.slot) != s_retire_object ||
+		    !ol_bodyguard_ped_remove(s_retire)) return SPOONER_MORE_PED_FAILED;
+		s_retire = (FxEntity){{0, 0}};
+		return 0;
+	}
 	if (s_driver.state != BV_CH_IDLE || !s_driver.job.model) return 0;
 	int rc = bv_ped_job_tick(&s_driver.job, roster_full() ? 0 : target, SPOONER_MORE_PED_RETRY_MAX, out);
 	if (rc > 0 && s_animal && !spooner_effects_adopt(*out, SPOONER_KIND_ANIMAL)) {
-		if (!ol_bodyguard_ped_remove(*out)) s_driver.job.unresolved = 1;
+		s_retire_object = fx_entity_from_handle(out->slot);
+		if (!s_retire_object || !ol_bodyguard_ped_remove(*out)) s_retire = *out;
 		return SPOONER_MORE_PED_FAILED;
 	}
 	return rc;
@@ -206,6 +236,8 @@ int spooner_more_peds_animals(int row_arg)
 {
 	unsigned r = (unsigned)row_arg - SPOONER_MORE_ARG_PED_ROW_BASE;
 	if (r >= SPOONER_MORE_MODEL_ROWS) return SPOONER_MORE_BAD_ARG;
+	for (unsigned i = 0; i < SPOONER_MORE_ANIMAL_GROUPS; ++i)
+		if (r - k_groups[i][0] < k_groups[i][1]) return submit_ped(k_models[r].model, 1);
 	return submit_ped(k_models[r].model, 0);
 }
 

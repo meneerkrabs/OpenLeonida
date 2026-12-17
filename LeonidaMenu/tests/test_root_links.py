@@ -15,12 +15,16 @@ class RootLinks(unittest.TestCase):
         pages = (SRC / 'tables/menu_pages.c').read_text()
         items = (SRC / 'items.c').read_text()
         pad = (SRC / 'pad.c').read_text()
+        mcp = (SRC / 'mcp_menu.c').read_text()
+        valid = mcp[mcp.index('static int mm_page_ok('):mcp.index('/* Appends a decimal')]
         main = pages[pages.index('const MenuItem kMain['):pages.index('const MenuItem kDebug[')]
         entries = re.findall(r'\{ (\w+), (\d+)u \}', pages.split('const MenuPage kPages[')[1])
         count = next(line for line in pad.splitlines() if 'return (int32_t)kPages[0].count' in line)
         switch = items[items.index('if (page == 0 && index >='):items.index('if ((page == COMMUNITY_GARAGE')]
         code = '#include <stdio.h>\n#include "tables.h"\n#include "consumables_menu.h"\n'
         code += ''.join(f'#include "{name}_menu.h"\n' for name in PROVIDERS)
+        code += '#include "debug_menu.h"\n#include "objectbrowser.h"\n#include "spooner_browser.h"\n'
+        code += valid
         code += main + 'const MenuPage kPages[84] = {{kMain, ' + entries[0][1] + '}};\n'
         code += 'static int root_count(int page) {\n' + count + '\nreturn 0; }\n'
         code += 'static int root_item(int page, int index, MenuItem *item) {\n' + switch
@@ -32,7 +36,7 @@ int main(void) {
     int n = root_count(0);
     printf("%d\\n", n);
     for (int i = 0; i < n; ++i) {
-        if (!root_item(0, i, &link) || link.type != 1) return 1;
+        if (!root_item(0, i, &link) || link.type != 1 || !mm_page_ok(link.page)) return 1;
         printf("%d %s\\n", link.page, link.label);
     }
     if (root_item(0, n, &link)) return 2;

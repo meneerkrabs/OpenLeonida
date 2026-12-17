@@ -26,6 +26,16 @@ def items(source, table):
 
 
 class Worklist(unittest.TestCase):
+    def test_only_initializers_count(self):
+        fixture = """/* effect: needs ... {0, 0, 0, 0, 0, "fake"} */
+static const MenuItem kExample[] = {
+    /* effect: needs a consumer */
+    {.action = 55, .arg = 6, .label = "First"},
+    {0, 0, 41, 0, 5, "Second"}, /* effect: needs ... */
+};
+"""
+        self.assertEqual(list(items(fixture, 'kExample')), [('First', '55', '6'), ('Second', '41', '5')])
+
     def test_batches(self):
         data = json.loads((DOCS / 'v06-status.json').read_text())
         for row in data['rows']:

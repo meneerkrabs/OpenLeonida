@@ -1,6 +1,7 @@
 #include <assert.h>
 #include "spooner_more.h"
 #include "spooner_effects.h"
+#include "spooner_menu.h"
 /* Reuse the private recording stubs, not the driver's main program. */
 #define main vehicle_driver_main
 #define g_bodyguardModel stub_model
@@ -17,10 +18,11 @@
 #include "tables.h"
 #undef main
 
-static int removed, refuse_handle;
+static int removed, refuse_handle, refuse_remove;
 int ol_bodyguard_ped_remove(FxEntity ped)
 {
 	assert(ped.slot[0] == OBJ(7));
+	if (refuse_remove) return 0;
 	++removed;
 	return 1;
 }
@@ -57,6 +59,13 @@ static void fixture(uint64_t model)
 	rule(BV_N_PED_POLL, 1, 0); rule(BV_N_MODEL_LOADED, 1, 0); rule(0x6f5ba70, 1, 0);
 }
 
+static void post_row(int page, int index)
+{
+	MenuItem item;
+	assert(spooner_menu_item(page, index, &item, 0));
+	spooner_menu_action(item.action, item.arg);
+}
+
 int main(void)
 {
 	FxEntity h = {{0, 0}};
@@ -68,16 +77,30 @@ int main(void)
 	assert(pair_calls == 1 && tail_calls == 1 && tail_a[2]);
 	uint64_t *p = (uint64_t*)(uintptr_t)tail_a[0];
 	assert(p[0] == pair_rax && p[1] == 5);
+	assert(!spooner_more_chauffeur_tick()); /* must not poll the standalone job */
 	assert(spooner_more_ped_tick(pos, &h) == 1 && h.slot[0] == OBJ(7) && h.slot[1] == 1);
 	assert(spooner_more_ped_tick(pos, &h) == 0);
 	assert(calls(BV_F_PED_CREATE) == 1 && calls(BV_F_PED_RELEASE) == 1);
+	assert(fxc_fn[0] == BV_F_PED_CREATE);
+	const uint8_t* req = (const uint8_t*)(uintptr_t)fxc_a[0][0];
+	const uint32_t tail[3] = {0x77, 0x11223344, 5};
+	assert(memcmp(req + 0x40, pos, sizeof pos) == 0 && memcmp(req + 0x54, tail, sizeof tail) == 0);
 	assert(native_count(BV_N_MODEL_RELEASE) == 1 && fxc_a[fxc_n-1][0] == tail_a[0]);
+
+	/* The callee receives a mutable pointer. Release follows acquisition even
+	 * if start invalidates the first word before cancellation. */
+	fixture(models[0].model);
+	assert(spooner_more_peds_animals(SPOONER_MORE_ARG_PED_ROW_BASE) == SPOONER_MORE_OK);
+	*(uint64_t*)(uintptr_t)tail_a[0] = 0;
+	assert(spooner_more_ped_tick(0, &h) < 0);
+	assert(calls(BV_F_PED_RELEASE) == 1 && native_count(BV_N_MODEL_RELEASE) == 1);
 
 	int r = spooner_more_find_ped_row("cs_tal_kb");
 	assert(r >= 0);
 	fixture(models[r].model);
 	pair_rdx = 0; /* v0.6 tests eax, not edx */
-	assert(spooner_more_type_ped("cs_tal_kb") == SPOONER_MORE_OK);
+	post_row(SPOONER_MENU_PAGE_SPAWN, 6);
+	assert(!spooner_more_ped_menu_tick(0, "cs_tal_kb", pos, &h) && !g_spoonerReq);
 	assert(fx_host_calls[0].args[0] == models[r].model);
 	assert(spooner_more_ped_tick(pos, &h) == 1);
 	assert(calls(BV_F_PED_RELEASE) == 1 && native_count(BV_N_MODEL_RELEASE) == 1);
@@ -102,7 +125,9 @@ int main(void)
 	uint64_t animal;
 	spooner_more_animal_pick(1, &seed, &animal, &r);
 	fixture(animal);
-	assert(spooner_more_spawn_animal(1) == SPOONER_MORE_OK);
+	g_spoonerAnimal = 1;
+	post_row(SPOONER_MENU_PAGE_EXTRAS, 5);
+	assert(!spooner_more_ped_menu_tick(0, 0, pos, &h) && !g_spoonerReq);
 	assert(fx_host_calls[0].args[0] == animal);
 	assert(spooner_more_ped_tick(pos, &h) == 1 && spooner_effects_count(SPOONER_KIND_ANIMAL) == 1);
 	for (int i = 1; i < SPOONER_ROSTER_MAX; ++i)
@@ -133,6 +158,7 @@ int main(void)
 	uint64_t pool = HEAP + 0x1000, slots = HEAP + 0x1200;
 	setg(BV_VEH_POOL, pool); w64(pool, OBJ(2)); w64(pool + 0x20, slots);
 	w32(pool + 8, 0x200); w32(pool + 0xc, 1);
+	assert(!bodyguard_effects_post(BODYGUARD_ATTACKERS_PAGE, start->action, start->arg));
 	assert(bodyguard_effects_post(BODYGUARD_OTHER_PEDS_PAGE, start->action, start->arg));
 	assert(!fx_host_count);
 	bodyguard_effects_tick();
@@ -145,13 +171,34 @@ int main(void)
 	assert(bodyguard_effects_post(BODYGUARD_OTHER_PEDS_PAGE, dismiss->action, dismiss->arg));
 	bodyguard_effects_tick();
 	assert(removed == 1 && calls(BV_F_DELETE_VEHICLE) == 1);
+	assert(spooner_more_chauffeur_dismiss() && removed == 1 && calls(BV_F_DELETE_VEHICLE) == 1);
 	assert(calls(BV_F_PED_RELEASE) == 1 && native_count(BV_N_MODEL_RELEASE) == 2);
 
 	spooner_more_animal_pick(1, &seed, &animal, &r);
 	fixture(animal);
 	fx_host_rule_result[2][0] = 0;
 	assert(spooner_more_spawn_animal(1) == SPOONER_MORE_OK);
-	assert(spooner_more_ped_tick(pos, &h) < 0 && removed == 2);
+	refuse_remove = 1;
+	assert(spooner_more_ped_tick(pos, &h) < 0 && removed == 1);
+	assert(spooner_more_spawn_animal(1) == SPOONER_MORE_BUSY);
+	refuse_remove = 0;
+	assert(!spooner_more_ped_tick(pos, &h) && removed == 2);
+
+	fixture(models[391].model);
+	post_row(SPOONER_MENU_PAGE_SPAWN, 5);
+	assert(!spooner_more_ped_menu_tick(SPOONER_MORE_ARG_PED_ROW_BASE + 391, 0, pos, &h) && !g_spoonerReq);
+	post_row(SPOONER_MENU_PAGE_EXTRAS, 2); /* do not consume Drop stash bag */
+	assert(spooner_more_ped_menu_tick(0, 0, pos, &h) == 1);
+	assert(g_spoonerReq == SPOONER_MENU_ACTION_DROP_STASH);
+	assert(spooner_more_ped_menu_tick(0, 0, pos, &h) == 0 && g_spoonerReq == SPOONER_MENU_ACTION_DROP_STASH);
+	assert(spooner_effects_count(SPOONER_KIND_ANIMAL) == 1);
+
+	fixture(BV_CHAUFFEUR_PED);
+	setg(BV_A_WAYPOINT_CTX, HEAP + 0x500);
+	assert(spooner_more_chauffeur(1) == SPOONER_MORE_OK);
+	assert(spooner_more_chauffeur_dismiss() && spooner_more_chauffeur_dismiss());
+	assert(native_count(BV_N_MODEL_RELEASE) == 1 && !pair_calls);
+	assert(spooner_more_chauffeur_tick() == 0);
 
 	fixture(models[0].model);
 	refuse_handle = 1;

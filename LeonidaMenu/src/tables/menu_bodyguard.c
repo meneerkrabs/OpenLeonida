@@ -239,9 +239,9 @@ const MenuItem kBodyguardOtherPeds[7] __attribute__((section(".table.kBodyguardO
     {.type = 6, .label = "Pet & chauffeur"},
     /* effect: needs a console run; v0.6 group 8 case 0xd, creation kind 3 .text 0x44cb8..0x44ec0 (0x713c070, 14 slots); test_bodyguard_more (built in bodyguard_more.c) */
     {.type = 4, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_PET, .label = "Pet", .value = &g_bodyguard.pet, .min = 0, .max = 2, .names = kPet},
-    /* effect: needs vehicle creation FUN_0019bc68/FUN_0015d11c, waypoint FUN_0015cca6 and ground z FUN_0019b396; the drive task FUN_0019bec5 is in bodyguard_more.c (bm_chauffeur_task) */
+    /* effect: needs console verification of ped start, seats and drive; host-only job in bodyguard_veh.c and spooner_more.c */
     {.type = 4, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_CHAUFFEUR, .label = "Chauffeur to waypoint", .value = &g_bodyguard.chauffeur, .min = 0, .max = 2, .names = kChauffeur},
-    /* effect: needs a console run; v0.6 group 8 case 0xf; vacuous until a chauffeur producer exists (built in bodyguard_more.c) */
+    /* effect: needs a console run; v0.6 group 8 case 0xf; live chauffeur creation remains blocked (host-only dismissal in spooner_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_EXTRA, .arg = BODYGUARD_PED_DISMISS_CHAUFFEUR, .label = "Dismiss chauffeur"},
     {.type = 6, .label = "Clean up"},
     /* effect: bodyguard_effects.c; v0.6 FUN_0013e60e group 8 case 9, sweep implemented extra-ped roster */

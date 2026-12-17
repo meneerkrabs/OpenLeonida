@@ -142,6 +142,8 @@ int spooner_more_drop_stash(int cash);        /* plans from live state; then BLO
 int spooner_more_spawn_animal(int group);     /* model from first roll, variant from second */
 int spooner_more_chauffeur(int speed_choice);
 #if SPOONER_MORE_PED_CAPABLE
+/* Serialized host fixture: row_arg and name stand in for the catalogue and keyboard. */
+int spooner_more_ped_menu_tick(int row_arg, const char* name, const float target[3], FxEntity* out);
 int spooner_more_chauffeur_tick(void);
 int spooner_more_chauffeur_dismiss(void);
 #endif

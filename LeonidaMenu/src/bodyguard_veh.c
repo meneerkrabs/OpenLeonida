@@ -293,10 +293,8 @@ void bv_ped_start(uint64_t result[2], void *scratch)
 static void ped_job_release(BvPedJob *job)
 {
 	if (!job->model) return;
-	if ((uint32_t)job->prepared[0]) {
-		uint64_t r[1] = {(uintptr_t)job->prepared};
-		fx_call(BV_F_PED_RELEASE, r, 1);
-	}
+	uint64_t r[1] = {(uintptr_t)job->prepared};
+	fx_call(BV_F_PED_RELEASE, r, 1);
 	uint64_t m[2] = {job->model, 0};
 	fx_native(BV_N_MODEL_RELEASE, m, 2, 0);
 	job->model = 0;
@@ -305,13 +303,14 @@ static void ped_job_release(BvPedJob *job)
 int bv_ped_job_begin(BvPedJob *job, uint64_t model)
 {
 	if (job->model || job->unresolved || !model) return 0;
-	*job = (BvPedJob){.model = model};
+	*job = (BvPedJob){0};
 	uint64_t m[2] = {model, 0};
 	fx_native(BV_N_MODEL_REQUEST, m, 2, 0);
 	if (!bv_ped_prepare(model, job->prepared)) {
-		ped_job_release(job);
+		fx_native(BV_N_MODEL_RELEASE, m, 2, 0);
 		return 0;
 	}
+	job->model = model; /* ownership survives changes to the mutable prepared block */
 	bv_ped_start(job->prepared, job->scratch);
 	return 1;
 }
@@ -386,7 +385,7 @@ int bv_chauffeur_start(BvChauffeur *c, BvQueue *q, FxEntity player, const float 
 	float xy[2];
 	(void)slow_timers;
 	if (toast) *toast = 0;
-	if (c->state != BV_CH_IDLE && c->state != BV_CH_DRIVE) return 0;
+	if (c->job.model || c->job.unresolved || (c->state != BV_CH_IDLE && c->state != BV_CH_DRIVE)) return 0;
 	if (!bv_waypoint(xy)) { if (toast) *toast = 1; return 0; }            /* FUN_0019b396 toast */
 	c->speed_choice = speed_choice;
 	c->job.ticks = 0;
