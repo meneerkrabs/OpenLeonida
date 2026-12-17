@@ -23,6 +23,15 @@ class Embedded(unittest.TestCase):
    self.assertEqual(int(ctypes.c_int.in_dll(lib,'ol_host_tp_calls').value),1)
    xs=(ctypes.c_float*3).in_dll(lib,'ol_host_tp');self.assertAlmostEqual(xs[0],219.32,places=2);self.assertAlmostEqual(xs[1],-256.91,places=2)
    self.assertTrue(req('tools/call',{'name':'teleport','arguments':{'x':'nan','y':0,'z':0}})['result']['isError'])
+   for value in ('50000.0001','-50001','1e39','1e309','0e309','1e4294967296','NaN','Infinity','-Infinity'):
+    raw=json.dumps(dict(jsonrpc='2.0',id=7,method='tools/call',params={'name':'teleport','arguments':{'x':'VALUE','y':2,'z':3}})).replace('"VALUE"',value)
+    self.assertGreater(lib.ol_mcp_dispatch(raw.encode(),buf,len(buf)),0)
+    self.assertTrue(json.loads(buf.value)['result'].get('isError'),value)
+   self.assertTrue(req('tools/call',{'name':'teleport','arguments':{'x':1,'y':2,'z':49999.001}})['result']['isError'])
+   self.assertEqual(ctypes.c_int.in_dll(lib,'ol_host_tp_calls').value,1)
+   self.assertTrue(req('tools/call',{'name':'save_location','arguments':{'name':'Bad','x':0,'y':1e39,'z':1}})['result']['isError'])
+   walk=req('tools/call',{'name':'teleport','arguments':{'x':1,'y':2,'z':50000,'walk':True}})
+   self.assertEqual(walk['result']['content'][0]['text'],'walk queued')
    # native_call: handler + mixed hex/decimal/float slots reach the menu action, lanes come back
    nc=req('tools/call',{'name':'native_call','arguments':{'handler':'0x70d1e10','args':['0x6C0DA6B3A572B265']}})
    self.assertNotIn('isError',nc['result'])

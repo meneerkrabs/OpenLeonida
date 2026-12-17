@@ -3,6 +3,7 @@
  * GAME_VEHICLE_DATA_LOOKUP (veh_item_tick). The field offsets are the ones v0.6 reads at the cited sites. */
 #include "vehsub_game.h"
 #include "offsets.h"
+#include "tp_safety.h"
 #include "tables.h" /* kVeh */
 
 /* hook_vehicle.inc veh_resolve: ((intptr_t (*)(Entity*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(e); v0.6 FUN_0015bae8. */
@@ -42,8 +43,9 @@ int32_t vehsub_game_category_token(uintptr_t data, uint32_t category)
  * hook_vehicle.inc veh_spawn_tick compares (`*(uint64_t*)(info + 0x60) != state.model`). */
 uint64_t vehsub_game_vehicle_model(uintptr_t object)
 {
-	uint8_t* info = object ? *(uint8_t**)(object + 0x20) : 0;
-	return info ? *(uint64_t*)(info + 0x60) : 0;
+	if (!tp_pointer(object, 0x28)) return 0;
+	uintptr_t info = *(uintptr_t*)(object + 0x20);
+	return tp_pointer(info, 0x68) ? *(uint64_t*)(info + 0x60) : 0;
 }
 
 /* FUN_0015ee07: finds the model's row in the vehicle table (v0.6 .rodata 0xf1e30 = kVeh, 16-byte rows) and
@@ -62,5 +64,5 @@ int vehsub_game_vehicle_is_aircraft(uintptr_t object)
 /* v0.6 .text 0x42152: mov al, byte ptr [r12 + 0xfa] with r12 the vehicle object. */
 int vehsub_game_vehicle_class(uintptr_t object)
 {
-	return object ? *(uint8_t*)(object + 0xfa) : -1;
+	return tp_pointer(object, 0xfb) ? *(uint8_t*)(object + 0xfa) : -1;
 }

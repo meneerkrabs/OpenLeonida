@@ -34,7 +34,7 @@ static void bs_scan(void)
 	if (!player || !records || !buckets || bucket_count > 0x10000) goto done;
 
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-	if (!(ped.slot[0] | ped.slot[1])) goto done;
+	if (!tp_entity(ped.slot)) goto done;
 	(void)nat_vec3(NATIVE_GET_ENTITY_COORDS, (uint64_t[]){ped.slot[0], ped.slot[1], 1}, 3);
 	uint32_t build_sex = (*(uint8_t*)(player + 0x294) & 4) ? 0x1c2b2213 : 0x6d155a1b;
 

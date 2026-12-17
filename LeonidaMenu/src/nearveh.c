@@ -1,6 +1,7 @@
 /* Teleport > Nearby vehicles (contract: nearveh.h). Freestanding: no libc. */
 #include "nearveh.h"
 #include "tp_move.h"
+#include "tp_safety.h"
 #include <stddef.h>
 
 static int g_count;
@@ -12,7 +13,8 @@ static char scan_status[40];
 int nearveh_scan(const OlVehPool* pool, const void* current, float px, float py, int min_m, NearVeh* out, int max)
 {
 	int n = 0;
-	if (!pool || !pool->count || !pool->entries || !pool->flags || !pool->stride || max <= 0 || !out) return 0;
+	if (!tp_pointer((uintptr_t)pool, sizeof *pool) || !tp_coord(px) || !tp_coord(py) || max <= 0 || !out) return 0;
+	if (!tp_pool(pool->entries, pool->stride, pool->count, pool->flags)) return 0;
 	if (max > NEARVEH_MAX) max = NEARVEH_MAX;
 	for (uint32_t i = 0; i < pool->count; ++i) {
 		if ((*(const uint32_t*)(pool->flags + (uintptr_t)i * 4) & 0x1ffff) != 0x1ffff) continue;
@@ -26,6 +28,7 @@ int nearveh_scan(const OlVehPool* pool, const void* current, float px, float py,
 		v.x = p[0] + cell[0] * 32.0f;
 		v.y = p[1] + cell[1] * 32.0f;
 		v.z = p[2] + cell[2] * 32.0f;
+		if (!tp_position(v.x, v.y, v.z)) continue;
 		float dx = v.x - px, dy = v.y - py;
 		v.dist = dx * dx + dy * dy;
 		if (!tp_nearest_distance_ok(v.dist, min_m)) continue;

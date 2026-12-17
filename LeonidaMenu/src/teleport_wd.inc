@@ -26,7 +26,7 @@ static void wd_tick(void)
 			if (++w->ticks < 301) return;
 		} else {
 			NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-			if (ped.slot[0] | ped.slot[1]) {
+			if (tp_entity(ped.slot)) {
 				uint64_t coords_args[] = {ped.slot[0], ped.slot[1], 1};
 				(void)nat_vec3(NATIVE_GET_ENTITY_COORDS, coords_args, 3);
 				result =
@@ -46,7 +46,7 @@ static void wd_tick(void)
 	g_wdReq = 0;
 	g_wdVar = 0;
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-	if (!(ped.slot[0] | ped.slot[1])) {
+	if (!tp_entity(ped.slot)) {
 		sound(6);
 		return;
 	}

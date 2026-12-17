@@ -58,6 +58,14 @@ typedef struct OutfitHandle {
 
 static uint64_t outfit_tick_z[2];
 
+static uintptr_t outfit_appearance(const uint64_t* ped)
+{
+	uintptr_t object = ((uintptr_t (*)(const uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(ped);
+	if (!tp_pointer(object, 0x28)) return 0;
+	uintptr_t info = *(uintptr_t*)(object + 0x20);
+	return tp_pointer(info, 0x68) ? *(uintptr_t*)(info + 0x60) : 0;
+}
+
 /* inlined into teleport_tick @ 0x6260-0x6639, 0x6c3f-0x6d3f */
 static void outfit_tick(void)
 {
@@ -69,18 +77,17 @@ static void outfit_tick(void)
 		if (!request) return;
 		g_ofReq = 0;
 		NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-		if (!(ped.slot[0] | ped.slot[1])) {
+		if (!tp_entity(ped.slot)) {
 			sound(6);
 			return;
 		}
 		(void)nat3(NATIVE_GET_ENTITY_COORDS, ped.slot[0], ped.slot[1], 1);
-		uintptr_t object = ((uintptr_t (*)(const uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(ped.slot);
-		if (!object || !*(uintptr_t*)(*(uintptr_t*)(object + 0x20) + 0x60)) {
+		if (!outfit_appearance(ped.slot)) {
 			sound(6);
 			return;
 		}
-		object = ((uintptr_t (*)(const uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(ped.slot);
-		uintptr_t appearance = object ? *(uintptr_t*)(*(uintptr_t*)(object + 0x20) + 0x60) : 0;
+		uintptr_t appearance = outfit_appearance(ped.slot);
+		if (!tp_pointer(appearance, 1)) { sound(6); return; }
 		*handle = ((OutfitHandle (*)(uintptr_t, uint32_t))(uintptr_t)GAME_APPEARANCE_CREATE)(appearance, request);
 		if (!(uint32_t)handle->id) {
 			sound(6);
@@ -100,7 +107,7 @@ static void outfit_tick(void)
 		if (++*ticks < 301) return;
 	} else {
 		NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-		if (ped.slot[0] | ped.slot[1]) {
+		if (tp_entity(ped.slot)) {
 			(void)nat3(NATIVE_GET_ENTITY_COORDS, ped.slot[0], ped.slot[1], 1);
 			uint64_t args[] = {ped.slot[0], ped.slot[1], handle->id, handle->generation, 0};
 			result = (nat_call(NATIVE_0x33E80177B03DA5B6, args, 5) & 1) ? 3 : 6;
@@ -166,15 +173,22 @@ typedef struct TeleportPool {
 	uintptr_t reserved[2], flags;
 } TeleportPool;
 
+static void tp_menu_floor(float x, float y, float z)
+{
+	if (!tp_start_floor(x, y, z)) tp_sound(6);
+}
+
 /* inlined into teleport_tick @ 0xade8-0xb44d */
 static void warp_tick(void)
 {
 	if (!g_warp.active) {
 		if (g_noShuffle) {
 			NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
+			if (!tp_entity(ped.slot)) return;
 			uint64_t args[] = {ped.slot[0], ped.slot[1], 0};
 			NativeResult vehicle = nat_result(NATIVE_GET_VEHICLE_PED_IS_IN, args, 3);
 			int occupied = (vehicle.slot[0] | vehicle.slot[1]) != 0;
+			if (occupied && !tp_entity(vehicle.slot)) return;
 			(void)nat4(NATIVE_SET_PED_CONFIG_FLAG, ped.slot[0], ped.slot[1], 0x33, occupied);
 			g_noShuffle = occupied;
 		}
@@ -183,11 +197,14 @@ static void warp_tick(void)
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
 	uintptr_t vehicle = g_warp.vehicle;
 	int seat = g_warp.seat;
+	if (!tp_entity(ped.slot) || !tp_entity(g_warp.vehicle_id) || !tp_pointer(vehicle, 0xa0) ||
+	    seat < -1 || seat > 14) goto invalid_warp;
 	uint32_t vehicle_id = *(uint32_t*)(vehicle + 0x9c);
 	uintptr_t (*occupants)(uint32_t) = (void*)(uintptr_t)GAME_VEHICLE_SEATS;
 	if (g_warp.attempts) {
 		uintptr_t seats = occupants(vehicle_id);
-		if (seat > 14 || !seats || ((*(uint32_t*)(seats + 0x88 + (intptr_t)seat * 4) & 0x1ffff) == 0x1ffff)) {
+		if (seats && !tp_pointer(seats, 0xc4)) goto invalid_warp;
+		if (!seats || ((*(uint32_t*)(seats + 0x88 + (intptr_t)seat * 4) & 0x1ffff) == 0x1ffff)) {
 			uint64_t args[] = {ped.slot[0], ped.slot[1], g_warp.vehicle_id[0], g_warp.vehicle_id[1],
 			                   (uint64_t)(int64_t)seat};
 			(void)nat_call(NATIVE_0x61E3F9C208A4F29D, args, 5);
@@ -196,13 +213,15 @@ static void warp_tick(void)
 	}
 	uintptr_t local_ped = *(uintptr_t*)(uintptr_t)GAME_LOCAL_PED_POINTER;
 	uintptr_t seats = occupants(vehicle_id);
-	uint32_t occupant = seat < 15 && seats ? *(uint32_t*)(seats + 0x88 + (intptr_t)seat * 4) & 0x1ffff : 0x1ffff;
+	if ((local_ped && !tp_pointer(local_ped, 0xa0)) || (seats && !tp_pointer(seats, 0xc4))) goto invalid_warp;
+	uint32_t occupant = seats ? *(uint32_t*)(seats + 0x88 + (intptr_t)seat * 4) & 0x1ffff : 0x1ffff;
 	if (!g_warp.attempts && g_warp.active == 15 && local_ped && occupant != 0x1ffff &&
 	    occupant != (*(uint32_t*)(local_ped + 0x9c) & 0x1ffff)) {
 		TeleportPool* pool = *(TeleportPool**)(uintptr_t)GAME_PED_POOL;
-		if (pool && occupant < pool->count && pool->flags && pool->entries &&
+		if (tp_pointer((uintptr_t)pool, sizeof *pool) && occupant < pool->count &&
+		    tp_pool(pool->entries, pool->stride, pool->count, pool->flags) &&
 		    (*(uint32_t*)(pool->flags + (uintptr_t)occupant * 4) & 0x1ffff) == 0x1ffff) {
-			uint64_t entity[4] = {0};
+			_Alignas(16) uint64_t entity[4] = {0};
 			((void (*)(uintptr_t, uint64_t*, int))(uintptr_t)GAME_HANDLE_FROM_ENTITY)(
 			    pool->entries + (uintptr_t)pool->stride * occupant, entity, 2);
 			const float* forward = (const float*)(vehicle + 0x50);
@@ -210,6 +229,7 @@ static void warp_tick(void)
 			const int16_t* cell = (const int16_t*)(vehicle + 0x7c);
 			float xy_values[2] = {position[0] + cell[0] * 32.0f - forward[1] * 3.0f,
 			                      position[1] + cell[1] * 32.0f + forward[0] * 3.0f};
+			if (!tp_entity(entity) || !tp_position(xy_values[0], xy_values[1], position[2] + 1.0f)) goto invalid_warp;
 			uint64_t xy;
 			__builtin_memcpy(&xy, xy_values, sizeof(xy));
 			uint64_t args[] = {entity[0], entity[1], xy, nat_float(position[2] + 1.0f), nat_float(1e9f), 0, 0, 0};
@@ -218,7 +238,8 @@ static void warp_tick(void)
 		g_warp.attempts = 1;
 	} else if (!g_warp.attempts && local_ped) {
 		seats = occupants(vehicle_id);
-		occupant = seat < 15 && seats ? *(uint32_t*)(seats + 0x88 + (intptr_t)seat * 4) & 0x1ffff : 0x1ffff;
+		if (seats && !tp_pointer(seats, 0xc4)) goto invalid_warp;
+		occupant = seats ? *(uint32_t*)(seats + 0x88 + (intptr_t)seat * 4) & 0x1ffff : 0x1ffff;
 		if (occupant == (*(uint32_t*)(local_ped + 0x9c) & 0x1ffff)) {
 			g_warp.active = 0;
 			return;
@@ -227,8 +248,12 @@ static void warp_tick(void)
 	if (++g_warp.active > 30) {
 		g_warp.active = 0;
 		g_warp.attempts = 0;
-		tp_start_floor(g_warp.x, g_warp.y, g_warp.z + 1.0f);
+		tp_menu_floor(g_warp.x, g_warp.y, g_warp.z + 1.0f);
 	}
+	return;
+invalid_warp:
+	g_warp.active = g_warp.attempts = 0;
+	tp_sound(6);
 }
 
 /* inlined into teleport_tick @ 0xb44e-0xc392 */
@@ -237,15 +262,17 @@ static void teleport_request(void)
 #ifdef OL_SELF_TELEPORT
 	/* Zelftest zonder RPC: de loader zet coördinaten op CTRL+0x134 en een vlag op CTRL+0x130.
 	 * Zo is de teleport te beproeven ook als het bestandskanaal wegvalt. */
-	if (g_args) {
+	if (tp_pointer((uintptr_t)g_args, sizeof *g_args)) {
 		volatile uint32_t *trig = (volatile uint32_t *)((char *)g_args + 0x130);
 		if (*trig) {
 			const volatile float *c = (const volatile float *)((char *)g_args + 0x134);
-			g_tpSaved[0] = c[0];
-			g_tpSaved[1] = c[1];
-			g_tpSaved[2] = c[2];
-			g_tpHasSaved = true;
+			float x = c[0], y = c[1], z = c[2];
 			*trig = 0;
+			if (!tp_floor_target(x, y, z)) { tp_sound(6); return; }
+			g_tpSaved[0] = x;
+			g_tpSaved[1] = y;
+			g_tpSaved[2] = z;
+			g_tpHasSaved = true;
 			g_tpReq = 7;
 		}
 	}
@@ -253,35 +280,40 @@ static void teleport_request(void)
 	int request = g_tpReq;
 	if (!request) return;
 	g_tpReq = 0;
+	if (request == 7 && g_tpHasSaved && !tp_floor_target(g_tpSaved[0], g_tpSaved[1], g_tpSaved[2])) {
+		tp_sound(6);
+		return;
+	}
 	/* Markers voor de loader (CTRL+0x120): 10 = aangevraagd, 11 = ped gelezen, 12 = coords
 	 * gelezen, 13 = tp_start_floor ingegaan. Zo wijst de laatste regel de crash aan. */
-	if (g_args) *(volatile uint32_t*)((char*)g_args + 0x120) = 10;
+	if (tp_pointer((uintptr_t)g_args, sizeof *g_args)) *(volatile uint32_t*)((char*)g_args + 0x120) = 10;
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-	if (g_args) *(volatile uint32_t*)((char*)g_args + 0x120) = 11;
-	if (!(ped.slot[0] | ped.slot[1])) {
-		sound(6);
+	if (tp_pointer((uintptr_t)g_args, sizeof *g_args)) *(volatile uint32_t*)((char*)g_args + 0x120) = 11;
+	if (!tp_entity(ped.slot)) {
+		tp_sound(6);
 		return;
 	}
 	uint64_t coord_args[] = {ped.slot[0], ped.slot[1], 1};
 	NativeVector3 pos = nat_vec3(NATIVE_GET_ENTITY_COORDS, coord_args, 3);
-	if (g_args) *(volatile uint32_t*)((char*)g_args + 0x120) = 12;
+	if (tp_pointer((uintptr_t)g_args, sizeof *g_args)) *(volatile uint32_t*)((char*)g_args + 0x120) = 12;
 	switch (request) {
 	case 6:
+		if (!tp_floor_target(pos.x, pos.y, pos.z)) break;
 		g_tpSaved[0] = pos.x;
 		g_tpSaved[1] = pos.y;
 		g_tpSaved[2] = pos.z;
 		g_tpHasSaved = true;
-		sound(3);
+		tp_sound(3);
 		return;
 	case 7:
 		if (g_tpHasSaved) {
-			tp_start_floor(g_tpSaved[0], g_tpSaved[1], g_tpSaved[2]);
+			tp_menu_floor(g_tpSaved[0], g_tpSaved[1], g_tpSaved[2]);
 			return;
 		}
 		break;
 	case 8: {
 		uintptr_t player = *(uintptr_t*)(uintptr_t)GAME_LOCAL_PED_POINTER;
-		if (!player) break;
+		if (!tp_pointer(player, 0x58) || !tp_floor_target(pos.x, pos.y, pos.z)) break;
 		const float* forward = (const float*)(player + 0x50);
 		float length;
 		float square = forward[0] * forward[0] + forward[1] * forward[1];
@@ -292,15 +324,18 @@ static void teleport_request(void)
 		float end_xy[2];
 		/* Leonida v0.6 "Forward distance (m)" slider; 25 m when untouched */
 		if (!tp_forward_target(start_xy, forward, (float)tp_clamp_distance(g_tpFwdDist), end_xy)) break;
+		if (!tp_floor_target(end_xy[0], end_xy[1], pos.z)) break;
 		uint64_t start, end;
 		__builtin_memcpy(&start, start_xy, sizeof(start));
 		__builtin_memcpy(&end, end_xy, sizeof(end));
 		uint64_t cast_args[] = {start, nat_float(pos.z + 0.5f), end, nat_float(pos.z + 0.5f), 19, 0, 0, 0};
 		uint64_t ray = nat_call(NATIVE_0x5CE1AA79C886F927, cast_args, 8);
-		int hit = 0;
-		float hit_pos[8] = {0}, normal[8] = {0}, entity[8] = {0};
+		if (!ray || tp_sentinel(ray)) break;
+		_Alignas(16) int hit = 0;
+		_Alignas(16) float hit_pos[8] = {0}, normal[8] = {0}, entity[8] = {0};
 		uint64_t result_args[] = {ray, (uintptr_t)&hit, (uintptr_t)hit_pos, (uintptr_t)normal, (uintptr_t)entity, 0};
 		if ((uint32_t)nat_call(NATIVE_0xAEF704E212175383, result_args, 6) == 2 && hit) {
+			if (!tp_position(hit_pos[0], hit_pos[1], hit_pos[2])) break;
 			float ax = hit_pos[0] - pos.x, ay = hit_pos[1] - pos.y;
 			float dist, squared = ax * ax + ay * ay;
 			__asm__("sqrtss %1, %0" : "=x"(dist) : "x"(squared));
@@ -309,28 +344,29 @@ static void teleport_request(void)
 			end_xy[0] = pos.x + dist * dx;
 			end_xy[1] = pos.y + dist * dy;
 		}
-		tp_start_floor(end_xy[0], end_xy[1], pos.z);
+		tp_menu_floor(end_xy[0], end_xy[1], pos.z);
 		return;
 	}
 	/* Leonida v0.6 "Movement & height": straight up by the picked altitude, or the fixed 4 km */
 	case 100:
-		tp_start_floor(pos.x, pos.y, pos.z + (float)tp_up_height(g_tpUpAlt));
+		tp_menu_floor(pos.x, pos.y, pos.z + (float)tp_up_height(g_tpUpAlt));
 		return;
 	case 101:
-		tp_start_floor(pos.x, pos.y, pos.z + (float)tp_space_height());
+		tp_menu_floor(pos.x, pos.y, pos.z + (float)tp_space_height());
 		return;
 	/* Saved locations: "Save current location" asks for name and author, then writes the file */
 	case 106:
+		if (!tp_floor_target(pos.x, pos.y, pos.z)) break;
 		if (!debug_search_busy() && !viceonline_osk_busy() && !bodyguard_extra_keyboard_busy() &&
 		    !spooner_browser_keyboard_busy())
 			savedloc_save_begin(pos.x, pos.y, pos.z);
-		else sound_hash(0x45021b6f);
+		else tp_sound(3);
 		return;
 	/* Teleport > Map locations: the icon chosen with action 207 */
 	case 104: {
 		MaplocHit h;
 		if (maploc_get(g_maplocIdx, &h)) {
-			tp_start_street(h.x, h.y);
+			if (!tp_start_street(h.x, h.y)) tp_sound(6);
 			return;
 		}
 		break;
@@ -339,7 +375,7 @@ static void teleport_request(void)
 	case 102: {
 		SavedLoc loc;
 		if (savedloc_get(g_tpSavedIdx, &loc)) {
-			tp_start_floor(loc.x, loc.y, loc.z);
+			tp_menu_floor(loc.x, loc.y, loc.z);
 			return;
 		}
 		break;
@@ -347,14 +383,16 @@ static void teleport_request(void)
 	/* Teleport > Nearby vehicles: the row chosen with action 204 */
 	case 103: {
 		const NearVeh* v = nearveh_row(g_nvIdx);
-		if (!v || *(uint8_t*)(v->object + 0x30) != 2) break;
+		if (!v || !tp_pointer(v->object, 0xa0) || *(uint8_t*)(v->object + 0x30) != 2) break;
 		int seat = (int)free_seat(v->object, g_tpSeat == 1, 0);
+		if (seat == -99) break;
 		warp_seat(v->x, v->y, ped.slot, v->object, seat);
 		return;
 	}
 	case 9: {
 		uint64_t args[] = {ped.slot[0], ped.slot[1], 0};
 		NativeResult current = nat_result(NATIVE_GET_VEHICLE_PED_IS_IN, args, 3);
+		if ((current.slot[0] | current.slot[1]) && !tp_entity(current.slot)) break;
 		uintptr_t current_object =
 		    (current.slot[0] | current.slot[1])
 		        ? ((uintptr_t (*)(const uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(current.slot)
@@ -365,7 +403,7 @@ static void teleport_request(void)
 		int best_seat = -1;
 		int32_t type = g_tpNearestType;
 		float best_x = 0, best_y = 0, best_distance = 1e18f;
-		if (pool && pool->count && pool->entries && pool->flags) {
+		if (tp_pointer((uintptr_t)pool, sizeof *pool) && tp_pool(pool->entries, pool->stride, pool->count, pool->flags)) {
 			for (uint32_t i = 0; i < pool->count; ++i) {
 				if ((*(uint32_t*)(pool->flags + (uintptr_t)i * 4) & 0x1ffff) != 0x1ffff) continue;
 				uintptr_t object = pool->entries + (uintptr_t)pool->stride * i;
@@ -373,6 +411,7 @@ static void teleport_request(void)
 				const float* p = (const float*)(object + 0x70);
 				const int16_t* cell = (const int16_t*)(object + 0x7c);
 				float x = p[0] + cell[0] * 32.0f, y = p[1] + cell[1] * 32.0f;
+				if (!tp_position(x, y, p[2])) continue;
 				float dx = x - pos.x, dy = y - pos.y;
 				float distance = dx * dx + dy * dy;
 				/* Leonida v0.6 "Nearest: not closer than (m)": skip vehicles inside the ring */
@@ -385,10 +424,10 @@ static void teleport_request(void)
 				uint32_t vehicle_id = *(uint32_t*)(object + 0x9c);
 				uintptr_t layout = ((uintptr_t (*)(uint32_t))(uintptr_t)GAME_VEHICLE_LAYOUT)(vehicle_id);
 				uint32_t seat_count = 0;
-				if (layout) {
+				if (tp_pointer(layout, 0x678)) {
 					uintptr_t seats_data = *(uintptr_t*)(layout + 0x670);
 					if (!seats_data) seats_data = *(uintptr_t*)(layout + 0x668);
-					if (seats_data) seat_count = *(uint8_t*)(seats_data + 0x83d);
+					if (tp_pointer(seats_data, 0x83e)) seat_count = *(uint8_t*)(seats_data + 0x83d);
 				}
 				if (!seat_count) continue;
 				if (g_tpSeat != 1) {
@@ -400,11 +439,12 @@ static void teleport_request(void)
 					continue;
 				}
 				uintptr_t seats = occupants(vehicle_id);
-				if (!seats || (*(uint32_t*)(seats + 0x84) & 0x1ffff) == 0x1ffff || seat_count < 2) continue;
+				if (!tp_pointer(seats, 0x88) || (*(uint32_t*)(seats + 0x84) & 0x1ffff) == 0x1ffff || seat_count < 2) continue;
 				uint32_t limit = seat_count - 2;
 				if (limit >= 14) limit = 14;
 				for (uint32_t s = 0; s <= limit; ++s) {
 					seats = occupants(vehicle_id);
+					if (seats && !tp_pointer(seats, 0xc4)) break;
 					if (!seats || (*(uint32_t*)(seats + 0x88 + (intptr_t)s * 4) & 0x1ffff) == 0x1ffff) {
 						best_distance = distance;
 						best_vehicle = object;
@@ -429,10 +469,11 @@ static void teleport_request(void)
 		if (request == 10) {
 			if (!hero_vehicle((uint64_t*)(void*)location, (uint64_t*)&vehicle)) break;
 		} else {
-			if (g_tpPlace < 0) break;
+			if (g_tpPlace < 0 || g_tpPlace >= 16) break;
 			/* The original fetches the preview state twice (0xbb64, 0xbd17), so each
 			   site carries its own copy of the magic check and 0x550 clear. */
-			if ((uint32_t)g_tpPlace >= (uint32_t)preview_get()->count) break;
+			int32_t count = preview_get()->count;
+			if (count > 16 || g_tpPlace >= count) break;
 			uint8_t* record = (uint8_t*)preview_get() + 0x10 + (intptr_t)g_tpPlace * 0x28;
 			__builtin_memcpy(location, record + 0x0c, sizeof(location));
 			if (pv_alive((intptr_t)record))
@@ -440,8 +481,9 @@ static void teleport_request(void)
 			else
 				vehicle = (uintptr_t)vehicle_at(location);
 		}
+		if (!tp_position(location[0], location[1], location[2]) || (vehicle && !tp_pointer(vehicle, 0xa0))) break;
 		if (!vehicle || *(uint8_t*)(vehicle + 0x30) != 2) {
-			tp_start_floor(location[0], location[1], location[2] + 1.0f);
+			tp_menu_floor(location[0], location[1], location[2] + 1.0f);
 			return;
 		}
 		int seat = (int)free_seat(vehicle, g_tpSeat == 1, 0);
@@ -453,9 +495,9 @@ static void teleport_request(void)
 	}
 	case 11: {
 		uintptr_t waypoint = *(uintptr_t*)(uintptr_t)GAME_WAYPOINT_BLIP;
-		if (waypoint && !*(uint8_t*)(waypoint + 0x14a)) {
+		if (tp_pointer(waypoint, 0x14b) && !*(uint8_t*)(waypoint + 0x14a)) {
 			const float* p = (const float*)(waypoint + 0xd0);
-			tp_start_street(p[0], p[1]);
+			if (!tp_start_street(p[0], p[1])) tp_sound(6);
 			return;
 		}
 		break;
@@ -463,26 +505,26 @@ static void teleport_request(void)
 	case 12: {
 		float p[4];
 		if (objective_pos((uint32_t*)(void*)p)) {
-			tp_start_street(p[0], p[1]);
+			if (!tp_start_street(p[0], p[1])) tp_sound(6);
 			return;
 		}
 		break;
 	}
 	case 13:
 		if (g_tpPlace >= 0 && g_tpPlace < 1563) {
-			tp_start_place((uint64_t*)(void*)&kPlaces[g_tpPlace]);
+			if (!tp_start_place(&kPlaces[g_tpPlace])) tp_sound(6);
 			return;
 		}
 		break;
 	case 14:
 		if (g_tpPlace >= 0 && g_tpPlace < 566) {
-			tp_start_place((uint64_t*)(void*)&kSecrets[g_tpPlace]);
+			if (!tp_start_place(&kSecrets[g_tpPlace])) tp_sound(6);
 			return;
 		}
 		break;
 	default: return;
 	}
-	sound(6);
+	tp_sound(6);
 }
 
 #include "teleport_wd.inc"
@@ -501,11 +543,12 @@ static void nearveh_refresh(void)
 {
 	if (!g_nvRescan && !(g_page == 48 && !(g_frame & 31))) return;
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-	if (!(ped.slot[0] | ped.slot[1])) return;
+	if (!tp_entity(ped.slot)) return;
 	uint64_t coord_args[] = {ped.slot[0], ped.slot[1], 1};
 	NativeVector3 pos = nat_vec3(NATIVE_GET_ENTITY_COORDS, coord_args, 3);
 	uint64_t args[] = {ped.slot[0], ped.slot[1], 0};
 	NativeResult current = nat_result(NATIVE_GET_VEHICLE_PED_IS_IN, args, 3);
+	if ((current.slot[0] | current.slot[1]) && !tp_entity(current.slot)) return;
 	uintptr_t current_object =
 	    (current.slot[0] | current.slot[1]) ? ((uintptr_t (*)(const uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(current.slot) : 0;
 	NearVeh list[NEARVEH_MAX];
@@ -632,18 +675,18 @@ void teleport_tick(void)
 			if (viceonline_menu_page(g_page)) ++g_rev;
 		}
 		float target[3];
-		if (viceonline_take_teleport(target)) tp_start_floor(target[0], target[1], target[2]);
+		if (viceonline_take_teleport(target)) tp_menu_floor(target[0], target[1], target[2]);
 	}
 }
 
 /* MCP action: queue a floor teleport, driven to completion by teleport_tick. Runs in the script tick. */
 int ol_action_teleport(float x, float y, float z)
 {
-	if (!ol_menu_ready()) return 0;
+	if (!tp_floor_target(x, y, z) || !ol_menu_ready()) return 0;
 	tp2_mark(40);          /* RPC-handler bereikt; daarna 1..4 uit tp_start_floor */
-	tp_start_floor(x, y, z);
+	bool accepted = tp_start_floor(x, y, z);
 	tp2_mark(41);          /* tp_start_floor teruggekeerd */
-	return 1;
+	return accepted;
 }
 
 int ol_action_walk(float x, float y, float z, float speed)

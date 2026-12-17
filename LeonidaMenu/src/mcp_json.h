@@ -19,7 +19,7 @@ static inline int num(Slice v, double *out){
 	double x=0; int any=0;
 	while(p<e && *p>='0'&&*p<='9'){ x=x*10+(*p-'0'); p++; any=1; }
 	if(p<e && *p=='.'){ p++; double f=0.1; while(p<e && *p>='0'&&*p<='9'){ x+=(*p-'0')*f; f*=0.1; p++; any=1; } }
-	if(p<e && (*p=='e'||*p=='E')){ p++; int es=0; if(p<e&&*p=='-'){ es=1; p++; } else if(p<e&&*p=='+') p++; int ex=0, d=0; while(p<e && *p>='0'&&*p<='9'){ ex=ex*10+(*p-'0'); p++; d=1; } if(!d) return 0; double m=1; for(int i=0;i<ex;i++) m*=10; if(es) x/=m; else x*=m; }
+	if(p<e && (*p=='e'||*p=='E')){ p++; int es=0; if(p<e&&*p=='-'){ es=1; p++; } else if(p<e&&*p=='+') p++; int ex=0, d=0; while(p<e && *p>='0'&&*p<='9'){ if(ex>(308-(*p-'0'))/10) return 0; ex=ex*10+(*p-'0'); p++; d=1; } if(!d) return 0; double m=1; for(int i=0;i<ex;i++) m*=10; if(es) x/=m; else x*=m; }
 	if(!any||p!=e) return 0;
 	*out = neg?-x:x; return 1;
 }

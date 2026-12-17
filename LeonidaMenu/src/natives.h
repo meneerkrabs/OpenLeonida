@@ -35,6 +35,7 @@ static inline NativeResult nat_result(uintptr_t handler, const uint64_t* args, i
 {
 	uint64_t empty_args[4] = {0};
 	NativeResult result = {{0}};
+	if (!handler || n < 0 || (!args && n)) return result;
 	NativeCtx ctx = {.args = args ? args : empty_args, .result = &result, .arg_count = n};
 	((void (*)(NativeCtx*))handler)(&ctx);
 	return result;

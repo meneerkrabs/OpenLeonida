@@ -91,7 +91,7 @@ static void model_tick(void)
 		}
 		NativeResult player_result = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
 		Entity player = {{player_result.slot[0], player_result.slot[1]}};
-		if (!(player.slot[0] | player.slot[1])) {
+		if (!tp_entity(player.slot)) {
 			sound(6);
 			return;
 		}
@@ -243,14 +243,15 @@ static PreviewState* preview_refresh_state(void)
 // inlined into teleport_tick @ 0x94d5-0xa18f
 static void preview_refresh(void)
 {
-	for (int64_t i = 0; i < preview_refresh_state()->count; ++i) {
+	if ((uint32_t)preview_refresh_state()->count > 16) return;
+	for (int64_t i = 0; i < 16 && i < preview_refresh_state()->count; ++i) {
 		int32_t id = preview_refresh_state()->rows[i].identifier;
 		if (!id || id == preview_refresh_state()->identifiers[i]) continue;
 
 		uint64_t lookup_context = UINT64_C(0xffffffff00000000);
 		const char* text = ((const char* (*)(uint64_t*, uint32_t))GAME_LABEL_LOOKUP)(&lookup_context, (uint32_t)id);
 		int n = 0;
-		if (text && *text) {
+		if (tp_span((uintptr_t)text, 40) && *text) {
 			do {
 				preview_refresh_state()->names[i][n] = text[n];
 				++n;

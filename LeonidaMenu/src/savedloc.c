@@ -1,5 +1,6 @@
 /* Teleport > Saved locations (contract: savedloc.h). Freestanding: no libc, static buffers only. */
 #include "savedloc.h"
+#include "tp_safety.h"
 #include "fs_client.h"
 #include "rpc_box.h"
 #include "osk.h"
@@ -20,15 +21,18 @@ static double number(const char* s, const char** end)
 		double f = 0.1; ++s;
 		while (digit(*s)) { v += (*s - '0') * f; f *= 0.1; ++s; any = true; }
 	}
-	if (!any) { *end = s; return 0; }
+	if (!any) { *end = NULL; return 0; }
 	if (*s == 'e' || *s == 'E') {
 		const char* q = s + 1; bool eneg = false;
 		if (*q == '-') { eneg = true; ++q; } else if (*q == '+') ++q;
 		if (digit(*q)) {
 			int ex = 0;
-			while (digit(*q)) { ex = ex * 10 + (*q - '0'); ++q; }
+			while (digit(*q)) {
+				if (ex > (308 - (*q - '0')) / 10) { *end = NULL; return 0; }
+				ex = ex * 10 + (*q - '0'); ++q;
+			}
 			double m = 1;
-			for (int i = 0; i < ex && i < 40; ++i) m *= 10;
+			for (int i = 0; i < ex; ++i) m *= 10;
 			v = eneg ? v / m : v * m;
 			s = q;
 		}
@@ -95,7 +99,7 @@ int savedloc_parse(const char* buf, unsigned len, SavedLoc* out, unsigned max)
 			const char* end = 0;
 			if (al == 1) {
 				double d = number(buf + v0, &end);
-				if (end == buf + p) {
+				if (end == buf + p && tp_coord(d) && (buf[a0] != 'z' || tp_coord(d + 1))) {
 					if (buf[a0] == 'x') { loc.x = (float)d; have[0] = true; }
 					else if (buf[a0] == 'y') { loc.y = (float)d; have[1] = true; }
 					else if (buf[a0] == 'z') { loc.z = (float)d; have[2] = true; }
@@ -324,7 +328,7 @@ static void start_write(void)
 }
 int savedloc_save_begin(float x, float y, float z)
 {
-	if (sv_phase != SV_NONE) return 0;
+	if (sv_phase != SV_NONE || !tp_floor_target(x, y, z)) return 0;
 	sv_pos[0] = x; sv_pos[1] = y; sv_pos[2] = z;
 	sv_name[0] = 0;
 	if (!ol_osk_open("Location name", 0)) {

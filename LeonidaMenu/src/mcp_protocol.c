@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "menu_lifecycle.h"
+#include "tp_safety.h"
 
 /* Menu actions, implemented in the menu; the host test build links stubs. */
 extern int ol_action_teleport(float x, float y, float z);
@@ -159,13 +160,14 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 		} else if(eq(name,"teleport")){
 			Slice xs=field(args,"x"), ys=field(args,"y"), zs=field(args,"z");
 			Slice ws=field(args,"walk"), ss=field(args,"speed");
+			int walk=tok(ws,"true");
 			double dsp=1.4;
 			double x,y,z;
-			if(!num(xs,&x)||!num(ys,&y)||!num(zs,&z)){
-				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"teleport needs numeric x,y,z\"}]}}")) return -1;
-			} else if(tok(ws,"true") && !(ol_action_walk((float)x,(float)y,(float)z, num(ss,&dsp) ? (float)dsp : 1.4f))){
+			if(!num(xs,&x)||!num(ys,&y)||!num(zs,&z)||!(walk ? tp_position(x,y,z) : tp_floor_target(x,y,z))){
+				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"teleport needs finite x,y,z within +/-50000 m (floor z <= 49999)\"}]}}")) return -1;
+			} else if(walk && !(ol_action_walk((float)x,(float)y,(float)z, num(ss,&dsp) ? (float)dsp : 1.4f))){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"walk needs a player ped\"}]}}")) return -1;
-			} else if(tok(ws,"true")){
+			} else if(walk){
 				if(!add(&p,end,",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"walk queued\"}]}}")) return -1;
 			} else if(!ol_action_teleport((float)x,(float)y,(float)z)){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"menu not ready\"}]}}")) return -1;

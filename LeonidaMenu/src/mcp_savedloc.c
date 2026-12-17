@@ -2,6 +2,7 @@
  * Leonida v0.6 XML. The name comes from the Mac, which is what stands in for the PS5 keyboard of v0.6. */
 #include "mcp_json.h"
 #include "savedloc.h"
+#include "tp_safety.h"
 #include "fs_client.h"
 /* Fixed-point text for a coordinate: two decimals, rounding half away from zero. Returns the end. */
 static char *coord(char *p, char *end, double v){
@@ -67,8 +68,8 @@ int ol_mcp_extra(const char *ns, const char *ne, const char *as, const char *ae,
 			Slice ns=field(args,"name"), xs=field(args,"x"), ys=field(args,"y"), zs=field(args,"z");
 			double x,y,z; char nm[64];
 			static char path[160], data[512];
-			if(!fname(ns,nm,sizeof nm) || !num(xs,&x) || !num(ys,&y) || !num(zs,&z)){
-				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"save_location needs a name of 1..48 letters, digits, spaces, - or _ and numeric x,y,z\"}]}}")) { return 0; }
+			if(!fname(ns,nm,sizeof nm) || !num(xs,&x) || !num(ys,&y) || !num(zs,&z) || !tp_floor_target(x,y,z)){
+				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"save_location needs a name of 1..48 letters, digits, spaces, - or _ and in-range numeric x,y,z\"}]}}")) { return 0; }
 				*pp = p; return 1;
 			} else {
 				char *q = path, *qe = path + sizeof path, *w = data, *we = data + sizeof data;

@@ -38,6 +38,13 @@ int main(void)
 	/* a null pool, zero count or missing arrays: nothing, no crash */
 	assert(nearveh_scan(0, 0, px, py, 0, out, NEARVEH_MAX) == 0);
 	assert(nearveh_scan(&(OlVehPool){0}, 0, px, py, 0, out, NEARVEH_MAX) == 0);
+	OlVehPool invalid = pool;
+	invalid.stride = 1;
+	assert(nearveh_scan(&invalid, 0, px, py, 0, out, NEARVEH_MAX) == 0);
+	invalid = pool;
+	invalid.entries++;
+	assert(nearveh_scan(&invalid, 0, px, py, 0, out, NEARVEH_MAX) == 0);
+	assert(nearveh_scan(&pool, 0, 50001, py, 0, out, NEARVEH_MAX) == 0);
 	/* the page rows */
 	nearveh_reset();
 	assert(nearveh_count() == 2 && nearveh_ready() == 0);

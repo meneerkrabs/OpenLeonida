@@ -14,7 +14,7 @@ typedef union TpVectorSlots {
  * aanroep aan. Codes in tp_update (tp_start_floor en tp_finish staan in runtime.c: 1..4 en 26/27/30/31):
  *   20 binnen, 21 ped/voertuig gelezen, 22 fase 1 (scene-wacht) betreden
  *   23 grond gevonden / 29 grondmis (na GROUND_PROBE)
- *   35 voor SCENE_START, 24 SCENE_START gaf een handle / 28 handle 0
+ *   35 voor SCENE_START, 24 geldige handle / 36 niet-nul afgewezen / 28 handle 0
  *   25 voor SCENE_LOAD, 32 SCENE_LOAD terug (OL_SKIP_SCENE_LOAD slaat de native over: dan is 32 meteen na 25)
  *   33 voor SCENE_READY, 34 SCENE_READY terug
  *   50 voor SET_POSITION (fase 1), 51 terug, 52 fase 1 klaar of verlopen -> tp_finish
@@ -26,7 +26,7 @@ typedef union TpVectorSlots {
  * OL_MARK_SLOW_N keer, standaard 60; make MARKSLOWN=<n>), zodat de loader ze allemaal in volgorde ziet. */
 static void tp2_mark(uint32_t code)
 {
-	if (!g_args) return;
+	if (!tp_pointer((uintptr_t)g_args, sizeof *g_args)) return;
 	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
 #ifdef OL_MARK_SLOW
 #ifndef OL_MARK_SLOW_N
@@ -34,7 +34,7 @@ static void tp2_mark(uint32_t code)
 #endif
 	{
 		static uint32_t left = OL_MARK_SLOW_N;
-		if (code >= 23 && left && g_args->usleep) {
+		if (code >= 23 && left && tp_span((uintptr_t)g_args->usleep, 1)) {
 			--left;
 			g_args->usleep(OL_MARK_SLOW);
 		}
@@ -46,9 +46,16 @@ static void tp_update(void)
 {
 	if (g_tp.active != 1) return;
 	tp2_mark(20);
+	bool bad_scene = g_tp.phase == 1 && (!g_tp.scene_handle || g_tp.scene_handle == -1 ||
+	                                   !tp_coord(g_tp.ground_z) || !tp_coord(g_tp.ground_z + 1.0f));
+	if (bad_scene || !tp_position(g_tp.target_x, g_tp.target_y, g_tp.stream_z) ||
+	    !tp_coord(g_tp.probe_z) || !__builtin_isfinite(g_tp.heading)) {
+		g_tp.active = 0;
+		return;
+	}
 
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-	if (!(ped.slot[0] | ped.slot[1])) {
+	if (!tp_entity(ped.slot)) {
 		g_tp.active = 0;
 		return;
 	}
@@ -56,8 +63,12 @@ static void tp_update(void)
 	(void)nat_vec3(NATIVE_GET_ENTITY_COORDS, ped_args, 3);
 	ped_args[2] = 0;
 	NativeResult vehicle = nat_result(NATIVE_GET_VEHICLE_PED_IS_IN, ped_args, 3);
-	uint64_t entity[2] = {ped.slot[0], ped.slot[1]};
+	_Alignas(16) uint64_t entity[2] = {ped.slot[0], ped.slot[1]};
 	if (vehicle.slot[0] | vehicle.slot[1]) {
+		if (!tp_entity(vehicle.slot)) {
+			g_tp.active = 0;
+			return;
+		}
 		entity[0] = vehicle.slot[0];
 		entity[1] = vehicle.slot[1];
 	}
@@ -69,7 +80,7 @@ static void tp_update(void)
 		tp2_mark(33);
 		uint64_t ready = nat1(GAME_SCENE_READY, (uint32_t)g_tp.scene_handle);
 		tp2_mark(34);
-		if (!ready && (uint32_t)++g_tp.phase_frames < 151) {
+		if ((!ready || tp_sentinel(ready)) && (uint32_t)++g_tp.phase_frames < 151) {
 			TpVectorSlots pos = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.stream_z, 0}};
 			uint64_t args[8] = {entity[0], entity[1], pos.slots[0], pos.slots[1], nat_float(g_tp.heading), 0, 0, 0};
 			tp2_mark(50);
@@ -82,21 +93,33 @@ static void tp_update(void)
 		return;
 	}
 
-	float ground = 0.0f;
+	_Alignas(16) float ground = __builtin_nanf("");
 	TpVectorSlots probe = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.probe_z, 0}};
 	uint64_t probe_args[4] = {probe.slots[0], probe.slots[1], 1, (uintptr_t)&ground};
 	uint32_t found = (uint32_t)nat_call(GAME_GROUND_PROBE, probe_args, 4);
+	if (found == UINT32_MAX || !tp_coord(ground) || !tp_coord(ground + 1.0f)) found = 0;
 	tp2_mark(found ? 23u : 29u);
 	if (found) {
 		if (found == 1 && in_vehicle) {
 			uintptr_t object = ((uintptr_t (*)(uint64_t*))(uintptr_t)GAME_ENTITY_FROM_HANDLE)(entity);
-			if (!object || *(uint8_t*)(object + 0x30) != 2 || (uint8_t)(*(uint8_t*)(object + 0xfa) - 9) >= 2) {
+			if (!tp_pointer(object, 0xfb)) {
+				g_tp.active = 0;
+				return;
+			}
+			if (*(uint8_t*)(object + 0x30) != 2 || (uint8_t)(*(uint8_t*)(object + 0xfa) - 9) >= 2) {
 				TpVectorSlots at = {.vector = {g_tp.target_x, g_tp.target_y, ground, 0}};
-				TpVectorSlots node = {0};
-				float heading = 0.0f;
+				const float missing = __builtin_nanf("");
+				_Alignas(16) TpVectorSlots node = {.vector = {missing, missing, missing, 0}};
+				_Alignas(16) float heading = missing;
 				uint64_t args[7] = {
 				    at.slots[0], at.slots[1], (uintptr_t)&node, (uintptr_t)&heading, 1, nat_float(3.0f), 0};
-				if (nat_call(GAME_VEHICLE_NODE, args, 7)) {
+				uint64_t status = nat_call(GAME_VEHICLE_NODE, args, 7);
+				if (status) {
+					if (tp_sentinel(status) || !tp_position(node.vector.x, node.vector.y, node.vector.z) ||
+					    !tp_coord(node.vector.z + 3.0f) || !tp_coord(heading)) {
+						tp2_mark(29);
+						goto ground_miss;
+					}
 					g_tp.target_x = node.vector.x;
 					g_tp.target_y = node.vector.y;
 					g_tp.probe_z = node.vector.z + 3.0f;
@@ -115,7 +138,9 @@ static void tp_update(void)
 #endif
 		TpVectorSlots landing = {.vector = {g_tp.target_x, g_tp.target_y, ground + 1.0f, 0}};
 		tp2_mark(35);
-		g_tp.scene_handle = (int32_t)nat_call(GAME_SCENE_START, landing.slots, 2);
+		uint64_t raw = nat_call(GAME_SCENE_START, landing.slots, 2);
+		g_tp.scene_handle = raw < UINT32_MAX ? (int32_t)raw : 0;
+		if (raw && !g_tp.scene_handle) tp2_mark(36);
 		tp2_mark(g_tp.scene_handle ? 24u : 28u);
 		if (g_tp.scene_handle) {
 			tp2_mark(25);
@@ -131,6 +156,7 @@ static void tp_update(void)
 		return;
 	}
 
+ground_miss:
 #ifdef OL_SKIP_SCENE
 	/* Testbuild: grondmis -> ook geen wachtlus, direct naar tp_finish op de gevraagde positie. */
 	tp2_mark(60);
@@ -140,14 +166,14 @@ static void tp_update(void)
 	if ((uint32_t)++g_tp.phase_frames >= 901) {
 		tp2_mark(59);
 		tp_finish(g_tp.fallback_x, g_tp.fallback_y, g_tp.fallback_z, entity, in_vehicle);
-		sound(6);
+		tp_sound(6);
 		return;
 	}
 	TpVectorSlots stream = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.stream_z, 0}};
 	tp2_mark(53);
 	uint64_t collision = nat_call(GAME_COLLISION_READY, stream.slots, 2);
 	tp2_mark(54);
-	if (collision)
+	if (collision && !tp_sentinel(collision))
 		++g_tp.collision_ready_frames;
 	else
 		g_tp.collision_ready_frames = 0;
@@ -155,7 +181,7 @@ static void tp_update(void)
 		if (g_tp.probe_z >= 999.0f) {
 			tp2_mark(59);
 			tp_finish(g_tp.fallback_x, g_tp.fallback_y, g_tp.fallback_z, entity, in_vehicle);
-			sound(6);
+			tp_sound(6);
 			return;
 		}
 		g_tp.probe_z = 1000.0f;

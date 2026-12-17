@@ -153,28 +153,24 @@ void sound(uint64_t id)
 	sound_hash(kMenuSound[(uint32_t)id]);
 }
 
+/* A full queue must not turn a teleport notification into a direct game call. */
+void tp_sound(unsigned id)
+{
+	if (id < sizeof kMenuSound / sizeof *kMenuSound) (void)sound_enqueue(kMenuSound[id]);
+}
+
 // inlined into tp_start_floor/tp_start_street/tp_start_place
 static void tp_request_collision(float x, float y, float z)
 {
-	uint32_t packed[8] = {0};
-	union {
-		float f;
-		uint32_t u;
-	} v;
-	v.f = x;
-	packed[0] = v.u;
-	v.f = y;
-	packed[1] = v.u;
-	v.f = z;
-	packed[2] = v.u;
-	nat_call(NATIVE_0x99BABF1DDA091077, (const uint64_t*)packed, 4);
+	_Alignas(16) uint64_t packed[4] = {nat_float(x) | (nat_float(y) << 32), nat_float(z), 0, 0};
+	nat_call(NATIVE_0x99BABF1DDA091077, packed, 4);
 }
 
 /* Marker voor de bisect: de loader leest deze plek elke seconde en schrijft hem weg, zodat na een
  * crash te zien is welke stap van tp_start_floor als laatste begon. */
 static void tp_mark(uint32_t code)
 {
-	if (!g_args) return;
+	if (!tp_pointer((uintptr_t)g_args, sizeof *g_args)) return;
 	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
 #ifdef OL_MARK_SLOW /* testbuild (make MARKSLOW=<us>): zie tp2_mark in teleport_state.inc */
 #ifndef OL_MARK_SLOW_N
@@ -182,7 +178,7 @@ static void tp_mark(uint32_t code)
 #endif
 	{
 		static uint32_t left = OL_MARK_SLOW_N;
-		if (code >= 23 && left && g_args->usleep) {
+		if (code >= 23 && left && tp_span((uintptr_t)g_args->usleep, 1)) {
 			--left;
 			g_args->usleep(OL_MARK_SLOW);
 		}
@@ -191,8 +187,9 @@ static void tp_mark(uint32_t code)
 }
 
 // 0x128a0
-void tp_start_floor(float x, float y, float z)
+bool tp_start_floor(float x, float y, float z)
 {
+	if (!tp_floor_target(x, y, z)) return false;
 	tp_mark(1);
 	g_tp.active = 1;
 	g_tp.phase = 0;
@@ -210,19 +207,20 @@ void tp_start_floor(float x, float y, float z)
 	tp_request_collision(x, y, z);
 #endif
 	tp_mark(3);
-	sound(3);
+	tp_sound(3);
 	tp_mark(4);
+	return true;
 }
 
 // 0x12c90
 __attribute__((noinline)) uint64_t hero_vehicle(uint64_t* position, uint64_t* vehicle)
 {
 	NativeResult entity = nat_result(NATIVE_0x4696A1E656B0C1F5, 0, 0);
-	if (!(entity.slot[0] | entity.slot[1])) return 0;
+	if (!tp_entity(entity.slot)) return 0;
 	*vehicle = ((uint64_t (*)(const void*))GAME_ENTITY_FROM_HANDLE)(entity.slot);
 	uint64_t args[3] = {entity.slot[0], entity.slot[1], 1};
 	NativeVector3 p = nat_vec3(NATIVE_GET_ENTITY_COORDS, args, 3);
-	if (p.x == 0.0f && p.y == 0.0f) return 0;
+	if (!tp_position(p.x, p.y, p.z) || (p.x == 0.0f && p.y == 0.0f)) return 0;
 	float* out = (float*)position;
 	out[0] = p.x;
 	out[1] = p.y;
@@ -233,16 +231,27 @@ __attribute__((noinline)) uint64_t hero_vehicle(uint64_t* position, uint64_t* ve
 // 0x12a20
 void warp_seat(float x, float y, uint64_t* ped, intptr_t vehicle, int seat)
 {
-	((void (*)(intptr_t, uint64_t*, int))GAME_HANDLE_FROM_ENTITY)(vehicle, g_warp.vehicle_id, 2);
+	if (!tp_pointer((uintptr_t)ped, 16) || !tp_entity(ped) || !tp_pointer(vehicle, 0xa0) ||
+	    seat < -1 || seat > 14 || !tp_floor_target(x, y, *(float*)(vehicle + 0x78) + 1.0f)) {
+		tp_sound(6);
+		return;
+	}
+	_Alignas(16) uint64_t id[2] = {0};
+	((void (*)(intptr_t, uint64_t*, int))GAME_HANDLE_FROM_ENTITY)(vehicle, id, 2);
+	if (!tp_entity(id)) { tp_sound(6); return; }
+	uintptr_t seats = ((uintptr_t (*)(uint32_t))GAME_VEHICLE_SEATS)(*(uint32_t*)(vehicle + 0x9c));
+	uint32_t occupant = 0x1ffff;
+	if (seats && !tp_pointer(seats, 0xc4)) { tp_sound(6); return; }
+	if (seats) occupant = *(uint32_t*)(seats + 0x84 + (intptr_t)(seat * 4 + 4)) & 0x1ffff;
+	uintptr_t current = *(uintptr_t*)GAME_LOCAL_PED_POINTER;
+	if (current && !tp_pointer(current, 0xa0)) { tp_sound(6); return; }
+	g_warp.vehicle_id[0] = id[0];
+	g_warp.vehicle_id[1] = id[1];
 	uint64_t set_flag[4] = {ped[0], ped[1], 0x33, seat >= 0};
 	nat_call(NATIVE_SET_PED_CONFIG_FLAG, set_flag, 4);
 	g_noShuffle = seat >= 0;
 	g_warp.vehicle = (uintptr_t)vehicle;
 	g_warp.seat = seat;
-	uintptr_t seats = ((uintptr_t (*)(uint32_t))GAME_VEHICLE_SEATS)(*(uint32_t*)(vehicle + 0x9c));
-	uint32_t occupant = 0x1ffff;
-	if (seat < 15 && seats) occupant = *(uint32_t*)(seats + 0x84 + (intptr_t)(seat * 4 + 4)) & 0x1ffff;
-	uintptr_t current = *(uintptr_t*)GAME_LOCAL_PED_POINTER;
 	if (!current || occupant != (*(uint32_t*)(current + 0x9c) & 0x1ffff)) {
 		uint64_t args[5] = {ped[0], ped[1], g_warp.vehicle_id[0], g_warp.vehicle_id[1], (uint64_t)(int64_t)seat};
 		nat_call(NATIVE_0x61E3F9C208A4F29D, args, 5);
@@ -252,33 +261,38 @@ void warp_seat(float x, float y, uint64_t* ped, intptr_t vehicle, int seat)
 		g_warp.y = y;
 		g_warp.z = *(float*)(vehicle + 0x78);
 	}
-	sound(3);
+	tp_sound(3);
 }
 // 0x12dc0
 bool pv_alive(intptr_t record)
 {
 	uintptr_t pool = *(uintptr_t*)GAME_VEHICLE_POOL;
+	if (!tp_pointer(record, 0x28) || !tp_pointer(pool, 0x28)) return false;
 	uintptr_t entity = *(uintptr_t*)(record + 0x20);
-	if (!pool || !entity) return false;
+	if (!tp_pointer(entity, 0xa0)) return false;
 	uintptr_t base = *(uintptr_t*)pool, flags = *(uintptr_t*)(pool + 0x20);
 	if (entity < base || !flags) return false;
 	uintptr_t delta = entity - base;
 	uint32_t stride = *(uint32_t*)(pool + 8);
+	if (!tp_pool(base, stride, *(uint32_t*)(pool + 12), flags)) return false;
 	uintptr_t index = delta / stride;
 	if (delta % stride || index >= *(uint32_t*)(pool + 12) || (~*(uint32_t*)(flags + index * 4) & 0x1ffff) ||
 	    *(uint8_t*)(entity + 0x30) != 2)
 		return false;
 	int32_t token = *(int32_t*)(record + 0x18);
-	return !token || *(int32_t*)(*(uintptr_t*)(entity + 0x20) + 0x68) == token;
+	if (!token) return true;
+	uintptr_t info = *(uintptr_t*)(entity + 0x20);
+	return tp_pointer(info, 0x6c) && *(int32_t*)(info + 0x68) == token;
 }
 
 // 0x12e60
 intptr_t vehicle_at(float* p)
 {
 	uintptr_t pool = *(uintptr_t*)GAME_VEHICLE_POOL;
-	if (!pool || !*(uintptr_t*)(pool + 0x20)) return 0;
+	if (!tp_pointer(pool, 0x28) || !tp_position(p[0], p[1], p[2])) return 0;
 	uintptr_t entity = *(uintptr_t*)pool, flags = *(uintptr_t*)(pool + 0x20);
 	uint32_t count = *(uint32_t*)(pool + 12), stride = *(uint32_t*)(pool + 8);
+	if (!tp_pool(entity, stride, count, flags)) return 0;
 	for (uint32_t i = 0; i < count; ++i, entity += stride) {
 		if ((~*(uint32_t*)(flags + 4 * i) & 0x1ffff) || *(uint8_t*)(entity + 0x30) != 2) continue;
 		float x = *(float*)(entity + 0x70) + (float)*(int16_t*)(entity + 0x7c) * 32.0f - p[0];
@@ -292,34 +306,36 @@ intptr_t vehicle_at(float* p)
 // 0x12f20
 uint64_t free_seat(intptr_t vehicle, int passenger, int check_driver)
 {
+	if (!tp_pointer(vehicle, 0xa0)) return 0xffffff9du;
 	uint32_t handle = *(uint32_t*)(vehicle + 0x9c);
 	uintptr_t info = ((uintptr_t (*)(uint32_t))GAME_VEHICLE_LAYOUT)(handle), layout = 0;
 	unsigned count = 0;
-	if (info && ((layout = *(uintptr_t*)(info + 0x670)) || (layout = *(uintptr_t*)(info + 0x668))))
+	if (tp_pointer(info, 0x678) && ((layout = *(uintptr_t*)(info + 0x670)) || (layout = *(uintptr_t*)(info + 0x668))) &&
+	    tp_pointer(layout, 0x83e))
 		count = *(uint8_t*)(layout + 0x83d);
 	if (!passenger) return count ? UINT32_MAX : 0xffffff9du;
 	if (check_driver) {
 		uintptr_t seats = ((uintptr_t (*)(uint32_t))GAME_VEHICLE_SEATS)(handle);
-		if (!seats || !(~*(uint32_t*)(seats + 0x84) & 0x1ffff)) return 0xffffff9du;
+		if (!tp_pointer(seats, 0x88) || !(~*(uint32_t*)(seats + 0x84) & 0x1ffff)) return 0xffffff9du;
 	}
 	if (count <= 1) return 0xffffff9du;
 	for (unsigned i = 0; i <= 14 && i + 1 < count; ++i) {
 		uintptr_t seats = ((uintptr_t (*)(uint32_t))GAME_VEHICLE_SEATS)(handle);
+		if (seats && !tp_pointer(seats, 0xc4)) return 0xffffff9du;
 		if (!seats || !(~*(uint32_t*)(seats + 0x88 + 4 * i) & 0x1ffff)) return i;
 	}
 	return 0xffffff9du;
 }
 
 // 0x13020
-void tp_start_street(float x, float y)
+bool tp_start_street(float x, float y)
 {
+	if (!tp_position(x, y, 40)) return false;
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, 0, 0);
-	if (!(ped.slot[0] | ped.slot[1])) {
-		sound(6);
-		return;
-	}
+	if (!tp_entity(ped.slot)) return false;
 	uint64_t args[3] = {ped.slot[0], ped.slot[1], 1};
 	NativeVector3 p = nat_vec3(NATIVE_GET_ENTITY_COORDS, args, 3);
+	if (!tp_position(p.x, p.y, p.z)) return false;
 	g_tp.active = 1;
 	g_tp.phase = 0;
 	g_tp.collision_ready_frames = g_tp.phase_frames = g_tp.scene_handle = 0;
@@ -332,7 +348,8 @@ void tp_start_street(float x, float y)
 	g_tp.fallback_y = p.y;
 	g_tp.fallback_z = p.z;
 	tp_request_collision(x, y, 40.0f);
-	sound(3);
+	tp_sound(3);
+	return true;
 }
 
 // Blip pool header: element storage, stride, capacity (see scan.c's EntityPool).
@@ -362,6 +379,15 @@ _Static_assert(offsetof(ObjectiveBlip, identifier) == 0x100, "blip identifier");
 _Static_assert(offsetof(ObjectiveBlip, handle) == 0x140, "blip handle");
 _Static_assert(offsetof(ObjectiveBlip, disabled) == 0x14a, "blip disabled flag");
 
+static const ObjectiveBlip* tp_blip(const volatile BlipPool* pool, uint32_t index)
+{
+	uintptr_t base = (uintptr_t)pool->base;
+	uint32_t stride = pool->stride;
+	if (stride < sizeof(ObjectiveBlip) || (stride & 3) || (base & 3) ||
+	    !tp_span(base, (uintptr_t)stride * (index + 1ull))) return NULL;
+	return (const ObjectiveBlip*)(base + (uintptr_t)stride * index);
+}
+
 // 0x13330
 // The pool header is written by the game thread, so the original re-reads base/stride/count on every
 // loop iteration instead of hoisting them out of the scan.
@@ -370,13 +396,15 @@ __attribute__((noinline)) uint64_t objective_pos(uint32_t* out)
 	// volatile: the pool header is written by the game thread while the scan runs, so every access
 	// in the original re-reads it from memory instead of hoisting it out of the loop.
 	const volatile BlipPool* pool = *(BlipPool**)GAME_BLIP_POOL;
-	if (!pool) return 0;
+	if (!tp_pointer((uintptr_t)pool, sizeof *pool)) return 0;
 	uint32_t h = *(uint32_t*)GAME_OBJECTIVE_HANDLE;
 	uintptr_t excluded = *(uintptr_t*)GAME_WAYPOINT_BLIP;
 	uint32_t count = pool->count;
+	if (count > 0x1000000) return 0; /* index is handle >> 8 */
 	uintptr_t entry = 0;
 	if ((h >> 8) < count) {
-		const ObjectiveBlip* p = (const ObjectiveBlip*)(pool->base + (uintptr_t)pool->stride * (h >> 8));
+		const ObjectiveBlip* p = tp_blip(pool, h >> 8);
+		if (!p) return 0;
 		if (!p->disabled && p->identifier) {
 			uintptr_t hit = (uintptr_t)p;
 			hit = p->handle == h ? hit : 0;
@@ -387,7 +415,8 @@ __attribute__((noinline)) uint64_t objective_pos(uint32_t* out)
 	if (!entry) {
 		if (!count) return 0;
 		for (uint32_t i = 0; i < count && i < pool->count; ++i) {
-			const ObjectiveBlip* p = (const ObjectiveBlip*)(pool->base + (uintptr_t)pool->stride * i);
+			const ObjectiveBlip* p = tp_blip(pool, i);
+			if (!p) return 0;
 			if (p->disabled) continue;
 			uintptr_t candidate = p->identifier ? (uintptr_t)p : 0;
 			if (candidate == excluded) continue;
@@ -399,28 +428,32 @@ __attribute__((noinline)) uint64_t objective_pos(uint32_t* out)
 		}
 	}
 	if (!entry) return 0;
-	float* f = (float*)(void*)out;
-	f[0] = ((const ObjectiveBlip*)entry)->x;
-	f[1] = ((const ObjectiveBlip*)entry)->y;
+	const ObjectiveBlip* selected = (const ObjectiveBlip*)entry;
+	float xy[2] = {selected->x, selected->y};
+	if (!tp_coord(xy[0]) || !tp_coord(xy[1])) return 0;
+	__builtin_memcpy(out, xy, sizeof xy);
 	return 1;
 }
 
 // 0x13460
-void tp_start_place(uint64_t* place)
+bool tp_start_place(const PlaceRow* place)
 {
-	float *p = (float*)place, x = p[0], y = p[1], z = p[2], oldx = x, oldy = y, oldz = z;
-	if (z <= -99999.0f) {
+	if (!tp_span((uintptr_t)place, sizeof *place) || ((uintptr_t)place & 3)) return false;
+	float x = place->x, y = place->y, z = place->z, oldx = x, oldy = y, oldz = z;
+	if (!tp_coord(x) || !tp_coord(y) || !__builtin_isfinite(place->heading)) return false;
+	if (z == -100000.0f) { /* kPlaces ground lookup, never a fallback altitude */
 		NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, 0, 0);
-		if (ped.slot[0] | ped.slot[1]) {
-			uint64_t args[3] = {ped.slot[0], ped.slot[1], 1};
-			NativeVector3 v = nat_vec3(NATIVE_GET_ENTITY_COORDS, args, 3);
-			oldx = v.x;
-			oldy = v.y;
-			oldz = v.z;
-		}
+		if (!tp_entity(ped.slot)) return false;
+		uint64_t args[3] = {ped.slot[0], ped.slot[1], 1};
+		NativeVector3 v = nat_vec3(NATIVE_GET_ENTITY_COORDS, args, 3);
+		if (!tp_position(v.x, v.y, v.z)) return false;
+		oldx = v.x;
+		oldy = v.y;
+		oldz = v.z;
 		g_tp.probe_z = 1000.0f;
 		g_tp.stream_z = 40.0f;
 	} else {
+		if (!tp_coord(z) || !tp_coord(z + 2.0f)) return false;
 		g_tp.probe_z = z + 2.0f;
 		g_tp.stream_z = z + 1.0f;
 	}
@@ -429,12 +462,13 @@ void tp_start_place(uint64_t* place)
 	g_tp.collision_ready_frames = g_tp.phase_frames = g_tp.scene_handle = 0;
 	g_tp.target_x = x;
 	g_tp.target_y = y;
-	g_tp.heading = p[3];
+	g_tp.heading = place->heading;
 	g_tp.fallback_x = oldx;
 	g_tp.fallback_y = oldy;
 	g_tp.fallback_z = oldz;
 	tp_request_collision(x, y, g_tp.stream_z);
-	sound(3);
+	tp_sound(3);
+	return true;
 }
 
 // inlined into become @ 0x137d3 and 0x1391b; the original rebuilds the whole argument block for the
@@ -494,18 +528,19 @@ void ped_delete(uint8_t (*ped)[16])
 // 0x13eb0
 void tp_finish(float x, float y, float z, uint64_t* entity, int vehicle)
 {
+	if (!tp_pointer((uintptr_t)entity, 2 * sizeof(uint64_t)) || !tp_entity(entity) ||
+	    !tp_position(x, y, z) || !__builtin_isfinite(g_tp.heading)) {
+		g_tp.active = 0;
+		return;
+	}
 	tp_mark(26);
-	uint32_t args[16] = {0};
-	*(uint64_t*)&args[0] = entity[0];
-	*(uint64_t*)&args[2] = entity[1];
-	*(float*)&args[4] = x;
-	*(float*)&args[5] = y;
-	*(float*)&args[6] = z;
-	*(float*)&args[7] = g_tp.heading;
-	nat_call(NATIVE_0xA3DF0FC3F6E71CA9, (uint64_t*)args, 8);
+	/* Finish packs heading above Z. Temporary moves keep their separate heading slot. */
+	_Alignas(16) uint64_t args[8] = {entity[0], entity[1], nat_float(x) | (nat_float(y) << 32),
+	                                nat_float(z) | (nat_float(g_tp.heading) << 32), 0, 0, 0, 0};
+	nat_call(NATIVE_0xA3DF0FC3F6E71CA9, args, 8);
 	tp_mark(27);
 	if (vehicle) {
-		uint64_t a[5] = {entity[0], entity[1], 0, 0, 0};
+		uint64_t a[5] = {args[0], args[1], 0, 0, 0};
 		nat_call(NATIVE_0xFE1F80AD8D9CCCDA, a, 5);
 	}
 	tp_mark(30);

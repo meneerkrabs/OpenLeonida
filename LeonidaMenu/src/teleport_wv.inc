@@ -20,7 +20,7 @@ static void wv_scan(void)
 	g_wvScan = 0;
 	g_wvN = 0;
 	NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
-	if (ped.slot[0] || ped.slot[1]) {
+	if (tp_entity(ped.slot)) {
 		uint64_t coord_args[] = {ped.slot[0], ped.slot[1], 1};
 		(void)nat_result(NATIVE_GET_ENTITY_COORDS, coord_args, 3);
 		NativeResult created = nat_result(NATIVE_0xF3C87E2F9F2FF6B1, NULL, 0);

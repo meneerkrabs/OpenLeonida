@@ -33,6 +33,9 @@ int main(void)
 	assert(savedloc_parse("<Location name=\"cut\" x=\"1\"", 26, out, 8) == 0);
 	/* a location without coordinates is skipped, not teleported to (0,0,0) */
 	assert(savedloc_parse("<Location name=\"no xyz\"/>", 23, out, 8) == 0);
+	const char* bad = "<Location name='a' x='1e39' y='0' z='0'/><Location name='b' x='1' y='1e4294967296' z='2'/>"
+	                  "<Location name='c' x='1' y='2' z='50000'/><Location name='d' x='' y='1' z='2'/>";
+	assert(savedloc_parse(bad, (unsigned)strlen(bad), out, 8) == 0);
 	/* more locations than room: room is the limit */
 	const char* many = "<Location name=\"a\" x=\"1\" y=\"1\" z=\"1\"/><Location name=\"b\" x=\"2\" y=\"2\" z=\"2\"/><Location name=\"c\" x=\"3\" y=\"3\" z=\"3\"/>";
 	assert(savedloc_parse(many, (unsigned)strlen(many), out, 2) == 2);
