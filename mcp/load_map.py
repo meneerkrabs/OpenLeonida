@@ -1,9 +1,9 @@
 """Activate an existing map on the paired PS5. Requires Saved maps (XML) open."""
 import base64,json,pathlib,re,subprocess,time,urllib.request,xml.etree.ElementTree as ET
 HOST='192.168.178.73';URL='http://127.0.0.1:19113/mcp';MAPS='/data/leonida/xml/spooner/maps/';LOG='/data/leonida/logs/menu.log'
-def api(tool,**kw):
+def api(tool,*,timeout=8,**kw):
     body=json.dumps({'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':tool,'arguments':kw}}).encode();req=urllib.request.Request(URL,data=body,headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'});
-    with urllib.request.urlopen(req,timeout=8) as f:r=json.load(f)['result']
+    with urllib.request.urlopen(req,timeout=timeout) as f:r=json.load(f)['result']
     if r.get('isError'):raise ValueError(r['content'][0]['text'][:250])
     return r
 def fs(t,**kw):return api(t,console=HOST,**kw)['structuredContent']

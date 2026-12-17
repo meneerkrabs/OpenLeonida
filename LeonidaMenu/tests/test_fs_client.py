@@ -9,7 +9,7 @@ class FsClient(unittest.TestCase):
         d = pathlib.Path(self.t.name); exe = d / 'worker'
         subprocess.run(['cc', '-std=c17', '-Wall', '-Werror', '-Wno-unused-function', '-DOL_TICK_RPC', '-I' + str(M / 'src'), '-I' + str(L / 'source'),
                         str(M / 'tests/fs_client_worker.c'), str(M / 'tests/mcp_host_stub.c'), str(L / 'source/bridge.c'),
-                        *[str(M / 'src' / f) for f in ('fs_client.c', 'menu_lifecycle.c', 'mcp_protocol.c', 'tick_rpc.c',
+                        *[str(M / 'src' / f) for f in ('savedloc.c', 'osk.c', 'mcp_savedloc.c', 'fs_client.c', 'menu_lifecycle.c', 'mcp_protocol.c', 'tick_rpc.c',
                                                        'community_presets_menu.c', 'community_garage.c', 'community_outfit.c')],
                         '-o', str(exe)], check=True)
         self.w = subprocess.Popen([str(exe), self.t.name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -33,6 +33,53 @@ class FsClient(unittest.TestCase):
         self.assertEqual(self.do('busy'), 'busy 1')           # the reply waits in the box for the menu tick
         self.assertEqual(self.do('tick'), 'tick delivered 1 busy 0')
         return self.do('result')
+
+    def rpc(self, tool, **args):
+        line = self.do('mcp ' + json.dumps(dict(jsonrpc='2.0', id=2, method='tools/call',
+                                                params=dict(name=tool, arguments=args))))
+        self.assertTrue(line.startswith('mcp 1 '), line)
+        res = json.loads(line[6:])['result']
+        return res.get('isError', False), res['content'][0]['text']
+
+    def test_save_queued_then_busy_then_written(self):
+        path = self.d / 'data/leonida/xml/teleports/Pier.xml'
+        err, text = self.rpc('save_location', name='Pier', x=1.25, y=-2.5, z=3)
+        self.assertFalse(err, text)
+        self.assertEqual(text, 'queued id=1')
+        self.assertEqual(self.do('box'), 'box 0 0')
+        err, text = self.rpc('save_location', name='Other', x=4, y=5, z=6)
+        self.assertTrue(err)
+        self.assertIn('busy', text)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.do('tick'), 'tick delivered 0 busy 1')
+        self.assertEqual(json.loads(self.do('header'))['path'], '/data/leonida/xml/teleports/Pier.xml')
+        for op in ('write', 'list', 'read'):
+            self.assertEqual(json.loads(self.do('header'))['op'], op)
+            self.assertEqual(self.do('step'), 'step 0')
+            self.do('tick')
+            self.do('tick')
+        self.assertIn('name="Pier"', path.read_text())
+        self.assertFalse(path.with_name('Other.xml').exists())
+        err, text = self.rpc('saved_locations')
+        self.assertFalse(err)
+        self.assertIn(f'last_save=ok id=1 bytes={path.stat().st_size}\n', text)
+        self.assertIn('Pier|1.25|-2.50|3.00', text)
+        self.assertEqual(self.rpc('saved_locations', reload=True), (False, 'listing'))
+        self.assertEqual(self.do('tick'), 'tick delivered 0 busy 1')
+
+    def test_save_write_error(self):
+        (self.d / 'data').write_text('blocks directory creation')
+        self.assertFalse(self.rpc('save_location', name='Pier', x=1, y=2, z=3)[0])
+        for _ in range(3):
+            self.do('tick')
+            self.do('step')
+        self.do('tick')
+        self.assertIn('last_save=error id=1', self.rpc('saved_locations')[1])
+        self.assertEqual(self.rpc('save_location', name='Retry', x=4, y=5, z=6), (False, 'queued id=2'))
+
+    def test_fs_header_json(self):
+        self.assertEqual(self.do('post write /test 0 1 hello'), 'posted 1')
+        self.assertEqual(json.loads(self.do('header'))['offset'], 0)
 
     def test_write_then_read(self):
         self.assertEqual(self.do('mcp ' + PING), 'mcp 1 {"jsonrpc":"2.0","id":1,"result":{}}')  # text frame answered

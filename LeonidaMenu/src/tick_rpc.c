@@ -85,6 +85,8 @@ int ol_rpc_fs_post(unsigned len,int is_write,OlFsDone done,void *user)
 	__atomic_store_n(&B.state,OL_RPC_PENDING,__ATOMIC_RELEASE);
 	return 1;
 }
+/* Some host harnesses link the mailbox without the saved-location tools. */
+__attribute__((weak)) void ol_mcp_savedloc_tick(void) {}
 void ol_rpc_tick(void)
 {
 	if(ol_rpc_fs_deliver())return;
@@ -92,5 +94,9 @@ void ol_rpc_tick(void)
 	/* A reply frame is the loader's work in progress: bridge.c writes kind=FS_RESP before state=DONE, so a tick in
 	 * between sees (FS_RESP, PENDING). Leave it alone; the next tick delivers it once the state says DONE. */
 	if(__atomic_load_n(&B.kind,__ATOMIC_ACQUIRE)==OL_RPC_FS_RESP)return;
+	if(__atomic_load_n(&B.state,__ATOMIC_ACQUIRE)==OL_RPC_EMPTY){
+		ol_mcp_savedloc_tick();
+		return;
+	}
 	if(!claim(OL_RPC_PENDING,OL_RPC_HANDLING))return;B.input[sizeof B.input-1]=0;B.length=ol_mcp_dispatch(B.input,B.output,sizeof B.output);__atomic_store_n(&B.state,OL_RPC_DONE,__ATOMIC_RELEASE);
 }

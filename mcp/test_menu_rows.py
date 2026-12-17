@@ -69,7 +69,7 @@ class MenuRows(unittest.TestCase):
         d = mr.menu_page(1)
         self.assertEqual((d['page'], d['title'], d['count'], len(d['rows'])), (1, 'Test "Page"', 6, 6))
         self.assertNotIn('truncated', d)
-        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_page', 'arguments': {'page': 1}}, 40)])
+        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_page', 'arguments': {'page': 1}}, None)])
 
     def test_menu_page_follows_truncation(self):
         self.fake(ok('page=2 title=Big count=5\n0|0|5|0|-|a\n1|0|5|1|-|b\n...truncated'),
@@ -108,7 +108,7 @@ class MenuRows(unittest.TestCase):
     def test_menu_set(self):
         self.fake(ok('row=3 value=25'))
         self.assertEqual(mr.menu_set(1, 3, 25), {'page': 1, 'row': 3, 'value': 25, 'requested': 25, 'clamped': False})
-        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_set', 'arguments': {'page': 1, 'row': 3, 'value': 25}}, 40)])
+        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_set', 'arguments': {'page': 1, 'row': 3, 'value': 25}}, None)])
         self.fake(ok('row=3 value=50'))
         self.assertEqual(mr.menu_set(1, 3, 999), {'page': 1, 'row': 3, 'value': 50, 'requested': 999, 'clamped': True})
         self.fake(ok('row=3 value=-5'))
@@ -122,11 +122,20 @@ class MenuRows(unittest.TestCase):
     # ---- menu_run -------------------------------------------------------------------------------------------
     def test_menu_run(self):
         self.fake(ok('ran action=12 arg=7'))
-        self.assertEqual(mr.menu_run(1, 0), {'ran': True, 'page': 1, 'row': 0, 'action': 12, 'arg': 7})
-        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_run', 'arguments': {'page': 1, 'row': 0}}, 40)])
+        self.assertEqual(mr.menu_run(1, 0), {'kind': 'action', 'ran': True, 'page': 1, 'row': 0, 'action': 12, 'arg': 7})
+        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_run', 'arguments': {'page': 1, 'row': 0}}, None)])
         self.fake(ok('ran action=200 arg=-2147483648'))
         self.assertEqual(mr.menu_run(1, 9, tries=5)['arg'], -2147483648)
         self.assertEqual(self.calls[-1][2], 5)
+
+    def test_menu_run_other_replies(self):
+        self.fake(ok('entered page=9'), ok('anim accepted=1'), ok('anim accepted=3'), ok('anim accepted=0'))
+        self.assertEqual(mr.menu_run(1, 1), dict(kind='submenu', page=1, row=1, entered_page=9))
+        for n in (1, 3):
+            self.assertEqual(mr.menu_run(55, 1), dict(kind='animation', page=55, row=1, accepted=n))
+        with self.assertRaisesRegex(ValueError, 'refused'):
+            mr.menu_run(55, 1)
+        self.assertEqual(len(self.calls), 4)
 
     def test_menu_run_is_sent_once(self):
         self.fake(ValueError('Geen menuantwoord: onbekend of menu niet actief'))
@@ -140,7 +149,7 @@ class MenuRows(unittest.TestCase):
     def test_menu_state(self):
         self.fake(ok('open=1 page=46 sel=17 depth=3'))
         self.assertEqual(mr.menu_state(), {'open': True, 'page': 46, 'sel': 17, 'depth': 3})
-        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_state', 'arguments': {}}, 40)])
+        self.assertEqual(self.calls, [('tools/call', {'name': 'menu_state', 'arguments': {}}, None)])
         self.fake(ok('open=0 page=0 sel=-1 depth=0'))
         self.assertEqual(mr.menu_state(), {'open': False, 'page': 0, 'sel': -1, 'depth': 0})
         for text in ('open=2 page=0 sel=0 depth=0', 'open=1 page=0 sel=0', 'menu_ready=true', ''):

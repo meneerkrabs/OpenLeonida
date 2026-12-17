@@ -21,13 +21,28 @@ extern uint64_t ol_action_call_fn(uintptr_t fn, const uint64_t *args, int n);
 #include "spooner_spawn.h"
 #include "mcp_map.h"
 
-/* One argument slot: a string "0x..." or decimal; "f:1.5" / any string with '.' becomes a float slot
- * (zero-extended binary32). Returns 1 on success. */
+/* Scratch fields are JSON integers. Check each digit before any conversion. */
+static int scratch_size(Slice v, uint32_t *out){
+	if(!v.s || v.s>=v.e || (*v.s=='0' && v.e-v.s>1)) return 0;
+	uint32_t n=0;
+	for(const char *p=v.s;p<v.e;p++){
+		if(*p<'0' || *p>'9') return 0;
+		n=n*10+(unsigned)(*p-'0');
+		if(n>sizeof ol_scratch) return 0;
+	}
+	*out=n; return 1;
+}
+
+/* One slot: hex or decimal, f:binary32, or @scratch offset. */
 static int slot(Slice v, uint64_t *out){
 	if(!v.s || v.e-v.s<3 || *v.s!='"') return 0;
 	const char *s=v.s+1, *e=v.e-1;
 	int at=0; if(s<e && *s=='@'){ at=1; s++; }
-	if(e-s>2 && s[0]=='f' && s[1]==':'){ s+=2; double d; Slice f={s,e}; if(!num(f,&d)) return 0; float fl=(float)d; uint32_t b; __builtin_memcpy(&b,&fl,4); *out=b; return 1; }
+	if(!at && e-s>2 && s[0]=='f' && s[1]==':'){
+		double d; Slice f={s+2,e};
+		if(!num(f,&d) || d < -__FLT_MAX__ || d > __FLT_MAX__) return 0;
+		float fl=(float)d; uint32_t b; __builtin_memcpy(&b,&fl,4); *out=b; return 1;
+	}
 	int hex=0; if(e-s>2 && s[0]=='0' && (s[1]=='x'||s[1]=='X')){ s+=2; hex=1; }
 	uint64_t x=0; int any=0;
 	for(const char *p=s;p<e;p++){
@@ -35,11 +50,13 @@ static int slot(Slice v, uint64_t *out){
 		if(*p>='0'&&*p<='9') d=*p-'0';
 		else if(hex && *p>='a'&&*p<='f') d=*p-'a'+10;
 		else if(hex && *p>='A'&&*p<='F') d=*p-'A'+10;
-		else if(*p=='.') return 0;
 		else return 0;
-		x = hex ? (x<<4)|(uint64_t)d : x*10+(uint64_t)d; any=1;
+		unsigned base = hex ? 16 : 10;
+		if(x > (UINT64_MAX - (unsigned)d) / base) return 0;
+		x = x*base + (unsigned)d; any=1;
 	}
-	if(!any) return 0; *out = at ? (uint64_t)(uintptr_t)(ol_scratch + x) : x; return 1;
+	if(!any || (at && x>=sizeof ol_scratch)) return 0;
+	*out = at ? (uint64_t)(uintptr_t)(ol_scratch + x) : x; return 1;
 }
 
 /* Parse a JSON array of slot strings. Returns the count, or -1. */
@@ -182,8 +199,8 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 			int n;
 			if(!hs.s || !slot(hs,&handler) || !handler){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"native_call needs a handler address\"}]}}")) return -1;
-			} else if((n=slots(as,sl,8))<0){
-				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"bad slot string; use 0x.., decimal or f:1.5\"}]}}")) return -1;
+			} else if((n=slots(as,sl,sizeof sl / sizeof *sl))<0){
+				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"expected at most 8 slots: 0x.., decimal, f:1.5 or @N\"}]}}")) return -1;
 			} else if(!ol_action_native(handler,sl,n,res)){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"native call rejected\"}]}}")) return -1;
 			} else {
@@ -204,8 +221,9 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 			}
 		} else if(eq(name,"scratch_write")){
 			Slice os=field(args,"offset"), hs=field(args,"hex");
-			double od; static uint8_t buf[0x400]; int n;
-			if(!num(os,&od) || od<0 || (n=hexbytes(hs,buf,sizeof buf))<0 || !ol_action_scratch_write((uint32_t)od,buf,(uint32_t)n)){
+			uint32_t od; static uint8_t buf[0x400]; int n;
+			if(!scratch_size(os,&od) || (n=hexbytes(hs,buf,sizeof buf))<=0 ||
+			   (unsigned)n>sizeof buf-od || !ol_action_scratch_write(od,buf,(uint32_t)n)){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"scratch_write needs offset and an even hex string\"}]}}")) return -1;
 			} else {
 				char d[12], *q=d+11; *q=0; unsigned t=(unsigned)n; do{ *--q=(char)(48+t%10); t/=10; }while(t);
@@ -231,15 +249,15 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 			if(!add(&p,end,d)||!add(&p,end,"\"}]}}")) return -1;
 		} else if(eq(name,"scratch_read")){
 			Slice os=field(args,"offset"), ls=field(args,"len");
-			double od,ld; static uint8_t buf[0x400];
-			if(!num(os,&od)||!num(ls,&ld)||od<0||ld<=0) {
+			uint32_t od,ld; static uint8_t buf[0x400];
+			if(!scratch_size(os,&od)||!scratch_size(ls,&ld)||!ld) {
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"scratch_read needs offset and len\"}]}}")) return -1;
-			} else if(!ol_action_scratch_read((uint32_t)od,buf,(uint32_t)ld)){
+			} else if(ld>sizeof buf-od || !ol_action_scratch_read(od,buf,ld)){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"range outside the scratch buffer\"}]}}")) return -1;
 			} else {
 				static const char hx[]="0123456789abcdef";
 				if(!add(&p,end,",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"hex=")) return -1;
-				for(uint32_t i=0;i<(uint32_t)ld;i++){
+				for(uint32_t i=0;i<ld;i++){
 					char b[3]; b[0]=hx[buf[i]>>4]; b[1]=hx[buf[i]&15]; b[2]=0;
 					if(!add(&p,end,b)) return -1;
 				}

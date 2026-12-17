@@ -15,7 +15,15 @@
 #include "fs_frame.h"
 #include "bridge.h"
 struct ol_rpc_box ol_rpc_box = {.magic = OL_RPC_MAGIC};
-static bool rd(void *c, uint64_t off, void *b, uint32_t n) { (void)c; if (off + n > sizeof ol_rpc_box) return false; memcpy(b, (char *)&ol_rpc_box + off, n); return true; }
+static bool rd(void *c, uint64_t off, void *b, uint32_t n)
+{
+	(void)c;
+	/* A short frame must be refused before the bridge even requests its bytes. */
+	if (off == offsetof(struct ol_rpc_box, fs_req) && n < 4) return false;
+	if (off + n > sizeof ol_rpc_box) return false;
+	memcpy(b, (char *)&ol_rpc_box + off, n);
+	return true;
+}
 static bool wr(void *c, uint64_t off, const void *b, uint32_t n) { (void)c; if (off + n > sizeof ol_rpc_box) return false; memcpy((char *)&ol_rpc_box + off, b, n); return true; }
 static void dump(void)
 {
@@ -56,7 +64,9 @@ int main(int argc, char **argv)
 	char line[600], path[300], data[256]; long offset = 0, max = 0, trunc = 0;
 	while (fgets(line, sizeof line, stdin)) {
 		unsigned n = 0;
-		if (!strncmp(line, "read ", 5)) {
+		if (!strncmp(line, "raw ", 4)) {
+			b.n = unhex(line + 4, b.buf, b.cap);
+		} else if (!strncmp(line, "read ", 5)) {
 			if (sscanf(line + 5, "%299s %ld %ld", path, &offset, &max) != 3) { puts("bad-command"); fflush(stdout); continue; }
 			ol_ff_begin(&b); ol_ff_lit(&b, "{\"op\":\"read\",\"path\":"); ol_ff_json_str(&b, path);
 			ol_ff_lit(&b, ",\"offset\":"); ol_ff_uint(&b, (unsigned long)offset); ol_ff_lit(&b, ",\"max\":"); ol_ff_uint(&b, (unsigned long)max); ol_ff_lit(&b, "}");

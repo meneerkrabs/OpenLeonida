@@ -8,6 +8,7 @@
 #include "menu_lifecycle.h"
 #include "rpc_box.h"
 #include "fs_client.h"
+#include "fs_frame.h"
 #include "bridge.h"
 #include "community_presets_menu.h"
 #include "globals.h"
@@ -109,6 +110,9 @@ int main(int argc, char **argv)
 			int q = ol_rpc_enqueue(line + 4, (unsigned)strlen(line + 4)), t = 0, len = -1;
 			if (q) { ol_menu_tick_completed(); t = ol_rpc_take(out, sizeof out, &len); }
 			printf("mcp %d %s\n", q, (t && len > 0) ? out : "-");
+		} else if (!strcmp(line, "header")) {
+			unsigned len = ol_ff_hdr_len((const unsigned char *)ol_rpc_box.fs_req);
+			printf("%.*s\n", (int)len, ol_rpc_box.fs_req + 4);
 		} else if (!strcmp(line, "box")) {                   /* mailbox state and kind, for diagnosing a stuck box */
 			printf("box %u %u\n", (unsigned)ol_rpc_box.state, (unsigned)ol_rpc_box.kind);
 		} else if (!strncmp(line, "raw ", 4)) {             /* raw <kind> <state>: mimic the loader mid-write of a reply */

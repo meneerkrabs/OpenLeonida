@@ -289,13 +289,16 @@ static int mm_run(Slice args, char **pp, char *end)
 	if(mm_row("menu_run", a[0], a[1], &item, label, pp, end, &done)) return done;
 	/* Quick animation presets are browse rows: the OK press in pad_hook plays them, so do the same here. */
 	if(item.type == MENU_ITEM_BROWSE && a[0] >= 54 && a[0] <= 58) {
+		if((unsigned long)(end - *pp) < mm_len(MM_OK "anim accepted=-2147483648" MM_END)) return 0;
 		int n = anim_effects_quick(a[0] - 54, a[1], g_animTarget);
 		char t2[32], *q2 = mm_str(t2, "anim accepted="); q2 = mm_int(q2, n); *q2 = 0;
 		return mm_reply(pp, end, MM_OK, t2);
 	}
 	/* A submenu row: entering it is what an OK press does, so the MCP client can walk the whole menu. */
 	if(item.type == 1){   /* submenu only: a separator (6) and a browse row (7) have no destination */
-		go(a[0], a[1]);
+		if(g_depth >= 8) return mm_reply(pp, end, MM_ERR, "menu_run: submenu stack full");
+		if((unsigned long)(end - *pp) < mm_len(MM_OK "entered page=-2147483648" MM_END)) return 0;
+		if(!pad_enter(&item, a[0], a[1])) return mm_reply(pp, end, MM_ERR, "menu_run: submenu refused");
 		{
 			char t3[48], *q3 = mm_str(t3, "entered page="); q3 = mm_int(q3, g_page); *q3 = 0;
 			return mm_reply(pp, end, MM_OK, t3);

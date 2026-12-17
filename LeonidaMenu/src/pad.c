@@ -547,22 +547,28 @@ static void pad_remember_current(void)
 		debug_remember_row(g_page, g_stackPage[g_depth - 1], debug_entry_arg[g_depth], g_sel);
 }
 
-/* inlined into pad_hook @ 0x11da8-0x12383 (one call site, the original always inlined it) */
-static inline __attribute__((always_inline)) void pad_enter(const MenuItem* item)
+/* Shared with menu_run. The controller ignores the success flag. */
+int pad_enter(const MenuItem* item, int source, int row)
 {
 	int page = esp_menu_route(item->page), arg = item->arg, parent = g_page;
 	if (objectbrowser_page(page) && (g_depth >= 8 ||
 	    (page == OBJECTBROWSER_MODELS && !objectbrowser_select_category(arg)))) {
 	    sound_hash(0x45021b6f);
-	    return;
+	    return 0;
 	}
 
 	if (spooner_browser_page(page) && (g_depth >= 8 || !spooner_browser_enter(page, arg))) {
 		sound_hash(0x45021b6f);
-		return;
+		return 0;
 	}
-	if ((ipl_menu_page(page) || gamemods_menu_page(page)) && !page_items(page)) { sound_hash(0x45021b6f); return; }
-	if (page == OL_WORLD_PICK_PEDS_PAGE && !world_rest_menu_count(page)) { sound_hash(0x45021b6f); return; } /* v0.6 p150 has no static rows yet */
+	if ((ipl_menu_page(page) || gamemods_menu_page(page)) && !page_items(page)) { sound_hash(0x45021b6f); return 0; }
+	if (page == OL_WORLD_PICK_PEDS_PAGE && !world_rest_menu_count(page)) { sound_hash(0x45021b6f); return 0; } /* v0.6 p150 has no static rows yet */
+	/* MCP selects a source row only after validation. The pad is already on that row. */
+	if (source >= 0) {
+		if (page == 41 && (arg == 84 || arg == 116)) return 0;
+		go(source, row);
+		parent = source;
+	}
 	pad_remember_current();
 	if (g_depth < 8) {
 		g_stackPage[g_depth] = g_page;
@@ -634,7 +640,7 @@ static inline __attribute__((always_inline)) void pad_enter(const MenuItem* item
 			arg = -1;
 		else if (arg == 84 || arg == 116) {
 			sound_hash(0xc9206cac);
-			return;
+			return 0;
 		}
 		if (arg < 1000) {
 			g_vcCat = arg;
@@ -673,6 +679,7 @@ static inline __attribute__((always_inline)) void pad_enter(const MenuItem* item
 	}
 	++g_rev;
 	sound_hash(0x45021b6f);
+	return 1;
 }
 
 /* inlined into pad_hook @ 0x123e0-0x126ca */
@@ -808,7 +815,7 @@ int pad_hook(int handle, uint32_t* pad)
 				++g_rev;
 			} else if (ok_edge && valid) {
 				if (item.type == 1)
-					pad_enter(&item);
+					pad_enter(&item, -1, 0);
 				else if ((item.type == 4 && item.action) || item.type == 0)
 					run_action(&item);
 				else if (item.type == 4 || item.type == 2)

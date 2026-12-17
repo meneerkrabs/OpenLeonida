@@ -23,7 +23,7 @@ static void begin(OlFfBuf *b,const char *op,const char *path,unsigned offset)
 	b->buf=(unsigned char *)ol_rpc_box.fs_req;b->cap=sizeof ol_rpc_box.fs_req;
 	ol_ff_begin(b);
 	ol_ff_lit(b,"{\"op\":\"");ol_ff_lit(b,op);ol_ff_lit(b,"\",\"path\":");ol_ff_json_str(b,path);
-	ol_ff_lit(b,"\",\"offset\":");ol_ff_uint(b,offset);
+	ol_ff_lit(b,",\"offset\":");ol_ff_uint(b,offset);
 }
 static bool post(OlFfBuf *b,int is_write,const void *payload,unsigned len,OlFsDone done,void *user)
 {

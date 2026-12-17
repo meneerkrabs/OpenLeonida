@@ -15,18 +15,15 @@ class SavedLocations(unittest.TestCase):
     def test_save_relay(self):
         calls = []
         import teleport
-        replies = {
-            'save_location': 'saving /data/leonida/xml/teleports/Pier.xml; saved_locations shows it after the write',
-            'saved_locations': 'count=1 last_save=ok \nPier|219.32|-256.91|32.35'}
-        teleport._rpc = lambda m, p, tries=40: calls.append(p) or {'result': {'content': [{'type': 'text', 'text': replies[p['name']]}]}}
+        self.addCleanup(setattr, teleport, '_rpc', teleport._rpc)
+        teleport._rpc = lambda m, p, tries=40: calls.append(p) or {'result': {'content': [{'text': 'queued id=7'}]}}
         r = sl.save('Pier', 219.32, -256.91, 32.35)
-        self.assertTrue(r['present']); self.assertEqual(r['last_save'], 'ok '); self.assertEqual(r['path'], '/data/leonida/xml/teleports/Pier.xml')
-        self.assertEqual(calls[1]['name'], 'save_location'); self.assertEqual(calls[1]['arguments'], {'name': 'Pier', 'x': 219.32, 'y': -256.91, 'z': 32.35})
-        self.assertEqual(calls[0], {'name': 'saved_locations', 'arguments': {}}); self.assertEqual(calls[2], calls[0])
+        self.assertEqual(r, dict(queued=True, operation_id=7, reply='queued id=7', path=sl.DIR+'Pier.xml'))
+        self.assertEqual(calls, [{'name': 'save_location', 'arguments': {'name': 'Pier', 'x': 219.32, 'y': -256.91, 'z': 32.35}}])
         with self.assertRaises(ValueError): sl.save('../evil', 1, 2, 3)
         with self.assertRaises(ValueError): sl.save('ok', 'x', 2, 3)
-        teleport._rpc = lambda m, p, tries=40: {'result': {'content': [{'type': 'text', 'text': 'count=1 last_save=error: open \nother|1.00|2.00|3.00'}]}}
-        r = sl.save('ok', 1, 2, 3); self.assertFalse(r['present']); self.assertEqual(r['last_save'], 'error: open ')
+        teleport._rpc = lambda *a, **kw: {'result': {'isError': True, 'content': [{'text': 'save_location busy'}]}}
+        with self.assertRaisesRegex(ValueError, 'busy'): sl.save('ok', 1, 2, 3)
         def boom(m, p, tries=40): raise ValueError('timeout')
         teleport._rpc = boom
         with self.assertRaises(ValueError): sl.list_locations()

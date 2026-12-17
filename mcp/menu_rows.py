@@ -4,6 +4,7 @@ Relays the four menu tools of LeonidaMenu/src/mcp_menu.c (menu_page, menu_set, m
 teleport._rpc and turns their text into dicts. A refusal by the menu (isError) and any reply that does not have the
 expected shape raise ValueError."""
 import re
+from menu_rpc import MenuError
 
 TYPES = {0: 'action', 1: 'submenu', 2: 'toggle', 3: 'slider', 4: 'choice', 5: 'text', 6: 'separator', 7: 'browse'}
 INT32 = (-2 ** 31, 2 ** 31 - 1)
@@ -33,7 +34,7 @@ def _call(name, arguments, tries):
     res = r.get('result') or {}
     txt = (res.get('content') or [{}])[0].get('text', '')
     if res.get('isError'):
-        raise ValueError(txt or name + ' refused')
+        raise MenuError('operation_failed', txt or name + ' refused')
     if not isinstance(txt, str):
         raise ValueError('unexpected menu reply for ' + name)
     return txt
@@ -65,7 +66,7 @@ def parse_page(txt):
     return {'page': int(m.group(1)), 'title': m.group(2), 'count': int(m.group(3)), 'rows': rows, 'truncated': truncated}
 
 
-def menu_page(page, tries=40):
+def menu_page(page, tries=None):
     """Every row of a menu page, fetched in as many replies as the 4096-byte reply cap needs.
 
     -> {'page','title','count','rows'}. Raises ValueError when the rows do not come back as 0..count-1 (a dynamic
@@ -92,7 +93,7 @@ def menu_page(page, tries=40):
     raise ValueError('menu_page: page %d did not end after %d replies' % (page, MAX_CALLS))
 
 
-def menu_set(page, row, value, tries=40):
+def menu_set(page, row, value, tries=None):
     """Set a toggle, slider or choice row. The menu clamps; 'value' is what it stored, 'clamped' says it differs."""
     args = {'page': _int('page', page), 'row': _int('row', row), 'value': _int('value', value)}
     txt = _call('menu_set', args, tries)
@@ -103,17 +104,25 @@ def menu_set(page, row, value, tries=40):
     return {'page': page, 'row': row, 'value': stored, 'requested': value, 'clamped': stored != value}
 
 
-def menu_run(page, row, tries=40):
-    """Run an action row (or a choice row with an action) as an OK press on it would. Sent once, never repeated."""
+def menu_run(page, row, tries=None):
+    """Press OK on an action, submenu or animation row. Sent once, never repeated."""
     args = {'page': _int('page', page), 'row': _int('row', row)}
     txt = _call('menu_run', args, tries)
-    m = _RAN.match(txt)
-    if not m:
-        raise ValueError('unexpected menu_run reply: ' + txt[:120])
-    return {'ran': True, 'page': page, 'row': row, 'action': int(m.group(1)), 'arg': int(m.group(2))}
+    m = _RAN.fullmatch(txt)
+    if m:
+        return dict(args, kind='action', ran=True, action=int(m[1]), arg=int(m[2]))
+    m = re.fullmatch(r'entered page=(\d+)', txt)
+    if m:
+        return dict(args, kind='submenu', entered_page=int(m[1]))
+    m = re.fullmatch(r'anim accepted=(\d+)', txt)
+    if m:
+        if not int(m[1]):
+            raise MenuError('operation_failed', 'animation request refused')
+        return dict(args, kind='animation', accepted=int(m[1]))
+    raise MenuError('invalid_reply', 'unexpected menu_run reply: ' + txt[:120])
 
 
-def menu_state(tries=40):
+def menu_state(tries=None):
     """-> {'open': bool, 'page', 'sel', 'depth'} of the running menu."""
     txt = _call('menu_state', {}, tries)
     m = _STATE.match(txt)

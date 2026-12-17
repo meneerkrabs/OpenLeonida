@@ -30,7 +30,7 @@ def parse_list(txt):
         raise ValueError('count %s but %d rows' % (m.group(1), len(rows)))
     return {'count': len(rows), 'last_save': m.group(2), 'locations': rows}
 
-def list_locations(reload=False, tries=40):
+def list_locations(reload=False, tries=None):
     """The locations the menu currently shows. reload=True makes the menu re-read the folder first."""
     from teleport import _rpc
     for _ in range(4):
@@ -41,20 +41,15 @@ def list_locations(reload=False, tries=40):
         time.sleep(.5)
     raise ValueError('menu still listing the folder')
 
-def save(name, x, y, z, tries=40):
+def save(name, x, y, z, tries=None):
     if not isinstance(name, str) or not NAME.match(name):
         raise ValueError('name: 1..48 letters, digits, spaces, - or _ (starts with a letter or digit)')
     for v in (x, y, z):
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             raise ValueError('x,y,z must be numbers')
     from teleport import _rpc
-    before = list_locations(tries=tries)['last_save']
     txt = _text(_rpc('tools/call', {'name': 'save_location', 'arguments': {'name': name, 'x': float(x), 'y': float(y), 'z': float(z)}}, tries=tries))
-    listing = None
-    for _ in range(12):                       # the write is served by the loader on a later menu tick
-        listing = list_locations(tries=tries)
-        if listing['last_save'] != before or any(r['name'] == name for r in listing['locations']):
-            break
-        time.sleep(.5)
-    return {'reply': txt, 'path': DIR + name + '.xml', 'last_save': listing['last_save'], 'count': listing['count'],
-            'present': any(r['name'] == name for r in listing['locations'])}
+    match = re.fullmatch(r'queued id=(\d+)', txt)
+    if not match:
+        raise ValueError('unexpected save_location reply: ' + txt[:120])
+    return {'queued': True, 'operation_id': int(match[1]), 'reply': txt, 'path': DIR + name + '.xml'}

@@ -49,8 +49,12 @@ class McpMenu(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         so = pathlib.Path(cls.tmp.name) / 'mcp_menu.so'
+        pad = (M / 'src/pad.c').read_text()
+        start = pad.rindex('\n', 0, pad.index('pad_enter(const MenuItem'))
+        cls.enter = pathlib.Path(cls.tmp.name) / 'enter.c'
+        cls.enter.write_text((M / 'tests/mcp_enter_stub.c').read_text() + pad[start:pad.index('\n}', start)+2])
         subprocess.run(['cc', '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror', '-I' + str(M / 'src'),
-                        str(M / 'src/mcp_menu.c'), str(M / 'tests/mcp_menu_stub.c'), '-o', str(so)], check=True)
+                        str(M / 'src/mcp_menu.c'), str(M / 'tests/mcp_menu_stub.c'), str(cls.enter), '-o', str(so)], check=True)
         cls.lib = ctypes.CDLL(str(so))
         cls.lib.host_call.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
         cls.lib.host_call.restype = ctypes.c_int
@@ -63,7 +67,7 @@ class McpMenu(unittest.TestCase):
     def setUp(self):
         for name, value in dict(g_page=0, g_sel=0, g_open=0, g_depth=0, g_valRev=0, g_maxVisible=18,
                                 host_toggle=1, host_slider=10, host_choice=2, host_choice_run=0, host_font=9,
-                                host_run_n=0, host_go_n=0, host_loud_items=0, host_bad_page=0,
+                                host_run_n=0, host_go_n=0, host_refuse=0, host_loud_items=0, host_bad_page=0,
                                 host_title_loud=0, g_animTarget=0, host_anim_n=0, host_anim_accept=1).items():
             ctypes.c_int32.in_dll(self.lib, name).value = value
         ctypes.c_bool.in_dll(self.lib, 'g_lblQuiet').value = False
@@ -268,6 +272,23 @@ class McpMenu(unittest.TestCase):
         self.err('menu_run', {'page': 1, 'row': 8}, 'menu_run: row is not runnable')  # a browse row elsewhere stays inert
         self.assertEqual(self.g('host_anim_n'), 2)
 
+    def test_run_enters_destination_and_initializes_it(self):
+        self.ok('menu_run', {'page': 1, 'row': 1}, 'entered page=9')
+        self.assertEqual((self.g('g_page'), self.g('g_imgDict'), self.g('g_sel')), (9, 3, 0))
+        self.assertEqual((self.g('g_depth'), self.g('g_stackPage'), self.g('g_stackSel')), (1, 1, 1))
+        self.ok('menu_run', {'page': 1, 'row': 13}, 'entered page=2')
+        self.assertEqual((self.g('g_sel'), self.g('g_depth')), (7, 2))
+
+    def test_refused_submenu_keeps_navigation(self):
+        ctypes.c_int32.in_dll(self.lib, 'host_refuse').value = 1
+        self.err('menu_run', {'page': 1, 'row': 1}, 'menu_run: submenu refused')
+        self.assertEqual((self.g('g_page'), self.g('g_sel'), self.g('g_depth')), (0, 0, 0))
+
+    def test_no_room_no_enter_or_animation(self):
+        for page in (1, 55):
+            self.assertEqual(self.raw('menu_run', {'page': page, 'row': 1}, cap=64), -1)
+        self.assertEqual((self.g('host_go_n'), self.g('g_depth'), self.g('host_anim_n')), (0, 0, 0))
+
     def test_run_errors(self):
         usage = 'menu_run needs integer page and row; no other fields'
         for bad in ('{}', '{"page":1}', '{"row":0}', '{"page":1,"row":"0"}', '{"page":1,"row":0.0}',
@@ -317,7 +338,7 @@ class McpMenu(unittest.TestCase):
             so = pathlib.Path(t) / 'dispatch.so'
             subprocess.run(['cc', '-shared', '-fPIC', '-I' + str(M / 'src'), str(M / 'src/mcp_protocol.c'),
                             str(M / 'src/menu_lifecycle.c'), str(M / 'tests/mcp_host_stub.c'), str(M / 'src/mcp_menu.c'),
-                            str(M / 'tests/mcp_menu_stub.c'), '-DMCP_MENU_STUB_NO_PAGE', '-o', str(so)], check=True)
+                            str(M / 'tests/mcp_menu_stub.c'), str(self.enter), '-DMCP_MENU_STUB_NO_PAGE', '-o', str(so)], check=True)
             lib = ctypes.CDLL(str(so))
             lib.ol_mcp_dispatch.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
             buf = ctypes.create_string_buffer(CAP)

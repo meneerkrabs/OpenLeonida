@@ -5,6 +5,7 @@
 
 double num_of(uintptr_t object, const void* movie, uintptr_t name);
 void go(int32_t page, int32_t selection);
+int pad_enter(const MenuItem* item, int source, int row);
 void run_action(const MenuItem* item);
 void change(const MenuItem* item, int32_t direction);
 int pad_hook(int handle, uint32_t* pad);

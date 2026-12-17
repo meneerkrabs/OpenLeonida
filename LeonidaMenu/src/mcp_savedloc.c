@@ -13,19 +13,43 @@ static char *coord(char *p, char *end, double v){
 	if(neg) *p++ = '-';
 	while(n && p < end) *p++ = d[--n];
 	if(p < end) *p++ = '.';
-	if(f < 10) *p++ = '0';
-	if(f){ char fd[8]; int k = 0; while(f){ fd[k++] = (char)('0' + f % 10); f /= 10; } while(k && p < end) *p++ = fd[--k]; }
+	if(p < end) *p++ = (char)('0' + f / 10);
+	if(p < end) *p++ = (char)('0' + f % 10);
 	return p;
 }
-/* Result of the last save_location write, for the next saved_locations call. */
-static char save_status[80] = "none";
+/* Owned by the menu tick. Keep the buffers until the write callback, even after posting. */
+static char path[160], data[512], save_status[80] = "none";
+static unsigned save_len, save_id;
+static int posted, reload_pending;
+
+static char *decimal(char *p, unsigned v){
+	char d[10]; int n = 0;
+	do { d[n++] = (char)('0' + v % 10); v /= 10; } while(v);
+	while(n) *p++ = d[--n];
+	return p;
+}
 static void saved_cb(const OlFsResult *r, void *user){
-	(void)user; char *p = save_status, *e = save_status + sizeof save_status - 1;
-	const char *s = !r->ok ? "error: " : "ok ";
-	while(*s && p < e) *p++ = *s++;
-	if(!r->ok){ s = r->error ? r->error : "?"; while(*s && p < e) *p++ = *s++; }
+	(void)user;
+	char *p = save_status, *end = save_status + sizeof save_status - 1;
+	if(r->ok && r->len == save_len){
+		add(&p,end,"ok id="); p = decimal(p,save_id);
+		add(&p,end," bytes="); p = decimal(p,r->len);
+		reload_pending = 1;
+	} else {
+		add(&p,end,"error id="); p = decimal(p,save_id);
+		add(&p,end,": "); add(&p,end,r->ok ? "short write" : (r->error ? r->error : "?"));
+	}
 	*p = 0;
-	if(r->ok) savedloc_reload();
+	if(!savedloc_ready()) reload_pending = 1;
+	save_len = 0;
+	posted = 0;
+}
+void ol_mcp_savedloc_tick(void){
+	if(save_len){
+		if(posted) return;
+		posted = 1;
+		if(!ol_fs_write(path,(const unsigned char*)data,save_len,0,true,saved_cb,0)) posted = 0;
+	} else if(reload_pending && savedloc_reload()) reload_pending = 0;
 }
 /* A file name from the Mac: 1..48 bytes of letters, digits, space, '-' or '_' (no escapes), so it is safe in a
  * path and inside a double-quoted XML attribute. */
@@ -48,8 +72,12 @@ int ol_mcp_extra(const char *ns, const char *ne, const char *as, const char *ae,
 	if(eq(name, "saved_locations")) {
 			/* "reload": true re-reads the folder first (the answer is "listing" until that is done); a save reloads by itself */
 		Slice rs = field(args, "reload");
-		if(eq(rs, "true") || !savedloc_ready()) savedloc_reload();
-		if(!savedloc_ready()){
+		if(tok(rs, "true") || (!savedloc_ready() && !ol_fs_busy())) reload_pending = 1;
+#ifndef OL_TICK_RPC
+		/* Direct dispatch has no mailbox tick and can service the request immediately. */
+		ol_mcp_savedloc_tick();
+#endif
+		if(reload_pending || !savedloc_ready()){
 			if(!add(&p, end, ",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"listing\"}]}}")) return 0;
 			*pp = p; return 1;
 		}
@@ -67,11 +95,14 @@ int ol_mcp_extra(const char *ns, const char *ne, const char *as, const char *ae,
 	if(eq(name,"save_location")){
 			Slice ns=field(args,"name"), xs=field(args,"x"), ys=field(args,"y"), zs=field(args,"z");
 			double x,y,z; char nm[64];
-			static char path[160], data[512];
 			if(!fname(ns,nm,sizeof nm) || !num(xs,&x) || !num(ys,&y) || !num(zs,&z) || !tp_floor_target(x,y,z)){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"save_location needs a name of 1..48 letters, digits, spaces, - or _ and in-range numeric x,y,z\"}]}}")) { return 0; }
 				*pp = p; return 1;
 			} else {
+				if(save_len){
+					if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"save_location busy\"}]}}")) return 0;
+					*pp = p; return 1;
+				}
 				char *q = path, *qe = path + sizeof path, *w = data, *we = data + sizeof data;
 				const char *dir = SAVEDLOC_PATH "/";
 				while(*dir && q < qe) *q++ = *dir++;
@@ -89,14 +120,16 @@ int ol_mcp_extra(const char *ns, const char *ne, const char *as, const char *ae,
 				for(const char *s = sep2; ok && *s;) ok = w < we && (*w++ = *s++);
 				if(ok){ if(w + 32 > we) ok = 0; else w = coord(w, we, z); }
 				for(const char *s = post; ok && *s;) ok = w < we && (*w++ = *s++);
-				if(!ok || !ol_fs_write(path,(const unsigned char*)data,(unsigned)(w - data),0,true,saved_cb,0)){
-					if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"file service busy; try again\"}]}}")) return 0;
-					*pp = p; return 1;
-				} else {
-					if(!add(&p,end,",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"saving ")) return 0;
-					if(!add(&p,end,path) || !add(&p,end,"; saved_locations shows it after the write\"}]}}")) return 0;
-					*pp = p; return 1;
-				}
+				if(!ok) return 0;
+				char status[32] = "queued id=";
+				*decimal(status + sizeof "queued id=" - 1,save_id + 1) = 0;
+				if(!add(&p,end,",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"") ||
+				   !add(&p,end,status) || !add(&p,end,"\"}]}}")) return 0;
+				++save_id;
+				save_len = (unsigned)(w - data);
+				char *dst = save_status;
+				add(&dst,save_status + sizeof save_status - 1,status); *dst = 0;
+				*pp = p; return 1;
 			}
 	}
 	return 0;

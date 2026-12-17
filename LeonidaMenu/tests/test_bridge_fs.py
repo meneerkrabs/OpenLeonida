@@ -32,6 +32,20 @@ def driver(exe, *args):
     return w, do, go, reply, answered
 def close(w): w.kill(); w.wait(); w.stdin.close(); w.stdout.close()
 class BridgeFs(unittest.TestCase):
+    def test_frame_bounds(self):
+        with tempfile.TemporaryDirectory() as t:
+            w, _, go, _, answered = driver(build(pathlib.Path(t)), t)
+            try:
+                for raw in ('', '00', '0000', '000000', '00000000', '01000000', 'ffffffff', '030000007b7d'):
+                    with self.subTest(raw=raw):
+                        go('raw ' + raw)
+                        answered('{"ok":false,"error":"frame"}')
+                # A header ending exactly at frame end is parsed, with zero payload.
+                go('raw 020000007b7d')
+                answered('{"ok":false,"error":"path"}')
+            finally:
+                close(w)
+
     def test_read_write_through_loader(self):
         with tempfile.TemporaryDirectory() as t:
             d = pathlib.Path(t); w, do, go, reply, answered = driver(build(d), t)

@@ -110,12 +110,12 @@ static int ol_bridge_fs(struct ol_bridge *b)
 {
 	static unsigned char frame[OL_FS_CAP], payload[OL_FS_CAP];
 	uint32_t len = 0;
-	if (!b->rd(b->ctx, OFF(fs_len), &len, 4) || !len || len > sizeof frame) return fs_fail(b, "frame");
+	if (!b->rd(b->ctx, OFF(fs_len), &len, 4) || len < 4 || len > sizeof frame) return fs_fail(b, "frame");
 	if (!b->rd(b->ctx, OFF(fs_req), frame, len)) return -1;
 	const char *hdr = (const char *)frame + 4;
 	unsigned hl = ol_ff_hdr_len(frame);
 	NOTE(b, "fs request len %u hdr %u waiting %d", len, hl, b->waiting);
-	if (hl > len - 4 || 4 + hl >= sizeof frame) { NOTE(b, "fs bad frame"); return fs_fail(b, "frame"); }	/* 4 + hl is where the NUL goes */
+	if (!hl || hl > len - 4 || hl >= sizeof frame - 4) { NOTE(b, "fs bad frame"); return fs_fail(b, "frame"); }	/* 4 + hl is where the NUL goes */
 	/* the payload is moved out of the frame before the header is given its NUL: the header getters scan text,
 	 * so the header must end where the payload begins, not somewhere inside it */
 	memcpy(payload, frame + 4 + hl, len - 4 - hl);

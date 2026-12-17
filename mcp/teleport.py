@@ -1,22 +1,12 @@
 """Teleport the player via the OpenLeonida menu's own action, over the loader file bridge. No Remote Play."""
-import json,secrets,time
 from load_map import fs
-DIR='/data/openleonida-menu-rpc/'
-def _rpc(method,params,tries=40,delay=.25):
-    rid=secrets.randbelow(2**31)
-    q=json.dumps({'jsonrpc':'2.0','id':rid,'method':method,'params':params})
-    fs('files_list',path=DIR)
-    fs('files_write',path=DIR+'request',text=q,create_only=False)
-    for _ in range(tries):
-        time.sleep(delay)
-        try:raw=fs('files_read',path=DIR+'response',max_bytes=4096)['text']
-        except (ValueError,KeyError):continue
-        try:r=json.loads(raw)
-        except ValueError:continue
-        if isinstance(r,dict) and r.get('id')==rid:
-            if isinstance(r.get('error'),dict):raise ValueError('menu: '+str(r['error'].get('message','error')))   # the relay answers a silent menu with an error: fail fast with its reason
-            return r
-    raise ValueError('Geen menuantwoord: onbekend of menu niet actief')
+from menu_rpc import TIMEOUT, exchange, parse_reply
+
+
+def _rpc(method, params, tries=None, delay=.25, *, timeout=TIMEOUT):
+    return exchange(fs, method, params, parse_reply, tries, delay, timeout)
+
+
 def teleport(x,y,z):
     for v in (x,y,z):
         if isinstance(v,bool) or not isinstance(v,(int,float)):raise ValueError('x,y,z moeten getallen zijn')

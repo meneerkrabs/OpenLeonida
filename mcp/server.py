@@ -1,6 +1,7 @@
 """OpenLeonidaLoader project MCP: source-derived destinations and v0.6 XML export."""
 import ast, functools, json, pathlib, re, sys, xml.etree.ElementTree as ET
 from dataclasses import asdict
+from menu_rpc import MenuError
 SOURCE=pathlib.Path(__file__).resolve().parents[1]/'LeonidaMenu/src/tables/decoded.c'
 @functools.lru_cache(maxsize=2)
 def catalog(table):
@@ -24,13 +25,13 @@ tools: list[dict] = [tool('destination','Read a destination from the compiled-in
 tools.append(tool('load_map','Load a map once via the English Saved maps (XML) page on the paired PS5. Verifies the new console log; may spawn duplicate objects if used twice.',{'name':{'type':'string'}}))
 tools.append(tool('status','Challenge the OpenLeonida native status-only test build. Does not launch anything or attest game/menu state.',{}))
 tools.append(tool('teleport','Teleport the player to world x,y,z (metres, Z up) via the OpenLeonida menu over the file bridge. No Remote Play.',{'x':{'type':'number'},'y':{'type':'number'},'z':{'type':'number'}}))
-tools.append(tool('native_call','Call one game native by handler address with raw 64-bit slots over the menu bridge. Slots: "0x..." hex, decimal, or "f:1.5" for a float slot. Returns four result lanes.',{'handler':{'type':'string'},'args':{'type':'array','items':{'type':'string'}}}).copy())
+tools.append(tool('native_call','Call one game native by handler address with raw 64-bit slots over the menu bridge. Slots: "0x..." hex, decimal, or "f:1.5" for a float slot. Returns four result lanes.',{'handler':{'type':'string'},'args':{'type':'array','maxItems':8,'items':{'type':'string'}}}).copy())
 tools.append(tool('saved_locations','List the saved teleport locations shown in the running OpenLeonida menu (Teleport > Saved locations), read from /data/leonida/xml/teleports on the PS5.',{}))
-tools.append(tool('save_location','Write a saved teleport location (Leonida v0.6 XML) into /data/leonida/xml/teleports on the PS5 via the running OpenLeonida menu; it appears in Teleport > Saved locations. The name comes from here (no PS5 keyboard).',{'name':{'type':'string'},'x':{'type':'number'},'y':{'type':'number'},'z':{'type':'number'}}))
+tools.append(tool('save_location','Queue a saved teleport location (Leonida v0.6 XML). Check saved_locations.last_save for the matching operation ID and write result.',{'name':{'type':'string'},'x':{'type':'number'},'y':{'type':'number'},'z':{'type':'number'}}))
 tools.append(tool('menu_status','Challenge the menu file transport; requires an active menu build with accessible mailbox. Not the standalone probe.',{}))
 tools.append(tool('menu_page','List every row of a page of the running OpenLeonida menu over the menu bridge: row, type, action, arg, current value and label. No controller, no screen.',{'page':{'type':'integer'}}))
 tools.append(tool('menu_set','Set a toggle, slider or choice row of the running OpenLeonida menu to a value over the menu bridge; the menu clamps to the row range and the reply carries the stored value.',{'page':{'type':'integer'},'row':{'type':'integer'},'value':{'type':'integer'}}))
-tools.append(tool('menu_run','Run an action row of the running OpenLeonida menu over the menu bridge, as an OK press on that row would. Does not open or close the menu. Sent once.',{'page':{'type':'integer'},'row':{'type':'integer'}}))
+tools.append(tool('menu_run','Press OK on an action, submenu or animation row of the running OpenLeonida menu. Does not open or close the menu. Sent once.',{'page':{'type':'integer'},'row':{'type':'integer'}}))
 tools.append(tool('menu_state','Read the running OpenLeonida menu state over the menu bridge: open flag, current page, selected row and submenu depth.',{}))
 
 tools.append(tool('flatdeck_helm','Flatdeck-only helm request via menu page 124 row 1 toggle "Flatdeck helm" (exact row, type and label are verified live before menu_set and read back after). action: status, activate or stop. Refuses with the missing contract if the row is absent. active is a request, not proof of movement.',{'action':{'type':'string','enum':['status','activate','stop']}}))
@@ -303,26 +304,22 @@ def invoke(n,a):
     if isinstance(n, str) and n in BUILD_TOOLS:return invoke_build_tool(n,a)
     if n=='teleport' and set(a)=={'x','y','z'}:
         from teleport import teleport
-        try:return teleport(a['x'],a['y'],a['z'])
-        except Exception as e:raise ValueError(str(e)) from e
+        return teleport(a['x'],a['y'],a['z'])
     if n=='native_call' and set(a)<= {'handler','args'} and isinstance(a.get('handler'),str):
         from teleport import _rpc
-        args=a.get('args') or []
-        if not isinstance(args,list) or not all(isinstance(x,str) for x in args):raise ValueError('args must be a list of strings')
-        try:
-            r=_rpc('tools/call',{'name':'native_call','arguments':{'handler':a['handler'],'args':args}},tries=60)
-        except Exception as e:raise ValueError(str(e)) from e
+        args=a.get('args', [])
+        if not isinstance(args,list) or len(args)>8 or not all(isinstance(x,str) for x in args):
+            raise MenuError('invalid_args', 'args must be a list of at most 8 strings', 'mac')
+        r=_rpc('tools/call',{'name':'native_call','arguments':{'handler':a['handler'],'args':args}})
         res=r.get('result') or {}
         if res.get('isError'):raise ValueError(res['content'][0]['text'])
         return res['content'][0]['text']
     if n=='saved_locations' and not a:
         from saved_locations import list_locations
-        try:return list_locations()
-        except Exception as e:raise ValueError(str(e)) from e
+        return list_locations()
     if n=='save_location' and set(a)=={'name','x','y','z'}:
         from saved_locations import save
-        try:return save(a['name'],a['x'],a['y'],a['z'])
-        except Exception as e:raise ValueError(str(e)) from e
+        return save(a['name'],a['x'],a['y'],a['z'])
     if n in ('menu_page','menu_set','menu_run','menu_state'):
         import menu_rows
         want={'menu_page':('page',),'menu_set':('page','row','value'),'menu_run':('page','row'),'menu_state':()}[n]
@@ -334,8 +331,7 @@ def invoke(n,a):
         return flatdeck_helm.run(a['action'])
     if n=='menu_status' and not a:
         from menu_status import check
-        try:return check()
-        except Exception as e:raise ValueError('Menu status unknown: '+str(e)) from e
+        return check()
     if n=='status' and not a:
         from status_probe import check
         try:return check()
@@ -365,7 +361,8 @@ def main():
         elif m=='tools/list':res={'tools':tools}
         elif m=='tools/call':
             try:res={'content':[{'type':'text','text':json.dumps(invoke(p['name'],p.get('arguments',{})),ensure_ascii=False,allow_nan=False)}]}
-            except (ValueError,KeyError,TypeError) as e:res={'isError':True,'content':[{'type':'text','text':str(e)}]}
+            except MenuError as e:res=e.result(q['id'])
+            except (ValueError,KeyError,TypeError,OverflowError,IndexError) as e:res={'isError':True,'content':[{'type':'text','text':str(e)}]}
         else:reply['error']={'code':-32601,'message':'Unsupported method'}
         if 'error' not in reply:reply['result']=res
         print(json.dumps(reply),flush=True)

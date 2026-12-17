@@ -85,3 +85,13 @@ class Embedded(unittest.TestCase):
     if response['result']['content'][0]['text']=='listing': response=req('tools/call',p)
     assert response is not None
     self.assertEqual(response['result']['content'][0]['text'],'count=1 last_save=none\nPier|1.25|-2.50|3.75')
+
+    # Polling an active deferred listing must not schedule another scan.
+    ctypes.c_int.in_dll(lib,'fs_stub_defer').value=1
+    p['arguments']={'reload':True}
+    self.assertEqual(req('tools/call',p)['result']['content'][0]['text'],'listing')
+    p['arguments']={}
+    self.assertEqual(req('tools/call',p)['result']['content'][0]['text'],'listing')
+    lib.fs_stub_deliver()
+    lib.fs_stub_deliver()
+    self.assertIn('Pier|1.25',req('tools/call',p)['result']['content'][0]['text'])
