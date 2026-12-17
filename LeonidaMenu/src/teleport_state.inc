@@ -9,11 +9,34 @@ typedef union TpVectorSlots {
 } TpVectorSlots;
 
 // inlined into teleport_tick @ 0xa33a-0xade8
-/* Fase-markers voor de zelftest: de loader schrijft elke wijziging van CTRL+0x120 weg. */
+/* Fase-markers voor de zelftest: de loader schrijft elke wijziging van CTRL+0x120 weg ("menu mark N 0 0" in het log).
+ * Een marker staat VOOR de native die hij noemt, of erna als hij "terug" heet: de laatste waarde voor een val wijst de
+ * aanroep aan. Codes in tp_update (tp_start_floor en tp_finish staan in runtime.c: 1..4 en 26/27/30/31):
+ *   20 binnen, 21 ped/voertuig gelezen, 22 fase 1 (scene-wacht) betreden
+ *   23 grond gevonden / 29 grondmis (na GROUND_PROBE)
+ *   35 voor SCENE_START, 24 SCENE_START gaf een handle / 28 handle 0
+ *   25 voor SCENE_LOAD, 32 SCENE_LOAD terug
+ *   33 voor SCENE_READY, 34 SCENE_READY terug
+ *   50 voor SET_POSITION (fase 1), 51 terug, 52 fase 1 klaar of verlopen -> tp_finish
+ *   53/54 voor/na COLLISION_READY, 55/56 voor/na REQUEST_STREAMING, 57/58 voor/na SET_POSITION (wachtlus)
+ *   59 wachtlus klaar of verlopen -> tp_finish (fallback)
+ *   60 OL_SKIP_SCENE: scene-blok en wachtlus overgeslagen -> tp_finish
+ * De loader pollt CTRL+0x120 ongeveer elke 100 ms, dus markers uit dezelfde tick vallen samen tot de laatste. Met
+ * -DOL_MARK_SLOW=<us> (make MARKSLOW=<us>, alleen voor een testbuild) wacht de schrijver na elke marker >= 23 (de eerste
+ * 60 keer), zodat de loader ze allemaal in volgorde ziet. */
 static void tp2_mark(uint32_t code)
 {
 	if (!g_args) return;
 	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
+#ifdef OL_MARK_SLOW
+	{
+		static uint32_t left = 60;
+		if (code >= 23 && left && g_args->usleep) {
+			--left;
+			g_args->usleep(OL_MARK_SLOW);
+		}
+	}
+#endif
 }
 
 static void tp_update(void)
@@ -40,12 +63,18 @@ static void tp_update(void)
 
 	if (g_tp.phase == 1) {
 		tp2_mark(22);
-		if (!nat1(GAME_SCENE_READY, (uint32_t)g_tp.scene_handle) && (uint32_t)++g_tp.phase_frames < 151) {
+		tp2_mark(33);
+		uint64_t ready = nat1(GAME_SCENE_READY, (uint32_t)g_tp.scene_handle);
+		tp2_mark(34);
+		if (!ready && (uint32_t)++g_tp.phase_frames < 151) {
 			TpVectorSlots pos = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.stream_z, 0}};
 			uint64_t args[8] = {entity[0], entity[1], pos.slots[0], pos.slots[1], nat_float(g_tp.heading), 0, 0, 0};
+			tp2_mark(50);
 			nat_call(GAME_ENTITY_SET_POSITION, args, 8);
+			tp2_mark(51);
 			return;
 		}
+		tp2_mark(52);
 		tp_finish(g_tp.target_x, g_tp.target_y, g_tp.ground_z + 1.0f, entity, in_vehicle);
 		return;
 	}
@@ -74,11 +103,21 @@ static void tp_update(void)
 			}
 		}
 		g_tp.ground_z = ground;
+#ifdef OL_SKIP_SCENE
+		/* Testbuild (make SKIPSCENE=1): geen scene-blok (SCENE_START/LOAD) en geen wachtlus; direct naar tp_finish, om te
+		 * meten of tp_finish zelf veilig is. De scene-code hieronder blijft staan maar wordt niet bereikt. */
+		tp2_mark(60);
+		tp_finish(g_tp.target_x, g_tp.target_y, ground + 1.0f, entity, in_vehicle);
+		return;
+#endif
 		TpVectorSlots landing = {.vector = {g_tp.target_x, g_tp.target_y, ground + 1.0f, 0}};
+		tp2_mark(35);
 		g_tp.scene_handle = (int32_t)nat_call(GAME_SCENE_START, landing.slots, 2);
 		tp2_mark(g_tp.scene_handle ? 24u : 28u);
 		if (g_tp.scene_handle) {
+			tp2_mark(25);
 			nat1(GAME_SCENE_LOAD, (uint32_t)g_tp.scene_handle);
+			tp2_mark(32);
 			g_tp.phase = 1;
 			g_tp.phase_frames = 0;
 		} else {
@@ -87,18 +126,29 @@ static void tp_update(void)
 		return;
 	}
 
+#ifdef OL_SKIP_SCENE
+	/* Testbuild: grondmis -> ook geen wachtlus, direct naar tp_finish op de gevraagde positie. */
+	tp2_mark(60);
+	tp_finish(g_tp.fallback_x, g_tp.fallback_y, g_tp.fallback_z, entity, in_vehicle);
+	return;
+#endif
 	if ((uint32_t)++g_tp.phase_frames >= 901) {
+		tp2_mark(59);
 		tp_finish(g_tp.fallback_x, g_tp.fallback_y, g_tp.fallback_z, entity, in_vehicle);
 		sound(6);
 		return;
 	}
 	TpVectorSlots stream = {.vector = {g_tp.target_x, g_tp.target_y, g_tp.stream_z, 0}};
-	if (nat_call(GAME_COLLISION_READY, stream.slots, 2))
+	tp2_mark(53);
+	uint64_t collision = nat_call(GAME_COLLISION_READY, stream.slots, 2);
+	tp2_mark(54);
+	if (collision)
 		++g_tp.collision_ready_frames;
 	else
 		g_tp.collision_ready_frames = 0;
 	if (g_tp.collision_ready_frames >= 16) {
 		if (g_tp.probe_z >= 999.0f) {
+			tp2_mark(59);
 			tp_finish(g_tp.fallback_x, g_tp.fallback_y, g_tp.fallback_z, entity, in_vehicle);
 			sound(6);
 			return;
@@ -106,7 +156,11 @@ static void tp_update(void)
 		g_tp.probe_z = 1000.0f;
 		g_tp.collision_ready_frames = 0;
 	}
+	tp2_mark(55);
 	nat_call(GAME_REQUEST_STREAMING, stream.slots, 2);
+	tp2_mark(56);
 	uint64_t args[8] = {entity[0], entity[1], stream.slots[0], stream.slots[1], nat_float(g_tp.heading), 0, 0, 0};
+	tp2_mark(57);
 	nat_call(GAME_ENTITY_SET_POSITION, args, 8);
+	tp2_mark(58);
 }

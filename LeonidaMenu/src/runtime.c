@@ -176,6 +176,15 @@ static void tp_mark(uint32_t code)
 {
 	if (!g_args) return;
 	*(volatile uint32_t*)((char*)g_args + 0x120) = code;
+#ifdef OL_MARK_SLOW /* testbuild (make MARKSLOW=<us>): zie tp2_mark in teleport_state.inc */
+	{
+		static uint32_t left = 60;
+		if (code >= 23 && left && g_args->usleep) {
+			--left;
+			g_args->usleep(OL_MARK_SLOW);
+		}
+	}
+#endif
 }
 
 // 0x128a0
