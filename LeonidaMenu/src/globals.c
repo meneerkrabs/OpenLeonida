@@ -181,7 +181,8 @@ int32_t g_handle0;
  *   ol_build_flags  bit0 OL_PAD_TICK, bit1 OL_MIN_TICK, bit2 OL_NO_NEW_TICKS, bit3 OL_NO_TP_COLLISION, bit4 OL_SELF_TELEPORT,
  *                   bit5 OL_SKIP_SCENE (test build: tp_update skips scene block + wait loop),
  *                   bit6 OL_MARK_SLOW (test build: teleport markers linger),
- *                   bit7 OL_SKIP_SCENE_LOAD (test build: tp_update skips only the SCENE_LOAD native),
+ *                   bit7 SCENE_LOAD skipped (the DEFAULT: tp_update leaves out only the SCENE_LOAD native, see teleport_state.inc;
+ *                        cleared by -DOL_SCENE_LOAD = make SCENELOAD=1, which calls the native again for a bisect),
  *                   bits 8..23 the pad tick divider (OL_TICK_DIV, 4 by default)
  *   ol_build_stamp  text, unique per build; a loader that attaches to a menu that is already in the game compares it with its own
  *                   embedded menu: only an identical build has the symbol offsets and the watchdog words the loader assumes.
@@ -211,7 +212,7 @@ const uint32_t ol_build_flags =
 #ifdef OL_MARK_SLOW
     0x40u |
 #endif
-#ifdef OL_SKIP_SCENE_LOAD
+#ifndef OL_SCENE_LOAD
     0x80u |
 #endif
     ((uint32_t)(OL_TICK_DIV) & 0xffffu) << 8;

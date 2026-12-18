@@ -23,6 +23,11 @@ static unsigned queued(void)
 
 #define OL_MARK_SLOW 1
 #define OL_MARK_SLOW_N 10000
+#ifdef OL_SCENE_LOAD /* opt-in build (make SCENELOAD=1): SCENE_LOAD is called once */
+#define EXPECT_LOADS 1u
+#else /* default build: SCENE_LOAD is skipped, 25 is followed directly by 32 */
+#define EXPECT_LOADS 0u
+#endif
 static ControlBlock control;
 ControlBlock* g_args = &control;
 TeleportState g_tp;
@@ -211,7 +216,7 @@ static void scene(void)
 		begin();
 		token = good[i];
 		tp_update();
-		assert(loads == 1 && (uint32_t)g_tp.scene_handle == token && g_tp.phase == 1);
+		assert(loads == EXPECT_LOADS && (uint32_t)g_tp.scene_handle == token && g_tp.phase == 1);
 		assert(marks[24] && marks[25] && marks[32] && !marks[28] && !marks[36]);
 		tp_update();
 		assert(polls == 1 && stops == 1 && !g_tp.active);
@@ -316,7 +321,7 @@ static void entities(void)
 	begin();
 	player.slot[0] = 0;
 	tp_update();
-	assert(g_tp.active && loads == 1);
+	assert(g_tp.active && loads == EXPECT_LOADS);
 }
 static const uintptr_t bad_ptrs[] = {0, 8, 0x10001, 0x7ffffffffff8ULL, 0x800000000000ULL, UINTPTR_MAX};
 static void finish_ptr(void)
@@ -345,7 +350,7 @@ static void vehicle_ptr(void)
 	storage[0xfa] = 9;
 	tp_update();
 	tp_update();
-	assert(loads == 1 && !nodes && moves == 1 && stops == 1);
+	assert(loads == EXPECT_LOADS && !nodes && moves == 1 && stops == 1);
 }
 static void statuses(void)
 {

@@ -15,7 +15,8 @@ typedef union TpVectorSlots {
  *   20 binnen, 21 ped/voertuig gelezen, 22 fase 1 (scene-wacht) betreden
  *   23 grond gevonden / 29 grondmis (na GROUND_PROBE)
  *   35 voor SCENE_START, 24 geldige handle / 36 niet-nul afgewezen / 28 handle 0
- *   25 voor SCENE_LOAD, 32 SCENE_LOAD terug (OL_SKIP_SCENE_LOAD slaat de native over: dan is 32 meteen na 25)
+ *   25 voor SCENE_LOAD, 32 SCENE_LOAD terug (de native wordt standaard overgeslagen: 32 volgt dan meteen op 25; met
+ *   -DOL_SCENE_LOAD wordt hij aangeroepen)
  *   33 voor SCENE_READY, 34 SCENE_READY terug
  *   50 voor SET_POSITION (fase 1), 51 terug, 52 fase 1 klaar of verlopen -> tp_finish
  *   53/54 voor/na COLLISION_READY, 55/56 voor/na REQUEST_STREAMING, 57/58 voor/na SET_POSITION (wachtlus)
@@ -144,7 +145,11 @@ static void tp_update(void)
 		tp2_mark(g_tp.scene_handle ? 24u : 28u);
 		if (g_tp.scene_handle) {
 			tp2_mark(25);
-#ifndef OL_SKIP_SCENE_LOAD /* testbuild (make SKIPSCENELOAD=1): alleen SCENE_LOAD overslaan; SCENE_START en wachtlus blijven */
+			/* STANDAARD: SCENE_LOAD wordt overgeslagen. Met de native viel het spel in 5 van 5 consoleruns weg (laatste marker 25 of 41);
+			 * zonder komt de speler aan, drijft hij niet en leeft het spel >= 19 min (docs/console-bisect-teleport-20261217.md,
+			 * variant S). SCENE_START, de READY-wachtlus en alle markers blijven: alleen deze ene aanroep vervalt. Alleen voor een
+			 * bisect weer aan te zetten met -DOL_SCENE_LOAD (make SCENELOAD=1). */
+#ifdef OL_SCENE_LOAD
 			nat1(GAME_SCENE_LOAD, (uint32_t)g_tp.scene_handle);
 #endif
 			tp2_mark(32);

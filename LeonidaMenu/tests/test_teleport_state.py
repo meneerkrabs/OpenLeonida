@@ -38,13 +38,17 @@ class TeleportState(unittest.TestCase):
         subprocess.run(['cc', '-std=gnu17', '-D__attribute__(x)=', '-I'+str(SRC),
                         '-c', str(SRC / 'tables/decoded.c'), '-o', str(obj)], check=True)
         cls.exe = root / 'tp'
-        subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-O2',
-                        '-I'+str(SRC), '-I'+str(root), str(HERE / 'test_teleport_state.c'),
-                        str(SRC / 'tp_move.c'), str(obj), '-lm', '-o', str(cls.exe)], check=True)
+        cls.exe_load = root / 'tp_load'
+        # Twee bouwvarianten, dezelfde gevallen: standaard (SCENE_LOAD overgeslagen) en opt-in (-DOL_SCENE_LOAD, native eenmaal aangeroepen).
+        for exe, define in ((cls.exe, []), (cls.exe_load, ['-DOL_SCENE_LOAD'])):
+            subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-O2', *define,
+                            '-I'+str(SRC), '-I'+str(root), str(HERE / 'test_teleport_state.c'),
+                            str(SRC / 'tp_move.c'), str(obj), '-lm', '-o', str(exe)], check=True)
 
     def check_case(self, name):
-        r = subprocess.run([self.exe, name], capture_output=True, text=True, timeout=5)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        for exe in (self.exe, self.exe_load):
+            r = subprocess.run([exe, name], capture_output=True, text=True, timeout=5)
+            self.assertEqual(r.returncode, 0, f'{exe.name}: {r.stderr}')
 
     def test_other_tick_player_guards(self):
         # These independent jobs share the same two-slot check tested by test_entities.
