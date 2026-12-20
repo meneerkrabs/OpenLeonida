@@ -1,0 +1,7 @@
+hash	handler	naam	evidence	letterlijk citaat
+0x0BE8DEC0405B71D0	0x701e120	OBJECT::DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS	/path/to/home/projects/openleonida-mcp/COORDINATION.md:53	- `DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS` (0x701e120) → `0` (nog geen object)
+0x294E68AB82610485	0x6f641e0	ENTITY::FREEZE_ENTITY_POSITION	/path/to/home/projects/openleonida-mcp/COORDINATION.md:379	bevriezen via `0x6f641e0` alleen met de roster-toggle aan; wissen via de gewone spel functie `0x20748c0` (objectpointer). Live: met toggle aan staat de speler op een handmatig geplaatst blok
+0x5B994B1F68096953	0x6f5ba70	ENTITY::GET_ENTITY_TYPE	/path/to/home/projects/openleonida-mcp/COORDINATION.md:364	Kaartlader teruggelezen in het spel (fx14 en fx15):** per rosterentry `GET_ENTITY_TYPE` = 3 en `GET_ENTITY_COORDS` gelijk aan de gevraagde positie
+0x6471F11FF69D8A77	0x707c1d0	PLAYER::PLAYER_PED_ID	/path/to/home/projects/openleonida-mcp/COORDINATION.md:51	- `PLAYER_PED_ID` (0x707c1d0) → twee stabiele slots, identiek bij herhaling
+0x6C660BB25792A0F9	0x6f5d2e0	ENTITY::GET_ENTITY_COORDS	/path/to/home/projects/openleonida-mcp/COORDINATION.md:52	- `GET_ENTITY_COORDS` (0x6f5d2e0) met die slots → plausibele meters
+0xF6740262543ACD06	0x6fb9b40	PLAYER::GET_PLAYER_WANTED_LEVEL	/path/to/home/projects/openleonida-mcp/COORDINATION.md:375	live effectcontroles via MCP (fx16, GTA PID 821).** Wanted (p96): rij 4 "Set wanted stars" op waarde 3 en dan activeren -> `GET_PLAYER_WANTED_LEVEL` (0x6fb9b40) = 3; rij 5 "Clear wanted level" -> 0.

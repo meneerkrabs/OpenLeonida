@@ -1,0 +1,729 @@
+{
+  "bewijsbeleid": "De build vertrouwt de handmatig beoordeelde fragmenten in native_verification_evidence.tsv. Hij controleert het paar, de gekozen naam, de vorm van de verwijzing en de citaatlengte. De oorspronkelijke documenten worden bij een herbouw niet opnieuw ingelezen. Controleer bij wijzigingen elk citaat letterlijk op de vermelde regel en beoordeel het effect opnieuw.",
+  "builds": {
+    "gta6-json": "20261129-0653901f-r2",
+    "vise": "1.0.2.1"
+  },
+  "bronnen": {
+    "tsv": {
+      "rijen": 6649,
+      "misvormd": 0,
+      "echt": 111,
+      "leeg": 0,
+      "placeholder": 6538,
+      "uniek": 6649,
+      "dubbel": 0,
+      "naamloos": 6538,
+      "voorbeelden": {
+        "placeholder": [
+          "0x0010E854B0FA91E5",
+          "_0x0010E854B0FA91E5"
+        ]
+      }
+    },
+    "json": {
+      "rijen": 6798,
+      "misvormd": 0,
+      "echt": 1809,
+      "leeg": 4989,
+      "placeholder": 0,
+      "uniek": 6798,
+      "dubbel": 0,
+      "naamloos": 4989,
+      "voorbeelden": {
+        "leeg": [
+          "0x0027EED4D15D9B32",
+          ""
+        ]
+      }
+    },
+    "vise": {
+      "rijen": 6829,
+      "misvormd": 0,
+      "echt": 6829,
+      "leeg": 0,
+      "placeholder": 0,
+      "uniek": 6829,
+      "dubbel": 0,
+      "naamloos": 0,
+      "voorbeelden": {}
+    }
+  },
+  "unie": 6831,
+  "alle_drie": 6618,
+  "alleen": {
+    "tsv": 2,
+    "json": 0,
+    "vise": 2
+  },
+  "overlap": {
+    "tsv&json": {
+      "hashes": 6618,
+      "namen": 77,
+      "gelijk": 63,
+      "anders": 18,
+      "naamloos": 6537,
+      "een_naamloos": 1739,
+      "beide_naamloos": 4798,
+      "namespace_verschilt": 0,
+      "alleen_namespace": 0
+    },
+    "tsv&vise": {
+      "hashes": 6647,
+      "namen": 88,
+      "gelijk": 71,
+      "anders": 40,
+      "naamloos": 6536,
+      "een_naamloos": 6536,
+      "beide_naamloos": 0,
+      "namespace_verschilt": 0,
+      "alleen_namespace": 0
+    },
+    "json&vise": {
+      "hashes": 6798,
+      "namen": 1643,
+      "gelijk": 1643,
+      "anders": 166,
+      "naamloos": 4989,
+      "een_naamloos": 4989,
+      "beide_naamloos": 0,
+      "namespace_verschilt": 6,
+      "alleen_namespace": 0
+    }
+  },
+  "tsv_met_naam": {
+    "tsv": 111,
+    "json": 1791,
+    "vise": 6647,
+    "extern": 6647,
+    "nergens": 2
+  },
+  "bewijs": [
+    {
+      "hash": "0x0BE8DEC0405B71D0",
+      "handler": "0x701e120",
+      "naam": "OBJECT::DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS",
+      "evidence": "/path/to/home/projects/openleonida-mcp/COORDINATION.md:53",
+      "citaat": "- `DOES_OBJECT_OF_TYPE_EXIST_AT_COORDS` (0x701e120) → `0` (nog geen object)"
+    },
+    {
+      "hash": "0x294E68AB82610485",
+      "handler": "0x6f641e0",
+      "naam": "ENTITY::FREEZE_ENTITY_POSITION",
+      "evidence": "/path/to/home/projects/openleonida-mcp/COORDINATION.md:379",
+      "citaat": "bevriezen via `0x6f641e0` alleen met de roster-toggle aan; wissen via de gewone spel functie `0x20748c0` (objectpointer). Live: met toggle aan staat de speler op een handmatig geplaatst blok"
+    },
+    {
+      "hash": "0x5B994B1F68096953",
+      "handler": "0x6f5ba70",
+      "naam": "ENTITY::GET_ENTITY_TYPE",
+      "evidence": "/path/to/home/projects/openleonida-mcp/COORDINATION.md:364",
+      "citaat": "Kaartlader teruggelezen in het spel (fx14 en fx15):** per rosterentry `GET_ENTITY_TYPE` = 3 en `GET_ENTITY_COORDS` gelijk aan de gevraagde positie"
+    },
+    {
+      "hash": "0x6471F11FF69D8A77",
+      "handler": "0x707c1d0",
+      "naam": "PLAYER::PLAYER_PED_ID",
+      "evidence": "/path/to/home/projects/openleonida-mcp/COORDINATION.md:51",
+      "citaat": "- `PLAYER_PED_ID` (0x707c1d0) → twee stabiele slots, identiek bij herhaling"
+    },
+    {
+      "hash": "0x6C660BB25792A0F9",
+      "handler": "0x6f5d2e0",
+      "naam": "ENTITY::GET_ENTITY_COORDS",
+      "evidence": "/path/to/home/projects/openleonida-mcp/COORDINATION.md:52",
+      "citaat": "- `GET_ENTITY_COORDS` (0x6f5d2e0) met die slots → plausibele meters"
+    },
+    {
+      "hash": "0xF6740262543ACD06",
+      "handler": "0x6fb9b40",
+      "naam": "PLAYER::GET_PLAYER_WANTED_LEVEL",
+      "evidence": "/path/to/home/projects/openleonida-mcp/COORDINATION.md:375",
+      "citaat": "live effectcontroles via MCP (fx16, GTA PID 821).** Wanted (p96): rij 4 \"Set wanted stars\" op waarde 3 en dan activeren -> `GET_PLAYER_WANTED_LEVEL` (0x6fb9b40) = 3; rij 5 \"Clear wanted level\" -> 0."
+    }
+  ],
+  "bewijsfouten": [],
+  "rijen": 6831,
+  "bron": {
+    "handlers-tsv+gta6-json+vise": 6618,
+    "gta6-json+vise": 180,
+    "handlers-tsv+vise": 29,
+    "vise-only": 2,
+    "handlers-tsv-only": 2
+  },
+  "verificatie": {
+    "kandidaat": 6825,
+    "console-bewezen": 6
+  },
+  "zonder_handler": 182,
+  "conflicten": {
+    "hash_multi_handler": 0,
+    "handler_multi_hash": 0,
+    "handler_multi_name": 0,
+    "hash_name_conflict": 205,
+    "hash_namespace_conflict": 0,
+    "name_multi_hash": 17,
+    "name_multi_handler": 16
+  },
+  "voorbeelden": {
+    "hash_multi_handler": [],
+    "handler_multi_hash": [],
+    "handler_multi_name": [],
+    "hash_name_conflict": [
+      [
+        "0x008104EC861E1AEE",
+        "vise=WEAPON::MAKE_PED_RELOAD,json=WEAPON::_MAKE_PED_RELOAD",
+        "gta6-json+vise"
+      ],
+      [
+        "0x010C80883550D433",
+        "vise=OBJECT::_SET_OBJECT_FLAGS_WITH_EXPIRY,json=OBJECT::_SET_OBJECT_INTERACTION_PRESET",
+        "gta6-json+vise"
+      ],
+      [
+        "0x011502588BA7C4E6",
+        "vise=VEHICLE::GET_LAST_PED_IN_VEHICLE_SEAT,json=VEHICLE::GET_LAST_PED_IN_VEHICLE_SEAT,tsv=GET_PED_IN_VEHICLE_SEAT",
+        "handlers-tsv+gta6-json+vise"
+      ],
+      [
+        "0x0368842118780FA2",
+        "vise=INVENTORY::_INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID,json=INVENTORY::_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID",
+        "gta6-json+vise"
+      ],
+      [
+        "0x04319582B1596E77",
+        "vise=PLAYER::_SET_PLAYER_SHOT_INACCURACY_MODIFIER,json=PLAYER::_SET_PLAYER_LOCAL_ACCURACY_FLOOR_MODIFIER",
+        "gta6-json+vise"
+      ],
+      [
+        "0x0449C28DF1540E7D",
+        "vise=IK::_INVERSE_KINEMATICS_DISABLE_FOR_PED,json=IK::_INVERSE_KINEMATICS_SET_DISABLED_FOR_PED",
+        "gta6-json+vise"
+      ],
+      [
+        "0x05EF7715930F2528",
+        "vise=ENTITY::GET_ENTITY_PROOFS,json=ENTITY::_GET_ENTITY_PROOFS",
+        "gta6-json+vise"
+      ],
+      [
+        "0x093C2D7884DFB077",
+        "vise=PERSCHAR::_FLAG_PERSCHAR_FOR_DESPAWN,json=PERSCHAR::_FORCE_DESPAWN_PERSCHAR",
+        "gta6-json+vise"
+      ],
+      [
+        "0x09D5557CAEFDE2C9",
+        "vise=MISC::GET_NEXT_WEATHER_TYPE_HASH_NAME,json=MISC::_GET_NEXT_WEATHER_TYPE_HASH_NAME,tsv=GET_NEXT_WEATHER_TYPE_HASH_NAME",
+        "handlers-tsv+gta6-json+vise"
+      ],
+      [
+        "0x0A2C87B322A9F541",
+        "vise=MISC::_GET_WEATHER_OVERRIDE,json=MISC::_GET_FORCED_WEATHER",
+        "gta6-json+vise"
+      ]
+    ],
+    "hash_namespace_conflict": [],
+    "name_multi_hash": [
+      [
+        "CHANGE_PLAYER_PED",
+        "0x0AB768C90340657C,0xF4F8302A9720DDC6",
+        "0x0AB768C90340657C=handlers-tsv-only,0xF4F8302A9720DDC6=vise-only"
+      ],
+      [
+        "CLEAR_OVERRIDE_WEATHER",
+        "0x9001C33C7F5C670E,0xD887F29B1E4B71CB",
+        "0x9001C33C7F5C670E=gta6-json+vise,0xD887F29B1E4B71CB=handlers-tsv-only"
+      ],
+      [
+        "CLEAR_PED_TASKS_IMMEDIATELY",
+        "0x834CDF67555CB075,0x8A0947B3918CD635",
+        "0x834CDF67555CB075=gta6-json+vise,0x8A0947B3918CD635=handlers-tsv-only"
+      ],
+      [
+        "DELETE_ENTITY",
+        "0x18DF83E9A16B15F6,0x42E65B68B32C7387",
+        "0x18DF83E9A16B15F6=handlers-tsv-only,0x42E65B68B32C7387=gta6-json+vise"
+      ],
+      [
+        "FREEZE_ENTITY_POSITION",
+        "0x2142081B5B71B7FE,0x294E68AB82610485",
+        "0x2142081B5B71B7FE=handlers-tsv-only,0x294E68AB82610485=gta6-json+vise"
+      ],
+      [
+        "GET_PED_IN_VEHICLE_SEAT",
+        "0x011502588BA7C4E6,0x8F49AC9944BF22DD",
+        "0x011502588BA7C4E6=handlers-tsv-only,0x8F49AC9944BF22DD=gta6-json+vise"
+      ],
+      [
+        "GET_PED_MAX_HEALTH",
+        "0x17CDB10CB8FF5BE9,0x49EC11AA34BD501D",
+        "0x17CDB10CB8FF5BE9=gta6-json+vise,0x49EC11AA34BD501D=handlers-tsv-only"
+      ],
+      [
+        "HAS_MODEL_LOADED",
+        "0x622A2E49ED7C4747,0x8D3BF9249A7145EE",
+        "0x622A2E49ED7C4747=gta6-json+vise,0x8D3BF9249A7145EE=handlers-tsv-only"
+      ],
+      [
+        "IS_VEHICLE_SEAT_FREE",
+        "0x355B131B1FAD3E4E,0xB24186B0315E971B",
+        "0x355B131B1FAD3E4E=gta6-json+vise,0xB24186B0315E971B=handlers-tsv-only"
+      ],
+      [
+        "PLAYER_ID",
+        "0x26A8372BB81C7A4F,0xBE0F39BFDF49C015",
+        "0x26A8372BB81C7A4F=handlers-tsv-only,0xBE0F39BFDF49C015=vise-only"
+      ]
+    ],
+    "name_multi_handler": [
+      [
+        "CHANGE_PLAYER_PED",
+        "0x707c7a0,0x7104050",
+        "handlers-tsv,0x0AB768C90340657C=handlers-tsv-only,0xF4F8302A9720DDC6=vise-only"
+      ],
+      [
+        "CLEAR_PED_TASKS_IMMEDIATELY",
+        "0x712e960,0x7135e20",
+        "handlers-tsv,0x834CDF67555CB075=gta6-json+vise,0x8A0947B3918CD635=handlers-tsv-only"
+      ],
+      [
+        "DELETE_ENTITY",
+        "0x6f5b2c0,0x6f6ca10",
+        "handlers-tsv,0x18DF83E9A16B15F6=handlers-tsv-only,0x42E65B68B32C7387=gta6-json+vise"
+      ],
+      [
+        "FREEZE_ENTITY_POSITION",
+        "0x6f641e0,0x6f721a0",
+        "handlers-tsv,0x2142081B5B71B7FE=handlers-tsv-only,0x294E68AB82610485=gta6-json+vise"
+      ],
+      [
+        "GET_PED_IN_VEHICLE_SEAT",
+        "0x719caf0,0x71a74c0",
+        "handlers-tsv,0x011502588BA7C4E6=handlers-tsv-only,0x8F49AC9944BF22DD=gta6-json+vise"
+      ],
+      [
+        "GET_PED_MAX_HEALTH",
+        "0x703c8e0,0x703dd00",
+        "handlers-tsv,0x17CDB10CB8FF5BE9=gta6-json+vise,0x49EC11AA34BD501D=handlers-tsv-only"
+      ],
+      [
+        "HAS_MODEL_LOADED",
+        "0x70d0cd0,0x70d2750",
+        "handlers-tsv,0x622A2E49ED7C4747=gta6-json+vise,0x8D3BF9249A7145EE=handlers-tsv-only"
+      ],
+      [
+        "IS_VEHICLE_SEAT_FREE",
+        "0x71978b0,0x7197c60",
+        "handlers-tsv,0x355B131B1FAD3E4E=gta6-json+vise,0xB24186B0315E971B=handlers-tsv-only"
+      ],
+      [
+        "PLAYER_ID",
+        "0x5634250,0x707c550",
+        "handlers-tsv,0x26A8372BB81C7A4F=handlers-tsv-only,0xBE0F39BFDF49C015=vise-only"
+      ],
+      [
+        "SET_ENTITY_COLLISION",
+        "0x6f54310,0x6f62a10",
+        "handlers-tsv,0x3BF3E1677C6F8AE2=handlers-tsv-only,0xF6BAC47309907DF6=gta6-json+vise"
+      ]
+    ]
+  },
+  "notities": [
+    {
+      "naam": "TASK_GO_STRAIGHT_TO_COORD",
+      "hash": "0xB0E190742894A84B",
+      "handler": "0x71308a0",
+      "klopt": true,
+      "op_hash": [
+        {
+          "hash": "0xB0E190742894A84B",
+          "naam": "TASK::TASK_GO_STRAIGHT_TO_COORD",
+          "handlers": [
+            "0x71308a0"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_handler": [
+        {
+          "hash": "0xB0E190742894A84B",
+          "naam": "TASK::TASK_GO_STRAIGHT_TO_COORD",
+          "handlers": [
+            "0x71308a0"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0xB0E190742894A84B",
+          "naam": "TASK::TASK_GO_STRAIGHT_TO_COORD",
+          "handlers": [
+            "0x71308a0"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "TASK_FOLLOW_NAV_MESH_TO_COORD",
+      "hash": "0xB1BB46ECEA2C5862",
+      "handler": "0x7137080",
+      "klopt": true,
+      "op_hash": [
+        {
+          "hash": "0xB1BB46ECEA2C5862",
+          "naam": "TASK::TASK_FOLLOW_NAV_MESH_TO_COORD",
+          "handlers": [
+            "0x7137080"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_handler": [
+        {
+          "hash": "0xB1BB46ECEA2C5862",
+          "naam": "TASK::TASK_FOLLOW_NAV_MESH_TO_COORD",
+          "handlers": [
+            "0x7137080"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0xB1BB46ECEA2C5862",
+          "naam": "TASK::TASK_FOLLOW_NAV_MESH_TO_COORD",
+          "handlers": [
+            "0x7137080"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "TASK_ENTER_VEHICLE",
+      "hash": "0xB92F63573DF1AF55",
+      "handler": "0x6eecbe0",
+      "klopt": true,
+      "op_hash": [
+        {
+          "hash": "0xB92F63573DF1AF55",
+          "naam": "TASK::TASK_ENTER_VEHICLE",
+          "handlers": [
+            "0x6eecbe0"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_handler": [
+        {
+          "hash": "0xB92F63573DF1AF55",
+          "naam": "TASK::TASK_ENTER_VEHICLE",
+          "handlers": [
+            "0x6eecbe0"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0xB92F63573DF1AF55",
+          "naam": "TASK::TASK_ENTER_VEHICLE",
+          "handlers": [
+            "0x6eecbe0"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "GET_ENTITY_COORDS",
+      "hash": "0x6C660BB25792A0F9",
+      "handler": "0x6f5d2e0",
+      "klopt": true,
+      "op_hash": [
+        {
+          "hash": "0x6C660BB25792A0F9",
+          "naam": "ENTITY::GET_ENTITY_COORDS",
+          "handlers": [
+            "0x6f5d2e0"
+          ],
+          "tsv": "GET_ENTITY_COORDS"
+        }
+      ],
+      "op_handler": [
+        {
+          "hash": "0x6C660BB25792A0F9",
+          "naam": "ENTITY::GET_ENTITY_COORDS",
+          "handlers": [
+            "0x6f5d2e0"
+          ],
+          "tsv": "GET_ENTITY_COORDS"
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x6C660BB25792A0F9",
+          "naam": "ENTITY::GET_ENTITY_COORDS",
+          "handlers": [
+            "0x6f5d2e0"
+          ],
+          "tsv": "GET_ENTITY_COORDS"
+        }
+      ]
+    },
+    {
+      "naam": "REQUEST_MODEL",
+      "hash": "0x9DB903CF05D701C5",
+      "handler": "0x70d1e10",
+      "klopt": true,
+      "op_hash": [
+        {
+          "hash": "0x9DB903CF05D701C5",
+          "naam": "STREAMING::REQUEST_MODEL",
+          "handlers": [
+            "0x70d1e10"
+          ],
+          "tsv": "REQUEST_MODEL"
+        }
+      ],
+      "op_handler": [
+        {
+          "hash": "0x9DB903CF05D701C5",
+          "naam": "STREAMING::REQUEST_MODEL",
+          "handlers": [
+            "0x70d1e10"
+          ],
+          "tsv": "REQUEST_MODEL"
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x9DB903CF05D701C5",
+          "naam": "STREAMING::REQUEST_MODEL",
+          "handlers": [
+            "0x70d1e10"
+          ],
+          "tsv": "REQUEST_MODEL"
+        }
+      ]
+    },
+    {
+      "naam": "PLAYER_PED_ID",
+      "hash": "",
+      "handler": "0x707c1d0",
+      "klopt": true,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0x6471F11FF69D8A77",
+          "naam": "PLAYER::PLAYER_PED_ID",
+          "handlers": [
+            "0x707c1d0"
+          ],
+          "tsv": "PLAYER_PED_ID"
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x6471F11FF69D8A77",
+          "naam": "PLAYER::PLAYER_PED_ID",
+          "handlers": [
+            "0x707c1d0"
+          ],
+          "tsv": "PLAYER_PED_ID"
+        }
+      ]
+    },
+    {
+      "naam": "HAS_MODEL_LOADED",
+      "hash": "",
+      "handler": "0x70d0cd0",
+      "klopt": true,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0x622A2E49ED7C4747",
+          "naam": "STREAMING::HAS_MODEL_LOADED",
+          "handlers": [
+            "0x70d0cd0"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x622A2E49ED7C4747",
+          "naam": "STREAMING::HAS_MODEL_LOADED",
+          "handlers": [
+            "0x70d0cd0"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "HAS_MODEL_LOADED",
+      "hash": "",
+      "handler": "0x70d2750",
+      "klopt": false,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0x8D3BF9249A7145EE",
+          "naam": "STREAMING::_REQUEST_MODEL_ASYNC",
+          "handlers": [
+            "0x70d2750"
+          ],
+          "tsv": "HAS_MODEL_LOADED"
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x622A2E49ED7C4747",
+          "naam": "STREAMING::HAS_MODEL_LOADED",
+          "handlers": [
+            "0x70d0cd0"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "GET_MODEL_DIMENSIONS",
+      "hash": "",
+      "handler": "0x6fc7d40",
+      "klopt": true,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0x2FAB58182347222A",
+          "naam": "MISC::GET_MODEL_DIMENSIONS",
+          "handlers": [
+            "0x6fc7d40"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x2FAB58182347222A",
+          "naam": "MISC::GET_MODEL_DIMENSIONS",
+          "handlers": [
+            "0x6fc7d40"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "ATTACH_ENTITY_TO_ENTITY",
+      "hash": "",
+      "handler": "0x6f63bb0",
+      "klopt": true,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0x54F86920946442C7",
+          "naam": "ENTITY::ATTACH_ENTITY_TO_ENTITY",
+          "handlers": [
+            "0x6f63bb0"
+          ],
+          "tsv": "ATTACH_ENTITY_TO_ENTITY"
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x54F86920946442C7",
+          "naam": "ENTITY::ATTACH_ENTITY_TO_ENTITY",
+          "handlers": [
+            "0x6f63bb0"
+          ],
+          "tsv": "ATTACH_ENTITY_TO_ENTITY"
+        }
+      ]
+    },
+    {
+      "naam": "SET_ENTITY_COORDS",
+      "hash": "",
+      "handler": "0x6f5e540",
+      "klopt": true,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0xF9F5FD94F97BC258",
+          "naam": "ENTITY::SET_ENTITY_COORDS",
+          "handlers": [
+            "0x6f5e540"
+          ],
+          "tsv": ""
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0xF9F5FD94F97BC258",
+          "naam": "ENTITY::SET_ENTITY_COORDS",
+          "handlers": [
+            "0x6f5e540"
+          ],
+          "tsv": ""
+        }
+      ]
+    },
+    {
+      "naam": "FREEZE_ENTITY_POSITION",
+      "hash": "",
+      "handler": "0x6f721a0",
+      "klopt": false,
+      "op_hash": [],
+      "op_handler": [
+        {
+          "hash": "0x2142081B5B71B7FE",
+          "naam": "ENTITY::_SET_CARRIABLE_PICKUP_LIGHT",
+          "handlers": [
+            "0x6f721a0"
+          ],
+          "tsv": "FREEZE_ENTITY_POSITION"
+        }
+      ],
+      "op_naam": [
+        {
+          "hash": "0x294E68AB82610485",
+          "naam": "ENTITY::FREEZE_ENTITY_POSITION",
+          "handlers": [
+            "0x6f641e0"
+          ],
+          "tsv": ""
+        }
+      ]
+    }
+  ],
+  "opvallend": [
+    "2 notitieparen wijken af van de gekozen naam.",
+    "205 hashes hebben uiteenlopende kale namen.",
+    "17 namen uit de bronnen verwijzen naar meerdere hashes, 16 ook naar meerdere handlers.",
+    "40 echte TSV-namen wijken af van VISE op dezelfde hash.",
+    "4856 meer TSV-hashes krijgen een naam via VISE dan via gta6-json.",
+    "182 hashes hebben geen PS5-handler.",
+    "2 TSV-hashes hebben nergens een naam.",
+    "6 hashes hebben verschillende namespaces in JSON en VISE."
+  ],
+  "joaat": {
+    "controles": {
+      "dict": "0x1715cbb7",
+      "cped": "0x94821659"
+    },
+    "geslaagd": true,
+    "pool": 1654,
+    "n": 50,
+    "met_namespace": 50,
+    "treffers": {
+      "kaal_64": 0,
+      "kaal_laag": 0,
+      "kaal_hoog": 0,
+      "volledig_64": 0,
+      "volledig_laag": 0,
+      "volledig_hoog": 0
+    }
+  }
+}

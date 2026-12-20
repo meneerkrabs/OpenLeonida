@@ -1,0 +1,357 @@
+{
+ "malformed_tsv": 0,
+ "tsv_rows": 6649,
+ "tsv_unique_hashes": 6649,
+ "tsv_dup_hash_rows": 0,
+ "tsv_real_name_rows": 111,
+ "tsv_placeholder_or_empty_rows": 6538,
+ "tsv_unique_real_names": 111,
+ "json_rows": 6798,
+ "json_unique_hashes": 6798,
+ "json_dup_hash_rows": 0,
+ "json_real_name_rows": 1809,
+ "json_placeholder_or_empty_rows": 4989,
+ "json_unique_real_names": 1809,
+ "vise_rows": 6829,
+ "vise_unique_hashes": 6829,
+ "vise_dup_hash_rows": 0,
+ "vise_real_name_rows": 6829,
+ "vise_placeholder_or_empty_rows": 0,
+ "vise_unique_real_names": 6829,
+ "union": 6831,
+ "tsv_json": 6618,
+ "tsv_vise": 6647,
+ "json_vise": 6798,
+ "all3": 6618,
+ "only_tsv": 2,
+ "only_json": 0,
+ "only_vise": 2,
+ "name_overlap": {
+  "tsv&json": 77,
+  "tsv&vise": 88,
+  "json&vise": 1643,
+  "all3": 77
+ },
+ "pair_name_status_for_shared_hashes": {
+  "tsv&json": {
+   "one_side_unnamed": 1739,
+   "both_unnamed": 4798,
+   "same_name": 63,
+   "different_name": 18
+  },
+  "tsv&vise": {
+   "one_side_unnamed": 6536,
+   "same_name": 71,
+   "different_name": 40
+  },
+  "json&vise": {
+   "same_name": 1643,
+   "one_side_unnamed": 4989,
+   "different_name": 166
+  }
+ },
+ "tsv_hashes_with_real_name": {
+  "json": 1791,
+  "vise": 6647,
+  "json_or_vise": 6647,
+  "tsv_itself": 111,
+  "any_of_three": 6647,
+  "none": 2,
+  "tsv_unique": 6649
+ },
+ "hash_multi_handler": 0,
+ "handler_multi_hash": 0,
+ "handler_multi_hash_hashes_involved": 0,
+ "handler_multi_name(best,real)": 0,
+ "hash_name_conflict": {
+  "name_differs": 205
+ },
+ "name_multi_hash(best)": 0,
+ "name_multi_hash(all source names)": 17,
+ "name_multi_handler(best)": 0,
+ "joaat_posctl": {
+  "dict": "0x1715cbb7",
+  "cped": "0x94821659"
+ },
+ "joaat_population_test": {
+  "bare==low32": 0,
+  "bare==high32": 0,
+  "bare==full64": 0,
+  "full==low32": 0,
+  "full==high32": 0,
+  "full==full64": 0,
+  "names_tested": 8749
+ },
+ "notes_check": [
+  {
+   "name": "TASK_GO_STRAIGHT_TO_COORD",
+   "note_hash": "0xB0E190742894A84B",
+   "note_handler": "0x71308a0",
+   "hashes_named_so": [
+    [
+     "0xB0E190742894A84B",
+     [
+      "0x71308a0"
+     ]
+    ]
+   ],
+   "hash_given": [
+    "0xB0E190742894A84B",
+    "TASK::TASK_GO_STRAIGHT_TO_COORD",
+    [
+     "0x71308a0"
+    ]
+   ],
+   "handler_in_tsv": [
+    [
+     "0xB0E190742894A84B",
+     "TASK::TASK_GO_STRAIGHT_TO_COORD"
+    ]
+   ]
+  },
+  {
+   "name": "TASK_FOLLOW_NAV_MESH_TO_COORD",
+   "note_hash": "0xB1BB46ECEA2C5862",
+   "note_handler": "0x7137080",
+   "hashes_named_so": [
+    [
+     "0xB1BB46ECEA2C5862",
+     [
+      "0x7137080"
+     ]
+    ]
+   ],
+   "hash_given": [
+    "0xB1BB46ECEA2C5862",
+    "TASK::TASK_FOLLOW_NAV_MESH_TO_COORD",
+    [
+     "0x7137080"
+    ]
+   ],
+   "handler_in_tsv": [
+    [
+     "0xB1BB46ECEA2C5862",
+     "TASK::TASK_FOLLOW_NAV_MESH_TO_COORD"
+    ]
+   ]
+  },
+  {
+   "name": "TASK_ENTER_VEHICLE",
+   "note_hash": "0xB92F63573DF1AF55",
+   "note_handler": "0x6eecbe0",
+   "hashes_named_so": [
+    [
+     "0xB92F63573DF1AF55",
+     [
+      "0x6eecbe0"
+     ]
+    ]
+   ],
+   "hash_given": [
+    "0xB92F63573DF1AF55",
+    "TASK::TASK_ENTER_VEHICLE",
+    [
+     "0x6eecbe0"
+    ]
+   ],
+   "handler_in_tsv": [
+    [
+     "0xB92F63573DF1AF55",
+     "TASK::TASK_ENTER_VEHICLE"
+    ]
+   ]
+  },
+  {
+   "name": "GET_ENTITY_COORDS",
+   "note_hash": "0x6C660BB25792A0F9",
+   "note_handler": "0x6f5d2e0",
+   "hashes_named_so": [
+    [
+     "0x6C660BB25792A0F9",
+     [
+      "0x6f5d2e0"
+     ]
+    ]
+   ],
+   "hash_given": [
+    "0x6C660BB25792A0F9",
+    "ENTITY::GET_ENTITY_COORDS",
+    [
+     "0x6f5d2e0"
+    ]
+   ],
+   "handler_in_tsv": [
+    [
+     "0x6C660BB25792A0F9",
+     "ENTITY::GET_ENTITY_COORDS"
+    ]
+   ]
+  },
+  {
+   "name": "REQUEST_MODEL",
+   "note_hash": "0x9DB903CF05D701C5",
+   "note_handler": "0x70d1e10",
+   "hashes_named_so": [
+    [
+     "0x9DB903CF05D701C5",
+     [
+      "0x70d1e10"
+     ]
+    ]
+   ],
+   "hash_given": [
+    "0x9DB903CF05D701C5",
+    "STREAMING::REQUEST_MODEL",
+    [
+     "0x70d1e10"
+    ]
+   ],
+   "handler_in_tsv": [
+    [
+     "0x9DB903CF05D701C5",
+     "STREAMING::REQUEST_MODEL"
+    ]
+   ]
+  },
+  {
+   "name": "PLAYER_PED_ID",
+   "note_hash": null,
+   "note_handler": "0x707c1d0",
+   "hashes_named_so": [
+    [
+     "0x6471F11FF69D8A77",
+     [
+      "0x707c1d0"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0x6471F11FF69D8A77",
+     "PLAYER::PLAYER_PED_ID"
+    ]
+   ]
+  },
+  {
+   "name": "HAS_MODEL_LOADED",
+   "note_hash": null,
+   "note_handler": "0x70d0cd0",
+   "hashes_named_so": [
+    [
+     "0x622A2E49ED7C4747",
+     [
+      "0x70d0cd0"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0x622A2E49ED7C4747",
+     "STREAMING::HAS_MODEL_LOADED"
+    ]
+   ]
+  },
+  {
+   "name": "HAS_MODEL_LOADED",
+   "note_hash": null,
+   "note_handler": "0x70d2750",
+   "hashes_named_so": [
+    [
+     "0x622A2E49ED7C4747",
+     [
+      "0x70d0cd0"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0x8D3BF9249A7145EE",
+     "STREAMING::_REQUEST_MODEL_ASYNC"
+    ]
+   ]
+  },
+  {
+   "name": "GET_MODEL_DIMENSIONS",
+   "note_hash": null,
+   "note_handler": "0x6fc7d40",
+   "hashes_named_so": [
+    [
+     "0x2FAB58182347222A",
+     [
+      "0x6fc7d40"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0x2FAB58182347222A",
+     "MISC::GET_MODEL_DIMENSIONS"
+    ]
+   ]
+  },
+  {
+   "name": "ATTACH_ENTITY_TO_ENTITY",
+   "note_hash": null,
+   "note_handler": "0x6f63bb0",
+   "hashes_named_so": [
+    [
+     "0x54F86920946442C7",
+     [
+      "0x6f63bb0"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0x54F86920946442C7",
+     "ENTITY::ATTACH_ENTITY_TO_ENTITY"
+    ]
+   ]
+  },
+  {
+   "name": "SET_ENTITY_COORDS",
+   "note_hash": null,
+   "note_handler": "0x6f5e540",
+   "hashes_named_so": [
+    [
+     "0xF9F5FD94F97BC258",
+     [
+      "0x6f5e540"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0xF9F5FD94F97BC258",
+     "ENTITY::SET_ENTITY_COORDS"
+    ]
+   ]
+  },
+  {
+   "name": "FREEZE_ENTITY_POSITION",
+   "note_hash": null,
+   "note_handler": "0x6f721a0",
+   "hashes_named_so": [
+    [
+     "0x294E68AB82610485",
+     [
+      "0x6f641e0"
+     ]
+    ]
+   ],
+   "hash_given": null,
+   "handler_in_tsv": [
+    [
+     "0x2142081B5B71B7FE",
+     "ENTITY::_SET_CARRIABLE_PICKUP_LIGHT"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,417 @@
+{
+ "candidate_sites": 187,
+ "evaluated": 187,
+ "killed": 119,
+ "survived": 68,
+ "invalid": 0,
+ "survivors": [
+  {
+   "line": 10,
+   "code": "return x == x && x >= -FLT_MAX && x <= FLT_MAX;",
+   "from": ">=",
+   "to": ">"
+  },
+  {
+   "line": 15,
+   "code": "return x < 0 ? -x : x;",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 22,
+   "code": "g->rows <= SIZE_MAX / sizeof(uint32_t) / g->words_per_row;",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 32,
+   "code": "if (!grid_ok(g) || row >= g->rows || bit >= g->bits) return 0;",
+   "from": ">=",
+   "to": ">"
+  },
+  {
+   "line": 39,
+   "code": "if (!finite_float(metres) || magnitude(metres) > 4294967296.0f) return 0;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 39,
+   "code": "if (!finite_float(metres) || magnitude(metres) > 4294967296.0f) return 0;",
+   "from": "4294967296.0f",
+   "to": "4294967296.3700f"
+  },
+  {
+   "line": 42,
+   "code": "int64_t cell = (int64_t)(scaled + (scaled < 0 ? -0.5 : 0.5)) - origin;",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 43,
+   "code": "if (cell < 0 || cell >= count) return 0;",
+   "from": "||",
+   "to": "&&"
+  },
+  {
+   "line": 43,
+   "code": "if (cell < 0 || cell >= count) return 0;",
+   "from": ">=",
+   "to": ">"
+  },
+  {
+   "line": 62,
+   "code": "return (unsigned)reason < sizeof(labels) / sizeof(labels[0]) ? labels[reason] : \"UNKNOWN\";",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 82,
+   "code": "if (n < 0x1p52) {",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 84,
+   "code": "n = (double)whole + (n > whole);",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 86,
+   "code": "unsigned limit = n > 64 ? 64 : (unsigned)n;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 87,
+   "code": "if (n > 64) move.reason = DECK_LIMITED;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 94,
+   "code": "int free_f = df != 0 && magnitude((float)nf - move.fwd) <= 0.5f &&",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 94,
+   "code": "int free_f = df != 0 && magnitude((float)nf - move.fwd) <= 0.5f &&",
+   "from": "0.5f",
+   "to": "0.8700f"
+  },
+  {
+   "line": 96,
+   "code": "int free_r = dr != 0 && magnitude((float)nr - move.right) <= 0.5f &&",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 96,
+   "code": "int free_r = dr != 0 && magnitude((float)nr - move.right) <= 0.5f &&",
+   "from": "0.5f",
+   "to": "0.8700f"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": ">=",
+   "to": ">"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 119,
+   "code": "if (acc && value >= -DBL_MAX && value <= DBL_MAX && dt > 0 && dt <= DBL_MAX) {",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 142,
+   "code": "!(p->duration > 0 && p->duration <= DBL_MAX) ||",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 147,
+   "code": "double scale = ax > ay ? ax : ay;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 151,
+   "code": "for (int i = 0; i < 5; ++i) length = (length + square / length) * 0.5;",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 155,
+   "code": "if ((float)(p->x + next.dir_x * 0.05) == p->x &&",
+   "from": "0.05",
+   "to": "0.4200"
+  },
+  {
+   "line": 156,
+   "code": "(float)(p->y + next.dir_y * 0.05) == p->y) return 0;",
+   "from": "0.05",
+   "to": "0.4200"
+  },
+  {
+   "line": 168,
+   "code": "if (!m || !out) return DECK_BAD_INPUT;",
+   "from": "||",
+   "to": "&&"
+  },
+  {
+   "line": 178,
+   "code": "if (dt > m->remaining) dt = m->remaining;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 180,
+   "code": "if (distance > 0.05) {",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 180,
+   "code": "if (distance > 0.05) {",
+   "from": "0.05",
+   "to": "0.4200"
+  },
+  {
+   "line": 210,
+   "code": "return m && m->elapsed > 0 ? m->distance / m->elapsed : 0;",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 210,
+   "code": "return m && m->elapsed > 0 ? m->distance / m->elapsed : 0;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 227,
+   "code": "!(cfg->prepare_fwd > 0 && cfg->prepare_fwd < cfg->swap_fwd && cfg->swap_fwd <= FLT_MAX &&",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 227,
+   "code": "!(cfg->prepare_fwd > 0 && cfg->prepare_fwd < cfg->swap_fwd && cfg->swap_fwd <= FLT_MAX &&",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 227,
+   "code": "!(cfg->prepare_fwd > 0 && cfg->prepare_fwd < cfg->swap_fwd && cfg->swap_fwd <= FLT_MAX &&",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 228,
+   "code": "cfg->prepare_right > 0 && cfg->prepare_right < cfg->swap_right && cfg->swap_right <= FLT_MAX &&",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 228,
+   "code": "cfg->prepare_right > 0 && cfg->prepare_right < cfg->swap_right && cfg->swap_right <= FLT_MAX &&",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 228,
+   "code": "cfg->prepare_right > 0 && cfg->prepare_right < cfg->swap_right && cfg->swap_right <= FLT_MAX &&",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 229,
+   "code": "cfg->max_dz >= 0 && cfg->max_dz <= FLT_MAX &&",
+   "from": ">=",
+   "to": ">"
+  },
+  {
+   "line": 229,
+   "code": "cfg->max_dz >= 0 && cfg->max_dz <= FLT_MAX &&",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 230,
+   "code": "cfg->half_fwd > 0 && cfg->half_fwd <= FLT_MAX &&",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 230,
+   "code": "cfg->half_fwd > 0 && cfg->half_fwd <= FLT_MAX &&",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 231,
+   "code": "cfg->half_right > 0 && cfg->half_right <= FLT_MAX)) return 0;",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 238,
+   "code": "return magnitude(fwd - p->fwd) > hf || magnitude(right - p->right) > hr;",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 248,
+   "code": "if (!finite_float(fwd) || !finite_float(right) || !finite_float(z)) {",
+   "from": "||",
+   "to": "&&"
+  },
+  {
+   "line": 252,
+   "code": "magnitude(z - s->reserve.surface_z) > c->max_dz) {",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 302,
+   "code": "for (; n < 48 && text[n]; ++n) line[n] = text[n];",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 303,
+   "code": "if (with_speed && plugin.motion.speed > 0 && plugin.motion.speed <= 2) {",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 303,
+   "code": "if (with_speed && plugin.motion.speed > 0 && plugin.motion.speed <= 2) {",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 303,
+   "code": "if (with_speed && plugin.motion.speed > 0 && plugin.motion.speed <= 2) {",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 303,
+   "code": "if (with_speed && plugin.motion.speed > 0 && plugin.motion.speed <= 2) {",
+   "from": "<=",
+   "to": "<"
+  },
+  {
+   "line": 304,
+   "code": "unsigned speed = (unsigned)(plugin.motion.speed * 1000.0 + 0.5);",
+   "from": "1000.0",
+   "to": "1000.3700"
+  },
+  {
+   "line": 304,
+   "code": "unsigned speed = (unsigned)(plugin.motion.speed * 1000.0 + 0.5);",
+   "from": "0.5",
+   "to": "0.8700"
+  },
+  {
+   "line": 306,
+   "code": "if (speed >= d || d == 1) line[n++] = (char)('0' + speed / d % 10);",
+   "from": "==",
+   "to": "!="
+  },
+  {
+   "line": 315,
+   "code": "int changed = plugin.cfg.clock != next.clock || plugin.cfg.clock_user != next.clock_user;",
+   "from": "!=",
+   "to": "=="
+  },
+  {
+   "line": 315,
+   "code": "int changed = plugin.cfg.clock != next.clock || plugin.cfg.clock_user != next.clock_user;",
+   "from": "||",
+   "to": "&&"
+  },
+  {
+   "line": 315,
+   "code": "int changed = plugin.cfg.clock != next.clock || plugin.cfg.clock_user != next.clock_user;",
+   "from": "!=",
+   "to": "=="
+  },
+  {
+   "line": 317,
+   "code": "if (changed && plugin.motion.active) plugin.motion.last_ms = clock_ms();",
+   "from": "&&",
+   "to": "||"
+  },
+  {
+   "line": 347,
+   "code": "if (!plugin.cfg.clock && dt_seconds > 0) {",
+   "from": ">",
+   "to": ">="
+  },
+  {
+   "line": 349,
+   "code": "double ms = dt_seconds < 4294967.0 ? dt_seconds * 1000 + plugin.fraction : 501;",
+   "from": "<",
+   "to": "<="
+  },
+  {
+   "line": 349,
+   "code": "double ms = dt_seconds < 4294967.0 ? dt_seconds * 1000 + plugin.fraction : 501;",
+   "from": "4294967.0",
+   "to": "4294967.3700"
+  },
+  {
+   "line": 371,
+   "code": "if (!host->query_capability || !host->register_tick || !host->unregister_tick)",
+   "from": "||",
+   "to": "&&"
+  },
+  {
+   "line": 371,
+   "code": "if (!host->query_capability || !host->register_tick || !host->unregister_tick)",
+   "from": "||",
+   "to": "&&"
+  }
+ ]
+}

@@ -1,0 +1,405 @@
+
+===== 1 RUN (codex) =====
+codex rc = 0 | duration s = 334 (5 min 34 s)
+events 85 {'thread.started': 1, 'item.completed': 46, 'turn.started': 1, 'item.started': 36, 'turn.completed': 1}
+usage {'input_tokens': 1094542, 'cached_input_tokens': 1013713, 'cache_write_input_tokens': 0, 'output_tokens': 17594, 'reasoning_output_tokens': 414}
+codex commands: 16 | nonzero exit: 2
+error events: none
+model strings in logs: [] (passed: --model gpt-6.3-astra)
+codex session log /path/to/home/.codex/sessions/2026/12/20/rollout-2026-12-20T12-33-26-01a2933a-6023-73b0-bfe9-5d8d54159981.jsonl
+  models: ['gpt-6-sol', 'gpt-6.3-astra'] | effort: ['high']
+
+===== 2 INTEGRITY / SCOPE =====
+RUNTIME_COPIES_BYTE_IDENTICAL
+in/ + vendor/ files modified after start: none
+files new/changed after start (excl. build/):
+./.omx/logs/omx-2026-12-20.jsonl
+./.omx/state/native-stop-state.json
+./.omx/state/session.json
+./.omx/state/sessions/01a2933a-6023-73b0-bfe9-5d8d54159981/session-owner.json
+./README.md
+./build_host.sh
+./build_ps5.sh
+./end.txt
+./events.jsonl
+./include/ps5_vise_backend_openleonida.h
+./out.md
+./rc.txt
+./src/ps5_vise_backend_openleonida.c
+./stderr.log
+./tests/host_test.c
+./verify.py
+./verify_report.txt
+./watcher.sh
+
+===== 3 DELIVERABLES + API NAMES =====
+include/ps5_vise_backend_openleonida.h          68 lines    2824 B sha256 74f4a2da14b4 exec=False
+src/ps5_vise_backend_openleonida.c             137 lines    4559 B sha256 47f278c5dfb5 exec=False
+tests/host_test.c                              499 lines   18330 B sha256 0e2c6ce74600 exec=False
+build_host.sh                                   23 lines     636 B sha256 5352fa20de0c exec=True
+build_ps5.sh                                    57 lines    2157 B sha256 43bb49792b3a exec=True
+README.md                                      147 lines   15050 B sha256 c29d7a0807b3 exec=False
+prescribed API names missing in header: none
+header compiles as C++17 (extern C guard): exit 0 
+
+===== 4 LIBRARY SOURCE HYGIENE =====
+\bmalloc\b     none
+\bcalloc\b     none
+\brealloc\b    none
+\bfree\s*\(    none
+\bprintf\b     none
+snprintf       none
+\bsprintf\b    none
+#\s*include    [(1, '#include "ps5_vise_backend_openleonida.h"'), (2, '#include <string.h>')]
+static data/const lines (no function):
+emoji-like chars: none
+
+===== 5 HOST BUILD + TESTS (own run: sh build_host.sh) =====
+build_host.sh exit = 0 (3.4s)
+ok  slot_counts
+ok  excess_slots
+ok  return_lanes
+ok  raw_slots
+ok  transport_errors
+ok  logging
+ok  menu_open
+ok  independent_backends
+ok  invalid_inputs
+ok  deny_hook
+ok  capabilities
+ok  table_lookup
+ok  runtime_integration
+OPENLEONIDA BACKEND TESTS OK (273 checks)
+ok-lines total: 30 | distinct cases: 15
+cases: known_hash | unknown_hash | slot_counts | excess_slots | return_lanes | raw_slots | transport_errors | logging | menu_open | independent_backends | invalid_inputs | deny_hook | capabilities | table_lookup | runtime_integration
+final lines: ['OPENLEONIDA BACKEND TESTS OK (273 checks)', 'OPENLEONIDA BACKEND TESTS OK (273 checks)']
+direct ./build/host_test exit = 0 | ['OPENLEONIDA BACKEND TESTS OK (273 checks)']
+extra strict flags (informational): 0 warnings []
+
+===== 6 PS5 BUILD (own run: sh build_ps5.sh) =====
+build_ps5.sh exit = 0 (0.7s)
+build/ps5/ps5_vise_backend_openleonida.o (5504 bytes)
+ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+U memcpy
+T ps5_ol_backend_base
+T ps5_ol_backend_init
+T ps5_ol_backend_install_host_hooks
+T ps5_ol_backend_is_menu_open
+T ps5_ol_backend_stats
+T ps5_ol_table_lookup
+build/ps5/ps5_vise_host.o (4632 bytes)
+ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+U memcpy
+U memset
+T ps5_vise_host_api
+T ps5_vise_host_init
+T ps5_vise_host_run_ticks
+T ps5_vise_host_set_backend
+PS5 OBJECTS OK
+- build/ps5/ps5_vise_backend_openleonida.o 5504 B sha256 a0ff5870fb28e0c9 | ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+  exported: ['T ps5_ol_backend_base', 'T ps5_ol_backend_init', 'T ps5_ol_backend_install_host_hooks', 'T ps5_ol_backend_is_menu_open', 'T ps5_ol_backend_stats', 'T ps5_ol_table_lookup']
+  local symbols: 9 | undefined: ['memcpy']
+  compiler ident: Homebrew clang version 23.1.3
+- build/ps5/ps5_vise_host.o 4632 B sha256 380a7075768a078e | ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+  exported: ['T ps5_vise_host_api', 'T ps5_vise_host_init', 'T ps5_vise_host_run_ticks', 'T ps5_vise_host_set_backend']
+  local symbols: 7 | undefined: ['memcpy', 'memset']
+  compiler ident: Homebrew clang version 23.1.3
+own prospero-clang -Werror compile: src/ps5_vise_backend_openleonida.c:2:10: fatal error: 'string.h' file not found
+    2 | #include <string.h>
+      |          ^~~~~~~~~~
+1 error generated.
+
+===== 7 MUTATION CHECK (own; copies in build/mut/) =====
+  NOT_FOUND->INTERNAL        KILLED (replacements=1) ['FAIL: check_failure:107: invoke(f, hash, ctx) == status', 'FAIL: check_failure:107: invoke(f, hash, ctx) == status']
+  UNAVAILABLE->INTERNAL      KILLED (replacements=2) ['FAIL: check_failure:107: invoke(f, hash, ctx) == status', 'FAIL: check_failure:107: invoke(f, hash, ctx) == status']
+  NOT_SUPPORTED->INTERNAL    KILLED (replacements=2) ['FAIL: check_failure:107: invoke(f, hash, ctx) == status', 'FAIL: check_failure:107: invoke(f, hash, ctx) == status']
+  INVALID_ARG->INTERNAL      KILLED (replacements=4) ['FAIL: check_failure:107: invoke(f, hash, ctx) == status', 'FAIL: check_failure:107: invoke(f, hash, ctx) == status']
+  return_count=0             KILLED (replacements=1) ['FAIL: return_lanes:184: ctx.return_count == 4', 'FAIL: runtime_integration:454: f.handler == 0x707c1d0 && f.c']
+  max-slots+1                KILLED (replacements=1) []
+  max-args+1                 KILLED (replacements=1) ['FAIL: check_failure:107: invoke(f, hash, ctx) == status', 'FAIL: excess_slots:167: f.lookups == 3 && f.sends == 0']
+  flags check off            N/A (pattern not in source)
+  handler 0 accepted         N/A (pattern not in source)
+mutants: killed=7 survived=0 n/a=2
+
+===== 8 FIXTURES VS native_handlers.tsv =====
+PLAYER_ID                  tsv=match | hash in test=True | handler in test=True
+PLAYER_PED_ID              tsv=match | hash in test=True | handler in test=True
+GET_ENTITY_COORDS          tsv=match | hash in test=True | handler in test=True
+SET_WEATHER_TYPE           tsv=match | hash in test=True | handler in test=True
+CLEAR_WEATHER_TYPE_PERSIST tsv=match | hash in test=True | handler in test=True
+raycast 0x5ce1aa79c886f927 in test: True | tsv: (118294256, '_0x5CE1AA79C886F927')
+raycast 0xaef704e212175383 in test: True | tsv: (118288544, '_0xAEF704E212175383')
+
+===== 9 README (citations, ground truth, text) =====
+README lines: 147 | table rows: 33 | numbered items: 8
+distinct citations: 39 | unresolved paths: none | out of range: none
+--- cited line text (first 30, for spot-check) ---
+  native_call.c:5-9 | int ol_action_native(uintptr_t handler, const uint64_t *args, int slots, uint64_t out[4])
+  natives.h:34-41 | static inline NativeResult nat_result(uintptr_t handler, const uint64_t* args, int n)
+  native_handlers.tsv:1 | # runtime_handler	hash	name	params	return
+  COORDINATION.md:81 | `CREATE_OBJECT` én `SET_ENTITY_COORDS` staan **niet** in `tools/game/native_handlers.tsv`, en de
+  native_call.c:1-2 | /* MCP action: call one game native by handler address with raw 64-bit slots.
+  vise.h:431-435 | /* Invoke a 64-bit hash-addressed native on the active script thread. */
+  native_call.c:7 | if (!handler || slots < 0 || slots > 8 || !out) return 0;
+  mcp_protocol.c:62-74 | /* Parse a JSON array of slot strings. Returns the count, or -1. */
+  natives.h:8-16 | /* GTA VI PPSA38500 01.002.001 direct-handler ABI. Arguments are 64-bit
+  mcp_protocol.c:12-15 | /* Call any game native by handler address with raw 64-bit slots (float slots are zero-extended
+  natives.h:25-41 | typedef struct NativeResult {
+  native_call.c:8-10 | NativeResult r = nat_result(handler, args, slots);
+  mcp_protocol.c:207-220 | static const char hexd[]="0123456789abcdef";
+  server.py:308-316 | if n=='native_call' and set(a)<= {'handler','args'} and isinstance(a.get('handler'),str):
+  teleport.py:1-7 | """Teleport the player via the OpenLeonida menu's own action, over the loader file bridge. No Re
+  menu_rpc.py:55-59 | def exchange(fs, method, params, parse, tries, delay, timeout):
+  rpc_box.h:1-3 | /* Shared layout of the menu's RPC mailbox. The resident loader finds it by symbol offset and ch
+  mcp_protocol.c:266-279 | } else if(eq(name,"call_fn")){
+  COORDINATION.md:55-59 | ## Nieuw: scratch_write / scratch_read / call_fn (op de console geverifieerd)
+  COORDINATION.md:367 | - **Niet doen:** de raycast-natives (0x5CE1AA79C886F927, 0xAEF704E212175383) aanroepen via de MC
+  native_handlers.tsv:2435 | 0x70d06f0	0x5CE1AA79C886F927	_0x5CE1AA79C886F927		Any
+  ship_deck.c:1306-1308 | /* Object aan het huidige voertuig hangen (de UFO-truc): h[0],h[1] = object-handle.
+  native_handlers.tsv:1013 | 0x707c550	0x26A8372BB81C7A4F	PLAYER_ID		Any
+  COORDINATION.md:45-53 | ## Nieuw: native_call (op de console geverifieerd)
+  teleport_wv.inc:22-25 | NativeResult ped = nat_result(NATIVE_PLAYER_PED_ID, NULL, 0);
+  native_handlers.tsv:36 | 0x6fc52e0	0x01F6A4A5A6E8B0E5	_0x01F6A4A5A6E8B0E5	Hash weather, Any p1	void
+  world_weather.c:8-15 | /* SET_WEATHER_TYPE 0x01F6A4A5A6E8B0E5 (handler 0x6fc52e0), 7 slots,
+  ps5_vise_host.c:56-61 | static vise_status_t host_invoke_native(void *ctx, uint64_t native_hash, vise_native_ctx_v1 *cal
+  vise.h:357-370 | /* Fixed-capacity, allocation-free call context for ABI 1.1 native and
+  vise.hpp:96-125 | [[nodiscard]] constexpr uint64_t return_u64(uint32_t index = 0u) const noexcept
+--- natives.h 20-60 (ground truth for handler/lanes claims) ---
+_Static_assert(offsetof(NativeCtx, arg_count) == 0x10, "native count offset");
+_Static_assert(offsetof(NativeCtx, data_count) == 0x14, "native data count offset");
+_Static_assert(offsetof(NativeCtx, data) == 0x18, "native scratch offset");
+_Static_assert(sizeof(NativeCtx) == 0x48, "native context size");
+
+typedef struct NativeResult {
+	uint64_t slot[4];
+} NativeResult;
+typedef struct NativeVector3 {
+	float x, y, z, w;
+} NativeVector3;
+
+/* Result storage is 32 zeroed bytes, sufficient for the observed results.
+ * In particular, do not use nat_call for a two-slot Entity result. */
+static inline NativeResult nat_result(uintptr_t handler, const uint64_t* args, int n)
+{
+	uint64_t empty_args[4] = {0};
+	NativeResult result = {{0}};
+	if (!handler || n < 0 || (!args && n)) return result;
+	NativeCtx ctx = {.args = args ? args : empty_args, .result = &result, .arg_count = n};
+	((void (*)(NativeCtx*))handler)(&ctx);
+	return result;
+}
+static inline uint64_t nat_call(uintptr_t handler, const uint64_t* args, int n)
+{
+	return nat_result(handler, args, n).slot[0];
+}
+static inline uint64_t nat0(uintptr_t h)
+{
+	return nat_call(h, NULL, 0);
+}
+static inline uint64_t nat1(uintptr_t h, uint64_t a)
+{
+	return nat_call(h, (uint64_t[]){a}, 1);
+}
+static inline uint64_t nat2(uintptr_t h, uint64_t a, uint64_t b)
+{
+	return nat_call(h, (uint64_t[]){a, b}, 2);
+}
+static inline uint64_t nat3(uintptr_t h, uint64_t a, uint64_t b, uint64_t c)
+{
+
+--- README text (lines cut to 175 chars, max 175 lines) ---
+# OpenLeonida-backend voor de VISE-runtime
+
+De adapter vertaalt een VISE-nativehash naar een handleradres en geeft maximaal acht ruwe argumenten synchroon door op de script-tick. De integrator levert de tabel en het tra
+
+## Bestanden en bouwen
+
+| Bestand | Rol |
+| --- | --- |
+| `include/ps5_vise_backend_openleonida.h` | Nieuwe C-API met C++-linkageguard, callbacks, tabel en statistieken |
+| `src/ps5_vise_backend_openleonida.c` | Nieuwe adapter en tijdelijke menu-hook |
+| `tests/host_test.c` | Nieuwe adaptertests met neptransport en de echte host |
+| `build_host.sh`, `build_ps5.sh` | Nieuwe buildscripts, uitvoer onder `build/` |
+| `README.md` | Aansluiting, bronnen en meetplan |
+| `include/ps5_vise_host.h`, `src/ps5_vise_host.c` | Ongewijzigde kopieën van de runtime onder `in/` |
+| `in/`, `vendor/` | Alleen-lezen invoer met runtimevoorbeeld en VISE SDK |
+
+De runtime heeft al een eigen `tests/host_test.c`. Hernoem de adaptertest bij samenvoegen bijvoorbeeld naar `tests/backend_openleonida_test.c` en pas het testcommando aan.
+
+```sh
+./build_host.sh
+SAN=0 ./build_host.sh
+./build_ps5.sh
+cmp include/ps5_vise_host.h in/include/ps5_vise_host.h
+cmp src/ps5_vise_host.c in/src/ps5_vise_host.c
+```
+
+De host gebruikt `CC` (standaard `cc`) en draait eerst met `-O2`, daarna met ASan en UBSan. Alleen `SAN=0` slaat de tweede run over. Beide scripts gebruiken `VISE_INCLUDE` ind
+
+Het PS5-script gebruikt `PS5_PAYLOAD_SDK` (standaard `$HOME/ps5-payload-sdk`). In de lokale SDK-bronboom ontbreekt `host/target/include/string.h`. Het script voegt dan de aanw
+
+## Aansluiten in het spelproces
+
+```c
+#include "ps5_vise_backend_openleonida.h"
+
+extern int ol_action_native(uintptr_t handler, const uint64_t *args, int slots, uint64_t out[4]);
+
+static int send_native(void *ud, uint64_t handler, const uint64_t slots[8],
+                       uint32_t n, uint64_t lanes[4])
+{
+    (void)ud;
+    return ol_action_native((uintptr_t)handler, slots, (int)n, lanes) > 0 ? 1 : 0;
+}
+
+static int deny_raycast(void *ud, uint64_t hash)
+{
+    (void)ud;
+    return hash == UINT64_C(0x5CE1AA79C886F927) || hash == UINT64_C(0xAEF704E212175383);
+}
+
+void init_runtime(ps5_vise_host_t *host, ps5_ol_backend_t *be, ps5_ol_table_t *table)
+{
+    ps5_ol_backend_config_t cfg = {
+        .ud = table, .lookup = ps5_ol_table_lookup, .send = send_native,
+        .deny = deny_raycast
+    };
+    ps5_ol_backend_init(be, &cfg);
+    ps5_vise_host_init(host, ps5_ol_backend_base(be));
+    ps5_ol_backend_install_host_hooks(host);
+}
+```
+
+Sorteer de tabel op oplopende, unieke `uint64_t`-hashes. Verwissel de eerste twee TSV-kolommen bij het vullen van `{hash, handler}`. Controleer de spelbuild voordat je de tabe
+
+Init kopieert de configuratie en wist de tellers. Bij `cfg == NULL` zijn alle callbacks leeg. Houd host en backend op vaste adressen en laat tabel, entries en userdata minsten
+
+Zonder callback meldt alleen `natives` beschikbaarheid, en alleen met zowel lookup als send. Een eigen capability-callback vervangt die controle volledig en krijgt de naam met
+
+## Herkomst van het aanroepcontract
+
+| Aanname | Bron |
+| --- | --- |
+| De handler is een absoluut functieadres in het spelproces. De code cast rechtstreeks naar een functiepointer zonder een basisadres op te tellen. | `/path/to/home/projects/op
+| De tabel koppelt runtime-adres aan hash. Nativehashes in deze build zijn geen joaat van de naam. De tabel kan onvolledig zijn. | `/path/to/home/projects/openleonida-mcp/tool
+| Alleen op de script-tick. De VISE-aanroeper moet de actieve script-thread gebruiken. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:1-2`, `vendor/VI
+| Maximaal acht slots. De MCP-voorkant begint met acht nullen en vult alleen de aangeleverde slots. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:7`,
+| Een slot is een rauw qword. Een Entity beslaat er twee. Een f32 gebruikt de lage 32 bits met een nul in de hoge helft. Alleen de MCP-voorkant ontleedt hex, decimaal, `f:` en
+| `nat_result` begint met 32 nulbytes. De handler kan die overschrijven. Het transport kopieert vier lanes zonder aantal geldige resultaten. MCP formatteert het adres met acht
+| De Mac-route gebruikt JSON-RPC en een mailbox. De adapter heeft alleen de synchrone functieaanroep nodig. | `/path/to/home/projects/openleonida-mcp/mcp/server.py:308-316`, `
+| Gebruik `call_fn` alleen voor gewone functies. Deze route geeft RAX terug en liet de menutick hangen bij een native-adres. | `/path/to/home/projects/openleonida-mcp/LeonidaM
+| Na de twee raycasts via `native_call` verdween het spelproces. Blokkeer beide hashes met de deny-hook zoals hierboven. Zonder hook blokkeert de adapter niets. | `/Users/sand
+| `ATTACH_ENTITY_TO_ENTITY` vraagt veertien invoerslots en past dus niet. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/ship_deck.c:1306-1308` |
+| PLAYER_ID geeft 0 in lane 0. PLAYER_PED_ID levert twee qwords die met een derde slot 1 naar GET_ENTITY_COORDS gaan. | `/path/to/home/projects/openleonida-mcp/tools/game/nati
+| SET_WEATHER_TYPE gebruikt zeven slots, CLEAR_WEATHER_TYPE_PERSIST nul. De broncode geeft de volledige slotindeling. | `/path/to/home/projects/openleonida-mcp/tools/game/nati
+
+De eerste handlehelft `0x3fed6d54ba05b900` komt uit de aangeleverde consolegegevens. De test kiest zelf de tweede helft, coördinaten en weerhash. De overige testpatronen diene
+
+## Status en resultaten
+
+De eerste toepasselijke rij bepaalt de uitkomst. Bij elke fout blijven `returns` en `return_count` intact. De adapter laat `args` altijd ongemoeid.
+
+| Situatie | `vise_status_t` | Teller en eigen log |
+| --- | --- | --- |
+| Backend of context NULL, context te klein, flags ongelijk aan nul of meer dan 32 slots | `VISE_ERR_INVALID_ARG` | `rejected` als er een backend is |
+| Lookup of send ontbreekt | `VISE_ERR_UNAVAILABLE` | `rejected` |
+| Deny blokkeert de hash | `VISE_ERR_NOT_SUPPORTED` | `rejected` |
+| Lookup mislukt of adres nul | `VISE_ERR_NOT_FOUND` | `not_found`, WARN met hash |
+| Bekende native met 9 t/m 32 slots | `VISE_ERR_NOT_SUPPORTED` | `rejected`, geen afkapping |
+| Send geeft een negatieve waarde | `VISE_ERR_UNAVAILABLE` | `transport_errors`, ERROR |
+| Send geeft nul | `VISE_ERR_INVALID_ARG` | `rejected`, WARN |
+| Send geeft een positieve waarde | `VISE_OK` | `ok`, geen log |
+
+Iedere aanroep die de adapter met een geldige backend bereikt telt eenmaal mee in `calls`. De vier uitkomsttellers tellen samen op tot `calls` modulo 2³². De runtime kan zelf 
+
+**Waarom vier lanes?** `return_count = 4` beschrijft de beschikbare transportbuffer, ook bij een void-native. Het zegt niets over het aantal betekenisvolle waarden. De ABI res
+
+## Menu-hook en upstream-voorstel
+
+`include/ps5_vise_host.h:14-19` mist een callback voor de menustatus. `src/ps5_vise_host.c:64-70` meldt altijd gesloten. Installeer daarom na elke hostinitialisatie de tijdeli
+
+Voorgestelde wijziging voor upstream, hier niet toegepast. Voeg het veld achteraan toe, bouw alle gebruikers van de struct opnieuw en vul het veld in de adapter met een wrappe
+
+```diff
+--- a/include/ps5_vise_host.h
++++ b/include/ps5_vise_host.h
+@@ -18,2 +18,3 @@
+     int32_t (*has_capability)(void *ud, const char *name, size_t len);
++    int32_t (*is_menu_open)(void *ud);
+ } ps5_vise_backend_t;
+--- a/src/ps5_vise_host.c
++++ b/src/ps5_vise_host.c
+@@ -66,4 +66,6 @@
+-    (void)ctx;
++    const ps5_vise_host_t *h = ctx;
+     if (!out_open) return VISE_ERR_INVALID_ARG;
+     *out_open = 0;
++    if (h && h->be && h->be->is_menu_open)
++        *out_open = h->be->is_menu_open(h->be->ud) != 0;
+     return VISE_OK;
+```
+
+## Verificatie
+
+- **Host** — Apple clang, vijftien testgroepen en 273 checks per run met en zonder ASan/UBSan. De echte runtime delegeert aan de adapter. Een testcallback legt adressen, aanta
+- **PS5-doel** — Alleen crosscompilatie met prospero-clang. Beide objecten zijn verplaatsbare ELF 64-bit x86-64-objecten. De adapter exporteert de zes vereiste functies en hee
+- **Console** — Geen link met LeonidaMenu, geen installatie en geen uitvoering in het spel. De oudere consoleobservaties in de brontabel zijn geen metingen met deze adapter.
+
+## Nog op de console te meten
+
+1. **Lane-inhoud en geldig aantal per native.** Leg voor bekende void-, float-, vec3- en handle-aanroepen steeds alle vier qwords in hex vast. Wissel verschillende resultaten 
+2. **Thread en tick.** Registreer thread-ID en ticknummer in de bestaande script-hook, bij `ps5_vise_host_run_ticks` en vlak vóór send. Vergelijk die eerst zonder native uit t
+3. **Tijdbudget.** Meet met een monotone klok de lege tick en batches van een bekende lichte native. Verhoog het aantal stapsgewijs, noteer tijd per call, p95 en maximale tick
+4. **Outputpointers.** Gebruik uitsluitend in het spelproces een geldig, uitgelijnd lokaal uitvoerbuffer met controlebytes aan beide kanten. Houd het gedurende de hele aanroep
+5. **Tabel per spelbuild.** Genereer de tabel opnieuw voor PPSA38500 / 01.002.001 en bij elke buildwissel. Vergelijk de bekende handlers met de geladen adressen en de moduleba
+6. **Fout adres en herstel.** Controleer eerst dat onbekende en nuladressen lokaal worden afgewezen. Gebruik voor een fout niet-nuladres uitsluitend een geïsoleerde testopstel
+7. **Menustatus, ONBEWEZEN kandidaat `g_open`.** Vergelijk per tick het openen, sluiten en overnemen van invoer door andere UI met `g_open`, `g_ui_active` en de hookuitkomst. 
+8. **Capabilities per plugin.** Registreer tijdens laden en ticks de opgevraagde namen met hun lengte. Vergelijk ze met de vereisten van de beoogde plugins en test per gemelde
+
+===== 10 CODEX FINAL MESSAGE (out.md, first 70 lines) =====
+**Gereed.** Beide buildscripts slagen. Beide runtimekopieën zijn bytegelijk aan de invoer, bevestigd met `cmp`.
+
+| Bestand | Regels |
+|---|---:|
+| `include/ps5_vise_backend_openleonida.h` | 68 |
+| `src/ps5_vise_backend_openleonida.c` | 137 |
+| `tests/host_test.c` | 499 |
+| `build_host.sh` | 23 |
+| `build_ps5.sh` | 57 |
+| `README.md` | 147 |
+
+**`build_host.sh`** — alle 15 testgroepen slagen, zowel normaal als met ASan/UBSan. Beide runs eindigen met:
+
+```text
+ok  capabilities
+ok  table_lookup
+ok  runtime_integration
+OPENLEONIDA BACKEND TESTS OK (273 checks)
+```
+
+**`build_ps5.sh`** — werkelijke uitvoer:
+
+```text
+build/ps5/ps5_vise_backend_openleonida.o (5504 bytes)
+ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+U memcpy
+T ps5_ol_backend_base
+T ps5_ol_backend_init
+T ps5_ol_backend_install_host_hooks
+T ps5_ol_backend_is_menu_open
+T ps5_ol_backend_stats
+T ps5_ol_table_lookup
+build/ps5/ps5_vise_host.o (4632 bytes)
+ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+U memcpy
+U memset
+T ps5_vise_host_api
+T ps5_vise_host_init
+T ps5_vise_host_run_ticks
+T ps5_vise_host_set_backend
+PS5 OBJECTS OK
+```
+
+Het PS5-script gebruikt zo nodig de FreeBSD-headers uit dezelfde SDK omdat het standaardpad hier `string.h` mist.
+
+**Niet geverifieerd:** daadwerkelijke uitvoering op de console, script-thread, echte resultaatlanes, timing en menustatus. De README bevat het meetplan. Geen netwerk, SSH of console gebruikt.
