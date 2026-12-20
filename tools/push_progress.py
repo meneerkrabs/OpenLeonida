@@ -46,6 +46,8 @@ def sanitise(text: str) -> str:
 
 
 def wanted(rel: Path) -> bool:
+    if rel.parts[:2] == ("tools", "romp"):
+        return False
     if any(part in SKIP_PARTS for part in rel.parts):
         return False
     if rel.suffix.lower() in SKIP_SUFFIX:

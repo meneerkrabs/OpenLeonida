@@ -287,10 +287,181 @@ typedef struct {
 } plugin_t;
 
 static plugin_t plugin;
+static int natives;
+static double last_dt;
 
 static uint32_t clock_ms(void)
 {
     return plugin.cfg.clock ? plugin.cfg.clock(plugin.cfg.clock_user) : plugin.ms;
+}
+
+static deck_providers_t providers;
+static deck_place_stats_t placement = {.last_status = VISE_ERR_UNAVAILABLE};
+
+void deck_plugin_configure_providers(const deck_providers_t *cfg)
+{
+    providers = cfg ? *cfg : (deck_providers_t){0};
+}
+
+const char *deck_sample_reason_name(deck_sample_reason_t reason)
+{
+    static const char *const labels[] = {
+        "OK", "NO_CLOCK", "NO_PLAYER", "PLAYER_ERROR",
+        "NO_ROSTER", "ROSTER_ERROR", "BAD_INPUT", "TRUNCATED"
+    };
+    return (unsigned)reason < sizeof(labels) / sizeof(labels[0]) ? labels[reason] : "UNKNOWN";
+}
+
+static int position_ok(deck_position_t p)
+{
+    return finite_float(p.x) && finite_float(p.y) && finite_float(p.z);
+}
+
+/* Missing writes must not look like a measurement at the origin. */
+static deck_position_t missing_position(void)
+{
+    float missing = __builtin_nanf("");
+    return (deck_position_t){missing, missing, missing};
+}
+
+static deck_sample_reason_t sample_roster(deck_sample_t *s, deck_roster_item_t *items,
+                                         size_t capacity)
+{
+    if (!providers.roster) return DECK_SAMPLE_NO_ROSTER;
+    size_t written = SIZE_MAX, total = SIZE_MAX;
+    for (size_t i = 0; i < capacity; ++i)
+        items[i] = (deck_roster_item_t){.position = missing_position()};
+    if (providers.roster(providers.user, items, capacity, &written, &total) != 1 ||
+        total > SIZE_MAX / sizeof(*items) || written != (total < capacity ? total : capacity))
+        return DECK_SAMPLE_ROSTER_ERROR;
+    for (size_t i = 0; i < written; ++i) {
+        if (!(items[i].id.lo | items[i].id.hi) || !position_ok(items[i].position))
+            return DECK_SAMPLE_ROSTER_ERROR;
+    }
+    s->valid |= DECK_SAMPLE_ROSTER;
+    s->count = written;
+    s->total = total;
+    s->truncated = written < total;
+    return s->truncated ? DECK_SAMPLE_TRUNCATED : DECK_SAMPLE_OK;
+}
+
+deck_sample_t deck_sample(deck_roster_item_t *items, size_t capacity)
+{
+    deck_sample_t s = {0};
+    if ((!items && capacity) || capacity > SIZE_MAX / sizeof(*items)) {
+        s.reason = DECK_SAMPLE_BAD_INPUT;
+        return s;
+    }
+    s.ticks = plugin.ticks;
+    s.dt_seconds = last_dt;
+    s.active = plugin.motion.active;
+    s.remaining = plugin.motion.remaining;
+    s.motion_reason = plugin.motion.reason;
+    if (plugin.cfg.clock || plugin.host) {
+        s.tick = clock_ms();
+        s.valid |= DECK_SAMPLE_CLOCK;
+    } else s.reason = DECK_SAMPLE_NO_CLOCK;
+
+    deck_position_t p = missing_position();
+    if (providers.player && providers.player(providers.user, &p) == 1 && position_ok(p)) {
+        s.player = p;
+        s.fwd = (float)((double)p.y + 265.0);
+        s.right = (float)((double)p.x - 252.5);
+        s.valid |= DECK_SAMPLE_PLAYER;
+    } else if (s.reason == DECK_SAMPLE_OK) {
+        s.reason = providers.player ? DECK_SAMPLE_PLAYER_ERROR : DECK_SAMPLE_NO_PLAYER;
+    }
+    deck_sample_reason_t roster = sample_roster(&s, items, capacity);
+    if (s.reason == DECK_SAMPLE_OK) s.reason = roster;
+    return s;
+}
+
+deck_probe_t deck_probe(float x, float y, float top, float bottom, float expected_z)
+{
+    if (!finite_float(x) || !finite_float(y) || !finite_float(top) || !finite_float(bottom) ||
+        !finite_float(expected_z) || top <= bottom || (double)top - bottom > DECK_PROBE_MAX_LENGTH)
+        return (deck_probe_t){.status = DECK_PROBE_BAD_INPUT};
+    if (!providers.probe) return (deck_probe_t){.status = DECK_PROBE_NO_PROVIDER};
+
+    float z = __builtin_nanf("");
+    switch (providers.probe(providers.user, x, y, top, bottom, &z)) {
+    case DECK_LINE_HIT:
+        if (finite_float(z) && z >= bottom && z <= top) {
+            double dz = (double)z - expected_z;
+            if (dz >= -FLT_MAX && dz <= FLT_MAX)
+                return (deck_probe_t){DECK_PROBE_HIT, z, (float)dz};
+        }
+        break;
+    case DECK_LINE_CLEAR: return (deck_probe_t){.status = DECK_PROBE_CLEAR};
+    case DECK_LINE_PENDING: return (deck_probe_t){.status = DECK_PROBE_PENDING};
+    default: break;
+    }
+    return (deck_probe_t){.status = DECK_PROBE_ERROR};
+}
+
+const char *deck_place_reason_name(deck_place_reason_t reason)
+{
+    static const char *const labels[] = {
+        "OK", "NO_HOST", "NO_CAPABILITY", "NO_INVOKE", "BAD_ENTITY",
+        "BAD_COORD", "NATIVE_ERROR", "BAD_OUTPUT"
+    };
+    return (unsigned)reason < sizeof(labels) / sizeof(labels[0]) ? labels[reason] : "UNKNOWN";
+}
+
+static uint64_t float_bits(float value)
+{
+    union { float f; uint32_t bits; } word = {.f = value};
+    return word.bits;
+}
+
+deck_place_reason_t deck_place_make_slots(deck_entity_t entity, float x, float y, float z,
+                                           uint64_t slots[8])
+{
+    if (!slots) return DECK_PLACE_BAD_OUTPUT;
+    if (!(entity.lo | entity.hi)) return DECK_PLACE_BAD_ENTITY;
+    if (!position_ok((deck_position_t){x, y, z})) return DECK_PLACE_BAD_COORD;
+    slots[0] = entity.lo;
+    slots[1] = entity.hi;
+    slots[2] = float_bits(x) | (float_bits(y) << 32);
+    slots[3] = float_bits(z);
+    slots[4] = 1;
+    slots[5] = slots[6] = slots[7] = 0;
+    return DECK_PLACE_OK;
+}
+
+static deck_place_reason_t invoke_place(deck_entity_t entity, float x, float y, float z)
+{
+    const vise_host_api_v1 *host = plugin.host;
+    if (!host) return DECK_PLACE_NO_HOST;
+    if (!natives) return DECK_PLACE_NO_CAPABILITY;
+    if (!host->invoke_native) return DECK_PLACE_NO_INVOKE;
+
+    vise_native_ctx_v1 call = {.size = sizeof(call), .arg_count = 8};
+    deck_place_reason_t reason = deck_place_make_slots(entity, x, y, z, call.args);
+    if (reason != DECK_PLACE_OK) return reason;
+    placement.last_status = host->invoke_native(host->ctx, DECK_PLACE_HASH, &call);
+    return placement.last_status == VISE_OK ? DECK_PLACE_OK : DECK_PLACE_NATIVE_ERROR;
+}
+
+deck_place_reason_t deck_place(deck_entity_t entity, float x, float y, float z)
+{
+    deck_place_reason_t reason = invoke_place(entity, x, y, z);
+    ++placement.calls;
+    if (reason == DECK_PLACE_OK) ++placement.succeeded;
+    else ++placement.errors[reason];
+    return reason;
+}
+
+deck_place_stats_t deck_place_stats(void)
+{
+    return placement;
+}
+
+void deck_place_callback(void *user, float x, float y)
+{
+    const deck_place_target_t *target = user;
+    if (target) (void)deck_place(target->entity, x, y, target->z);
+    else (void)deck_place((deck_entity_t){0}, x, y, 0);
 }
 
 /* Log only transitions. Speeds are in integer millimetres per second. */
@@ -344,6 +515,7 @@ static void VISE_CALL on_tick(void *user, double dt_seconds)
     (void)user;
     if (!plugin.host) return;
     ++plugin.ticks;
+    last_dt = dt_seconds > 0 && dt_seconds <= DBL_MAX ? dt_seconds : 0;
     if (!plugin.cfg.clock && dt_seconds > 0) {
         /* An unrepresentable interval must still trip the jump guard. */
         double ms = dt_seconds < 4294967.0 ? dt_seconds * 1000 + plugin.fraction : 501;
@@ -379,6 +551,10 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host, vise_plugin_info_v1 *info)
     vise_handle_t handle = {0};
     status = host->register_tick(host->ctx, on_tick, NULL, &handle);
     if (status != VISE_OK) return status;
+    present = 0;
+    natives = host->query_capability(host->ctx, VIEW("natives"), &present) == VISE_OK &&
+              present == 1;
+    placement = (deck_place_stats_t){.last_status = VISE_ERR_UNAVAILABLE};
     plugin.host = host;
     plugin.tick = handle;
     log_state("deck-plugin loaded", 0);
@@ -391,4 +567,8 @@ VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1 *host)
     (void)host->unregister_tick(host->ctx, plugin.tick);
     deck_plugin_stop_motion();
     plugin = (plugin_t){0};
+    last_dt = 0;
+    natives = 0;
+    deck_plugin_configure_providers(NULL);
+    placement = (deck_place_stats_t){.last_status = VISE_ERR_UNAVAILABLE};
 }

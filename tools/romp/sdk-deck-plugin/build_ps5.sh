@@ -15,6 +15,7 @@ if [ ! -x "$LLVM_CONFIG" ]; then
     done
 fi
 CC=$PS5_PAYLOAD_SDK/host/bin/prospero-clang
+[ -x "$CC" ] || CC=$PS5_PAYLOAD_SDK/bin/prospero-clang
 mkdir -p build/ps5 build/tmp
 TMPDIR=$(pwd)/build/tmp
 export PS5_PAYLOAD_SDK LLVM_CONFIG TMPDIR
@@ -29,15 +30,47 @@ run_build() {
         return 1
     fi
     # Preserve the C visibility attributes despite the SDK wrapper default.
-    "$CC" -std=c11 -O2 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror \
+    set -- -std=c11 -O2 -ffreestanding -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror \
         -ffp-contract=off -fvisibility=hidden -fvisibility-nodllstorageclass=keep \
-        -ffunction-sections -fdata-sections -Iinclude -Isrc -I"$VISE_INC" \
-        -c src/deck_plugin.c -o build/ps5/deck_plugin.o
-    file build/ps5/deck_plugin.o
-    bytes=$(wc -c <build/ps5/deck_plugin.o)
-    printf 'PS5 object bytes: %s\n' "$bytes"
-    /usr/bin/nm build/ps5/deck_plugin.o >build/ps5/nm.txt
-    cat build/ps5/nm.txt
+        -ffunction-sections -fdata-sections -Iinclude -Isrc -I"$VISE_INC" src/deck_plugin.c
+    obj=build/ps5/deck_plugin.o
+    "$CC" "$@" -c -o "$obj"
+    bindir=$(dirname "$LLVM_CONFIG")
+    nm=$bindir/llvm-nm
+    if [ ! -x "$nm" ]; then nm=nm; fi
+    "$nm" "$obj" >build/ps5/nm.txt
+    "$nm" -u "$obj" >build/ps5/undefined.txt
+    undefined=$(awk 'NF { n++ } END { print n+0 }' build/ps5/undefined.txt)
+
+    if [ -x "$bindir/llvm-readelf" ]; then
+        "$bindir/llvm-readelf" -Ws "$obj" >build/ps5/symbols.txt
+        awk '($5 == "GLOBAL" || $5 == "WEAK") && $6 == "DEFAULT" && $7 != "UND" {
+            print $8
+        }' build/ps5/symbols.txt >build/ps5/exports.txt
+    else
+        # nm marks hidden functions T too. Read visibility from the same compiler.
+        "$CC" "$@" -S -o build/ps5/deck_plugin.s
+        "$nm" -g "$obj" >build/ps5/globals.txt
+        awk '
+            NR == FNR { if ($1 == ".hidden" || $1 == ".protected") hidden[$2] = 1; next }
+            NF >= 3 && !($NF in hidden) { print $NF }
+        ' build/ps5/deck_plugin.s build/ps5/globals.txt >build/ps5/exports.txt
+    fi
+
+    file "$obj"
+    printf 'PS5 object bytes: %d\n' "$(wc -c <"$obj")"
+    printf 'PS5 EXPORTS:\n'
+    cat build/ps5/exports.txt
+    printf 'PS5 UNDEFINED COUNT: %s\n' "$undefined"
+    if [ "$undefined" != 0 ]; then
+        cat build/ps5/undefined.txt
+        return 1
+    fi
+    awk '
+        $1 == "vise_plugin_init" { init++ }
+        $1 == "vise_plugin_shutdown" { shutdown++ }
+        END { exit !(NR == 2 && init == 1 && shutdown == 1) }
+    ' build/ps5/exports.txt
     awk '
         NF < 2 { next }
         {
@@ -47,7 +80,7 @@ run_build() {
             if (kind == "T" && name == "vise_plugin_shutdown") shutdown = 1
             if (kind ~ /^[Uwv]$/) {
                 print "Undefined symbol:", name
-                if (name !~ /^(memcpy|memset|memmove)$/) bad = 1
+                bad = 1
             }
             if (name ~ /^_*(sqrt|floor|ceil|round|lround|fabs|fmod|pow|sin|cos)/ ||
                 name ~ /^_*(v?[fs]?n?printf|v?[fs]?scanf|puts|putchar|perror|stdin|stderr|stdout)/ ||

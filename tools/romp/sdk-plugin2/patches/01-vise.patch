@@ -1,0 +1,81 @@
+--- a/src/hooks.c
++++ b/src/hooks.c
+@@ -227,6 +227,20 @@
+ #include "hook_vehicle.inc"
+ #include "hook_esp.inc"
+ 
++#ifdef OL_VISE_RUNTIME
++#include "ol_vise_glue.h"
++
++static uint32_t vise_ms(void *user)
++{
++    (void)user;
++    static uint32_t last;
++    int64_t tv[2] = {0};
++    if (g_fnGettimeofday && !((int (*)(int64_t *))g_fnGettimeofday)(tv))
++        last = (uint32_t)((uint64_t)tv[0] * 1000 + (uint64_t)tv[1] / 1000);
++    return last;
++}
++#endif
++
+ // 0x1d0
+ void script_hook(void);
+ 
+@@ -249,6 +263,19 @@
+ 		suppress_controls(GTA6_CTL_CROSS, 54);
+ 	}
+ 	script_sounds();
++#ifdef OL_VISE_RUNTIME
++    static int vise_started;
++    if (g_args->stop) {
++        ol_vise_shutdown();
++        vise_started = 0;
++    } else {
++        if (!vise_started) {
++            const ol_vise_config_t config = {.clock = vise_ms};
++            vise_started = ol_vise_init(&config) == VISE_OK;
++        }
++        ol_vise_tick();
++    }
++#endif
+ 	teleport_tick();
+ 	/* The loader's tick watchdog reads this word (types.h OL_CTRL_TICKS). It is written here, after teleport_tick() returned, and not in
+ 	 * ol_menu_tick_completed(): that function is linked by host harnesses that have no control block, and a tick that is cut short
+--- a/src/runtime.c
++++ b/src/runtime.c
+@@ -17,7 +17,12 @@
+ 
+ // 0xd0 — likewise (the original's overlap check is the vectoriser's runtime alias check). always_inline: the original has no
+ // memcpy calls at all; without it LTO leaves 4 fixed-size copies in teleport_tick as calls.
+-__attribute__((always_inline)) void* memcpy(void* dest, const void* src, size_t n)
++#ifdef OL_VISE_RUNTIME
++__attribute__((used, noinline))
++#else
++__attribute__((always_inline))
++#endif
++void* memcpy(void* dest, const void* src, size_t n)
+ {
+ 	unsigned char* d = dest;
+ 	const unsigned char* s = src;
+@@ -27,6 +32,9 @@
+ 
+ /* Freestanding memcmp: the menu links without libc, and the saved-locations parser needs it.
+  * Added by the console-side session during coordination (runtime.c had memset/memcpy only). */
++#ifdef OL_VISE_RUNTIME
++__attribute__((used))
++#endif
+ int memcmp(const void* a, const void* b, size_t n)
+ {
+ 	const unsigned char* x = a;
+--- a/src/runtime.h
++++ b/src/runtime.h
+@@ -10,6 +10,9 @@
+ 
+ void* memset(void* dest, int value, size_t count);
+ void* memcpy(void* dest, const void* src, size_t count);
++#ifdef OL_VISE_RUNTIME
++int memcmp(const void* a, const void* b, size_t n);
++#endif
+ void run_probe(ControlBlock* control);
+ void acq_hook(intptr_t object);
+ void dbg_sample(void);

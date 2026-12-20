@@ -1,0 +1,119 @@
+.DEFAULT_GOAL := help
+.DELETE_ON_ERROR:
+.NOTPARALLEL:
+export TMPDIR := $(CURDIR)/build/tmp
+export LC_ALL := C
+MENU_SRC ?= ../menu-orig
+INC := -Iinclude -Isrc -Ivendor/VISE/sdk/include
+STRICT := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror -ffp-contract=off $(INC)
+SAN := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+TABLE := src/ol_native_table_data.c
+GEN := python3 tools/gen_native_table.py --tsv data/native_table.tsv --out $(TABLE)
+RUNTIME := src/ps5_vise_host.c
+ADAPTER := src/ps5_vise_backend_openleonida.c
+DECK := src/deck_plugin.c
+CORE := $(RUNTIME) $(ADAPTER) $(DECK) src/ol_vise_glue.c $(TABLE)
+MENU := build/menu-src
+runtime := $(RUNTIME)
+adapter := $(RUNTIME) $(ADAPTER)
+deck := $(RUNTIME) $(DECK)
+integration := $(CORE) $(MENU)/src/native_call.c
+.PHONY: host check-table host-menu integration-only
+host: check-table host-menu
+	@set -e; $(foreach suite,runtime adapter deck integration,\
+	  $(CC) $(STRICT) -I$(MENU)/src -O2 $($(suite)) tests/$(suite)_test.c -o build/host/$(suite); \
+	  build/host/$(suite); \
+	  $(CC) $(STRICT) -I$(MENU)/src $(SAN) $($(suite)) tests/$(suite)_test.c -o build/host/$(suite)_san; \
+	  build/host/$(suite)_san;)
+host-menu:
+	@mkdir -p build/host build/tmp $(MENU)/src
+	@for file in native_call.c natives.h; do cmp -s "$(MENU_SRC)/src/$$file" "$(MENU)/src/$$file" || cp "$(MENU_SRC)/src/$$file" "$(MENU)/src/$$file" || exit 1; done
+	@$(CC) $(STRICT) -include include/ol_action_native.h -fsyntax-only $(MENU)/src/native_call.c
+integration-only: host-menu
+	$(CC) $(STRICT) -I$(MENU)/src -O2 $(integration) tests/integration_test.c -o build/host/integration
+	@build/host/integration
+check-table:
+	@mkdir -p build/tmp
+	@test -f $(TABLE) || $(GEN)
+	@$(GEN) --check
+
+J ?= 8
+CLANG22 ?= /opt/homebrew/opt/llvm@22/bin/clang
+LLD22 ?= /opt/homebrew/opt/lld@22/bin/ld.lld
+export LLVM_BIN ?= /opt/homebrew/opt/llvm@22/bin
+export LLVM_CONFIG ?= $(LLVM_BIN)/llvm-config
+SDK ?= installed
+ifeq ($(SDK),installed)
+PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk-install
+OBJDIR := obj
+ELF := LeonidaMenu_vise.elf
+else ifeq ($(SDK),bronboom)
+PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk
+OBJDIR := obj_bronboom
+ELF := LeonidaMenu_vise_bronboom.elf
+else
+$(error Kies SDK=installed of SDK=bronboom)
+endif
+PS5 := build/ps5
+BIN := $(if $(wildcard $(PS5_PAYLOAD_SDK)/bin/prospero-clang),$(PS5_PAYLOAD_SDK)/bin,$(PS5_PAYLOAD_SDK)/host/bin)
+PROSPERO := $(BIN)/prospero-clang
+SDKFLAGS := $(STRICT) -O2 -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden -fvisibility-nodllstorageclass=keep
+ifeq ($(wildcard $(BIN)/../target/include/string.h),)
+SDKFLAGS += -isystem $(PS5_PAYLOAD_SDK)/include/freebsd
+endif
+SDKFILES := $(notdir $(CORE:.c=.o)) ol_freestanding_libc.o
+OBJS := $(addprefix $(PS5)/$(OBJDIR)/,$(SDKFILES))
+LIBCFLAGS := -ffreestanding -fno-builtin
+$(PS5)/$(OBJDIR)/ol_freestanding_libc.o: EXTRA := $(LIBCFLAGS)
+$(PS5)/$(OBJDIR)/%.o: src/%.c $(PS5)/$(OBJDIR)/.flags $(PROSPERO) | check-table
+	@mkdir -p $(dir $@)
+	$(PROSPERO) $(SDKFLAGS) $(EXTRA) -MMD -MP -c $< -o $@
+-include $(OBJS:.o=.d)
+.PHONY: prepare ps5-objects ps5-linkcheck baseline full nodefine
+prepare:
+	@mkdir -p build/tmp build/ps5
+	@python3 tools/prepare_menu.py "$(MENU_SRC)"
+	@$(CLANG22) -target x86_64-pc-freebsd12-elf -ffreestanding -std=gnu17 -include include/ol_action_native.h -fsyntax-only $(MENU)/src/native_call.c
+ps5-objects: check-table $(OBJS)
+	@for obj in $(OBJS); do "$(LLVM_BIN)/llvm-readelf" -h "$$obj" > "$$obj.header" || exit 1; \
+	  grep -q ELF64 "$$obj.header" && grep -q X86-64 "$$obj.header" && grep -Eq 'Type: +REL' "$$obj.header" || exit 1; done
+.PHONY: FORCE
+$(PS5)/$(OBJDIR)/.flags: FORCE
+	@mkdir -p $(dir $@) build/tmp
+	@printf '%s\n' "$(PROSPERO) $(SDKFLAGS) $(LIBCFLAGS) $(LLVM_CONFIG)" > $@.new
+	@cmp -s $@.new $@ || cp $@.new $@
+TOOLCHAIN := CLANG="$(CLANG22)" LD="$(LLD22)"
+SUBMENU := $(MAKE) -s -C $(MENU) -f ../../tools/menu.mk $(TOOLCHAIN) OBJDIR=$(OBJDIR) ELF=$(ELF) SDKFILES="$(SDKFILES)"
+ps5-linkcheck: prepare ps5-objects
+	+$(SUBMENU) quick
+	@echo 'PS5 LINKCHECK OK'
+baseline: prepare
+	+$(MAKE) -s -j$(J) -C build/menu-baseline $(TOOLCHAIN)
+	@cp build/menu-baseline/LeonidaMenu.elf $(PS5)/LeonidaMenu_baseline.elf
+full: prepare ps5-objects
+	+$(SUBMENU) -j$(J) full
+nodefine: prepare
+	+$(MAKE) -s -j$(J) -C $(MENU) $(TOOLCHAIN)
+
+.PHONY: ps5 check mutation clean help provenance both
+ps5: full baseline
+	@python3 tools/audit.py $(SDK) $(OBJDIR) $(ELF)
+provenance:
+	@mkdir -p build/tmp
+	@python3 tools/provenance.py
+.PHONY: generator-test
+generator-test: check-table
+	@python3 tests/generator_test.py
+check: provenance generator-test host ps5-linkcheck ps5
+	@echo 'CHECK OK'
+both: nodefine
+	+$(MAKE) -f Makefile.integration SDK=installed ps5
+	+$(MAKE) -f Makefile.integration SDK=bronboom ps5
+	@python3 tools/compare_sdk.py
+mutation:
+	@./tests/mutation_check.sh
+clean:
+	rm -rf build
+help:
+	@echo 'host  ps5-objects  ps5-linkcheck  ps5  check  mutation  clean  help'
+	@echo 'both = twee SDK-links en controle zonder define. SDK=installed|bronboom, J=8'

@@ -11,7 +11,7 @@ typedef struct {
     int32_t first_row_h, right_bit0_h;
 } deck_grid_t;
 
-/* Return the static, clipped helm survey. */
+/* Return the static deck 14 survey. */
 const deck_grid_t *deck_window_grid(void);
 /* Test a zero-based cell, returning false outside the supplied grid. */
 int deck_grid_cell_valid(const deck_grid_t *g, uint32_t row, uint32_t bit);
@@ -119,6 +119,84 @@ int deck_plugin_start_motion(const deck_motion_params_t *p);
 void deck_plugin_stop_motion(void);
 /* Read counters and motion status since init, reset on shutdown. */
 deck_plugin_stats_t deck_plugin_stats(void);
+
+typedef struct { uint64_t lo, hi; } deck_entity_t;
+typedef struct { float x, y, z; } deck_position_t;
+typedef struct { deck_entity_t id; deck_position_t position; } deck_roster_item_t;
+
+/* Return 1 on success. Write min(capacity, total) complete items. */
+typedef int (*deck_player_fn)(void *user, deck_position_t *position);
+typedef int (*deck_roster_fn)(void *user, deck_roster_item_t *items, size_t capacity,
+                              size_t *written, size_t *total);
+typedef enum {
+    DECK_LINE_HIT, DECK_LINE_CLEAR, DECK_LINE_PENDING, DECK_LINE_ERROR
+} deck_line_status_t;
+typedef deck_line_status_t (*deck_probe_fn)(void *user, float x, float y, float top,
+                                            float bottom, float *hit_z);
+typedef struct {
+    deck_player_fn player;
+    deck_roster_fn roster;
+    deck_probe_fn probe;
+    void *user;
+} deck_providers_t;
+
+/* Copy optional providers. The clock comes from deck_plugin_configure. */
+void deck_plugin_configure_providers(const deck_providers_t *providers);
+
+enum { DECK_SAMPLE_CLOCK = 1, DECK_SAMPLE_PLAYER = 2, DECK_SAMPLE_ROSTER = 4 };
+typedef enum {
+    DECK_SAMPLE_OK, DECK_SAMPLE_NO_CLOCK, DECK_SAMPLE_NO_PLAYER, DECK_SAMPLE_PLAYER_ERROR,
+    DECK_SAMPLE_NO_ROSTER, DECK_SAMPLE_ROSTER_ERROR, DECK_SAMPLE_BAD_INPUT, DECK_SAMPLE_TRUNCATED
+} deck_sample_reason_t;
+typedef struct {
+    uint32_t valid, tick;
+    deck_position_t player;
+    float fwd, right;
+    size_t count, total;
+    int truncated;
+    deck_sample_reason_t reason;
+    /* Host tick and independent motion diagnostics. */
+    uint64_t ticks;
+    double dt_seconds, remaining;
+    int active;
+    deck_reason_t motion_reason;
+} deck_sample_t;
+
+/* Sample once per source. Only the first count items are valid. */
+deck_sample_t deck_sample(deck_roster_item_t *items, size_t capacity);
+const char *deck_sample_reason_name(deck_sample_reason_t reason);
+
+#define DECK_PROBE_MAX_LENGTH 100.0f
+typedef enum {
+    DECK_PROBE_HIT, DECK_PROBE_CLEAR, DECK_PROBE_PENDING, DECK_PROBE_ERROR,
+    DECK_PROBE_NO_PROVIDER, DECK_PROBE_BAD_INPUT
+} deck_probe_status_t;
+typedef struct { deck_probe_status_t status; float z, dz; } deck_probe_t;
+
+/* On HIT, dz is hit height minus expected height in metres. */
+deck_probe_t deck_probe(float x, float y, float top, float bottom, float expected_z);
+
+#define DECK_PLACE_HASH UINT64_C(0x53E25C7ADC65CCAE)
+#define DECK_PLACE_HANDLER UINT64_C(0x6f69ae0) /* Candidate only. */
+typedef enum {
+    DECK_PLACE_OK, DECK_PLACE_NO_HOST, DECK_PLACE_NO_CAPABILITY, DECK_PLACE_NO_INVOKE,
+    DECK_PLACE_BAD_ENTITY, DECK_PLACE_BAD_COORD, DECK_PLACE_NATIVE_ERROR,
+    DECK_PLACE_BAD_OUTPUT, DECK_PLACE_REASON_COUNT
+} deck_place_reason_t;
+typedef struct {
+    uint64_t calls, succeeded, errors[DECK_PLACE_REASON_COUNT];
+    vise_status_t last_status;
+} deck_place_stats_t;
+typedef struct { deck_entity_t entity; float z; } deck_place_target_t;
+
+/* Build the final eight slots without touching host or statistics. */
+deck_place_reason_t deck_place_make_slots(deck_entity_t entity, float x, float y, float z,
+                                           uint64_t slots[8]);
+deck_place_reason_t deck_place(deck_entity_t entity, float x, float y, float z);
+const char *deck_place_reason_name(deck_place_reason_t reason);
+deck_place_stats_t deck_place_stats(void);
+/* Pass a live deck_place_target_t as place_user. */
+void deck_place_callback(void *user, float x, float y);
 
 /* Register one script tick on a compatible host. */
 VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host, vise_plugin_info_v1 *info);

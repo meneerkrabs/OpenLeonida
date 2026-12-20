@@ -102,21 +102,136 @@ static void grid_bad_input(void)
     CHECK(!deck_grid_cell_valid(NULL, 0, 0));
 }
 
-static void floor_samples(void)
+#include "dek14_walkmap_expect.inc"
+
+typedef struct { double f, r; } local_point_t;
+
+static local_point_t measured(size_t i)
 {
-    static const struct { float f, r; int valid; } points[] = {
-#include "floor_window_expect.inc"
-    };
+    return (local_point_t){world_xyz[i][1] - origin_y, world_xyz[i][0] - origin_x};
+}
+
+static void measured_points(void)
+{
     const deck_grid_t *g = deck_window_grid();
+    unsigned inside = 0;
+    CHECK(COUNT(world_xyz) == 54);
+    for (size_t i = 0; i < COUNT(world_xyz); ++i) {
+        local_point_t p = measured(i);
+        double f = round(2 * p.f), r = round(2 * p.r);
+        if (f >= forward_min_h && f <= forward_max_h &&
+            r >= right_min_h && r <= right_max_h) ++inside;
+        CHECK(deck_grid_valid(g, (float)p.f, (float)p.r));
+    }
+    CHECK(inside == 54);
+}
+
+static void measured_segments(void)
+{
+    const deck_grid_t *g = deck_window_grid();
+    for (size_t i = 1; i < COUNT(world_xyz); ++i) {
+        local_point_t a = measured(i - 1), b = measured(i);
+        for (int j = 1; j <= 8; ++j) {
+            double t = j / 9.0;
+            CHECK(deck_grid_valid(g, (float)(a.f + t * (b.f - a.f)),
+                                     (float)(a.r + t * (b.r - a.r))));
+        }
+    }
+}
+
+/* Minimize squared point-to-box distance along a + t*(b-a). Between
+ * crossings of the four face lines it is quadratic. In a corner region
+ * the stationary point projects onto that corner. In a side strip the
+ * minimum occurs at a boundary, and inside the box it is always zero. */
+static double segment_distance2(local_point_t a, local_point_t b, double f, double r)
+{
+    double df = b.f - a.f, dr = b.r - a.r, length2 = df*df + dr*dr;
+    double candidates[10] = {0, 1};
+    size_t n = 2;
+    for (int i = -1; i <= 1; i += 2) {
+        double u = f + i * 0.25 - a.f, v = r + i * 0.25 - a.r;
+        if (df) candidates[n++] = u / df;
+        if (dr) candidates[n++] = v / dr;
+        if (length2) {
+            for (int j = -1; j <= 1; j += 2)
+                candidates[n++] = (u * df + (r + j * 0.25 - a.r) * dr) / length2;
+        }
+    }
+    double best = DBL_MAX;
+    for (size_t i = 0; i < n; ++i) {
+        double t = candidates[i];
+        if (t < 0 || t > 1) continue;
+        double x = fmax(0, fabs(a.f + t * df - f) - 0.25);
+        double y = fmax(0, fabs(a.r + t * dr - r) - 0.25);
+        best = fmin(best, x*x + y*y);
+    }
+    return best;
+}
+
+static void measured_cells(void)
+{
+    const deck_grid_t *g = deck_window_grid();
+    unsigned skipped = 0, trail = 0;
+    for (int f = forward_min_h; f <= forward_max_h; ++f) {
+        for (int r = right_min_h; r <= right_max_h; ++r) {
+            double best = DBL_MAX;
+            for (size_t i = 1; i < COUNT(world_xyz); ++i)
+                best = fmin(best, segment_distance2(measured(i-1), measured(i), f*0.5, r*0.5));
+            double d = sqrt(best);
+            if (d < 1e-10) ++trail;
+            if (fabs(d - tolerance_m) < 1e-6) {
+                ++skipped;
+                /* The first door is exactly 16 cm east and 12 cm south of
+                 * this corner. Check the inclusive tie in integer cm. */
+                CHECK(f == -14 && r == -8);
+                long dx = lround((door_xy[0][0] - origin_x) * 100) - (50*r + 25);
+                long dy = lround((door_xy[0][1] - origin_y) * 100) - (50*f - 25);
+                long tau = lround(tolerance_m * 100);
+                CHECK(dx == 16 && dy == -12 && dx*dx + dy*dy == tau*tau);
+                CHECK(deck_grid_cell_valid(g, f - forward_min_h, r - right_min_h));
+                CHECK(deck_grid_valid(g, f * 0.5f, r * 0.5f));
+                continue;
+            }
+            int expected = d <= tolerance_m;
+            CHECK(deck_grid_cell_valid(g, f - forward_min_h, r - right_min_h) == expected);
+            CHECK(deck_grid_valid(g, f * 0.5f, r * 0.5f) == expected);
+        }
+    }
+    printf("Measured map: %u skipped near tolerance (checked separately), %u trail cells\n",
+           skipped, trail);
+    CHECK(skipped == 1);
+    CHECK(trail == trail_cells);
+}
+
+static void measured_window(void)
+{
+    const deck_grid_t *g = deck_window_grid();
+    CHECK(origin_x == 252.5 && origin_y == -265.0 && tolerance_m == 0.20);
+    CHECK(forward_min_h == -24 && forward_max_h == 24);
+    CHECK(right_min_h == -20 && right_max_h == 20);
     CHECK(g->rows == 49 && g->bits == 41 && g->words_per_row == 2);
-    CHECK(g->first_row_h == -24 && g->right_bit0_h == -16);
-    CHECK(COUNT(points) >= 30);
-    CHECK(!deck_grid_valid(g, 0, -8.5f));
-    CHECK(!deck_grid_valid(g, -8, 12.5f));
-    CHECK(!deck_grid_valid(g, -12.5f, -7));
-    CHECK(!deck_grid_valid(g, 12.5f, -7));
-    for (size_t i = 0; i < COUNT(points); ++i)
-        CHECK(deck_grid_valid(g, points[i].f, points[i].r) == points[i].valid);
+    CHECK(g->first_row_h == forward_min_h && g->right_bit0_h == right_min_h);
+    if (failure) return;
+
+    unsigned count = 0;
+    for (uint32_t row = 0; row < g->rows; ++row) {
+        const uint32_t *words = g->words + row * g->words_per_row;
+        CHECK((words[1] >> 9) == 0);
+        for (uint32_t j = 0; j < g->words_per_row; ++j)
+            for (uint32_t word = words[j]; word; word &= word - 1) ++count;
+    }
+    CHECK(count == walkable_cells);
+    /* At both outer ties rounding selects the first out-of-window cell. */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        for (int r = right_min_h; r <= right_max_h; ++r) {
+            CHECK(!deck_grid_valid(g, sign * 12.25f, r * 0.5f));
+            CHECK(!deck_grid_valid(g, sign * 12.50f, r * 0.5f));
+        }
+        for (int f = forward_min_h; f <= forward_max_h; ++f) {
+            CHECK(!deck_grid_valid(g, f * 0.5f, sign * 10.25f));
+            CHECK(!deck_grid_valid(g, f * 0.5f, sign * 10.50f));
+        }
+    }
 }
 
 static const uint32_t corridors[] = {27, 27, 27, 27, 27, 27, 27};
@@ -217,34 +332,65 @@ static void half_metre_stride(void)
     CHECK(m.dfwd == 0.5f && m.dright == 0.5f);
 }
 
-static void helm_route(void)
-{
-    deck_move_t m = deck_constrain(deck_window_grid(), 0, 0, 3, 0);
-    CHECK(m.reason == DECK_OK && near(m.fwd, 3));
-    CHECK(m.steps == 16 && m.right == 0);
-}
-
-static void helm_wall(void)
+static void measured_replay(void)
 {
     const deck_grid_t *g = deck_window_grid();
-    CHECK(deck_grid_valid(g, 0, -4));
-    CHECK(!deck_grid_valid(g, 0, -2));
-    deck_move_t m = deck_constrain(g, 0, 0, 0, -4);
-    CHECK(m.reason == DECK_BLOCKED && m.right > -0.75f && m.right < -0.5f);
+    local_point_t start = measured(0);
+    float f = (float)start.f, r = (float)start.r;
+    for (size_t i = 1; i < COUNT(world_xyz); ++i) {
+        local_point_t a = measured(i-1), b = measured(i);
+        float df = (float)(b.f - a.f), dr = (float)(b.r - a.r);
+        deck_move_t single = deck_constrain(g, (float)a.f, (float)a.r, df, dr);
+        CHECK(single.reason == DECK_OK);
+        CHECK(hypot(single.fwd - b.f, single.right - b.r) <= 1e-3);
+        deck_move_t chained = deck_constrain(g, f, r, df, dr);
+        f = chained.fwd;
+        r = chained.right;
+        CHECK(chained.reason == DECK_OK);
+        CHECK(hypot(f - b.f, r - b.r) <= 1e-3);
+    }
 }
 
-static void window_slide(void)
+static void check_obstruction(local_point_t start, double df, double dr, double metres)
 {
-    deck_move_t m = deck_constrain(deck_window_grid(), -12, -7.5f, 1, -1);
-    CHECK(near(m.fwd, -11) && m.reason == DECK_LIMITED);
-    CHECK(m.right > -7.75f && m.right < -7.5f);
+    const deck_grid_t *g = deck_window_grid();
+    double length = hypot(df, dr);
+    CHECK(length > 0);
+    if (!length) return;
+    float f = (float)start.f, r = (float)start.r;
+    float request_f = (float)(metres * df / length), request_r = (float)(metres * dr / length);
+    deck_move_t m = deck_constrain(g, f, r, request_f, request_r);
+    CHECK(m.reason == DECK_BLOCKED || m.reason == DECK_LIMITED);
+    CHECK(deck_grid_valid(g, m.fwd, m.right));
+    /* Probe intermediate destinations too, using the same stride as the full request. */
+    int steps = (int)ceil(fmax(fabs(request_f), fabs(request_r)) / 0.19f);
+    for (int i = 1; i < steps; ++i) {
+        double t = (double)i / steps;
+        m = deck_constrain(g, f, r, (float)(request_f * t), (float)(request_r * t));
+        CHECK(deck_grid_valid(g, m.fwd, m.right));
+    }
 }
 
-static void window_edge(void)
+static void measured_obstructions(void)
 {
-    deck_move_t m = deck_constrain(deck_window_grid(), -8, 11.5f, 0, 2);
-    CHECK(m.reason == DECK_BLOCKED);
-    CHECK(m.right >= 12 && m.right < 12.25f);
+    local_point_t a = measured(1), b = measured(2);
+    local_point_t mid = {(a.f + b.f) / 2, (a.r + b.r) / 2};
+    check_obstruction(mid, b.r - a.r, a.f - b.f, 2.0);
+    CHECK(COUNT(door_xy) == 3);
+    for (size_t j = 0; j < COUNT(door_xy); ++j) {
+        /* Use the first arrival so a duplicate endpoint cannot erase the approach. */
+        size_t i = 1;
+        while (i < COUNT(world_xyz) &&
+               (world_xyz[i][0] != door_xy[j][0] || world_xyz[i][1] != door_xy[j][1])) ++i;
+        CHECK(i < COUNT(world_xyz));
+        if (i == COUNT(world_xyz)) continue;
+        a = measured(i-1);
+        b = measured(i);
+        check_obstruction(b, b.f - a.f, b.r - a.r, 1.5);
+    }
+    const deck_grid_t *g = deck_window_grid();
+    CHECK(!deck_grid_valid(g, -12, -10));
+    CHECK(deck_constrain(g, -12, -10, 1, 0).reason == DECK_START_INVALID);
 }
 
 static const deck_motion_params_t straight = {0, 0, 1, 0, 1, 1};
@@ -1027,13 +1173,603 @@ static void plugin_errors(void)
     CHECK(mock.removals == 1 && !deck_plugin_stats().active);
 }
 
+/* Injected measurements and native transport remain entirely local. */
+typedef struct {
+    uint32_t now;
+    int player_ok, roster_ok, roster_mode, calls;
+    unsigned clock_reads, player_reads, roster_reads;
+    float top, bottom;
+    deck_position_t player;
+    deck_line_status_t line;
+    float hit;
+    size_t total;
+} deck_fixture_t;
+
+static uint32_t fixture_clock(void *user)
+{
+    deck_fixture_t *f = user;
+    ++f->clock_reads;
+    return f->now;
+}
+
+static int fixture_player(void *user, deck_position_t *out)
+{
+    deck_fixture_t *f = user;
+    ++f->player_reads;
+    if (!f->player_ok) return 0;
+    *out = f->player;
+    return 1;
+}
+
+static int fixture_roster(void *user, deck_roster_item_t *out, size_t capacity,
+                          size_t *written, size_t *total)
+{
+    deck_fixture_t *f = user;
+    ++f->roster_reads;
+    if (!f->roster_ok) return 0;
+    *total = f->roster_mode == 2 ? SIZE_MAX : f->total;
+    *written = f->roster_mode == 1 ? capacity + 1 : (capacity < f->total ? capacity : f->total);
+    for (size_t i = 0; i < capacity && i < f->total; ++i)
+        out[i] = (deck_roster_item_t){{i + 1, i + 10}, {252.5f + (float)i, -265, 37.79f}};
+    if (f->roster_mode == 3 && *written) out[0].id = (deck_entity_t){0};
+    if (f->roster_mode == 4 && *written) out[0].position.x = NAN;
+    if (f->roster_mode == 5) *written = 0;
+    return 1;
+}
+
+static deck_line_status_t fixture_probe(void *user, float x, float y,
+                                        float top, float bottom, float *hit_z)
+{
+    deck_fixture_t *f = user;
+    CHECK(x == 253 && y == -265.9f && top == f->top && bottom == f->bottom);
+    ++f->calls;
+    *hit_z = f->hit;
+    return f->line;
+}
+
+static deck_fixture_t sample_fixture(void)
+{
+    return (deck_fixture_t){.now = UINT32_MAX - 2, .player_ok = 1,
+        .roster_ok = 1, .player = {252.5f, -265, 37.79f}, .total = 2,
+        .line = DECK_LINE_HIT, .hit = 37.79f, .top = 38, .bottom = 35};
+}
+
+static void set_sample_fixture(deck_fixture_t *f)
+{
+    deck_plugin_config_t clock = {.clock = fixture_clock, .clock_user = f};
+    deck_providers_t providers = {fixture_player, fixture_roster, fixture_probe, f};
+    deck_plugin_configure(&clock);
+    deck_plugin_configure_providers(&providers);
+}
+
+static void reset_fixture(void)
+{
+    deck_plugin_configure_providers(NULL);
+    deck_plugin_configure(NULL);
+}
+
+static void sample_all(void)
+{
+    deck_fixture_t f = sample_fixture();
+    deck_roster_item_t items[2] = {0};
+    set_sample_fixture(&f);
+    deck_sample_t s = deck_sample(items, COUNT(items));
+    CHECK(s.valid == 7 && s.reason == DECK_SAMPLE_OK);
+    CHECK(s.tick == UINT32_MAX - 2 && s.count == 2 && s.total == 2 && !s.truncated);
+    CHECK(s.player.x == 252.5f && s.player.y == -265 && s.player.z == 37.79f);
+    CHECK(s.fwd == 0 && s.right == 0);
+    CHECK(f.clock_reads == 1 && f.player_reads == 1 && f.roster_reads == 1);
+    CHECK(items[1].position.x == 253.5f && items[1].position.z == 37.79f);
+    f.player = (deck_position_t){253, -265.9f, 37.79f};
+    s = deck_sample(items, COUNT(items));
+    CHECK(s.tick == f.now && s.fwd == (float)((double)f.player.y + 265) && s.right == 0.5f);
+    CHECK(deck_grid_valid(deck_window_grid(), s.fwd, s.right));
+    CHECK(items[0].id.lo == 1 && items[0].id.hi == 10 && items[1].id.lo == 2);
+    f.now = 1;
+    s = deck_sample(items, COUNT(items));
+    CHECK(s.tick == 1 && s.valid == 7);
+    CHECK(f.clock_reads == 3 && f.player_reads == 3 && f.roster_reads == 3);
+    reset_fixture();
+}
+
+static void sample_missing_player(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    deck_providers_t p = {.roster = fixture_roster, .user = &f};
+    deck_plugin_configure_providers(&p);
+    deck_roster_item_t items[2] = {0};
+    deck_sample_t s = deck_sample(items, 2);
+    CHECK(s.valid == 5 && s.reason == DECK_SAMPLE_NO_PLAYER);
+    CHECK(s.player.x == 0 && s.fwd == 0 && s.right == 0 && s.count == 2);
+    reset_fixture();
+}
+
+static void sample_missing_roster(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    deck_providers_t p = {.player = fixture_player, .user = &f};
+    deck_plugin_configure_providers(&p);
+    deck_sample_t s = deck_sample(NULL, 0);
+    CHECK(s.valid == 3 && s.reason == DECK_SAMPLE_NO_ROSTER);
+    CHECK(s.count == 0 && s.total == 0 && s.player.z == 37.79f);
+    reset_fixture();
+}
+
+static void sample_missing_clock(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    deck_plugin_configure(NULL);
+    deck_sample_t s = deck_sample(NULL, 0);
+    CHECK(!(s.valid & DECK_SAMPLE_CLOCK) && s.reason == DECK_SAMPLE_NO_CLOCK);
+    CHECK(s.tick == 0 && s.valid == (DECK_SAMPLE_PLAYER | DECK_SAMPLE_ROSTER));
+    CHECK(s.truncated && s.total == 2 && !s.count);
+    reset_fixture();
+}
+
+static void sample_failures(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    f.player_ok = 0;
+    f.roster_ok = 0;
+    deck_sample_t s = deck_sample(NULL, 0);
+    CHECK(s.valid == DECK_SAMPLE_CLOCK && s.reason == DECK_SAMPLE_PLAYER_ERROR);
+    CHECK(s.player.x == 0 && s.count == 0 && s.total == 0);
+    f.player_ok = 1;
+    s = deck_sample(NULL, 0);
+    CHECK(s.valid == 3 && s.reason == DECK_SAMPLE_ROSTER_ERROR);
+    reset_fixture();
+}
+
+static void sample_bad_player(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    f.player.x = NAN;
+    deck_sample_t s = deck_sample(NULL, 0);
+    CHECK(s.reason == DECK_SAMPLE_PLAYER_ERROR && s.valid == 5 && s.player.x == 0);
+    f.player.x = INFINITY;
+    s = deck_sample(NULL, 0);
+    CHECK(s.reason == DECK_SAMPLE_PLAYER_ERROR && s.fwd == 0 && s.right == 0);
+    reset_fixture();
+}
+
+static void sample_truncation(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    deck_roster_item_t one = {0};
+    deck_sample_t s = deck_sample(&one, 1);
+    CHECK(s.valid == 7 && s.reason == DECK_SAMPLE_TRUNCATED);
+    CHECK(s.count == 1 && s.total == 2 && s.truncated == 1 && one.id.lo == 1);
+    s = deck_sample(NULL, 0);
+    CHECK(s.valid == 7 && s.count == 0 && s.total == 2 && s.truncated == 1);
+    f.total = 0;
+    s = deck_sample(NULL, 0);
+    CHECK(s.valid == 7 && s.reason == DECK_SAMPLE_OK && !s.count && !s.total && !s.truncated);
+    reset_fixture();
+}
+
+static void sample_roster_invalid(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    deck_roster_item_t one = {0};
+    for (int mode = 1; mode <= 5; ++mode) {
+        f.roster_mode = mode;
+        deck_sample_t s = deck_sample(&one, 1);
+        CHECK(s.reason == DECK_SAMPLE_ROSTER_ERROR && s.valid == 3);
+        CHECK(s.count == 0 && s.total == 0 && !s.truncated);
+    }
+    CHECK(deck_sample(NULL, 1).reason == DECK_SAMPLE_BAD_INPUT);
+    CHECK(deck_sample(&one, SIZE_MAX).reason == DECK_SAMPLE_BAD_INPUT);
+    CHECK(f.roster_reads == 5 && f.player_reads == 5 && f.clock_reads == 5);
+    reset_fixture();
+}
+
+static void sample_labels(void)
+{
+    CHECK(!strcmp(deck_sample_reason_name(DECK_SAMPLE_TRUNCATED), "TRUNCATED"));
+    CHECK(!strcmp(deck_sample_reason_name((deck_sample_reason_t)999), "UNKNOWN"));
+}
+
+static void probe_hit(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    deck_probe_t p = deck_probe(253, -265.9f, 38, 35, 37.8f);
+    CHECK(p.status == DECK_PROBE_HIT && p.z == 37.79f);
+    CHECK(near(p.dz, 37.79f - 37.8f) && f.calls == 1);
+    reset_fixture();
+}
+
+static void probe_nonhits(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    f.line = DECK_LINE_CLEAR;
+    deck_probe_t p = deck_probe(253, -265.9f, 38, 35, 37);
+    CHECK(p.status == DECK_PROBE_CLEAR && p.z == 0 && p.dz == 0);
+    f.line = DECK_LINE_PENDING;
+    p = deck_probe(253, -265.9f, 38, 35, 37);
+    CHECK(p.status == DECK_PROBE_PENDING && p.z == 0 && p.dz == 0);
+    f.line = DECK_LINE_ERROR;
+    p = deck_probe(253, -265.9f, 38, 35, 37);
+    CHECK(p.status == DECK_PROBE_ERROR && p.z == 0 && p.dz == 0 && f.calls == 3);
+    reset_fixture();
+}
+
+static void probe_no_provider(void)
+{
+    deck_plugin_configure_providers(NULL);
+    CHECK(deck_probe(253, -265.9f, 38, 35, 37).status == DECK_PROBE_NO_PROVIDER);
+}
+
+static void probe_bad_requests(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    CHECK(deck_probe(NAN, -265.9f, 38, 35, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, INFINITY, 38, 35, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, -265.9f, 35, 38, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, -265.9f, 38, 38, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, -265.9f, 135 + 0x1p-16f, 35, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, -265.9f, NAN, 35, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, -265.9f, 38, NAN, 37).status == DECK_PROBE_BAD_INPUT);
+    CHECK(deck_probe(253, -265.9f, 38, 35, NAN).status == DECK_PROBE_BAD_INPUT);
+    CHECK(f.calls == 0);
+    reset_fixture();
+}
+
+static void probe_bad_hits(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    const float bad[] = {NAN, INFINITY, 34.99f, 38.01f};
+    for (size_t i = 0; i < COUNT(bad); ++i) {
+        f.hit = bad[i];
+        deck_probe_t p = deck_probe(253, -265.9f, 38, 35, 37);
+        CHECK(p.status == DECK_PROBE_ERROR && p.z == 0 && p.dz == 0);
+    }
+    f.line = (deck_line_status_t)99;
+    CHECK(deck_probe(253, -265.9f, 38, 35, 37).status == DECK_PROBE_ERROR);
+    reset_fixture();
+}
+
+static void probe_edges(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    f.hit = 35;
+    f.top = 135;
+    CHECK(deck_probe(253, -265.9f, 135, 35, 35).status == DECK_PROBE_HIT);
+    f.hit = 38;
+    f.top = 38;
+    CHECK(deck_probe(253, -265.9f, 38, 35, 37.85f).status == DECK_PROBE_HIT);
+    deck_probe_t p = deck_probe(253, -265.9f, 38, 35, 37.85f);
+    CHECK(near(p.dz, 0.15) && p.z == 38 && f.calls == 3);
+    reset_fixture();
+}
+
+static void probe_support(void)
+{
+    deck_fixture_t f = sample_fixture();
+    set_sample_fixture(&f);
+    f.top = 1;
+    f.bottom = -1;
+    deck_support_t s = plates();
+    deck_support_out_t out;
+    s.reserve.surface_z = 0;
+    CHECK(s.cfg.max_dz == 0.15f);
+    CHECK(deck_support_update(&s, 9, 1, 0, &out) == DECK_PREPARE);
+    f.hit = 0.15f + 0x1p-26f;
+    deck_probe_t p = deck_probe(253, -265.9f, 1, -1, s.reserve.surface_z);
+    CHECK(p.status == DECK_PROBE_HIT && p.dz > s.cfg.max_dz);
+    CHECK(deck_support_update(&s, 10, 1, p.z, &out) == DECK_HOLD);
+    f.hit = -0.15f;
+    p = deck_probe(253, -265.9f, 1, -1, s.reserve.surface_z);
+    CHECK(p.status == DECK_PROBE_HIT && p.dz == -s.cfg.max_dz);
+    CHECK(deck_support_update(&s, 10, 1, p.z, &out) == DECK_SWAPPED);
+    reset_fixture();
+}
+
+static void place_slots(void)
+{
+    deck_entity_t e = {UINT64_C(0xfedcba9876543210), UINT64_C(0x0123456789abcdef)};
+    uint64_t slots[8];
+    memset(slots, 0xff, sizeof(slots));
+    CHECK(DECK_PLACE_HASH == UINT64_C(0x53E25C7ADC65CCAE));
+    CHECK(DECK_PLACE_HANDLER == UINT64_C(0x6f69ae0));
+    CHECK(deck_place_make_slots(e, -1.5f, -0.0f, 0x1p-149f, slots) == DECK_PLACE_OK);
+    const uint64_t expected[8] = {UINT64_C(0xfedcba9876543210), UINT64_C(0x0123456789abcdef),
+        UINT64_C(0x80000000bfc00000), 1, 1, 0, 0, 0};
+    for (size_t i = 0; i < 8; ++i) CHECK(slots[i] == expected[i]);
+    CHECK(deck_place_make_slots(e, FLT_MAX, -FLT_MAX, -0.0f, slots) == DECK_PLACE_OK);
+    CHECK(slots[2] == UINT64_C(0xff7fffff7f7fffff) && slots[3] == UINT64_C(0x80000000));
+    CHECK(slots[4] == 1 && slots[5] == 0 && slots[6] == 0 && slots[7] == 0);
+    CHECK(deck_place_make_slots((deck_entity_t){0, 9}, -0.0f, 0x1p-149f, -FLT_MAX, slots)
+          == DECK_PLACE_OK);
+    CHECK(slots[0] == 0 && slots[1] == 9 && slots[2] == UINT64_C(0x0000000180000000));
+    CHECK(slots[3] == UINT64_C(0xff7fffff));
+    CHECK(deck_place_make_slots((deck_entity_t){8, 0}, 0, 0, 0, slots) == DECK_PLACE_OK);
+    CHECK(slots[0] == 8 && slots[1] == 0 && slots[2] == 0 && slots[3] == 0);
+}
+
+static void place_slot_errors(void)
+{
+    deck_entity_t e = {1, 2};
+    uint64_t slots[8] = {7};
+    CHECK(deck_place_make_slots((deck_entity_t){0}, 1, 2, 3, slots) == DECK_PLACE_BAD_ENTITY);
+    CHECK(deck_place_make_slots(e, NAN, 2, 3, slots) == DECK_PLACE_BAD_COORD);
+    CHECK(deck_place_make_slots(e, 1, INFINITY, 3, slots) == DECK_PLACE_BAD_COORD);
+    CHECK(deck_place_make_slots(e, 1, 2, -INFINITY, slots) == DECK_PLACE_BAD_COORD);
+    CHECK(deck_place_make_slots(e, 1, 2, 3, NULL) == DECK_PLACE_BAD_OUTPUT);
+    CHECK(slots[0] == 7);
+    CHECK(!strcmp(deck_place_reason_name(DECK_PLACE_NATIVE_ERROR), "NATIVE_ERROR"));
+    CHECK(!strcmp(deck_place_reason_name((deck_place_reason_t)999), "UNKNOWN"));
+}
+
+typedef struct {
+    mock_t tick; /* Registration callbacks use the initial member. */
+    int cap, queries, calls;
+    vise_status_t status, query_status;
+    uint64_t hashes[8], slots[8][8];
+    uint32_t counts[8];
+} native_fixture_t;
+
+static vise_status_t VISE_CALL native_query(void *user, vise_str_view_t name, int32_t *present)
+{
+    native_fixture_t *f = user;
+    if (matches(name, "natives")) {
+        ++f->queries;
+        *present = f->cap;
+        return f->query_status;
+    }
+    *present = matches(name, "script_tick");
+    return VISE_OK;
+}
+
+static vise_status_t VISE_CALL native_invoke(void *user, uint64_t hash, vise_native_ctx_v1 *ctx)
+{
+    native_fixture_t *f = user;
+    int index = f->calls++;
+    CHECK(index < 8 && ctx->size == sizeof(*ctx) && ctx->arg_count == 8);
+    CHECK(ctx->return_count == 0 && ctx->flags == 0);
+    for (size_t i = 8; i < COUNT(ctx->args); ++i) CHECK(ctx->args[i] == 0);
+    for (size_t i = 0; i < COUNT(ctx->returns); ++i) CHECK(ctx->returns[i] == 0);
+    if (index < 8) {
+        f->hashes[index] = hash;
+        f->counts[index] = ctx->arg_count;
+        for (size_t i = 0; i < 8; ++i) f->slots[index][i] = ctx->args[i];
+    }
+    ctx->return_count = 4;
+    ctx->returns[0] = 777;
+    return f->status;
+}
+
+static vise_host_api_v1 native_host(native_fixture_t *f)
+{
+    return (vise_host_api_v1){.size = sizeof(vise_host_api_v1), .abi_major = VISE_ABI_MAJOR,
+        .abi_minor = VISE_ABI_MINOR, .ctx = f, .query_capability = native_query,
+        .register_tick = register_tick, .unregister_tick = unregister_tick,
+        .invoke_native = native_invoke};
+}
+
+static void native_fake_success(void)
+{
+    native_fixture_t f = {.cap = 1};
+    vise_host_api_v1 api = native_host(&f);
+    vise_plugin_info_v1 info = {0};
+    deck_entity_t e = {UINT64_C(0xfedcba9876543210), UINT64_C(0x0123456789abcdef)};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    CHECK(deck_place(e, -1.5f, -0.0f, 0x1p-149f) == DECK_PLACE_OK);
+    CHECK(f.calls == 1 && f.queries == 1 && f.hashes[0] == UINT64_C(0x53E25C7ADC65CCAE));
+    CHECK(f.slots[0][0] == e.lo && f.slots[0][1] == e.hi);
+    CHECK(f.slots[0][2] == UINT64_C(0x80000000bfc00000) && f.slots[0][3] == 1);
+    CHECK(f.slots[0][4] == 1 && f.slots[0][5] == 0 && f.slots[0][6] == 0 && f.slots[0][7] == 0);
+    deck_place_stats_t stats = deck_place_stats();
+    CHECK(stats.calls == 1 && stats.succeeded == 1 && stats.last_status == VISE_OK);
+    deck_place_callback(NULL, 1, 2);
+    CHECK(f.calls == 1 && deck_place_stats().errors[DECK_PLACE_BAD_ENTITY] == 1);
+    vise_plugin_shutdown(&api);
+}
+
+static void native_no_host(void)
+{
+    deck_entity_t e = {1, 2};
+    CHECK(deck_place(e, 1, 2, 3) == DECK_PLACE_NO_HOST);
+    deck_place_stats_t s = deck_place_stats();
+    CHECK(s.calls == 1 && s.errors[DECK_PLACE_NO_HOST] == 1);
+}
+
+static void native_after_shutdown(void)
+{
+    native_fixture_t f = {.cap = 1};
+    vise_host_api_v1 api = native_host(&f);
+    vise_plugin_info_v1 info = {0};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    vise_plugin_shutdown(&api);
+    CHECK(deck_place((deck_entity_t){1, 2}, 1, 2, 3) == DECK_PLACE_NO_HOST);
+    CHECK(f.calls == 0 && deck_place_stats().errors[DECK_PLACE_NO_HOST] == 1);
+}
+
+static void native_missing_capability(void)
+{
+    native_fixture_t f = {0};
+    vise_host_api_v1 api = native_host(&f);
+    vise_plugin_info_v1 info = {0};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    CHECK(deck_place((deck_entity_t){1, 2}, 1, 2, 3) == DECK_PLACE_NO_CAPABILITY);
+    CHECK(f.queries == 1 && f.calls == 0);
+    vise_plugin_shutdown(&api);
+}
+
+static void native_null_invoke(void)
+{
+    native_fixture_t f = {.cap = 1};
+    vise_host_api_v1 api = native_host(&f);
+    api.invoke_native = NULL;
+    vise_plugin_info_v1 info = {0};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    CHECK(deck_place((deck_entity_t){1, 2}, 1, 2, 3) == DECK_PLACE_NO_INVOKE);
+    CHECK(deck_place_stats().errors[DECK_PLACE_NO_INVOKE] == 1);
+    CHECK(f.queries == 1 && f.calls == 0);
+    vise_plugin_shutdown(&api);
+}
+
+static void native_bad_args(void)
+{
+    native_fixture_t f = {.cap = 1};
+    vise_host_api_v1 api = native_host(&f);
+    vise_plugin_info_v1 info = {0};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    CHECK(deck_place((deck_entity_t){0}, 1, 2, 3) == DECK_PLACE_BAD_ENTITY);
+    CHECK(deck_place((deck_entity_t){1, 2}, NAN, 2, 3) == DECK_PLACE_BAD_COORD);
+    CHECK(deck_place((deck_entity_t){1, 2}, 1, INFINITY, 3) == DECK_PLACE_BAD_COORD);
+    CHECK(f.calls == 0 && f.queries == 1);
+    CHECK(deck_place_stats().errors[DECK_PLACE_BAD_COORD] == 2);
+    CHECK(deck_place_stats().errors[DECK_PLACE_BAD_ENTITY] == 1);
+    CHECK(deck_place_stats().calls == 3 && !deck_place_stats().succeeded);
+    vise_plugin_shutdown(&api);
+}
+
+static void native_failure_status(void)
+{
+    native_fixture_t f = {.cap = 1, .status = VISE_ERR_NOT_FOUND};
+    vise_host_api_v1 api = native_host(&f);
+    vise_plugin_info_v1 info = {0};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    CHECK(deck_place((deck_entity_t){1, 2}, 1, 2, 3) == DECK_PLACE_NATIVE_ERROR);
+    CHECK(f.calls == 1 && deck_place_stats().last_status == VISE_ERR_NOT_FOUND);
+    CHECK(deck_place_stats().succeeded == 0 && deck_place_stats().errors[DECK_PLACE_NATIVE_ERROR] == 1);
+    CHECK(deck_place((deck_entity_t){0}, 0, 0, 0) == DECK_PLACE_BAD_ENTITY);
+    CHECK(f.calls == 1 && deck_place_stats().last_status == VISE_ERR_NOT_FOUND);
+    vise_plugin_shutdown(&api);
+}
+
+static void native_query_failure(void)
+{
+    native_fixture_t f = {.cap = 1, .query_status = VISE_ERR_INTERNAL};
+    vise_host_api_v1 api = native_host(&f);
+    vise_plugin_info_v1 info = {0};
+    CHECK(vise_plugin_init(&api, &info) == VISE_OK);
+    CHECK(deck_place((deck_entity_t){1, 2}, 1, 2, 3) == DECK_PLACE_NO_CAPABILITY);
+    CHECK(f.calls == 0 && f.queries == 1);
+    vise_plugin_shutdown(&api);
+}
+
+static void sample_host_clock(void)
+{
+    ps5_vise_backend_t be = {.has_capability = capability};
+    ps5_vise_host_t host;
+    ps5_vise_host_init(&host, &be);
+    vise_plugin_info_v1 info = {0};
+    deck_fixture_t f = sample_fixture();
+    deck_providers_t providers = {fixture_player, fixture_roster, fixture_probe, &f};
+    deck_plugin_configure_providers(&providers);
+    providers.player = NULL;
+    CHECK(vise_plugin_init(&host.api, &info) == VISE_OK);
+    CHECK(deck_plugin_start_motion(&straight));
+    ps5_vise_host_run_ticks(&host, 0.0005);
+    ps5_vise_host_run_ticks(&host, 0.0205);
+    deck_roster_item_t items[2];
+    deck_sample_t s = deck_sample(items, 2);
+    CHECK(s.valid == 7 && s.tick == 21 && s.ticks == 2 && s.dt_seconds == 0.0205);
+    CHECK(s.active && near(s.remaining, 0.979) && s.motion_reason == DECK_OK);
+    deck_plugin_configure_providers(NULL);
+    deck_plugin_stop_motion();
+    s = deck_sample(NULL, 0);
+    CHECK(s.valid == DECK_SAMPLE_CLOCK && s.reason == DECK_SAMPLE_NO_PLAYER);
+    CHECK(!s.active && s.remaining == 0 && s.motion_reason == DECK_STOPPED);
+    deck_plugin_configure_providers(&providers);
+    CHECK(deck_sample(items, 2).valid == 5);
+    vise_plugin_shutdown(&host.api);
+    s = deck_sample(NULL, 0);
+    CHECK(!s.valid && !s.ticks && !s.dt_seconds && s.reason == DECK_SAMPLE_NO_CLOCK);
+    CHECK(deck_probe(253, -265.9f, 38, 35, 37).status == DECK_PROBE_NO_PROVIDER);
+}
+
+static int32_t native_backend_cap(void *ud, const char *name, size_t len)
+{
+    native_fixture_t *f = ud;
+    if (len == 7 && !memcmp(name, "natives", 7)) { ++f->queries; return f->cap; }
+    return len == 11 && !memcmp(name, "script_tick", 11);
+}
+
+static void native_runtime_motion(void)
+{
+    native_fixture_t f = {.cap = 1};
+    ps5_vise_backend_t be = {.ud = &f, .invoke_native = native_invoke,
+                             .has_capability = native_backend_cap};
+    ps5_vise_host_t host;
+    ps5_vise_host_init(&host, &be);
+    vise_plugin_info_v1 info = {0};
+    deck_fixture_t clock = sample_fixture();
+    clock.now = 100;
+    deck_place_target_t target = {{UINT64_C(0x1111222233334444), UINT64_C(0xaaaabbbbccccdddd)}, 37.79f};
+    deck_plugin_config_t cfg = {fixture_clock, &clock, deck_place_callback, &target};
+    deck_plugin_configure(&cfg);
+    CHECK(vise_plugin_init(&host.api, &info) == VISE_OK);
+    const deck_motion_params_t motion = {1, 2, 3, 4, 1, 0.06};
+    /* Absolute XY at 20, 40 and 60 ms, independently encoded as binary32. */
+    static const uint64_t xy[] = {
+        UINT64_C(0x400106253f818937), UINT64_C(0x40020c4a3f83126f), UINT64_C(0x4003126f3f849ba6)
+    };
+    CHECK(deck_plugin_start_motion(&motion));
+    ps5_vise_host_run_ticks(&host, 0.02);
+    CHECK(f.calls == 0 && f.queries == 1);
+    for (unsigned i = 1; i <= 3; ++i) {
+        clock.now += 20;
+        ps5_vise_host_run_ticks(&host, 0.02);
+        CHECK(f.calls == (int)i && f.hashes[i - 1] == UINT64_C(0x53E25C7ADC65CCAE));
+        CHECK(f.counts[i - 1] == 8 && f.slots[i - 1][0] == target.entity.lo);
+        CHECK(f.slots[i - 1][1] == target.entity.hi && f.slots[i - 1][4] == 1);
+        for (size_t j = 5; j < 8; ++j) CHECK(f.slots[i - 1][j] == 0);
+        CHECK(f.slots[i - 1][2] == xy[i - 1] && f.slots[i - 1][3] == UINT64_C(0x421728f6));
+    }
+    clock.now += 20;
+    ps5_vise_host_run_ticks(&host, 0.02);
+    CHECK(f.calls == 3 && !deck_plugin_stats().active);
+    CHECK(deck_plugin_stats().placements == 3 && deck_place_stats().calls == 3);
+    CHECK(deck_place_stats().succeeded == 3 && f.queries == 1);
+    vise_plugin_shutdown(&host.api);
+}
+
+static void native_tick_without_native(void)
+{
+    native_fixture_t f = {0};
+    ps5_vise_backend_t be = {.ud = &f, .invoke_native = native_invoke,
+                             .has_capability = native_backend_cap};
+    ps5_vise_host_t host;
+    ps5_vise_host_init(&host, &be);
+    vise_plugin_info_v1 info = {0};
+    deck_fixture_t clock = sample_fixture();
+    clock.now = 100;
+    deck_place_target_t target = {{1, 2}, 37.79f};
+    deck_plugin_config_t cfg = {fixture_clock, &clock, deck_place_callback, &target};
+    deck_plugin_configure(&cfg);
+    CHECK(vise_plugin_init(&host.api, &info) == VISE_OK);
+    CHECK(deck_plugin_start_motion(&straight));
+    clock.now += 20;
+    ps5_vise_host_run_ticks(&host, 0.02);
+    CHECK(deck_plugin_stats().placements == 1 && deck_place_stats().calls == 1);
+    CHECK(deck_place_stats().errors[DECK_PLACE_NO_CAPABILITY] == 1 && f.calls == 0);
+    vise_plugin_shutdown(&host.api);
+}
+
 int main(void)
 {
     RUN(grid_edges);
     RUN(grid_bounds);
     RUN(grid_rounding);
     RUN(grid_bad_input);
-    RUN(floor_samples);
+    RUN(measured_points);
+    RUN(measured_segments);
+    RUN(measured_cells);
+    RUN(measured_window);
     RUN(free_move);
     RUN(wall_slide);
     RUN(adjacent_corridor);
@@ -1042,10 +1778,8 @@ int main(void)
     RUN(stride_cap);
     RUN(exact_stride_cap);
     RUN(half_metre_stride);
-    RUN(helm_route);
-    RUN(helm_wall);
-    RUN(window_slide);
-    RUN(window_edge);
+    RUN(measured_replay);
+    RUN(measured_obstructions);
     RUN(constant_speed);
     RUN(weighted_speed);
     RUN(weighted_boundaries);
@@ -1072,6 +1806,35 @@ int main(void)
     RUN(host_clock);
     RUN(host_abi_bounds);
     RUN(plugin_errors);
+    RUN(sample_all);
+    RUN(sample_missing_player);
+    RUN(sample_missing_roster);
+    RUN(sample_missing_clock);
+    RUN(sample_failures);
+    RUN(sample_bad_player);
+    RUN(sample_truncation);
+    RUN(sample_roster_invalid);
+    RUN(sample_labels);
+    RUN(probe_hit);
+    RUN(probe_nonhits);
+    RUN(probe_no_provider);
+    RUN(probe_bad_requests);
+    RUN(probe_bad_hits);
+    RUN(probe_edges);
+    RUN(probe_support);
+    RUN(place_slots);
+    RUN(place_slot_errors);
+    RUN(native_fake_success);
+    RUN(native_no_host);
+    RUN(native_after_shutdown);
+    RUN(native_missing_capability);
+    RUN(native_null_invoke);
+    RUN(native_bad_args);
+    RUN(native_failure_status);
+    RUN(native_query_failure);
+    RUN(sample_host_clock);
+    RUN(native_runtime_motion);
+    RUN(native_tick_without_native);
     if (failed) {
         printf("HOST TESTS FAILED: %u of %u cases, %u checks\n", failed, cases, checks);
         return 1;

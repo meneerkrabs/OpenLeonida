@@ -85,3 +85,11 @@ Naast de vijf raken 31 andere handlers met een inhoudelijk naamconflict (aliasse
 ## Wat dit niet is
 
 Dit is geen verificatie. Er is niets op de console gemeten en geen enkele handler is veranderd. Naamconflicten, dubbelzinnige namen en namespaceverschillen vragen gedragsbevestiging per adres; een losse returnwaarde 1 is onvoldoende bewijs.
+
+## Aanvulling 20-12-2026: eigen wandelkaart en twee open naamconflicten
+
+- **Wandelkaart.** De eigen opmeting van dek 14 (sessie 195, 54 punten, `sdk-deck-plugin-v2/`, mini: `~/projects/gtavi-ports/from-openleonida/`) vervangt de PandaMart-afgeleide vloertabel (`deck_floor_window.inc` uit `shipwalkmap.rs`, v1). Die tabel hoorde niet bij de native-tabel (bronnen hier: handlers-TSV, `gta6_natives.json`, VISE `natives.1.0.2.1.json`): de native-tabel heeft geen PandaMart-bron. Licentiekant en releasegrens (`legacy-pandamart/` en `ref/pandamart/` buiten de release, geen licentie gekozen): `docs/licentie-note.md`.
+- **De twee naamconflicten die onze code raken blijven te bevestigen** (kandidaat, niet console-gemeten; `tools/game/native_handlers.tsv` is niet aangepast):
+  - `0x6eeeb50`: TSV `GET_VEHICLE_PED_IS_IN`, VISE en JSON `GET_VEHICLE_PED_IS_USING`; 45 codetreffers. Consolecheck: ped te voet, in het voertuig en instappend.
+  - `0x71a74c0`: TSV `GET_PED_IN_VEHICLE_SEAT`, VISE en JSON `GET_LAST_PED_IN_VEHICLE_SEAT`; 3 codetreffers (`fun_effects.c:39`, `fun_extra.c:13`, `ship_deck.c:761`). Consolecheck: `0x71a74c0` tegenover `0x719caf0` met de ped in en uit het voertuig.
+- De andere drie (`0x703d550`, `0x70d2750`, `0x6f721a0`) raken geen code. De eerste plugins in de plugin-host (deck, halfhp) gebruiken geen van de vijf adressen. De consolecheck is niet uitgevoerd.

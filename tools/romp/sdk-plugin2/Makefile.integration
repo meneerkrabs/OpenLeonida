@@ -1,0 +1,157 @@
+.DEFAULT_GOAL := help
+.DELETE_ON_ERROR:
+.NOTPARALLEL:
+export TMPDIR := $(CURDIR)/build/tmp
+export LC_ALL := C
+MENU_SRC ?= ../menu-orig
+INC := -Iinclude -Isrc -Ivendor/VISE/sdk/include
+STRICT := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror -ffp-contract=off $(INC)
+SAN := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+TABLE := src/ol_native_table_data.c
+GEN := python3 tools/gen_native_table.py --tsv data/native_table.tsv --out $(TABLE)
+RUNTIME := src/ps5_vise_host.c
+ADAPTER := src/ps5_vise_backend_openleonida.c
+DECK := src/deck_plugin.c
+HALF := src/halfhp_plugin.cpp
+HALFFLAGS := -std=c++20 -Wall -Wextra -Wpedantic -Werror -Wno-keyword-macro -ffp-contract=off \
+  -fno-exceptions -fno-rtti -fno-threadsafe-statics -include include/ol_noexcept_compat.h \
+  -Dvise_plugin_init=vise_halfhp_init -Dvise_plugin_shutdown=vise_halfhp_shutdown
+SHIMFLAGS := -ffreestanding -fno-builtin
+SHIMRENAME := $(foreach f,getenv strtof snprintf lround lroundf,-D$(f)=ol_shim_$(f))
+CORE_C := $(RUNTIME) $(ADAPTER) $(DECK) src/ol_vise_glue.c $(TABLE)
+CORE := $(CORE_C) $(HALF)
+MENU := build/menu-src
+runtime := $(RUNTIME)
+adapter := $(RUNTIME) $(ADAPTER)
+deck := $(RUNTIME) $(DECK)
+integration := $(CORE_C) $(MENU)/src/native_call.c
+multi := $(integration) -DOL_VISE_TEST
+HOSTSUITES := runtime adapter deck integration multi shim
+.PHONY: host check-table host-menu integration-only multi-only
+host: check-table host-menu
+	@set -e; $(foreach variant,opt san, \
+	  echo "Host $(variant)"; \
+	  $(CXX) $(INC) $(HALFFLAGS) $(flags_$(variant)) -c $(HALF) -o build/host/half_$(variant).o; \
+	  $(CC) $(STRICT) $(SHIMFLAGS) $(SHIMRENAME) $(flags_$(variant)) -c src/ol_freestanding_halfhp.c -o build/host/shim_$(variant).o; \
+	  $(foreach suite,$(HOSTSUITES), \
+	    $(CC) $(STRICT) -I$(MENU)/src $(flags_$(variant)) $($(suite)) tests/$(suite)_test.c \
+	      $(if $(filter integration multi,$(suite)),build/host/half_$(variant).o) \
+	      $(if $(filter shim,$(suite)),build/host/shim_$(variant).o) -lm -o build/host/$(suite)$(suffix_$(variant)); \
+	    build/host/$(suite)$(suffix_$(variant));))
+flags_opt := -O2
+flags_san := $(SAN)
+suffix_san := _san
+host-menu:
+	@mkdir -p build/host build/tmp $(MENU)/src
+	@for file in native_call.c natives.h; do cmp -s "$(MENU_SRC)/src/$$file" "$(MENU)/src/$$file" || cp "$(MENU_SRC)/src/$$file" "$(MENU)/src/$$file" || exit 1; done
+	@$(CC) $(STRICT) -include include/ol_action_native.h -fsyntax-only $(MENU)/src/native_call.c
+integration-only multi-only: host-menu
+	$(CXX) $(INC) $(HALFFLAGS) -O2 -c $(HALF) -o build/host/half_opt.o
+	$(CC) $(STRICT) -I$(MENU)/src -O2 $($(@:-only=)) tests/$(@:-only=)_test.c build/host/half_opt.o -lm -o build/host/$(@:-only=)
+	@build/host/$(@:-only=)
+check-table:
+	@mkdir -p build/tmp
+	@test -f $(TABLE) || $(GEN)
+	@$(GEN) --check
+
+J ?= 8
+CLANG22 ?= /opt/homebrew/opt/llvm@22/bin/clang
+LLD22 ?= /opt/homebrew/opt/lld@22/bin/ld.lld
+export LLVM_BIN ?= /opt/homebrew/opt/llvm@22/bin
+export LLVM_CONFIG ?= $(LLVM_BIN)/llvm-config
+SDK ?= installed
+ifeq ($(SDK),installed)
+PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk-install
+OBJDIR := obj
+ELF := LeonidaMenu_vise.elf
+else ifeq ($(SDK),bronboom)
+PS5_PAYLOAD_SDK ?= $(HOME)/ps5-payload-sdk
+OBJDIR := obj_bronboom
+ELF := LeonidaMenu_vise_bronboom.elf
+else
+$(error Kies SDK=installed of SDK=bronboom)
+endif
+PS5 := build/ps5
+BIN := $(if $(wildcard $(PS5_PAYLOAD_SDK)/bin/prospero-clang),$(PS5_PAYLOAD_SDK)/bin,$(PS5_PAYLOAD_SDK)/host/bin)
+PROSPERO := $(BIN)/prospero-clang
+SDKFLAGS := $(STRICT) -O2 -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden -fvisibility-nodllstorageclass=keep
+ifeq ($(wildcard $(BIN)/../target/include/string.h),)
+SDKFLAGS += -isystem $(PS5_PAYLOAD_SDK)/include/freebsd
+endif
+SDKFILES := $(notdir $(patsubst %.cpp,%.o,$(CORE:.c=.o))) ol_freestanding_libc.o ol_freestanding_halfhp.o
+LIBCXX := $(LLVM_BIN)/../include/c++/v1
+CFG := $(PS5)/libcxx-cfg
+PS5CXXFLAGS := $(filter-out $(STRICT),$(SDKFLAGS)) $(INC) $(HALFFLAGS) \
+  -nostdinc++ -isystem $(CFG) -isystem $(LIBCXX)
+$(CFG)/__config_site: $(LIBCXX)/__config_site Makefile.integration
+	@mkdir -p $(@D)
+	sed 's/^#define _LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS 1$$/#define _LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS 0/' $< > $@
+	@grep -qx '#define _LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS 0' $@
+	@{ $(LLVM_CONFIG) --version; grep '^# *define _LIBCPP_VERSION ' $(LIBCXX)/__config; shasum -a 256 $< $@; } > $(@D)/version.txt
+$(PS5)/$(OBJDIR)/halfhp_plugin.o: $(HALF) $(PS5)/$(OBJDIR)/.flags $(PROSPERO)++ $(CFG)/__config_site
+	$(PROSPERO)++ $(PS5CXXFLAGS) -MD -MP -c $< -o $@
+OBJS := $(addprefix $(PS5)/$(OBJDIR)/,$(SDKFILES))
+$(addprefix $(PS5)/$(OBJDIR)/,ol_freestanding_libc.o ol_freestanding_halfhp.o): EXTRA := $(SHIMFLAGS)
+$(PS5)/$(OBJDIR)/%.o: src/%.c $(PS5)/$(OBJDIR)/.flags $(PROSPERO) | check-table
+	@mkdir -p $(dir $@)
+	$(PROSPERO) $(SDKFLAGS) $(EXTRA) -MMD -MP -c $< -o $@
+-include $(OBJS:.o=.d)
+.PHONY: prepare ps5-objects ps5-linkcheck baseline full nodefine
+prepare:
+	@mkdir -p build/tmp build/ps5
+	@python3 tools/prepare_menu.py "$(MENU_SRC)"
+	@$(CLANG22) -target x86_64-pc-freebsd12-elf -ffreestanding -std=gnu17 -include include/ol_action_native.h -fsyntax-only $(MENU)/src/native_call.c
+ps5-objects: check-table $(OBJS)
+	@for obj in $(OBJS); do "$(LLVM_BIN)/llvm-readelf" -h "$$obj" > "$$obj.header" || exit 1; \
+	  grep -q ELF64 "$$obj.header" && grep -q X86-64 "$$obj.header" && grep -Eq 'Type: +REL' "$$obj.header" || exit 1; done
+.PHONY: FORCE
+$(PS5)/$(OBJDIR)/.flags: FORCE
+	@mkdir -p $(dir $@) build/tmp
+	@printf '%s\n' "$(PROSPERO) $(SDKFLAGS) $(SHIMFLAGS) $(PS5CXXFLAGS) $(LLVM_CONFIG)" > $@.new
+	@cmp -s $@.new $@ || cp $@.new $@
+TOOLCHAIN := CLANG="$(CLANG22)" LD="$(LLD22)"
+SUBMENU := $(MAKE) -s -C $(MENU) -f ../../tools/menu.mk $(TOOLCHAIN) OBJDIR=$(OBJDIR) ELF=$(ELF) SDKFILES="$(SDKFILES)"
+ps5-linkcheck: prepare ps5-objects
+	+$(SUBMENU) quick
+	@"$(LLVM_BIN)/llvm-nm" -D --defined-only $(PS5)/quick/check.elf > $(PS5)/quick/exports
+	@for sym in vise_plugin_init vise_plugin_shutdown vise_halfhp_init vise_halfhp_shutdown; do \
+	  grep -q " T $$sym$$" $(PS5)/quick/exports || exit 1; done
+	@echo 'PS5 LINKCHECK OK'
+baseline: prepare
+	+$(MAKE) -s -j$(J) -C build/menu-baseline $(TOOLCHAIN)
+	@cp build/menu-baseline/LeonidaMenu.elf $(PS5)/LeonidaMenu_baseline.elf
+full: prepare ps5-objects
+	+$(SUBMENU) -j$(J) full
+nodefine: prepare
+	+$(MAKE) -s -j$(J) -C $(MENU) $(TOOLCHAIN)
+
+.PHONY: ps5 check mutation clean help provenance both
+ps5: full baseline
+	@python3 tools/audit.py $(SDK) $(OBJDIR) $(ELF) "$$(cat $(PS5)/$(OBJDIR)/link.rc)"
+provenance:
+	@mkdir -p build/tmp
+	@python3 tools/provenance.py
+.PHONY: deck-map-test generator-test
+# De v2-test verwacht de oorspronkelijke mappenstructuur en ASCII-kaart.
+deck-map-test:
+	@mkdir -p build/tmp build/deck-map/src build/deck-map/tests
+	@cp -Rf deck-map/data deck-map/tools build/deck-map/
+	@cp -f src/deck_floor_window.inc build/deck-map/src/
+	@cp -f tests/dek14_walkmap_expect.inc build/deck-map/tests/
+	@python3 build/deck-map/tools/gen_dek14_walkmap.py --out-inc build/tmp/grid.inc --out-expect build/tmp/expect.inc
+	@python3 build/deck-map/tools/test_gen_dek14_walkmap.py
+generator-test: check-table
+	@python3 tests/generator_test.py
+check: provenance generator-test deck-map-test host ps5-linkcheck ps5
+	@echo 'CHECK OK'
+both: nodefine
+	+$(MAKE) -f Makefile.integration SDK=installed ps5
+	+$(MAKE) -f Makefile.integration SDK=bronboom ps5
+	@python3 tools/compare_sdk.py
+mutation:
+	@./tests/mutation_check.sh
+clean:
+	rm -rf build
+help:
+	@echo 'host  ps5-objects  ps5-linkcheck  ps5  check  mutation  clean  help'
+	@echo 'both = twee SDK-links en controle zonder define. SDK=installed|bronboom, J=8'
