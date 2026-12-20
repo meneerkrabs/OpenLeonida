@@ -1,0 +1,15 @@
+== loader build flags ==
+/path/to/home/ps5-payload-sdk-install/bin/prospero-clang -std=gnu17 -O2 -Wall -Ibuild -I"../LeonidaMenu/src" -DOL_BRIDGE -Isource -DOL_NO_PPID_PATCH -DOL_LOCK_HOOK   -DMENU_ELF='"/path/to/home/.hermes/cache/scratch/sdk-eindbouw/LeonidaMenu/LeonidaMenu.elf"' -o LeonidaLoader.elf source/main.c source/bridge.c source/vo_relay.c source/lock_owner.c source/tick_watch.c source/menu_blob.S -lkernel_sys
+bytes= 2624104
+== strings ==
+warn: lock-proloog onverwacht, geen haak
+lock hook geplaatst
+loader build %s %s, pid %d, flags: BRIDGE NOPATCH LOCKHOOK
+== source lines ==
+670:#ifdef OL_LOCK_HOOK
+671:	         " LOCKHOOK"
+962:#ifdef OL_LOCK_HOOK
+996:			LOG("lock hook geplaatst");
+== sizes ==
+ 2624104
+9bb0039c9e923317bca8b3e71d12c3898cb262830daa36e2d642594495bd3523  LeonidaLoader/LeonidaLoader.elf

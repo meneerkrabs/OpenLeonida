@@ -1,0 +1,24 @@
+TSV: 6831 rows, 6649 entries, 182 skipped
+INTEGRATION CHECKS: 33868/33868
+TSV native 0x158C3F087DC97878 ENTITY::GET_ENTITY_HEALTH 0x6f5d3f0 kandidaat
+TSV native 0x18AFB44582A4E077 ENTITY::IS_ENTITY_DEAD 0x6f5b5b0 kandidaat
+TSV native 0x2DFE46C8D8A0DAA1 PLAYER::GET_PLAYER_PED 0x707c270 kandidaat
+TSV native 0x53E25C7ADC65CCAE ENTITY::SET_ENTITY_COORDS_NO_OFFSET 0x6f69ae0 kandidaat
+TSV native 0x742054EA53D89812 ENTITY::SET_ENTITY_HEALTH 0x6f5e690 kandidaat
+TSV native 0x92E8F3C3EA28A89F ENTITY::GET_ENTITY_MAX_HEALTH 0x6f62670 kandidaat
+TSV native 0xD1F0E9882BD42914 ENTITY::DOES_ENTITY_EXIST 0x6f5d230 kandidaat
+MULTI CHECKS: 7338/7338
+PS5 LINKCHECK OK
+handler: gedetecteerd
+sortering: gedetecteerd
+lookup: gedetecteerd
+slots: gedetecteerd
+transport: gedetecteerd
+deny: gedetecteerd
+vector: gedetecteerd
+memmove: gedetecteerd
+volgorde: gedetecteerd
+masker: gedetecteerd
+shutdown: gedetecteerd
+afmelden: gedetecteerd
+MUTATIONS: caught 12/12

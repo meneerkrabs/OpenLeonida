@@ -1,0 +1,638 @@
+cd LeonidaMenu && python3 -m unittest discover -s tests -q
+======================================================================
+ERROR: test_verifier_zero_mismatches (test_abilities_more.Abilities.test_verifier_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_abilities_more.py", line 230, in test_verifier_zero_mismatches
+    self.assertEqual(json.loads(p.stdout)['mismatches'], [], f)
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_compiled_table_equals_the_recovered_json (test_anim_effects.AnimEffectsHost.test_compiled_table_equals_the_recovered_json)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_anim_effects.py", line 54, in test_compiled_table_equals_the_recovered_json
+    doc = json.loads(QUICK_JSON.read_text())
+                     ~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/parity/v06/quick-anims.json'
+
+======================================================================
+ERROR: test_handlers_are_the_named_tsv_natives (test_anim_effects.AnimEffectsHost.test_handlers_are_the_named_tsv_natives)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_anim_effects.py", line 87, in test_handlers_are_the_named_tsv_natives
+    for line in (REPO / 'tools/game/native_handlers.tsv').read_text().splitlines():
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_table_order_is_the_quick_browser_order (test_anim_effects.AnimEffectsHost.test_table_order_is_the_quick_browser_order)
+Row n of open page 54..58 must be preset n of that group: same labels, same order.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_anim_effects.py", line 68, in test_table_order_is_the_quick_browser_order
+    doc = json.loads(QUICK_JSON.read_text())
+                     ~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/parity/v06/quick-anims.json'
+
+======================================================================
+ERROR: test_every_call_matches_the_evidence (test_bodyguard_effects.BodyguardEffects.test_every_call_matches_the_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_effects.py", line 63, in test_every_call_matches_the_evidence
+    tsv = tsv_rows()
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_effects.py", line 39, in tsv_rows
+    for number, line in enumerate((REPO / 'tools/game/native_handlers.tsv').read_text().splitlines(), 1):
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_source_cites_tsv_lines_that_exist (test_bodyguard_effects.BodyguardEffects.test_source_cites_tsv_lines_that_exist)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_effects.py", line 80, in test_source_cites_tsv_lines_that_exist
+    tsv = tsv_rows()
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_effects.py", line 39, in tsv_rows
+    for number, line in enumerate((REPO / 'tools/game/native_handlers.tsv').read_text().splitlines(), 1):
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_shapes (test_bodyguard_extra.BodyguardExtra.test_shapes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_extra.py", line 188, in test_shapes
+    shapes = json.loads((REPO / 'parity/v06/actions/shapes.json').read_text())
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/parity/v06/actions/shapes.json'
+
+======================================================================
+ERROR: test_v06_port_verify_has_no_mismatches (test_bodyguard_more.BodyguardMore.test_v06_port_verify_has_no_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_more.py", line 348, in test_v06_port_verify_has_no_mismatches
+    self.assertEqual(json.loads(r.stdout)['mismatches'], [])
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_verifier_zero_mismatches (test_bodyguard_veh.Veh.test_verifier_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_veh.py", line 281, in test_verifier_zero_mismatches
+    self.assertEqual(json.loads(p.stdout)['mismatches'], [], f)
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_native_addresses_match_the_call_sites (test_chaos_more.Chaos.test_native_addresses_match_the_call_sites)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_chaos_more.py", line 241, in test_native_addresses_match_the_call_sites
+    import v06_port as vp
+ModuleNotFoundError: No module named 'v06_port'
+
+======================================================================
+ERROR: test_tables_match_the_v06_binary (test_chaos_more.Chaos.test_tables_match_the_v06_binary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_chaos_more.py", line 211, in test_tables_match_the_v06_binary
+    import v06_port as vp
+ModuleNotFoundError: No module named 'v06_port'
+
+======================================================================
+ERROR: test_existing_prop_map_fixture_round_trips_without_label_truncation (test_community_map.CommunityMapTests.test_existing_prop_map_fixture_round_trips_without_label_truncation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_community_map.py", line 109, in test_existing_prop_map_fixture_round_trips_without_label_truncation
+    original = ET.parse(fixture).getroot()
+               ~~~~~~~~^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/xml/etree/ElementTree.py", line 1230, in parse
+    tree.parse(source, parser)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/xml/etree/ElementTree.py", line 570, in parse
+    source = open(source, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/mcp/fixtures/bridge.xml'
+
+======================================================================
+ERROR: test_native_trace (test_fun_effects.FunEffectsTests.test_native_trace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_fun_effects.py", line 34, in test_native_trace
+    shapes = json.loads((repo / "parity/v06/actions/shapes.json").read_text())
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/parity/v06/actions/shapes.json'
+
+======================================================================
+ERROR: test_verifier_reports_zero_mismatches (test_loose_rows.LooseRows.test_verifier_reports_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_loose_rows.py", line 451, in test_verifier_reports_zero_mismatches
+    self.assertEqual(json.loads(p.stdout)['mismatches'], [], f)
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_objectdb (unittest.loader._FailedTest.test_objectdb)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_objectdb
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/loader.py", line 433, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/loader.py", line 374, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_objectdb.py", line 14, in <module>
+    SPEC.loader.exec_module(GEN)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "<frozen importlib._bootstrap_external>", line 743, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 876, in get_code
+  File "<frozen importlib._bootstrap_external>", line 922, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/gen_objectdb.py'
+
+
+======================================================================
+ERROR: test_elf_constants (test_patches_extra.T.test_elf_constants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_patches_extra.py", line 30, in test_elf_constants
+    import v06_port as v, struct
+ModuleNotFoundError: No module named 'v06_port'
+
+======================================================================
+ERROR: test_slots_vs_elf (test_patches_extra2.T.test_slots_vs_elf)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_patches_extra2.py", line 26, in test_slots_vs_elf
+    sys.path.insert(0, str(ROOT.parents[0] / 'tools')); import v06_port as v
+                                                        ^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'v06_port'
+
+======================================================================
+ERROR: test_choice_lists_come_from_the_v06_image (test_patches_menu.PatchesMenu.test_choice_lists_come_from_the_v06_image)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_patches_menu.py", line 100, in test_choice_lists_come_from_the_v06_image
+    meta = importlib.import_module('v06_row_metadata')
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1390, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1350, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1302, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'v06_row_metadata'. Did you mean: 'test_v06_row_metadata'?
+
+======================================================================
+ERROR: test_mission_replay_rows_recovered_from_the_elf (test_patches_menu.PatchesMenu.test_mission_replay_rows_recovered_from_the_elf)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_patches_menu.py", line 126, in test_mission_replay_rows_recovered_from_the_elf
+    meta = importlib.import_module('v06_row_metadata')
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1390, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1350, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1302, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'v06_row_metadata'. Did you mean: 'test_v06_row_metadata'?
+
+======================================================================
+ERROR: setUpClass (test_self_effects.SelfEffects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_self_effects.py", line 56, in setUpClass
+    cls.tsv = load_tsv()
+              ~~~~~~~~^^
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_self_effects.py", line 36, in load_tsv
+    for line in (ROOT / 'tools' / 'game' / 'native_handlers.tsv').read_text().splitlines():
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_catalog_import_validates_offsets (test_spooner_browse.SpoonerBrowse.test_catalog_import_validates_offsets)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_spooner_browse.py", line 47, in test_catalog_import_validates_offsets
+    subprocess.run(cmd, check=True, capture_output=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/opt/homebrew/opt/python@3.15/bin/python3.15', '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/import_spooner_catalog.py', '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/werk/tmp/tmpwafhnpdg/spawn.bin', '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/werk/tmp/tmpwafhnpdg/out.inc']' returned non-zero exit status 2.
+
+======================================================================
+ERROR: test_handler_provenance (test_spooner_effects.SpoonerEffects.test_handler_provenance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_spooner_effects.py", line 42, in test_handler_provenance
+    for line in TSV.read_text().splitlines():
+                ~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_elf_bytes (test_spooner_remove2.Remove2.test_elf_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_spooner_remove2.py", line 71, in test_elf_bytes
+    import v06_port as p
+ModuleNotFoundError: No module named 'v06_port'
+
+======================================================================
+ERROR: test_verify_zero_mismatches (test_spooner_remove2.Remove2.test_verify_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_spooner_remove2.py", line 66, in test_verify_zero_mismatches
+    self.assertEqual(json.loads(r.stdout)['mismatches'], [], r.stdout)
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_v06_row_metadata (unittest.loader._FailedTest.test_v06_row_metadata)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_v06_row_metadata
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/loader.py", line 433, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/loader.py", line 374, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_v06_row_metadata.py", line 25, in <module>
+    import v06_row_metadata as rowmeta  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'v06_row_metadata'. Did you mean: 'test_v06_row_metadata'?
+
+
+======================================================================
+ERROR: test_batches (test_v06_worklist.Worklist.test_batches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_v06_worklist.py", line 40, in test_batches
+    data = json.loads((DOCS / 'v06-status.json').read_text())
+                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/docs/v06-status.json'
+
+======================================================================
+ERROR: test_inventory (test_v06_worklist.Worklist.test_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_v06_worklist.py", line 49, in test_inventory
+    with (DOCS / 'v06-worklist.csv').open() as f:
+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/docs/v06-worklist.csv'
+
+======================================================================
+ERROR: test_p37_order_and_elf_metadata (test_vehx.Vehx.test_p37_order_and_elf_metadata)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_vehx.py", line 31, in test_p37_order_and_elf_metadata
+    raw = json.loads((ROOT / 'parity/v06/row-metadata.json').read_text())['pages']['37']
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/parity/v06/row-metadata.json'
+
+======================================================================
+ERROR: test_game_addresses_are_the_four_documented_natives (test_viceonline_menu.ViceOnline.test_game_addresses_are_the_four_documented_natives)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_viceonline_menu.py", line 835, in test_game_addresses_are_the_four_documented_natives
+    tsv = (ROOT / 'tools' / 'game' / 'native_handlers.tsv').read_text()
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_vo_transport (unittest.loader._FailedTest.test_vo_transport)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_vo_transport
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/loader.py", line 433, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/loader.py", line 374, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_vo_transport.py", line 18, in <module>
+    from vo_relay_server import Relay, CREATE, JOIN, LEAVE, ROSTER, FRAME, KEEP, field, pack, token, unpack
+ModuleNotFoundError: No module named 'vo_relay_server'
+
+
+======================================================================
+ERROR: test_every_handler_is_a_registered_native_with_the_proven_slot_count (test_weapon_effects.WeaponEffects.test_every_handler_is_a_registered_native_with_the_proven_slot_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_weapon_effects.py", line 78, in test_every_handler_is_a_registered_native_with_the_proven_slot_count
+    for line in (ROOT / 'tools' / 'game' / 'native_handlers.tsv').read_text().splitlines()[1:]:
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+ERROR: test_generator_reproduces_the_table_file (test_weapon_effects.WeaponEffects.test_generator_reproduces_the_table_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_weapon_effects.py", line 71, in test_generator_reproduces_the_table_file
+    out = subprocess.run(['python3', '-B', str(ROOT / 'tools' / 'gen_weapon_list.py'), str(V06_ELF)],
+          ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                         capture_output=True, text=True, check=True, timeout=30).stdout
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['python3', '-B', '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/gen_weapon_list.py', '/path/to/home/.hermes/cache/scratch/rea-parity/leonida06-menu.elf']' returned non-zero exit status 2.
+
+======================================================================
+ERROR: test_rodata_and_verify (test_weapon_funguns.FunGuns.test_rodata_and_verify)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_weapon_funguns.py", line 214, in test_rodata_and_verify
+    self.assertEqual(json.loads(p.stdout)['mismatches'], [])
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_verifier_zero (test_weapon_funguns2.FunGuns2.test_verifier_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_weapon_funguns2.py", line 162, in test_verifier_zero
+    self.assertEqual(json.loads(p.stdout)['mismatches'], [])
+                     ~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+======================================================================
+ERROR: test_every_handler_is_a_registered_native_with_its_v06_slot_count (test_weapon_give.WeaponGive.test_every_handler_is_a_registered_native_with_its_v06_slot_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_weapon_give.py", line 50, in test_every_handler_is_a_registered_native_with_its_v06_slot_count
+    for line in (ROOT / 'tools' / 'game' / 'native_handlers.tsv').read_text().splitlines()[1:]:
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 986, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/game/native_handlers.tsv'
+
+======================================================================
+FAIL: test_verify_and_crosscompile (test_bodyguard_attack2.Attack2.test_verify_and_crosscompile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_bodyguard_attack2.py", line 197, in test_verify_and_crosscompile
+    self.assertIn('"mismatches": []', r.stdout, r.stdout + r.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in '' : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verifier_clean (test_fun_extra2.FunExtra2.test_verifier_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_fun_extra2.py", line 297, in test_verifier_clean
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verifier_clean (test_fun_world2.FunWorld2.test_verifier_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_fun_world2.py", line 162, in test_verifier_clean
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verify_and_crosscompile (test_mission_extra.MissionExtra.test_verify_and_crosscompile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_mission_extra.py", line 269, in test_verify_and_crosscompile
+    self.assertIn('"mismatches": []', r.stdout, r.stdout + r.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in '' : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verifier (test_nearby_more.NearbyMore.test_verifier)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_nearby_more.py", line 183, in test_verifier
+    self.assertIn('"mismatches": []', r.stdout, r.stdout + r.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in '' : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verify_clean (test_outfit_extra.ElfPins.test_verify_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_outfit_extra.py", line 146, in test_verify_clean
+    self.assertIn('"mismatches": []', r.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in ''
+
+======================================================================
+FAIL: test_verify_clean (test_outfit_more.ElfPins.test_verify_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_outfit_more.py", line 140, in test_verify_clean
+    self.assertIn('"mismatches": []', r.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in ''
+
+======================================================================
+FAIL: test_verify_clean (test_player_model2.Pins.test_verify_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_player_model2.py", line 107, in test_verify_clean
+    self.assertIn('"mismatches": []', r.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in ''
+
+======================================================================
+FAIL: test_verify_clean (test_playermodel_more.ElfPins.test_verify_clean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_playermodel_more.py", line 60, in test_verify_clean
+    self.assertIn('"mismatches": []', r.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"mismatches": []' not found in ''
+
+======================================================================
+FAIL: test_verifier_zero_mismatches (test_replay_more.ReplayMore.test_verifier_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_replay_more.py", line 258, in test_verifier_zero_mismatches
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_v06_port_verifier_reports_zero_mismatches (test_self_possess.SelfPossess.test_v06_port_verifier_reports_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_self_possess.py", line 291, in test_v06_port_verifier_reports_zero_mismatches
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verifier_zero_mismatches (test_session_more.SessionMore.test_verifier_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_session_more.py", line 105, in test_verifier_zero_mismatches
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_verify_zero_mismatches (test_spawn_nearby.SpawnNearby.test_verify_zero_mismatches)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/LeonidaMenu/tests/test_spawn_nearby.py", line 185, in test_verify_zero_mismatches
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python: can't open file '/path/to/home/.hermes/cache/scratch/sdk-sluitstuk/tools/v06_port.py': [Errno 2] No such file or directory
+
+
+----------------------------------------------------------------------
+Ran 1063 tests in 102.069s
+
+FAILED (failures=13, errors=35, skipped=22)

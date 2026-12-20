@@ -1,0 +1,139 @@
+RUNTIME TESTS OK
+RUNTIME TESTS OK
+ok  known_hash
+ok  unknown_hash
+ok  slot_counts
+ok  excess_slots
+ok  return_lanes
+ok  raw_slots
+ok  transport_errors
+ok  logging
+ok  menu_open
+ok  independent_backends
+ok  invalid_inputs
+ok  deny_hook
+ok  capabilities
+ok  table_lookup
+ok  runtime_integration
+OPENLEONIDA BACKEND TESTS OK (273 checks)
+ok  known_hash
+ok  unknown_hash
+ok  slot_counts
+ok  excess_slots
+ok  return_lanes
+ok  raw_slots
+ok  transport_errors
+ok  logging
+ok  menu_open
+ok  independent_backends
+ok  invalid_inputs
+ok  deny_hook
+ok  capabilities
+ok  table_lookup
+ok  runtime_integration
+OPENLEONIDA BACKEND TESTS OK (273 checks)
+[PASS] grid_edges
+[PASS] grid_bounds
+[PASS] grid_rounding
+[PASS] grid_bad_input
+[PASS] measured_points
+[PASS] measured_segments
+Measured map: 1 skipped near tolerance (checked separately), 71 trail cells
+[PASS] measured_cells
+[PASS] measured_window
+[PASS] free_move
+[PASS] wall_slide
+[PASS] adjacent_corridor
+[PASS] no_corner_cut
+[PASS] constrain_invalid
+[PASS] stride_cap
+[PASS] exact_stride_cap
+[PASS] half_metre_stride
+[PASS] helm_route
+[PASS] helm_wall
+[PASS] window_slide
+[PASS] window_edge
+[PASS] measured_replay
+[PASS] measured_obstructions
+[PASS] constant_speed
+[PASS] weighted_speed
+[PASS] weighted_boundaries
+[PASS] motion_boundaries
+[PASS] clamp_boundary
+[PASS] clock_wrap_and_pause
+[PASS] clock_jump
+[PASS] clamp_and_drop
+[PASS] partial_duration
+[PASS] millisecond_duration
+[PASS] invalid_motion
+[PASS] support_forward
+[PASS] support_lateral
+[PASS] support_hold
+[PASS] support_preparation
+[PASS] support_config_bounds
+[PASS] support_footprint
+[PASS] invalid_support
+[PASS] component_property
+[PASS] plugin_runtime
+[PASS] speed_log
+[PASS] active_clock_change
+[PASS] host_clock_cutoff
+[PASS] host_clock
+[PASS] host_abi_bounds
+[PASS] plugin_errors
+HOST TESTS OK: 48 cases, 20592 checks
+[PASS] grid_edges
+[PASS] grid_bounds
+[PASS] grid_rounding
+[PASS] grid_bad_input
+[PASS] measured_points
+[PASS] measured_segments
+Measured map: 1 skipped near tolerance (checked separately), 71 trail cells
+[PASS] measured_cells
+[PASS] measured_window
+[PASS] free_move
+[PASS] wall_slide
+[PASS] adjacent_corridor
+[PASS] no_corner_cut
+[PASS] constrain_invalid
+[PASS] stride_cap
+[PASS] exact_stride_cap
+[PASS] half_metre_stride
+[PASS] helm_route
+[PASS] helm_wall
+[PASS] window_slide
+[PASS] window_edge
+[PASS] measured_replay
+[PASS] measured_obstructions
+[PASS] constant_speed
+[PASS] weighted_speed
+[PASS] weighted_boundaries
+[PASS] motion_boundaries
+[PASS] clamp_boundary
+[PASS] clock_wrap_and_pause
+[PASS] clock_jump
+[PASS] clamp_and_drop
+[PASS] partial_duration
+[PASS] millisecond_duration
+[PASS] invalid_motion
+[PASS] support_forward
+[PASS] support_lateral
+[PASS] support_hold
+[PASS] support_preparation
+[PASS] support_config_bounds
+[PASS] support_footprint
+[PASS] invalid_support
+[PASS] component_property
+[PASS] plugin_runtime
+[PASS] speed_log
+[PASS] active_clock_change
+[PASS] host_clock_cutoff
+[PASS] host_clock
+[PASS] host_abi_bounds
+[PASS] plugin_errors
+HOST TESTS OK: 48 cases, 20592 checks
+TSV: 6831 rows, 6649 entries, 182 skipped
+INTEGRATION CHECKS: 33868/33868
+TSV: 6831 rows, 6649 entries, 182 skipped
+INTEGRATION CHECKS: 33868/33868
+HOST INTEGRATION OK

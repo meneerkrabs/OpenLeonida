@@ -1,0 +1,151 @@
+Host opt
+RUNTIME TESTS OK
+ok  known_hash
+ok  unknown_hash
+ok  slot_counts
+ok  excess_slots
+ok  return_lanes
+ok  raw_slots
+ok  transport_errors
+ok  logging
+ok  menu_open
+ok  independent_backends
+ok  invalid_inputs
+ok  deny_hook
+ok  capabilities
+ok  table_lookup
+ok  runtime_integration
+OPENLEONIDA BACKEND TESTS OK (273 checks)
+[PASS] grid_edges
+[PASS] grid_bounds
+[PASS] grid_rounding
+[PASS] grid_bad_input
+[PASS] measured_points
+[PASS] measured_segments
+Measured map: 1 skipped near tolerance (checked separately), 71 trail cells
+[PASS] measured_cells
+[PASS] measured_window
+[PASS] free_move
+[PASS] wall_slide
+[PASS] adjacent_corridor
+[PASS] no_corner_cut
+[PASS] constrain_invalid
+[PASS] stride_cap
+[PASS] exact_stride_cap
+[PASS] half_metre_stride
+[PASS] measured_replay
+[PASS] measured_obstructions
+[PASS] constant_speed
+[PASS] weighted_speed
+[PASS] weighted_boundaries
+[PASS] motion_boundaries
+[PASS] clamp_boundary
+[PASS] clock_wrap_and_pause
+[PASS] clock_jump
+[PASS] clamp_and_drop
+[PASS] partial_duration
+[PASS] millisecond_duration
+[PASS] invalid_motion
+[PASS] support_forward
+[PASS] support_lateral
+[PASS] support_hold
+[PASS] support_preparation
+[PASS] support_config_bounds
+[PASS] support_footprint
+[PASS] invalid_support
+[PASS] component_property
+[PASS] plugin_runtime
+[PASS] speed_log
+[PASS] active_clock_change
+[PASS] host_clock_cutoff
+[PASS] host_clock
+[PASS] host_abi_bounds
+[PASS] plugin_errors
+HOST TESTS OK: 44 cases, 20583 checks
+TSV: 6831 rows, 6649 entries, 182 skipped
+INTEGRATION CHECKS: 33868/33868
+TSV native 0x158C3F087DC97878 ENTITY::GET_ENTITY_HEALTH 0x6f5d3f0 kandidaat
+TSV native 0x18AFB44582A4E077 ENTITY::IS_ENTITY_DEAD 0x6f5b5b0 kandidaat
+TSV native 0x2DFE46C8D8A0DAA1 PLAYER::GET_PLAYER_PED 0x707c270 kandidaat
+TSV native 0x53E25C7ADC65CCAE ENTITY::SET_ENTITY_COORDS_NO_OFFSET 0x6f69ae0 kandidaat
+TSV native 0x742054EA53D89812 ENTITY::SET_ENTITY_HEALTH 0x6f5e690 kandidaat
+TSV native 0x92E8F3C3EA28A89F ENTITY::GET_ENTITY_MAX_HEALTH 0x6f62670 kandidaat
+TSV native 0xD1F0E9882BD42914 ENTITY::DOES_ENTITY_EXIST 0x6f5d230 kandidaat
+MULTI CHECKS: 7338/7338
+SHIM CHECKS: 68/68
+Host san
+RUNTIME TESTS OK
+ok  known_hash
+ok  unknown_hash
+ok  slot_counts
+ok  excess_slots
+ok  return_lanes
+ok  raw_slots
+ok  transport_errors
+ok  logging
+ok  menu_open
+ok  independent_backends
+ok  invalid_inputs
+ok  deny_hook
+ok  capabilities
+ok  table_lookup
+ok  runtime_integration
+OPENLEONIDA BACKEND TESTS OK (273 checks)
+[PASS] grid_edges
+[PASS] grid_bounds
+[PASS] grid_rounding
+[PASS] grid_bad_input
+[PASS] measured_points
+[PASS] measured_segments
+Measured map: 1 skipped near tolerance (checked separately), 71 trail cells
+[PASS] measured_cells
+[PASS] measured_window
+[PASS] free_move
+[PASS] wall_slide
+[PASS] adjacent_corridor
+[PASS] no_corner_cut
+[PASS] constrain_invalid
+[PASS] stride_cap
+[PASS] exact_stride_cap
+[PASS] half_metre_stride
+[PASS] measured_replay
+[PASS] measured_obstructions
+[PASS] constant_speed
+[PASS] weighted_speed
+[PASS] weighted_boundaries
+[PASS] motion_boundaries
+[PASS] clamp_boundary
+[PASS] clock_wrap_and_pause
+[PASS] clock_jump
+[PASS] clamp_and_drop
+[PASS] partial_duration
+[PASS] millisecond_duration
+[PASS] invalid_motion
+[PASS] support_forward
+[PASS] support_lateral
+[PASS] support_hold
+[PASS] support_preparation
+[PASS] support_config_bounds
+[PASS] support_footprint
+[PASS] invalid_support
+[PASS] component_property
+[PASS] plugin_runtime
+[PASS] speed_log
+[PASS] active_clock_change
+[PASS] host_clock_cutoff
+[PASS] host_clock
+[PASS] host_abi_bounds
+[PASS] plugin_errors
+HOST TESTS OK: 44 cases, 20583 checks
+TSV: 6831 rows, 6649 entries, 182 skipped
+INTEGRATION CHECKS: 33868/33868
+TSV native 0x158C3F087DC97878 ENTITY::GET_ENTITY_HEALTH 0x6f5d3f0 kandidaat
+TSV native 0x18AFB44582A4E077 ENTITY::IS_ENTITY_DEAD 0x6f5b5b0 kandidaat
+TSV native 0x2DFE46C8D8A0DAA1 PLAYER::GET_PLAYER_PED 0x707c270 kandidaat
+TSV native 0x53E25C7ADC65CCAE ENTITY::SET_ENTITY_COORDS_NO_OFFSET 0x6f69ae0 kandidaat
+TSV native 0x742054EA53D89812 ENTITY::SET_ENTITY_HEALTH 0x6f5e690 kandidaat
+TSV native 0x92E8F3C3EA28A89F ENTITY::GET_ENTITY_MAX_HEALTH 0x6f62670 kandidaat
+TSV native 0xD1F0E9882BD42914 ENTITY::DOES_ENTITY_EXIST 0x6f5d230 kandidaat
+MULTI CHECKS: 7338/7338
+SHIM CHECKS: 68/68
+HOST INTEGRATION OK

@@ -1,0 +1,12 @@
+TSV: 6831 rows, 6649 entries, 182 skipped
+INTEGRATION CHECKS: 33868/33868
+PS5 LINKCHECK OK
+handler: gedetecteerd
+sortering: gedetecteerd
+lookup: gedetecteerd
+slots: gedetecteerd
+transport: gedetecteerd
+deny: gedetecteerd
+vector: gedetecteerd
+memmove: gedetecteerd
+MUTATIONS: caught 8/8

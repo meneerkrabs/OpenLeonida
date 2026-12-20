@@ -1,0 +1,4 @@
+loader LeonidaLoader.elf  2624104 byte  sha256 9bb0039c9e923317
+menu   LeonidaMenu.elf    2469600 byte  sha256 baf4b8695f63124f
+blob op offset 0x1c100, 2469600 byte, sha256 baf4b8695f63124f
+0 GELIJK: de loader draagt precies deze menubuild

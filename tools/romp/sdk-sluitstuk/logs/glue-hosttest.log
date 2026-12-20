@@ -1,0 +1,19 @@
+PASS !ol_vise_start_motion(&p)
+PASS capability(NULL, "natives", 7) && capability(NULL, "script_tick", 11)
+PASS !capability(NULL, "nativesX", 8) && !capability(NULL, "script_tick", 10)
+PASS !capability(NULL, "Natives", 7) && !capability(NULL, NULL, 11)
+PASS ol_vise_init_status() == VISE_OK && VISE_OK == 0
+PASS g_viseOn == 1 && s_ready && !sends
+PASS ol_vise_start_motion(&p) && deck_plugin_stats().active
+PASS ol_vise_last_placement() == VISE_ERR_INVALID_ARG && !sends
+PASS ol_vise_set_entity(17, 29, 3.5f) == VISE_OK
+PASS ol_vise_start_motion(&p)
+PASS ol_vise_set_entity(1, 2, 3) == VISE_ERR_UNAVAILABLE
+PASS ol_vise_last_placement() == VISE_OK && sends == 1
+PASS address == 0x6f69ae0 && count == 8
+PASS args[0] == 17 && args[1] == 29
+PASS args[2] == UINT64_C(0xc00000003f828f5c) && args[3] == 0x40600000
+PASS args[4] == 1 && !(args[5] | args[6] | args[7])
+PASS !bad_clock && deck_plugin_stats().ticks == 2
+PASS deck_plugin_stats().ticks == 2 && sends == 1
+GLUE HOST PASS: 18 checks

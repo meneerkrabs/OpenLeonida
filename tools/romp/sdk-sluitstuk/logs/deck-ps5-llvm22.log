@@ -1,0 +1,25 @@
+build/ps5/deck_plugin.o: ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped
+PS5 object bytes: 26208
+PS5 EXPORTS:
+vise_plugin_init
+vise_plugin_shutdown
+PS5 UNDEFINED COUNT: 0
+PS5 SYMBOL CHECK OK
+6bb81fcd45a08f8d7627f5fc00fe65a6eaa40ad63ff34ddb74fd51bbaa2256eb  build/ps5/deck_plugin.o
+    45: 0000000000000000    32 OBJECT  LOCAL  DEFAULT    69 deck_sample_reason_name.labels.rel
+    57: 0000000000000000    32 OBJECT  LOCAL  DEFAULT    73 deck_place_reason_name.labels.rel
+    89: 0000000000000000     0 SECTION LOCAL  DEFAULT    69 .rodata.deck_sample_reason_name.labels.rel
+    98: 0000000000000000     0 SECTION LOCAL  DEFAULT    73 .rodata.deck_place_reason_name.labels.rel
+   125: 0000000000000000    37 FUNC    GLOBAL HIDDEN     31 deck_plugin_configure_providers
+   126: 0000000000000000    30 FUNC    GLOBAL HIDDEN     33 deck_sample_reason_name
+   127: 0000000000000000   765 FUNC    GLOBAL HIDDEN     35 deck_sample
+   128: 0000000000000000   330 FUNC    GLOBAL HIDDEN     37 deck_probe
+   129: 0000000000000000    30 FUNC    GLOBAL HIDDEN     39 deck_place_reason_name
+   130: 0000000000000000   130 FUNC    GLOBAL HIDDEN     41 deck_place_make_slots
+   131: 0000000000000000   410 FUNC    GLOBAL HIDDEN     43 deck_place
+   132: 0000000000000000    45 FUNC    GLOBAL HIDDEN     45 deck_place_stats
+   133: 0000000000000000   494 FUNC    GLOBAL HIDDEN     47 deck_place_callback
+   134: 0000000000000000   131 FUNC    GLOBAL HIDDEN     49 deck_plugin_configure
+   135: 0000000000000000   101 FUNC    GLOBAL HIDDEN     51 deck_plugin_start_motion
+   136: 0000000000000000   109 FUNC    GLOBAL HIDDEN     55 deck_plugin_stop_motion
+   137: 0000000000000000    34 FUNC    GLOBAL HIDDEN     57 deck_plugin_stats
