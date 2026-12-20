@@ -1,6 +1,6 @@
 # tools/romp: VISE-oplevering van 20-12-2026 (offline)
 
-Drie opleveringen van de gtavi-ports-sessie op de mini (`~/projects/gtavi-ports/from-openleonida/`), hier samengebracht zodat de voortgangscron ze meeneemt. Alles is offline gemaakt en op de host getest. Er is **geen consolecontact** geweest: niets hiervan is op de PS5 geladen of gemeten.
+Drie opleveringen van de gtavi-ports-sessie op de mini (`~/projects/gtavi-ports/from-openleonida/`), hier samengebracht zodat de voortgangscron ze meeneemt. Alles is offline gemaakt. De README van de deck-plugin meldt hosttests (43 testgevallen, 15.655 controles) en de adapter heeft `verify_report.txt`; die zijn bij het overzetten naar deze repo niet opnieuw uitgevoerd. Alleen de native-tabel is herbouwd en kwam byte-identiek terug. Er is **geen consolecontact** geweest: niets hiervan is op de PS5 geladen of gemeten.
 
 | Map | Bestanden | Inhoud | Bouwen en testen |
 |---|---:|---|---|
@@ -28,4 +28,4 @@ De herbouw is gecontroleerd (Python 3.9.6): `data/` komt byte-identiek terug. Ve
 
 ## Let op
 - Paden zijn gesaneerd naar `/path/to/home`. `sdk-native-backend/verify.py` heeft bovenin `W` en `S` met zulke paden: pas ze aan voor eigen gebruik.
-- Licenties: zie `docs/licentie-note.md`. `sdk-deck-plugin/src/deck_floor_window.inc`, `tests/floor_window_expect.inc` en `tools/window_ascii.txt` zijn afgeleid van PandaMart (`shipwalkmap.rs`, MIT-deel volgens NOTICE); de data van `sdk-native-table` bevat namen en RVA's uit VISE (MIT). Niet publiceren voordat de punten in de licentie-note zijn afgehandeld.
+- Licenties: zie `docs/licentie-note.md`. `sdk-deck-plugin/src/deck_floor_window.inc`, `tests/floor_window_expect.inc` en `tools/window_ascii.txt` zijn afgeleid van PandaMart (`shipwalkmap.rs`; volgens het patroon `apps/larp/src/ship*.rs` in PandaMarts NOTICE een MIT-bestand, niet verder nagelopen); de data van `sdk-native-table` bevat namen en RVA's uit VISE (MIT). Niet publiceren voordat de punten in de licentie-note zijn afgehandeld.
