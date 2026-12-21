@@ -37,7 +37,7 @@ Deze map bevat alles wat de scratchbouw eerder buiten de repo liet. `build.sh` b
 | Artefact | Grootte | sha256 |
 |---|---:|---|
 | `LeonidaMenu.elf` | 2.906.144 B | `be95120cd0d67aefe02ffbd1e1ba29b131b0d27c5c099271164d4b8a38c9dd2b` |
-| `LeonidaLoader.elf` | 3.066.472 B | `80189bcf486caf57567ecb3bc30c9ed9a7472f6a19f1da6a67c6767a5a51b1c8` |
+| `LeonidaLoader.elf` | 3.066.472 B | `a44c8f1cbc5cabce529b3abc68bca91d45487846aeb94e7af7609a1a2075e156` |
 
 Menu: 0 undefined symbolen (`llvm-nm -u`), 6494 `R_X86_64_RELATIVE`, entry `0000000000093080` (`menu_entry`). Blobcontrole: rc 0 `GELIJK`, menu-blob op offset `0x1c120`. image_size (hoogste PT_LOAD p_vaddr+p_memsz, 16 KiB afgerond): `0x330000` (3.342.336 B), was `0x520000` met de 2 MiB `.bss`-arena; zie `../BUILD.md`. `build.sh` eindigt met exit 1 als een van de hashes afwijkt.
 
