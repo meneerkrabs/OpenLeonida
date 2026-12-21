@@ -37,11 +37,10 @@
  *           factor, without the direction scale) and
  *           target.z = coords.z + dt * scale + factor * dt * scale * speed.z (0xa71f,
  *           speed.z from the speed vector at 0xa3cb). The 1 in slot 4 is the scalar at
- *           rodata 0xd38b4 broadcast over slots 4..7 (bits 0x00000001, v0.6 0xa735).
+ *           rodata 0xd38b4 loaded by vmovss; the upper lanes are zero.
  *
- * Nothing here needs console measurement to be correct-by-construction: it is the
- * v0.6 code path one to one. The rows stay "needs only a console run" until the
- * console confirms the feel (see tables/menu_self.c).
+ * The port checks the toggle before querying the player or vehicle: this
+ * standalone tick shares neither lookup with another feature.
  */
 #include "self_move.h"
 #include "fx.h"
@@ -93,9 +92,9 @@ static uint64_t ped3(uintptr_t handler, FxEntity ped, uint64_t a2)
 void self_move_tick(void)
 {
 	FxEntity ped;
+	if (!g_selfSuperRun) return; /* 0xa2f0: no game reads while disabled */
 	if (!fx_player(&ped)) return;                              /* the v0.6 tick only runs with a player */
 	if (ped3(H_VEHICLE_PED_IS_IN, ped, 0) != 0) return;        /* 0xa2da..0xa2ed: result must be 0 */
-	if (!g_selfSuperRun) return;                               /* 0xa2f0: the toggle */
 
 	/* 0xa317..0xa33f: run scale, the Run speed row. */
 	float scale = 1.0f;

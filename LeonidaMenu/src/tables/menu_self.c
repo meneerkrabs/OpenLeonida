@@ -85,7 +85,7 @@ const MenuItem kSelfHealth[17] __attribute__((section(".table.kSelfHealth"), use
 const MenuItem kSelfMove[9] __attribute__((section(".table.kSelfMove"), used)) = {
     {.type = 2, .label = "Super jump", .value = &g_selfSuperJump}, /* effect: connected; v0.6 leonida06-menu.elf @ 0xa760; test_super_jump */
     {.type = 3, .label = "Jump height", .value = &g_selfJumpHeight, .min = 1, .max = 10, .step = 1}, /* effect: connected; v0.6 leonida06-menu.elf @ 0xa777; test_super_jump */
-    {.type = 2, .label = "Super run", .value = &g_selfSuperRun}, /* effect: needs only a console run; fully transcribed from v0.6 leonida06-menu.elf @ 0xa2f0..0xa75b in self_move.c (gates 0x7120250/0x70374d0/0x70393b0, ray 0x70d06f0+0x70cf0a0, placement 0x6f69ae0); test_self_move */
+    {.type = 2, .label = "Super run", .value = &g_selfSuperRun}, /* effect: needs a console displacement check at each speed and a blocked path; self_move.c gates before player/vehicle lookup when off; test_self_move */
     {.type = 4, .label = "Run speed", .value = &g_selfRunSpeed, .min = 0, .max = 3, .names = kSelfRunSpeed}, /* effect: needs only a console run; the v0.6 scale @ 0xa31f..0xa33f (keuze 0..3 -> x(v+1)) sits in the Super run placement of self_move.c; test_self_move */
     {.type = 4, .label = "Slow motion", .value = &g_selfSlowMotion, .min = 0, .max = 3, .names = kSelfSlowMotion}, /* effect: connected; v0.6 leonida06-menu.elf @ 0xaccd; test_slow_motion */
     {.type = 6, .label = "No clip"},
@@ -98,7 +98,7 @@ const MenuItem kSelfMove[9] __attribute__((section(".table.kSelfMove"), used)) =
 const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"), used)) = {
     {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs a console run; the ELF flies Superman through the Jetpack block (gate 0x3feb3, placement 0x6f69ae0 at 0x414b4, pose check 0x9a234); 0x6f753e0/0x6f76c60 are the No clip wrappers; needs the pose id word 0x1823ac and the g_selfJetpack gate */
     {.type = 2, .label = "Freeze position", .value = &g_selfFreeze}, /* effect: connected; v0.6 0x13e60e.c @ 0x3fea7; test_freeze_position; immediate release, not the original state wait */
-    {.type = 4, .label = "Fast swim", .value = &g_selfFastSwim, .min = 0, .max = 3, .names = kSelfFastSwim}, /* effect: needs a console run; the transcript is complete in loose_rows.c (lr_place_args), but self_swim.c and self_air.c send {1,1,1,1} where the ELF sends {1,0,0,0} at 0xd38b4; fix that first, then measure; test_self_swim */
+    {.type = 4, .label = "Fast swim", .value = &g_selfFastSwim, .min = 0, .max = 3, .names = kSelfFastSwim}, /* effect: needs a console displacement check in clear water and at a wall; self_swim.c placement flags {1,0,0,0} at v0.6 0x40668; test_self_swim */
     {.type = 0, .action = 58, .arg = 257, .label = "Ragdoll now"}, /* effect: connected; v0.6 0x13e60e.c @ 0x3e766/0x45879; test_ragdoll_now */
     {.type = 2, .label = "Seatbelt", .value = &g_selfSeatbelt}, /* effect: connected; v0.6 0x19c12f.c @ 0x9c12f; test_seatbelt_restores_the_flag_it_found */
     {.type = 2, .label = "Burn mode (fire-proof)", .value = &g_selfBurnMode}, /* effect: connected; v0.6 0x13e60e.c @ 0x3faf1/0x3fc2b; test_burn_mode; ignition at lines 1691..1709 and channel 8 via 0x19bff6.c @ 0x9bff6 */

@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
+from self_input import MENU, pad_input
+
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
 
@@ -39,7 +41,7 @@ STUB = r"""
 #include "fx.h"
 #include "self_menu.h"
 
-int32_t g_selfFastSwim;
+void swim_next(void) { select_row(87, 2, 1); }
 
 static FxEntity s_ped = {11, 22};
 
@@ -103,10 +105,10 @@ int fx_player(FxEntity* out) { *out = s_ped; return 1; }
 
 def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
-    stub.write_text(STUB)
+    stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'swim.so'
     p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
-                        '-shared', '-fPIC', '-DSELF_SWIM_TEST',
+                        '-shared', '-fPIC', '-DSELF_SWIM_TEST', '-D__attribute__(x)=', *MENU,
                         str(SRC / 'self_swim.c'), str(stub), '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)
     if p.returncode:
@@ -163,7 +165,7 @@ class Swim(unittest.TestCase):
         self.assertEqual([r[0] for r in self.recorded()], [IS_SWIMMING, SPEED_VECTOR])
 
     def test_free_swim_step_probe_and_place(self):
-        C.c_int.in_dll(self.lib, 'g_selfFastSwim').value = 1
+        self.lib.swim_next()
         self.lib.self_swim_tick()
         rec = self.recorded()
         self.assertEqual([r[0] for r in rec],
@@ -194,7 +196,7 @@ class Swim(unittest.TestCase):
         self.assertNotEqual(result[1][1], 0)
         self.assertNotEqual(result[1][2], 0)
         self.assertEqual(result[1][5], 0)
-        # the placement {ped, target.xy, target.z, 1, 1, 1, 1}, target = pos + t * v
+        # the placement {ped, target.xy, target.z, 1, 0, 0, 0}, target = pos + t * v
         place = rec[5]
         self.assertEqual(place[2], 8)
         self.assertEqual(place[1][0], 11)
@@ -202,7 +204,12 @@ class Swim(unittest.TestCase):
         self.assertAlmostEqual(self.float_arg(place[1][2]), 10.0 + t * 2.0, places=4)
         self.assertAlmostEqual(self.float_arg(place[1][2] >> 32), 20.0, places=5)
         self.assertAlmostEqual(self.float_arg(place[1][3]), 5.0, places=5)
-        self.assertEqual(place[1][4:], [1, 1, 1, 1])  # rodata 0xd38b4 broadcast
+        self.assertEqual(place[1][4:], [1, 0, 0, 0])  # 0x40668 vmovss, not a broadcast
+        self.lib.swim_next()
+        self.lib.swim_next()
+        self.lib.swim_next()  # wrap to Off
+        self.lib.self_swim_tick()
+        self.assertEqual(self.recorded(), rec)
 
     def test_blocked_hit_rejects_the_step(self):
         C.c_int.in_dll(self.lib, 'g_selfFastSwim').value = 1

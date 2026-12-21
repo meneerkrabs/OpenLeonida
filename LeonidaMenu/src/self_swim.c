@@ -31,9 +31,9 @@
  *            (status == 2 && hit) (0x5ecf1..0x5ed04); a hit rejects the step (0x40647).
  *   0x406b1  0x6f69ae0 (hash 0x53E25C7ADC65CCAE,
  *            SET_ENTITY_COORDS_NO_OFFSET(Entity, Vector3, BOOL x, BOOL y, BOOL z, float))
- *            8 slots {ped, target.xy, target.z, 1, 1, 1, 1}: target = pos + t * v
- *            (0x4067d..0x4069e); the four constants are the raw slot value 1 (rodata
- *            0xd38b4, bytes 01 00 00 00, broadcast over slots 4..7 at 0x40670).
+ *            8 slots {ped, target.xy, target.z, 1, 0, 0, 0}: target = pos + t * v
+ *            (0x4067d..0x4069e); vmovss at 0x40668 loads raw 1 from 0xd38b4
+ *            and zeroes the upper lanes before the wide store at 0x40670.
  *
  * The v0.6 block has no extra frame-phase gate: it runs every tick.
  */
@@ -113,11 +113,11 @@ void self_swim_tick(void)
 	fx_native(H_RAY_RESULT, rayResult, 6, out);
 	if ((int32_t)out[0] == 2 && hitFlag != 0) return; /* a blocked hit rejects the step */
 
-	/* 0x4064b..0x406b9: the placement, pos + t * v, constants 1/1/1/1 in slots 4..7. */
+	/* 0x4064b..0x406b9: the placement, pos + t * v, constants 1/0/0/0 in slots 4..7. */
 	float px = pos.x + t * v.x;
 	float py = pos.y + t * v.y;
 	uint64_t place[8] = {
-		ped.slot[0], ped.slot[1], fx_xy(px, py), fx_float(ez), 1, 1, 1, 1,
+		ped.slot[0], ped.slot[1], fx_xy(px, py), fx_float(ez), 1, 0, 0, 0,
 	};
 	fx_native(H_PED_PLACE, place, 8, out);
 	(void)hitPos; (void)hitMaterial; (void)hitNormal; /* filled by the wrapper, unused here */

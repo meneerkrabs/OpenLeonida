@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import unittest
 
+from self_input import MENU, pad_input
+
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / "src"
 MODULE = SRC / "self_move.c"
@@ -49,8 +51,7 @@ STUB = r"""
 #include "self_menu.h"
 #include "self_move.h"
 
-int32_t g_selfSuperRun;
-int32_t g_selfRunSpeed;
+static int s_players;
 
 static FxEntity s_ped = {0x1111, 0x2222};
 static FxVec3 s_pos = {100.0f, 200.0f, 30.0f};
@@ -58,7 +59,7 @@ static float s_speed[3] = {4.0f, 0.0f, 0.0f};
 static float s_above = 0.5f;
 static int s_gatePass = 1, s_gateStopA = 0, s_gateStopB = 0, s_vehicle = 0, s_rayBlocked = 0;
 
-int fx_player(FxEntity* out) { *out = s_ped; return 1; }
+int fx_player(FxEntity* out) { ++s_players; *out = s_ped; return 1; }
 uint64_t fx_float(float v) { uint32_t u; memcpy(&u, &v, 4); return u; }
 uint64_t fx_xy(float x, float y) { float f[2] = {x, y}; uint64_t v; memcpy(&v, f, 8); return v; }
 FxVec3 fx_vec3(const uint64_t out[4]) { float f[4]; memcpy(f, out, 16); return (FxVec3){f[0], f[1], f[2]}; }
@@ -110,7 +111,7 @@ static void reset(void)
 
 int main(void)
 {
-    printf("SCENARIO pre\n"); /* toggle 0 (statics): only the vehicle query of 0xa2da runs */
+    printf("SCENARIO pre\n");
     self_move_tick();
     printf("SCENARIO toggle-off\n");
     self_move_tick();
@@ -150,6 +151,24 @@ int main(void)
     reset();
     g_selfSuperRun = 1; g_selfRunSpeed = 3; s_speed[0] = 30.0f; /* step above the 1.2f cap */
     self_move_tick();
+    reset();
+    printf("SCENARIO menu-run\n");
+    select_row(86, 2, 1);
+    for (int i = 0; i < 4; ++i) {
+        self_move_tick();
+        select_row(86, 3, 1);
+    }
+    assert(g_selfRunSpeed == 0);
+    printf("SCENARIO menu-blocked\n");
+    s_ped.slot[1]++;
+    s_rayBlocked = 1;
+    self_move_tick();
+    printf("SCENARIO menu-off\n");
+    select_row(86, 2, 1);
+    s_rayBlocked = 0;
+    s_players = 0;
+    self_move_tick();
+    printf("PLAYERS %d\n", s_players);
     return 0;
 }
 """
@@ -162,9 +181,9 @@ class SelfMove(unittest.TestCase):
         exe = pathlib.Path(cls.tmp.name) / "self-move"
         subprocess.run(
             ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
-             "-x", "c", "-", str(MODULE), "-o", str(exe)],
-            input=STUB, text=True, check=True, timeout=60)
-        out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=20)
+             "-D__attribute__(x)=", "-x", "c", "-", str(MODULE), *MENU, "-o", str(exe)],
+            input=pad_input() + STUB, text=True, check=True, timeout=60)
+        out = subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=20)
         cls.out = out.stdout
         cls.source = MODULE.read_text()
         cls.scenarios = {"pre": []}  # the first tick in main() runs before any SCENARIO marker
@@ -185,11 +204,23 @@ class SelfMove(unittest.TestCase):
         self.assertLessEqual(abs(actual - expected), tol * max(1.0, abs(expected)), f"{actual} != {expected}")
 
     def test_scenarios_ran_clean(self):
-        # v0.6 asks the vehicle before the toggle (0xa2da before 0xa2f0), so both quiet
-        # scenarios show exactly that one call and nothing else.
-        self.assertEqual(self.scenarios.get("pre"), [(H_VEHICLE, 3, [PED0, PED1, 0])])
-        self.assertEqual(self.scenarios.get("toggle-off"), [(H_VEHICLE, 3, [PED0, PED1, 0])])
-        self.assertEqual(len(self.scenarios), 13)
+        self.assertEqual(self.calls("pre"), [])
+        self.assertEqual(self.calls("toggle-off"), [])
+        self.assertEqual(len(self.scenarios), 16)
+
+    def test_menu_speed_wrap_blocked_ray_and_idle(self):
+        placed = [args for h, n, args in self.calls("menu-run") if h == H_PED_PLACE]
+        self.assertEqual(len(placed), 4)
+        for scale, args in enumerate(placed, 1):
+            x, y = decode_xy(args[2])
+            self.assertAlmostEqual(x, 100 + 4 * scale / 30, places=5)
+            self.assertEqual(y, 200)
+        blocked = self.calls("menu-blocked")
+        self.assertEqual([h for h, _, _ in blocked[-2:]], [H_RAY_START, H_RAY_RESULT])
+        self.assertEqual(blocked[-2][2][5:7], [PED0, PED1 + 1])
+        self.assertNotIn(H_PED_PLACE, [h for h, _, _ in blocked])
+        self.assertEqual(self.calls("menu-off"), [])
+        self.assertIn("PLAYERS 0", self.out.splitlines())
 
     def test_gates_stop_in_the_v06_order(self):
         prefix = [(H_VEHICLE, 3, [PED0, PED1, 0])]

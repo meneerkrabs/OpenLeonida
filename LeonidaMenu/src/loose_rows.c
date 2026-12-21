@@ -11,7 +11,7 @@ static const LrRowInfo kRows[LR_ROW_COUNT] = {
 	 "0x1823a4..ac via 0x9a193); self_air_jetpack_tick is gated on g_selfJetpack only, the pose id word 0x1823ac "
 	 "has no producer here, and 0x6f753e0/0x6f76c60 are the No-clip wrappers (0x5e809/0x69ff0), not Superman's"},
 	{LR_FASTSWIM, LR_BUILT, "Abilities", "Fast swim",
-	 "delta in self_swim.c: it sends place slots 5..7 = 1, the ELF sends {1,0,0,0} (vmovss, not a broadcast)"},
+	 "self_swim.c matches {1,0,0,0} (vmovss, not a broadcast); displacement still needs console measurement"},
 	{LR_GHOSTRIDER, LR_PARTIAL, "Abilities", "Ghost rider",
 	 "colour tint 0x9b9ca, the vehicle validity check 0x165cc8 (plain fn 0x422430) and the tick wiring are not built"},
 	{LR_HULK, LR_BUILT, "Abilities", "Hulk: god, jump, punch",
