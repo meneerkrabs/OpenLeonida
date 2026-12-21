@@ -250,3 +250,47 @@ image+heap/ctrl/tramp-protects en de site-stub/lock-hook-protects.
 (2.643.744 B, ongewijzigd), loader `39bef98498ba1c52a63b69940f3d04094661a7de050256cbdb78783a9bdbabfe`
 (2.804.480 B), 0 undefined in de menu-ELF, blobcheck rc 0 `GELIJK` (blob offset `0x1c480`), daarna
 `OK: herbouw komt byte-identiek terug`.
+
+## Crash-fix 3 (consolemeting 17:51: game gone tijdens probe, 'hooks=0 / g_args=0' zijn post-mortem-nullen)
+
+**Meting (loader 360916b4 + menu 03554b8e).** Na `lock hook geplaatst` / `menu installed` las de probe
+`tick frame/hooks/open 226 0 0`, `g_args hi/scriptFrame/s-frame 0 0 226`, `pad/acq slot ok 0 0 0`,
+`ppid opcode/site/rel 0 43 0`; `magic@installed` was nog goed, `magic@prebridge ok/lo/hi 1 0 0` niet meer,
+`image restore protect failed`, en daarna `bridge: game gone, stopping`. De reads van 0 zijn dus geen
+menutoestand maar een dood proces (ps5debug levert `ok 1` met nullen). `pad/acq slot 0 0 0` en ppid-byte 0
+(origineel `e8`) bevestigen dat; de game viel milliseconden na het plaatsen van de lock hook om.
+
+**Oorzaak.** De `OL_LOCK_HOOK`-trampoline (main.c, blok `#ifdef OL_LOCK_HOOK`) zet `ff 25` op
+`GAME_NATIVE_LOCK` en doet in de trampoline: `inc [tramp+0x100]`; de 14 proloog-bytes (push rbp; mov rbp,rsp;
+push r15..r12; push rbx; push rax); `call [tramp+0x40]` (= `script_hook`); `jmp LOCK+14`. Die bewaart alleen
+de proloog-pushes. `script_hook` is een volledige C-tick (AVX2) en clobbert rax/rcx/rdx/rsi/rdi/r8-r11 + ymm0-15,
+terwijl de beller van `GAME_NATIVE_LOCK` (elke native handler!) zijn argumenten nog in die registers heeft.
+De eerstvolgende native call na de patch — en elke native call die `script_hook` zelf via `nat_call` doet —
+krijgt kapotte argumenten en valt om. `GAME_NATIVE_LOCK` is de meest uitgevoerde functie van het spel; de
+crash kwam daardoor binnen ~ms na `lock hook geplaatst`. `hooks=0`/`g_args=0` waren alleen het gevolg: de
+loader las een dode pid. De `script_hook`-poort (`!g_args || g_scriptFrame == g_frame`, hooks.c:235) was niet
+de schuld; `g_args` stond bij het leven van het spel gewoon op CTRL_ADDR en `pad_hook` liep (226 frames).
+
+**Fix.** `menu_identify` bewaart nu `g_menu_padtick` (flags & 1). De lock hook wordt overgeslagen als de menu
+een pad-tick bron heeft: `lock hook overgeslagen (menu heeft pad-tick)`. Onze menu (flags 0xa81, padtick 1,
+divider 10) roept `script_hook` al vanuit `pad_hook` (pad.c:862, `OL_PAD_TICK`), dus de inline haak is
+overbodig. De comment bij het blok waarschuwt dat de trampoline zonder save/restore van alle volatile
+registers + ymm niet veilig is; wie hem ooit nodig heeft (menu zonder PADTICK) moet eerst een volwaardige
+ABI-save trampoline schrijven.
+
+**Diagnose-fixes in de loader.**
+- `probe_menu` doet een alive-check (`find_eboot_pid() != PID` -> `probe: game gone, geen meting`), logt de
+  read-status (`probe read ok frame/hooks/open 1 1 1`) en checkt na de reeks opnieuw (`probe: game alive na
+  meetserie` / `probe: game gone tijdens meetserie`). Zo zijn dode-pid-nullen niet meer als menutoestand te lezen.
+- De trefferteller van de code-haak: `probe_menu` las altijd `CTRL_ADDR+0x110` (ppid-stub), maar de lock hook
+  telt op `tramp+0x100`. Nu onthoudt `g_tramp_hits_addr` de juiste plek (ppid-stub: CTRL+0x110, lock hook:
+  tramp+0x100); zonder code-patch logt de probe `trampoline: geen code-patch (NOPATCH)`. De oude 0 was dus
+  geen bewijs dat de trampoline niet liep.
+
+**Verificatie.** `./build/build.sh`: menu `03554b8e...` (2.643.744 B, ongewijzigd), loader
+`d9cd99dd81acfb17cfcf1c953658cc60c3dcc0e67d8ffd14344cdce213152ebb` (2.804.560 B), blobcheck rc 0 `GELIJK`
+(blob offset `0x1c540`), `OK: herbouw komt byte-identiek terug`. Geen consolecontact: de nieuwe loader is
+nog niet op de PS5 gemeten. Verwacht log na fix: `menu build: ... flags 0xa81 (padtick 1, divider 10)`,
+`lock hook overgeslagen (menu heeft pad-tick)`, `menu installed: L3 + Square`, `tick frame/hooks/open N M 0`
+met M >= N (pad_hook telt), `probe read ok ... 1 1 1`, `g_args hi/... 146 ...` (0x92 = hoge woord van
+0x9200000000), `pad/acq slot ok 1 1 0`, en daarna `bridge: start` + `tick ok` van de watchdog.
