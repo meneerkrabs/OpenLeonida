@@ -18,8 +18,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: v06-parity-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   parity:
+    name: Verify v0.6 menu rows and host cases
     runs-on: macos-latest
     timeout-minutes: 10
     steps:

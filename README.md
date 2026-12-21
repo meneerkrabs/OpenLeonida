@@ -3,6 +3,8 @@
 [![CI](https://github.com/meneerkrabs/Vicewave/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/ci.yml)
 [![Native DB](https://github.com/meneerkrabs/Vicewave/actions/workflows/nativedb.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/nativedb.yml)
 [![Sanitizers](https://github.com/meneerkrabs/Vicewave/actions/workflows/sanitize.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/sanitize.yml)
+[![Menu E2E](https://github.com/meneerkrabs/Vicewave/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/e2e.yml)
+[![v0.6 menu parity](https://github.com/meneerkrabs/Vicewave/actions/workflows/v06-parity.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/v06-parity.yml)
 [CI guide](docs/CI.md)
 
 **A mod platform that lives inside GTA VI on the PlayStation 5.**

@@ -49,6 +49,10 @@ a deployment.
   are keyed by the toolchain script and verified by SHA-256 before extraction.
   The build uses fixed timestamps, compares both ELFs to the hashes in
   [build.sh](../tools/romp/vise-luau/build/build.sh) and checks the embedded menu.
+- **[Menu E2E](E2E-CI.md)** runs offline scenarios on Linux and macOS after
+  relevant changes. Use `gh workflow run e2e.yml -R "$repo" --ref main`.
+- **[v0.6 menu parity](V06-PARITY-CI.md)** checks menu rows and host cases on
+  macOS, with a `v06-parity` report. Run `gh workflow run v06-parity.yml -R "$repo" --ref main`.
 - **Sanitize** runs the ASan/UBSan fixture after changes to the VISE or SDK
   integration trees. The randomized check is advisory by default. Dispatch
   with `strict=true` to require both tests. The summary shows the randomized

@@ -132,12 +132,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Cache pinned LLVM and SDK downloads
+      - name: Restore pinned LLVM and SDK downloads
+        id: archives
         if: github.event_name != 'schedule' && !inputs.cold
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: llvm-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/vise-toolchain.sh') }}
-          path: |
+          # A cancelled upload can leave its exact key reserved. Reuse any completed copy.
+          key: llvm-sdk-${{ runner.arch }}-${{ hashFiles('.github/scripts/vise-toolchain.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: llvm-sdk-${{ runner.arch }}-${{ hashFiles('.github/scripts/vise-toolchain.sh') }}-
+          path: &archives |
             ${{ runner.temp }}/llvm*.tar.gz
             ${{ runner.temp }}/lld*.tar.gz
             ${{ runner.temp }}/z3.tar.gz
@@ -172,3 +175,9 @@ jobs:
           name: ${{ github.event.repository.name }}
           path: artifacts/
           if-no-files-found: error
+      - name: Save verified downloads on a cache miss
+        if: steps.archives.outputs.cache-primary-key != '' && steps.archives.outputs.cache-matched-key == ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.archives.outputs.cache-primary-key }}
+          path: *archives
