@@ -15,14 +15,31 @@ on:
   pull_request:
     paths: *inputs
   workflow_dispatch:
+    inputs:
+      check-latest:
+        description: Also compare the current gta6.gg index URL with the pin
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      check-latest:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: native-db-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   regenerate:
+    name: Verify native indexes and generated tables
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    env:
+      INDEX: https://gta6.gg/wp-content/uploads/gta6gg-natives/index-20261129-0653901f-r2.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,13 +47,27 @@ jobs:
       - name: Fetch pinned native indexes
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSL --retry 3 --max-time 45 -o gta6_natives.json \
-            https://gta6.gg/wp-content/uploads/gta6gg-natives/index-20261129-0653901f-r2.json
+          curl -fsSL --retry 3 --max-time 45 -o gta6_natives.json "$INDEX"
           curl -fsSL --retry 3 --max-time 45 -o natives.1.0.2.1.json \
             https://raw.githubusercontent.com/letilav0/VISE/f0e28445c64387e5fc266a31fc62cb4092ddb3ea/profiles/natives.1.0.2.1.json
       - name: Verify offline DB snapshot, regenerate and diff tables
-        run: python3 tools/check_nativedb.py "$RUNNER_TEMP"
+        shell: bash
+        run: python3 tools/check_nativedb.py "$RUNNER_TEMP" | tee "$RUNNER_TEMP/check.log"
       - name: Test SDK generators
         run: |
           python3 tools/romp/sdk-integratie/tests/generator_test.py
           python3 tools/romp/sdk-plugin2/tests/generator_test.py
+      - name: Check the published gta6.gg index URL
+        if: inputs.check-latest
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 --max-time 45 -o natives.html https://gta6.gg/natives/
+          grep -Fq "href=\"$INDEX\"" natives.html || {
+            echo '::error::The pinned index is no longer advertised. Check gta6.gg/natives/ for drift.'
+            exit 1
+          }
+      - name: Summarize native checks
+        if: always()
+        run: |
+          echo "### Native DB: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          grep '^SQLite snapshot OK:' "$RUNNER_TEMP/check.log" >> "$GITHUB_STEP_SUMMARY" || true

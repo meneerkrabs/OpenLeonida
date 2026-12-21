@@ -4,26 +4,82 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
   workflow_dispatch:
+    inputs:
+      build-only:
+        description: Skip host tests and Native DB
+        type: boolean
+        default: false
+      run-nativedb:
+        description: Check native tables and the current gta6.gg index
+        type: boolean
+        default: false
+      cold:
+        description: Bypass dependency and compiler caches as on Mondays
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  native-db:
+    if: github.event_name == 'schedule' || (inputs.run-nativedb && !inputs.build-only)
+    uses: ./.github/workflows/nativedb.yml
+
   host-tests:
-    runs-on: ubuntu-latest
+    name: Host tests (${{ matrix.os }})
+    if: ${{ !inputs.build-only }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 200M
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install host dependencies
+      - name: Cache Linux packages
+        if: runner.os == 'Linux' && github.event_name != 'schedule' && !inputs.cold
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/apt/*.deb
+          key: apt-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/ci.yml') }}
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
         run: |
+          mkdir -p "$RUNNER_TEMP/apt/partial"
           sudo apt-get update -qq
-          sudo apt-get install -y build-essential cmake clang libclang-rt-dev libc++-dev libc++abi-dev python3-pytest
+          sudo apt-get -o Dir::Cache::archives="$RUNNER_TEMP/apt" install -y \
+            ccache build-essential cmake clang libclang-rt-dev libc++-dev libc++abi-dev python3-pytest
+          echo /usr/bin >> "$GITHUB_PATH"
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          command -v ccache || brew install ccache
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python3" -m pip install pytest
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Cache host compilation
+        if: github.event_name != 'schedule' && !inputs.cold
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ccache-${{ runner.os }}-${{ runner.arch }}-
       - name: Offline Python tests (no external measurement files)
         run: |
-          /usr/bin/python3 -m pytest -q LeonidaLoader/status tools/test_deployment_hold.py \
+          python3 -m pytest -q --junitxml=pytest.xml LeonidaLoader/status tools/test_deployment_hold.py \
             LeonidaMenu/tests/test_menu_geometry.py tools/romp/sdk-deck-plugin/tools \
             mcp/test_{build_geometry,scene_preview,scene_build_layers,scene_layer_export,route_comparison,photo_presets}.py \
             tools/cruise_evidence/{hull,drift,flatdeck/runtime} \
@@ -33,12 +89,31 @@ jobs:
             --deselect tools/cruise_evidence/flatdeck/runtime/test_flatdeck_runtime.py::Replay
       - name: VISE and Luau host suites (normal and sanitizers)
         run: |
-          # VM.mk links via the C driver; Linux needs libm explicitly.
-          printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang "$@" --start-no-unused-arguments -lm --end-no-unused-arguments' > "$RUNNER_TEMP/clang"
-          chmod +x "$RUNNER_TEMP/clang"
+          ln -s "$(command -v ccache)" "$RUNNER_TEMP/clang++"
+          if [[ $RUNNER_OS == Linux ]]; then
+            # VM.mk links via the C driver; Linux needs libm explicitly.
+            printf '%s\n' '#!/bin/sh' 'exec ccache /usr/bin/clang "$@" --start-no-unused-arguments -lm --end-no-unused-arguments' > "$RUNNER_TEMP/clang"
+            chmod +x "$RUNNER_TEMP/clang"
+          else
+            ln -s "$(command -v ccache)" "$RUNNER_TEMP/clang"
+          fi
           PATH="$RUNNER_TEMP:$PATH" CC=clang CXX=clang++ bash tools/romp/vise-luau/scripts/run_all_host.sh
+      - name: Summarize host tests
+        if: always()
+        run: |
+          echo "### Host tests ($RUNNER_OS): ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          if command -v ccache; then ccache -s >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: host-${{ matrix.os }}
+          path: |
+            pytest.xml
+            tools/romp/vise-luau/build/host.log
+          retention-days: 7
 
   cross-build:
+    name: Reproduce and verify both ELFs
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -47,17 +122,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Cache pinned LLVM and SDK downloads
+        if: github.event_name != 'schedule' && !inputs.cold
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/vise-toolchain.sh') }}
+          path: |
+            ${{ runner.temp }}/*.tar.gz
+            ${{ runner.temp }}/sdk.zip
       - name: Install SDK and LLVM, build and verify both hashes
         shell: bash
+        env:
+          CURL_HOME: ${{ runner.temp }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y patchelf libffi8 libdigest-sha-perl
+          # Reuse cached SDK files; the toolchain script checks SHA-256 before extraction.
+          echo 'skip-existing' > "$CURL_HOME/.curlrc"
           source .github/scripts/vise-toolchain.sh
           bash tools/romp/vise-luau/build/build.sh
           mkdir artifacts
           cp "$WORK/LeonidaMenu/LeonidaMenu.elf" "$WORK/LeonidaLoader/LeonidaLoader.elf" artifacts/
           python3 tools/check_loader_blob.py --menu artifacts/LeonidaMenu.elf \
             --loader artifacts/LeonidaLoader.elf | tee artifacts/blobcheck.txt
+          (cd artifacts && sha256sum -- *.elf > SHA256SUMS)
+      - name: Summarize cross-build
+        if: always()
+        run: |
+          echo "### Reproducible ELFs: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f artifacts/SHA256SUMS ]]; then
+            sed 's/^/    /' artifacts/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ github.event.repository.name }}
