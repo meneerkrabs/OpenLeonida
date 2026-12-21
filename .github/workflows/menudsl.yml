@@ -11,6 +11,17 @@ on:
       - 'tools/parity/menu_source.py'
       - 'tools/parity/pages.json'
       - 'LeonidaMenu/src/tables/**'
+      - 'LeonidaMenu/src/mdsl_*'
+      - 'LeonidaMenu/src/menudsl.*'
+      - 'LeonidaMenu/src/consumables_menu.*'
+      - 'LeonidaMenu/src/mcp_menu.c'
+      - 'LeonidaMenu/src/fs_*'
+      - 'LeonidaMenu/src/tick_rpc.c'
+      - 'LeonidaLoader/source/bridge.*'
+      - 'LeonidaMenu/src/pad.c'
+      - 'LeonidaMenu/src/items.c'
+      - 'LeonidaMenu/src/gfx_tick.c'
+      - 'tools/romp/vise-luau/menu-link/src-vise/vise_glue.c'
       - 'LeonidaMenu/src/world_rest_menu.h'
       - 'LeonidaMenu/src/camera_menu.c'
       - 'tools/menudsl/**'
@@ -47,6 +58,6 @@ jobs:
             build/menudsl/menu.json
             build/menudsl/menu.bin
             build/menudsl/summary.json
-            build/menudsl/runtime.su
+            build/menudsl/*.su
           if-no-files-found: error
           retention-days: 14

@@ -1,5 +1,8 @@
 /* VISE-runtime op de menu-tick: ps5_vise_host + ps5_vise_backend_openleonida + plugin, statisch gelinkt. */
 #include "vise/vise_glue.h"
+#ifdef OL_VISE
+#include "mdsl_runtime.h"
+#endif
 #include "globals.h"
 #include "types.h"
 #include "natives.h"
@@ -389,4 +392,11 @@ void ol_vise_tick(void)
 		__builtin_memcpy(c + 0x1a0, &value, sizeof value);
 	}
 	scripts_fs_tick();
+#ifdef OL_MDSL
+	/* VISE has first use of the shared file service; only rescan from this tick. */
+	if (mdsl_tick(g_args, s_mgr && s_fs.state == 3)) {
+		s_fs.state = 0;
+		s_fs.attempts = 0;
+	}
+#endif
 }

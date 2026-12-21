@@ -1,4 +1,5 @@
 #include "community_favorites_menu.h"
+#include "mdsl_runtime.h"
 #include "community_presets_menu.h"
 #include "spooner_menu.h"
 #include "spooner_browser.h"
@@ -420,6 +421,13 @@ const char* gta6_hud_sound_name(int hash)
 // 0x1a490
 int get_item(int page, int index, MenuItem* item, char* label)
 {
+#ifdef OL_MDSL
+	if (mdsl_page(page)) return mdsl_item(page, index, item);
+	if (page == 0 && index == (int)kPages[0].count + 7) {
+		*item = (MenuItem){.action = MDSL_OPEN, .label = "Menu DSL"};
+		return 1;
+	}
+#endif
 	if (objectbrowser_page(page)) return objectbrowser_item(page, index, item);
 
 	if (settings_hotkeys_menu_page(page)) return settings_hotkeys_menu_item(page, index, item, label);

@@ -10,6 +10,7 @@
  * MenuItem.value (the same pointer change() in pad.c writes through) and actions go through run_action, exactly
  * as an OK press on that row would. No allocation, no libc. */
 #include <stdbool.h>
+#include "mdsl_runtime.h"
 #include <stdint.h>
 
 #include "mcp_json.h"
@@ -53,6 +54,9 @@ static int mm_page_ok(int32_t page)
 {
 	/* Only page ids that really exist. A range that reaches past a module's pages made menu_page read a table it
 	 * does not own; on the console that killed the game through the MCP API. Keep every range on its header's enum. */
+#ifdef OL_MDSL
+	if(mdsl_page(page)) return mdsl_count(page) != 0;
+#endif
 	if(page >= 0 && page < (int32_t)(sizeof kPages / sizeof *kPages)) return 1;
 	if(page == OL_DEBUG_NAV_PAGE) return 1;
 	if(page == 96 || page == 97) return 1;                     /* Wanted / Stats */
@@ -271,6 +275,12 @@ static int mm_set(Slice args, char **pp, char *end)
 	if(v < lo) v = lo;
 	char text[40], *q = mm_str(text, "row="); q = mm_int(q, a[1]); q = mm_str(q, " value="); q = mm_int(q, v); *q = 0;
 	if((unsigned long)(end - *pp) < (unsigned long)mm_len(MM_OK) + mm_len(text) + mm_len(MM_END)) return 0;   /* before the write */
+#ifdef OL_MDSL
+	if(mdsl_page(a[0])) {
+		if(!mdsl_set(a[0], a[1], v)) return mm_reply(pp, end, MM_ERR, "menu_set: MDSL refused");
+		return mm_reply(pp, end, MM_OK, text);
+	}
+#endif
 	*item.value = v;
 	if(item.value == &g_maxVisible) go(g_page, g_sel);   /* as change(): keep the selection inside the new window */
 	++g_valRev;
@@ -308,6 +318,12 @@ static int mm_run(Slice args, char **pp, char *end)
 	if(!(item.type == 0 || (item.type == 4 && item.action))) return mm_reply(pp, end, MM_ERR, "menu_run: row is not runnable");
 	char text[48], *q = mm_str(text, "ran action="); q = mm_int(q, item.action); q = mm_str(q, " arg="); q = mm_int(q, item.arg); *q = 0;
 	if((unsigned long)(end - *pp) < (unsigned long)mm_len(MM_OK) + mm_len(text) + mm_len(MM_END)) return 0;   /* before the action */
+#ifdef OL_MDSL
+	if(mdsl_page(a[0]) || (!a[0] && item.action == MDSL_OPEN)) {
+		int ok = a[0] ? mdsl_run(a[0], a[1]) : mdsl_enter(0, a[1]);
+		return ok ? mm_reply(pp, end, MM_OK, text) : mm_reply(pp, end, MM_ERR, "menu_run: MDSL refused");
+	}
+#endif
 	go(a[0], a[1]);        /* run_action picks its handler by g_page; g_open and the back stack stay as they are */
 	run_action(&item);
 	return mm_reply(pp, end, MM_OK, text);

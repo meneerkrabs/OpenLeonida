@@ -1,4 +1,5 @@
 #include "pad_watch.h"
+#include "mdsl_runtime.h"
 #include "community_favorites_menu.h"
 #include "community_presets_menu.h"
 #include "spooner_menu.h"
@@ -83,6 +84,10 @@ double num_of(uintptr_t object, const void* movie, uintptr_t name)
 // 0x19c60
 int32_t page_items(int32_t page)
 {
+#ifdef OL_MDSL
+	if (mdsl_page(page)) return mdsl_count(page);
+	if (page == 0) return (int32_t)kPages[0].count + 8; /* one permanent Menu DSL entry */
+#endif
 	if (objectbrowser_page(page)) return objectbrowser_count(page);
 
 	int32_t n;
@@ -223,6 +228,10 @@ int32_t fun_ped_request_take(void)
 
 void run_action(const MenuItem* item)
 {
+#ifdef OL_MDSL
+	if (mdsl_page(g_page)) { (void)mdsl_run(g_page, g_sel); return; }
+	if (!g_page && item->action == MDSL_OPEN) { (void)mdsl_enter(0, g_sel); return; }
+#endif
 	if (g_page == OBJECTBROWSER_MODELS) {
 	    if (!objectbrowser_effects_action(g_page, item->action, item->arg))
 	        sound_hash(0x45021b6f);
@@ -513,6 +522,14 @@ void change(const MenuItem* item, int32_t direction)
 	++g_valRev;
 	pad_event(0x8000);
 	sound_hash(0x5e1d47a4);
+}
+
+static void pad_change(const MenuItem *item, int32_t direction)
+{
+#ifdef OL_MDSL
+	if (mdsl_page(g_page)) { (void)mdsl_step(g_page, g_sel, direction); return; }
+#endif
+	change(item, direction);
 }
 
 /* inlined into pad_hook @ 0x121d6-0x12261 (single call site, inlined in the original) */
@@ -819,7 +836,7 @@ int pad_hook(int handle, uint32_t* pad)
 				else if ((item.type == 4 && item.action) || item.type == 0)
 					run_action(&item);
 				else if (item.type == 4 || item.type == 2)
-					change(&item, 1);
+					pad_change(&item, 1);
 				else if (item.type == MENU_ITEM_BROWSE && g_page >= 54 && g_page <= 58)
 					anim_effects_quick(g_page - 54, g_sel, g_animTarget); /* Quick preset rows, v0.6 action 53 */
 			}
@@ -844,7 +861,7 @@ int pad_hook(int handle, uint32_t* pad)
 			int lr = (int)((buttons >> 7) & 1) | (int)((buttons >> 4) & 2);
 			if (pad_repeat(lr, &g_lrHeld, &g_lrFrames, &repeated) && lr != 3 && !back_edge && !ok_edge && valid &&
 			    (!repeated || item.type != 2))
-				change(&item, (lr & 2) - 1);
+				pad_change(&item, (lr & 2) - 1);
 		}
 	}
 	pad_preview_draw();

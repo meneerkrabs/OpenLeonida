@@ -22,6 +22,14 @@ class Generation(unittest.TestCase):
         cls.rows = {(page["name"], row["key"]): row for page in cls.menu["pages"]
                     for row in page["rows"]}
 
+    def test_embedded_is_release_binary(self):
+        with tempfile.TemporaryDirectory() as out:
+            path = Path(out) / "mdsl_embedded.h"
+            subprocess.run([sys.executable, "-B", str(ROOT / "tools/menudsl/generate.py"),
+                            "--out", out, "--embed", str(path)], check=True, stdout=subprocess.PIPE)
+            self.assertEqual(bytes.fromhex(path.read_text().replace("0x", "").replace(",", " ")),
+                             pack.encode(self.menu))
+
     def test_exact_placed_pairs_only(self):
         self.assertEqual(self.menu["pages"][0]["name"], "Main Menu")
         self.assertEqual(set(self.rows), {(r["page"], r["key"]) for r in self.source["rows"]})

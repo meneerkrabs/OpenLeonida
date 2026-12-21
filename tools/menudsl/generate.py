@@ -161,6 +161,7 @@ def main():
     inputs.add_argument("--menu", type=Path, help="repack a reviewed menu.json instead of inferring rows")
     parser.add_argument("--db", type=Path, help="also require offline native DB metadata to match")
     parser.add_argument("--out", type=Path, default=ROOT / "build/menudsl")
+    parser.add_argument("--embed", type=Path, help="write C byte initializer for the built-in menu")
     args = parser.parse_args()
     try:
         data = json.loads((args.menu or args.rows).read_text(encoding="utf-8"), object_pairs_hook=unique)
@@ -176,6 +177,10 @@ def main():
         if not args.menu:
             (args.out / "menu.json").write_text(json.dumps(menu, indent=2) + "\n", encoding="utf-8")
         (args.out / "menu.bin").write_bytes(blob)
+        if args.embed:
+            with args.embed.open("w", encoding="ascii", newline="\n") as stream:
+                for i in range(0, len(blob), 16):
+                    stream.write("".join(f"0x{b:02x}," for b in blob[i:i + 16]) + "\n")
         (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary))
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:

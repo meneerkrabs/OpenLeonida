@@ -1,12 +1,63 @@
 # Runtime menu definitions (MDSL v1)
 
-**Host prototype, not linked into LeonidaMenu.** A release supplies pages, exact
-English keys, visibility and typed actions as data. The executable supplies a
-small decoder, a table of trusted callbacks and any live state. An existing
-primitive with different labels, layout, predicates or arguments needs a new
-`menu.bin`, not a rebuild. A new primitive, native signature or platform binding
-still needs code and review. No game native, script or file operation is run by a
-descriptor here.
+**The VISE-Luau integration build links MDSL into LeonidaMenu.** `Menu DSL`
+is an additional entry at the end of the regular root. The static menu stays
+available. The built-in release doubles as the authorization list: an external
+binary may reorder or omit rows and pages, not introduce new authorities.
+The generic decoder supports more than the installed bindings. Neither
+classification nor successful dispatch proves an in-game effect.
+
+## Installed menu
+
+[build.sh](../tools/romp/vise-luau/build/build.sh) generates `mdsl_embedded.h`
+in its private menu tree and verifies that the ELF contains the packed data
+exactly once. Standalone builds without that generated header do not add a
+new entry. Do not copy a generated header into the source checkout.
+
+The [runtime](../LeonidaMenu/src/mdsl_runtime.c) starts once on the ready VISE
+tick. It reads `/data/leonida/menu/menu.bin` through `ol_fs_read` (8 KiB per
+request, up to 64 KiB, one shared mailbox). JSON is for offline authoring only.
+There is a single static 64 KiB staging buffer and a 256-byte duplicate bitmap,
+not a reservation in the shared 512 KiB Luau heap. Readers acquire one immutable
+view after validation. The built-in view wins on open failure, bad or changing
+length, malformed data, authorization failure or timeout (600 ticks). Late replies
+cannot replace it. A new file takes effect at the next menu startup, not mid-page.
+
+Page zero must stay `Main Menu`. Page names and per-page keys must be unique.
+Each `(page, key, config, op, predicate, hash, arguments)` must match the installed
+release exactly. Submenu targets are checked by name after remapping. Unknown
+or relabelled actions reject the **entire file**. Only `always` and
+`scripts_enabled` are used by this release. Nothing runs on load.
+
+`menu_page`, `menu_set` and `menu_run` use virtual page **512 + page index**;
+these are 32-bit menu IDs, not `MenuItem.page` bytes. List the active page first:
+row order can change. With the embedded release, `menu_page` on 512 lists the
+root, 523 lists Consumables, and 529 lists Food. In the host bridge test,
+`menu_set(523, 0, 7)` and `menu_run(529, 1)` produce an Apple request (item 17,
+amount 7) read back via `consumables_menu_take`. This exercises the real request
+owner, not inventory changes in the game.
+
+[Bindings](../LeonidaMenu/src/mdsl_actions.c):
+
+| Primitive | Menu destination and limitations |
+|---|---|
+| `submenu` | One `go` step on the existing eight-entry back stack. |
+| `toggle`, `slider`, `choice` | Unique exact `get_item` match on a reviewed source page; `change` for pad input or checked `menu_set`. Missing state, ambiguous matches, patch pages and controls with a secondary action are read-only. |
+| `teleport` | `g_tpReq`: waypoint, objective, saved **position** (not an XML filename), forward, up, space. |
+| `spawn` | `consumables_effects_action` for inventory only, using the live amount and hand. |
+| `set_stat` | Relationship points slider (`g_statsPoints`); a menu edit, not a confirmed save write. |
+| `give_weapon` | `weapon_menu_action` for a parachute; `bodyguard_effects_post` for the guards. |
+| `native_call` | Fixed whole-hour clock presets and weather reset only, via `g_tmReq` / `g_wxReq`; no raw calls. |
+| `run_script` | `Refresh list` requests the existing VISE directory scan, which can load/reload bytecode. Requires an idle, initialized manager. No file selection from the descriptor. Start, stop, reload and stop-all are stubs. |
+| `weather`, `notify` | `kWeather` → `g_wxReq`; notification kind → `g_nfReq`. |
+| `interior` | `ipl_menu_action` / `world_rest_menu_action` record requests; effects are still stubs. |
+
+The loader samples `mdsl code/rows/source` from CTRL + `0x1b4/0x1b8/0x1bc`.
+`0x60` means loaded, `0x61` means rejected or timed out. Source 0 = unavailable,
+1 = embedded, 2 = file. An invalid override can thus report **0x61, 930, 1**.
+`mdsl seq/code/op` is a separate last-event word at `0x1c0` (16/8/8 bits):
+`0x62` stub, `0x63` accepted, `0x64` refused. Sampling may miss intermediate
+events. Neither channel overwrites VISE ticks, phase or heap statistics.
 
 ## Reproduce and update
 
@@ -19,7 +70,11 @@ bash tests/menudsl/run.sh --db "$HOME/projects/openleonida-mcp/data/gta6_natives
 ```
 
 [Menu DSL CI](../.github/workflows/menudsl.yml) runs the first command and
-publishes `menu-dsl`: `menu.json`, `menu.bin`, `summary.json` and `runtime.su`.
+publishes `menu-dsl`: `menu.json`, `menu.bin`, `summary.json` and stack reports (`*.su`).
+The [integration fixture](../tests/menudsl/integrated.c) tests all 13 opcodes,
+malformed frames, authorization and fallback with recording pad/game boundaries.
+It also tests missing and multi-chunk files with the real C bridge, mailbox and
+file client under a temporary host root. This is not a console test.
 The [host fixture](../tests/menudsl/host.c) walks the release, checks distinct
 recording callbacks and arguments, rejects malformed inputs, then reads a
 [replacement menu](../tests/menudsl/reload.json) in the **same executable**.
@@ -65,8 +120,8 @@ means “needs a mapping or new action type”, not 274 distinct new primitives.
 The inferred graph reaches 89 pages (864 rows) from page zero ignoring visibility;
 `summary.json` names the other 12. They remain addressable by index. The counts
 below describe **descriptor shapes**, not the [static parity gate](PARITY-CI.md)
-or verified effects. In particular 419 state controls still need a registry of
-live values, bounds, choices and any secondary activation behavior.
+or verified effects. The 419 state descriptors are not a
+count of bound, writable controls. Binding depends on the live source rows.
 
 ## Authoring schema
 
@@ -116,7 +171,7 @@ Missing handlers and the explicit unresolved opcode always refuse dispatch.
 | 13 | `interior` | catalogue 0 (IPL, 0–11) or 1 (interior, 0–7), then item index; 255 unloads | 22 |
 
 Only two native forms are admitted, in **both** the [packer](../tools/menudsl/pack.py)
-and the [decoder](../tools/menudsl/menudsl.c). `0x04D21127C5AD3A60` is
+and the [decoder](../LeonidaMenu/src/menudsl.c). `0x04D21127C5AD3A60` is
 `SET_CLOCK_TIME(hour 0–23, minute 0–59, second 0–59, 0)` for fixed presets
 ([clock logic](../LeonidaMenu/src/hook_world.inc#L336-L343)). `0xECE1B51627A201A3`
 is `CLEAR_WEATHER_TYPE_PERSIST()` ([weather reset](../LeonidaMenu/src/world_weather.c#L22-L27)).
@@ -168,14 +223,13 @@ Refuse reload if staging cannot fit; never put the file on the tick stack.
 - Keep bytes immutable and alive. Use `md_page_at` and `md_row_at` with page
   and page-local row indices. `md_dispatch` passes a temporary decoded row and
   caller context to `md_handlers.by_op[op]`; only nonzero callback success is
-  accepted. See the [API](../tools/menudsl/menudsl.h). Submenus request one
+  accepted. See the [API](../LeonidaMenu/src/menudsl.h). Submenus request one
   navigation step; do not recursively follow links. Bound any navigation history.
 - Validation is not authorization. Labels, `config` and predicates are untrusted.
   Bind only approved `(page, key, config, op)` tuples, validate live values and
   enforce capabilities independently in real callbacks. Script actions take no
   path or source; selection belongs to a trusted manager. Unknown bindings stay
-  disabled. The host stubs only record calls.
-- For a future menu integration, validate into a separate candidate, swap views
+  disabled. The generic host stubs only record calls.
+- For any future **hot reload**, validate into a separate candidate, swap views
   at a serialized tick boundary, reset stale indices and retire the old buffer
-  after its last reader. Keep the last known good view on rejection. The fixture
-  tests sequential replacement, not asynchronous file I/O or console deployment.
+  after its last reader. The installed runtime deliberately publishes only once.
