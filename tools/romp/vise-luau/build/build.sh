@@ -114,8 +114,8 @@ echo "[5/6] menu-ELF en loader bouwen"
 echo "[6/6] startupcontrole, blobcontrole en verificatie"
 python3 "$HERE/check_no_ctors.py" "$WORK/LeonidaMenu/LeonidaMenu.elf" "$WORK/LeonidaLoader/LeonidaLoader.elf"
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=f0602dfd51687a1aa8af94dfe033a7faa2eb3d92da130ad55d09966eab7ba966
-LOADER_SHA=7c9c514c7f3d00317a7f205eebeff3a8815058022233d91181c3b0c24b4fc6f3
+MENU_SHA=3393e672400f7148a11b1fc83639a937f7eb2387efef9fbe276c6c60d368c708
+LOADER_SHA=89c49835b9f6373b702e09409fd29db7abbbc001f9aac6bbf9bfefbd0f246d29
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"

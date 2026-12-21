@@ -9,6 +9,7 @@
 #include "vise/vise_script_manager.h"
 #include "fs_client.h"
 extern void *malloc(unsigned long);
+extern void free(void *);
 
 
 #ifndef OL_VISE_ON
@@ -154,12 +155,22 @@ static void fs_read_done(const OlFsResult *r, void *user)
 			s_fs.state = 4;
 		return;
 	}
-	if (!vise_script_manager_load_bytecode(s_mgr, s_fs.current, s_fs.bytes, s_fs.used))
-		{ dbg_store(0x13); glue_log(VISE_LOG_ERROR, "scripts: load failed"); }
-	else if (!s_loaded_once)
-		{ s_loaded_once = 1; dbg_store(0x24); }
-	else
-		dbg_store(0x01);
+	/* Bytecode eerst naar een exact passend blok kopiëren en de 64 KiB leesbuffer teruggeven
+	 * aan de arena; Luau heeft de ruimte tijdens openlibs/bindings/sandbox hard nodig. */
+	unsigned char *code = (unsigned char *)malloc(s_fs.used);
+	if (!code)
+		{ dbg_store(0x12); glue_log(VISE_LOG_ERROR, "scripts: bytecode allocation failed"); }
+	else {
+		__builtin_memcpy(code, s_fs.bytes, s_fs.used);
+		free(s_fs.bytes); s_fs.bytes = NULL;
+		if (!vise_script_manager_load_bytecode(s_mgr, s_fs.current, code, s_fs.used))
+			{ dbg_store(0x13); glue_log(VISE_LOG_ERROR, "scripts: load failed"); }
+		else if (!s_loaded_once)
+			{ s_loaded_once = 1; dbg_store(0x24); }
+		else
+			dbg_store(0x01);
+		free(code);
+	}
 	s_fs.next++;
 	fs_read_next();
 }
