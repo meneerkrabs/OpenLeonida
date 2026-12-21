@@ -5,6 +5,23 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Debugcodes voor het laadpad (CTRL+0x1a4); de menu-glue zet ol_vise_dbg_hook op zijn schrijver.
+ * Op de host (hostfixture, zonder glue) blijft de pointer NULL en vervalt de aanroep. Codes:
+ *   0x30 load_bytecode entry        0x31 protoSize/lengtecheck ok     0x32 lua_State gemaakt
+ *   0x33 luau_load ok               0x34 manager-load geslaagd
+ *   0x35 load_all entry             0x36 install entry
+ *   0x37 prepare entry              0x38 na openlibs/bindings/sandbox
+ *   0x39 vóór le_load_bytecode_state                       0x40 na run(prepare) ok
+ *   0x41 vóór boot                  0x42 na boot             0x43 prepare faalde
+ *   0x44 install faalde (disabled)  0x45 bindings register faalde
+ *   0x46 prepare klaar (na lua_ref)
+ *   0x47 na luaL_openlibs           0x48 na bindings register  0x49 na luaL_sandbox
+ *   0x3a load_bytecode argumenten geweigerd                0x3b max_scripts geweigerd
+ *   0x3c install: leeg/te groot/allocatie mislukt          0x3d lua_newstate mislukt
+ *   0x3e bytecode onvolledig of luau_load faalde */
+void (*ol_vise_dbg_hook)(unsigned code);
+#define VISE_DBG(c) do { if (ol_vise_dbg_hook) ol_vise_dbg_hook(c); } while (0)
+
 typedef struct script script;
 struct vise_script_manager {
     vise_script_config cfg;
@@ -293,17 +310,32 @@ static bool ol_bc_complete(const unsigned char *data, size_t size)
 
 static int prepare(lua_State *L) {
     script *s = owner(L);
+    VISE_DBG(0x37);
     luaL_openlibs(L);
-    if (vise_lua_bindings_register(L, &s->bindings) != VISE_OK)
+    VISE_DBG(0x47);
+    if (vise_lua_bindings_register(L, &s->bindings) != VISE_OK) {
+        VISE_DBG(0x45);
         luaL_errorL(L, "bindings failed");
+    }
+    VISE_DBG(0x48);
     luaL_sandbox(L);
+    VISE_DBG(0x49);
     luaL_sandboxthread(L);
+    VISE_DBG(0x38);
     char err[128];
-    if (s->size && (unsigned char)s->code[0] == 14 && !ol_bc_complete((const unsigned char *)s->code, s->size))
+    if (s->size && (unsigned char)s->code[0] == 14 && !ol_bc_complete((const unsigned char *)s->code, s->size)) {
+        VISE_DBG(0x3e);
         luaL_errorL(L, "truncated or incomplete bytecode");
-    if (le_load_bytecode_state(L, s->name, s->code, s->size, err, sizeof err) != 0)
+    }
+    VISE_DBG(0x31);
+    VISE_DBG(0x39);
+    if (le_load_bytecode_state(L, s->name, s->code, s->size, err, sizeof err) != 0) {
+        VISE_DBG(0x3e);
         luaL_errorL(L, "%s", err);
+    }
+    VISE_DBG(0x33);
     s->chunk = lua_ref(L, -1);
+    VISE_DBG(0x46);
     return 0;
 }
 static int boot(lua_State *L) {
@@ -358,10 +390,13 @@ static size_t find(const vise_script_manager *m, const char *name) {
     return m->count;
 }
 static bool install(vise_script_manager *m, size_t i, const vise_script_file *f) {
+    VISE_DBG(0x36);
     script *old = i < m->count ? m->slots[i] : NULL;
     script *s = calloc(1, sizeof *s);
-    if (!s)
+    if (!s) {
+        VISE_DBG(0x3c);
         return false;
+    }
     s->cfg = &m->cfg;
     strcpy(s->name, f->name);
     s->keep = LUA_NOREF;
@@ -371,17 +406,23 @@ static bool install(vise_script_manager *m, size_t i, const vise_script_file *f)
                                       .input = &m->cfg.input, .now_us = m->cfg.now_us,
                                       .clock_ctx = m->cfg.clock_ctx};
     vise_lua_bindings_init(&s->bindings, &cfg);
-    if (!f->data || !f->size)
+    if (!f->data || !f->size) {
+        VISE_DBG(0x3c);
         failure(s, "empty bytecode");
-    else if (f->size > m->cfg.bytecode_limit)
+    } else if (f->size > m->cfg.bytecode_limit) {
+        VISE_DBG(0x3c);
         failure(s, "bytecode limit");
-    else if (!(s->code = malloc(f->size)))
+    } else if (!(s->code = malloc(f->size))) {
+        VISE_DBG(0x3c);
         failure(s, "bytecode allocation failed");
-    else if (!(memcpy(s->code, f->data, f->size), s->size = f->size, s->vm = lua_newstate(allocate, s)))
+    } else if (!(memcpy(s->code, f->data, f->size), s->size = f->size, s->vm = lua_newstate(allocate, s))) {
+        VISE_DBG(0x3d);
         failure(s, "memory limit");
-    else {
+    } else {
+        VISE_DBG(0x32);
         lua_callbacks(s->vm)->userdata = s;
         bool ready = run(s, prepare, s);
+        VISE_DBG(ready ? 0x40 : 0x43);
         if (ready && old && old->keep != LUA_NOREF) {
             p = calloc(1, sizeof *p);
             if (!p) {
@@ -396,7 +437,9 @@ static bool install(vise_script_manager *m, size_t i, const vise_script_file *f)
         if (ready) {
             s->hot = p;
             s->loading = true;
+            VISE_DBG(0x41);
             s->status.enabled = run(s, boot, s);
+            VISE_DBG(0x42);
             s->loading = false;
         }
     }
@@ -405,6 +448,7 @@ static bool install(vise_script_manager *m, size_t i, const vise_script_file *f)
     free(s->code);
     s->code = NULL;
     if (!s->status.enabled) {
+        VISE_DBG(0x44);
         if (old) {
             destroy(s, NULL);
             return false;
@@ -489,15 +533,23 @@ static bool scan(vise_script_manager *m, const char *target) {
     }
     return false;
 }
-bool vise_script_manager_load_all(vise_script_manager *m) { return m && !m->count && scan(m, NULL); }
+bool vise_script_manager_load_all(vise_script_manager *m) { VISE_DBG(0x35); return m && !m->count && scan(m, NULL); }
 bool vise_script_manager_load_bytecode(vise_script_manager *m, const char *name, const uint8_t *data, size_t size) {
-    if (!m || !name || !*name || strlen(name) >= sizeof(((script *)0)->name) || !data || !size)
+    VISE_DBG(0x30);
+    if (!m || !name || !*name || strlen(name) >= sizeof(((script *)0)->name) || !data || !size) {
+        VISE_DBG(0x3a);
         return false;
+    }
     size_t i = find(m, name);
-    if (i == m->count && m->count >= m->cfg.max_scripts)
+    if (i == m->count && m->count >= m->cfg.max_scripts) {
+        VISE_DBG(0x3b);
         return false;
+    }
     vise_script_file f = {name, data, size};
-    return install(m, i, &f);
+    bool ok = install(m, i, &f);
+    if (ok)
+        VISE_DBG(0x34);
+    return ok;
 }
 bool vise_script_manager_reload(vise_script_manager *m, const char *name) { return name && scan(m, name); }
 bool vise_script_manager_status(const vise_script_manager *m, const char *name, vise_script_status *out) {
