@@ -1,0 +1,6 @@
+menu-ELF: 2852440 bytes sha256 14a4fa61a40f530eb55d2ebb79ce9b4c3047e2497a4f8a379e36be6802b3016a
+llvm-nm -u:        0 regels
+6342 R_X86_64_RELATIVE
+  Entry point address:               0x93740
+0000000000093740 t menu_entry
+loader: 3017320 bytes sha256 4041871979467168be20ecf24317cb68a28c8dad8b7846502f3f085f62b7ca40

@@ -1,0 +1,51 @@
+# Homebrew clang/LLD 22.1.8 = the toolchain recorded in the original's .comment (brew install llvm@22 lld@22).
+CLANG := /opt/homebrew/opt/llvm@22/bin/clang
+LD := /opt/homebrew/opt/lld@22/bin/ld.lld
+# The original is one translation unit (every function local, cross-module inlining, definition-order layout).
+# ThinLTO-free full LTO plus the version script (local: *) reproduces that: everything is internalised and inlined
+# across modules. Entry points reached only by the loader (by symbol offset) are kept alive with -u; the loader-
+# written globals are listed too so LTO cannot constant-fold their zero initialisers. teleport_tick/gfx_tick are
+# out of line in the original (single callers: script_hook 0x467, acq_hook 0xc5f5); -u keeps them that way.
+CFLAGS := -Isrc -target x86_64-pc-freebsd12-elf -ffreestanding -fno-builtin -nostdlib -fPIC -O2 -std=gnu17 -mavx2 -mfma -mbmi -mbmi2 -momit-leaf-frame-pointer -flto -Wall -Wextra
+# De RPC-tick en de VO-relay horen aan te staan; ze zijn eerder uit deze Makefile verdwenen,
+# waardoor de mailbox niet werd bediend ook al stond de rest goed.
+CFLAGS += -DOL_TICK_RPC -DOL_VO_RELAY $(if $(PADTICK),-DOL_PAD_TICK) $(if $(MINTICK),-DOL_MIN_TICK) $(if $(NONEW),-DOL_NO_NEW_TICKS) $(if $(NOTPCOLL),-DOL_NO_TP_COLLISION) $(if $(SELFTEST),-DOL_SELF_TELEPORT) $(if $(TICKDIV),-DOL_TICK_DIV=$(TICKDIV))
+# Testbuild: MARKSLOW=<us> laat de teleportmarkers (>= 23) <us> microseconden staan, zodat de loader ze allemaal ziet.
+CFLAGS += $(if $(MARKSLOW),-DOL_MARK_SLOW=$(MARKSLOW))
+# Testbuild: SKIPSCENE=1 slaat het scene-blok en de wachtlus van tp_update over (direct tp_finish).
+CFLAGS += $(if $(SKIPSCENE),-DOL_SKIP_SCENE)
+# SCENE_LOAD wordt STANDAARD overgeslagen (teleport_state.inc; docs/console-bisect-teleport-20261217.md: met de native viel het spel in
+# 5 van 5 consoleruns weg). SKIPSCENELOAD=1 is daarom geen testvlag meer maar de standaard (de optie blijft geldig en doet niets extra);
+# SCENELOAD=1 zet de native weer aan, alleen voor een bisect. MARKSLOWN=<n> = aantal markers dat wacht (standaard 60).
+CFLAGS += $(if $(SCENELOAD),-DOL_SCENE_LOAD) $(if $(MARKSLOWN),-DOL_MARK_SLOW_N=$(MARKSLOWN))
+KEEP := script_hook pad_hook acq_hook teleport_tick gfx_tick g_orig g_args g_fnGettimeofday g_fnUtcToLocal g_acq_orig ol_build_flags ol_build_stamp
+# Globals the code only writes (debug event ring, hook log, …): the original is a non-LTO TU where external-linkage
+# globals cannot be dropped, so their stores stay. Under LTO they would be internalised and the stores deleted.
+KEEP += g_evt g_hookLog g_dbgOn g_padTsc g_dbgSig g_dbgX g_dbgW g_dbgY g_dbgThrW g_dbgThrR g_animOn g_iconsOn \
+	g_vsDist g_fakeFrames g_fakePad
+# VISE-runtime (VODKA-port): make PADTICK=1 TICKDIV=10 VISE=1 [VISE_DIR=<map met de drie .o en include/>].
+# Zonder VISE=1 verandert er niets aan de build: geen vlag, geen bron, geen object, geen -u.
+VISE_DIR ?= vendor/vise
+ifneq ($(VISE),)
+CFLAGS += -DOL_VISE -DOL_VISE_ON=1 -I$(VISE_DIR)/include
+KEEP += g_viseOn ol_vise_start_motion ol_vise_set_entity ol_vise_init_status ol_vise_last_placement
+CFLAGS += -DOL_VISE_LUAU=1 -I$(VISE_DIR)/luau -DOL_LIBC_NO_MEM=1
+# Luau-bindings en script-manager gebruiken libc-headers (declaraties); de symbolen komen uit src/ol_freestanding_luau_libc.c.
+PS5SDK ?= $(HOME)/ps5-payload-sdk-install
+build/vise/vise_lua_bindings.o build/vise/vise_script_manager.o: CFLAGS += -isystem $(PS5SDK)/target/include
+VISE_OBJS := $(addprefix $(VISE_DIR)/,ps5_vise_host.o ps5_vise_backend_openleonida.o deck_plugin.o lib/luau_embed.o) $(VISE_DIR)/lib/libluau_vm.a
+endif
+LDFLAGS := -shared -Bsymbolic --no-undefined -z max-page-size=0x4000 --build-id=none -e menu_entry -T menu.ld $(addprefix -u ,$(KEEP))
+SOURCES := $(filter-out src/vo_net_none.c,$(wildcard src/*.c src/tables/*.c $(if $(VISE),src/vise/*.c)))
+OBJECTS := $(patsubst src/%.c,build/%.o,$(SOURCES))
+
+.PHONY: all clean
+all: LeonidaMenu.elf
+LeonidaMenu.elf: $(OBJECTS) $(VISE_OBJS) menu.ld Makefile
+	$(LD) $(LDFLAGS) -o $@ $(OBJECTS) $(VISE_OBJS)
+build/%.o: src/%.c Makefile
+	@mkdir -p $(dir $@)
+	$(CLANG) $(CFLAGS) -MMD -MP -c $< -o $@
+clean:
+	rm -rf build LeonidaMenu.elf
+-include $(OBJECTS:.o=.d)
