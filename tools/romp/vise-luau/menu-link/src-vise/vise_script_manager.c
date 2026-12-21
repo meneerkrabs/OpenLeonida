@@ -20,7 +20,8 @@
  *   0x3c install: leeg/te groot/allocatie mislukt          0x3d lua_newstate mislukt
  *   0x3e bytecode onvolledig of luau_load faalde
  *   0xE0 SizeClassConfig was leeg/onzin vóór init          0xE1 SizeClassConfig geldig na init
- *   0xE2 SizeClassConfig nog steeds ongeldig na init */
+ *   0xE2 SizeClassConfig nog steeds ongeldig na init
+ *   0x50 timeout  0x51 denied/memory  0x52 LUA_ERRMEM  0x53 LUA_ERRRUN  0x54 LUA_ERRSYNTAX  0x55 overig */
 void (*ol_vise_dbg_hook)(unsigned code);
 #define VISE_DBG(c) do { if (ol_vise_dbg_hook) ol_vise_dbg_hook(c); } while (0)
 /* Luau's size-class-tabel wordt normaal door een C++-statische constructor gevuld; het menu
@@ -131,6 +132,18 @@ static bool run(script *s, lua_CFunction fn, script *report) {
     lua_callbacks(L)->interrupt = NULL;
     bool timeout = s->expired || late(s);
     if (rc || timeout || s->denied) {
+        if (timeout)
+            VISE_DBG(0x50);
+        else if (s->denied)
+            VISE_DBG(0x51);
+        else if (rc == LUA_ERRMEM)
+            VISE_DBG(0x52);
+        else if (rc == LUA_ERRRUN)
+            VISE_DBG(0x53);
+        else if (rc == LUA_ERRSYNTAX)
+            VISE_DBG(0x54);
+        else
+            VISE_DBG(0x55);
         const char *msg = timeout                          ? "budget exceeded"
                           : s->denied || rc == LUA_ERRMEM  ? "memory limit"
                           : lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1)

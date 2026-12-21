@@ -101,11 +101,13 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
-/* Luau/libc-heap: 512 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+/* Luau/libc-heap: 2 MiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
  * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
- * apart via dbg_alloc_hinted op CTRL_ADDR; die combinatie werkte eerder al. Pointer en grootte gaan
- * naar het CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). */
-#define LIBC_HEAP_SIZE (512u * 1024u) /* 0x80000 */
+ * daarna via dbg_alloc_hinted naar CTRL_ADDR (4 allocaties totaal). Pointer+grootte in het CTRL-page
+ * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). 512 KiB bleek te krap: Luau met
+ * openlibs+bindings gebruikt ~430 KiB, plus de 64 KiB fs-leesbuffer en menu-buffers liep de arena
+ * tijdens luaL_sandboxthread vol (OOM-terugval in prepare). */
+#define LIBC_HEAP_SIZE (2u * 1024u * 1024u) /* 0x200000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
@@ -783,16 +785,22 @@ static int bridge_run(uint64_t image)
 			if (dbg_read(PID, CTRL_ADDR + 0x120, &mark, sizeof(mark)) && mark != last_mark) { last_mark = mark; LOG3("menu mark", mark, 0, 0); }
 		}
 		{
-			/* VISE-laadcode (CTRL+0x1a0 ticks, +0x1a4 code) elke ronde lezen en een wijziging direct
-			 * loggen: zo staat de laatst bereikte code in de log als het spel kort daarna valt. */
-			static uint32_t fast_vt, fast_vc;
+			/* VISE-laadcode (CTRL+0x1a0 ticks, +0x1a4 code) en arena-gebruik (+0x1a8 cur,
+			 * +0x1ac peak, +0x1b0 grootte) elke ronde lezen en een wijziging direct loggen:
+			 * zo staat de laatst bereikte code in de log als het spel kort daarna valt. */
+			static uint32_t fast_vt, fast_vc, fast_cur, fast_peak, fast_size;
 			static unsigned fast_seen;
-			uint32_t pair[2] = {0, 0};
-			if (dbg_read(PID, CTRL_ADDR + 0x1a0u, pair, sizeof pair) &&
-			    (!fast_seen || pair[0] != fast_vt || pair[1] != fast_vc)) {
-				LOG3("vise ticks/code", pair[0], pair[1], 0);
+			uint32_t pair[6] = {0, 0, 0, 0, 0, 0};
+			if (dbg_read(PID, CTRL_ADDR + 0x1a0u, pair, sizeof pair)) {
+				if (!fast_seen || pair[0] != fast_vt || pair[1] != fast_vc) {
+					LOG3("vise ticks/code", pair[0], pair[1], 0);
+					fast_vt = pair[0]; fast_vc = pair[1];
+				}
+				if (!fast_seen || pair[2] != fast_cur || pair[3] != fast_peak || pair[4] != fast_size) {
+					LOG3("vise arena cur/peak/size", pair[2], pair[3], pair[4]);
+					fast_cur = pair[2]; fast_peak = pair[3]; fast_size = pair[4];
+				}
 				fast_seen = 1;
-				fast_vt = pair[0]; fast_vc = pair[1];
 			}
 		}
 		if (mono_ms() >= next_watch) { next_watch += 1000; lock_beat(&g_lockst, -1); tick_watch(image); }
