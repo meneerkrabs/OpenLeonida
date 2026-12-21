@@ -180,7 +180,7 @@ class SelfMenu(unittest.TestCase):
             'gfx_tick.c': ['return self_menu_title(page);'],
             'hooks.c': ['self_focus_tick();', 'self_move_tick();', 'self_swim_tick();',
                         'self_camera_tick();', 'self_stealth_tick();'],
-            'teleport.c': ['self_effects_tick();'],
+            'teleport.c': ['self_effects_tick();', 'self_noclip_tick();'],
         }
         for name, hooks in routes.items():
             code = re.sub(r'/\*.*?\*/|//[^\n]*', '', (SRC / name).read_text(), flags=re.S)

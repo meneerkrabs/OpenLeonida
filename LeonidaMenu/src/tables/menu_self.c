@@ -96,7 +96,7 @@ const MenuItem kSelfMove[9] __attribute__((section(".table.kSelfMove"), used)) =
 
 /* v0.6 p80: abilities, the two nested pages, then the Powers section. */
 const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"), used)) = {
-    {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs a console run; the ELF flies Superman through the Jetpack block (gate 0x3feb3, placement 0x6f69ae0 at 0x414b4, pose check 0x9a234); 0x6f753e0/0x6f76c60 are the No clip wrappers; needs the pose id word 0x1823ac and the g_selfJetpack gate */
+    {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs the pose id word and shared Jetpack gate in one flight consumer (v0.6 0x3feb3/0x9a234); self_noclip.c is only an on-foot fallback, not proof of pose or flight; test_self_noclip */
     {.type = 2, .label = "Freeze position", .value = &g_selfFreeze}, /* effect: connected; v0.6 0x13e60e.c @ 0x3fea7; test_freeze_position; immediate release, not the original state wait */
     {.type = 4, .label = "Fast swim", .value = &g_selfFastSwim, .min = 0, .max = 3, .names = kSelfFastSwim}, /* effect: needs a console displacement check in clear water and at a wall; self_swim.c placement flags {1,0,0,0} at v0.6 0x40668; test_self_swim */
     {.type = 0, .action = 58, .arg = 257, .label = "Ragdoll now"}, /* effect: connected; v0.6 0x13e60e.c @ 0x3e766/0x45879; test_ragdoll_now */

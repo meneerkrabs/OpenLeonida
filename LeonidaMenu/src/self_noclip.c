@@ -60,6 +60,7 @@ static float nc_heading(FxEntity ped)
 }
 
 static int s_state;            /* 0 uit, 1 aan, -1 gevraagd zonder ped */
+_Alignas(16) static FxEntity s_owner;
 static int s_applied;          /* collisie staat uit en de beginpositie is bewaard */
 static int s_mode;             /* 1 = no clip, 2 = superman (vrij vliegen), 3 = door muren lopen */
 static NcVec s_pos;            /* eigen positie tijdens no clip; nooit opnieuw inlezen */
@@ -152,24 +153,28 @@ void self_noclip_tick(void)
     int superman = !noclip && g_selfSuperman != 0;
     int walls = !noclip && !superman && g_selfThroughWalls != 0;
     int mode = noclip ? 1 : superman ? 2 : walls ? 3 : 0;
-    int want = mode != 0;
-
-    if (!want) {
-        if (s_applied) {
-            if (fx_player(&ped)) nc_collision(ped, 1);   /* collisie terug aan */
-            s_applied = 0;
-        }
-        s_state = 0;
-        return;
-    }
+    if (!mode && !s_applied) { s_state = 0; return; }
     if (!fx_player(&ped)) { s_state = -1; return; }
-
-    if (!s_applied || s_mode != mode) {
-        if (s_applied) nc_collision(ped, 1);            /* van modus wisselen: eerst netjes terug */
+    if (superman) {
+        /* v0.6 0x3f9f9/0x3feb3: alleen te voet. Dit blijft de No clip-
+         * variant, niet de pose/Jetpack-implementatie uit de referentie. */
+        uint64_t args[] = {ped.slot[0], ped.slot[1], 0}, out[4] = {0};
+        fx_native(NATIVE_GET_VEHICLE_PED_IS_IN, args, 3, out);
+        if (out[0]) mode = 0;
+    }
+    int same = ped.slot[0] == s_owner.slot[0] && ped.slot[1] == s_owner.slot[1];
+    if (s_applied && (!same || mode != s_mode)) {
+        /* Alleen de eigenaar herstellen; gebruik nooit de nieuwe ped als vervanger. */
+        if (same || fx_entity_from_handle(s_owner.slot)) nc_collision(s_owner, 1);
+        s_applied = 0;
+    }
+    if (!mode) { s_state = 0; return; }
+    if (!s_applied) {
         if (!fx_coords(ped, &pos)) { s_state = -1; return; }
         s_pos.x = pos.x; s_pos.y = pos.y; s_pos.z = pos.z;
         s_lock_z = pos.z;
         nc_collision(ped, 0);
+        s_owner = ped;
         s_mode = mode;
         s_applied = 1;
         s_reassert = (uint32_t)g_frame + 30;

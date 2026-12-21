@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from self_input import MENU, pad_input
+
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
 LOADER = HERE.parent.parent / 'LeonidaLoader' / 'source'
@@ -16,17 +18,15 @@ STUB = r"""
 #include "fx.h"
 #include "self_menu.h"
 
-int32_t g_selfNoClip;
-int32_t g_selfNoClipSpeed;
-int32_t g_selfThroughWalls;
-int32_t g_selfSuperman;
+int in_vehicle, old_valid;
+void toggle_superman(void) { select_row(87, 0, 1); }
 int32_t g_open;
 int32_t g_ui_active;
 int32_t g_frame;
 uint32_t g_padButtons;
 
-static FxEntity s_ped = {11, 22};
-static FxVec3 s_pos = {100.0f, 200.0f, 30.0f};
+FxEntity s_ped = {11, 22};
+FxVec3 s_pos = {100.0f, 200.0f, 30.0f};
 static float s_heading = 0.0f;
 
 int calls;
@@ -36,7 +36,11 @@ int call_slots[32];
 
 void fx_native(uintptr_t handler, const uint64_t* args, int slots, uint64_t out[4])
 {
-    (void)out;
+    if (handler == 0x6eeeb50) {
+        assert(slots == 3 && args[2] == 0 && out);
+        assert(args[0] == s_ped.slot[0] && args[1] == s_ped.slot[1]);
+        out[0] = in_vehicle;
+    }
     if (calls < 32) {
         call_handler[calls] = handler;
         memset(call_args[calls], 0, sizeof call_args[calls]);
@@ -52,6 +56,11 @@ uint64_t fx_xy(float x, float y)
     return a | (b << 32);
 }
 int fx_player(FxEntity* out) { *out = s_ped; return 1; }
+uintptr_t fx_entity_from_handle(const uint64_t* handle)
+{
+    assert(handle[0] == 11 && handle[1] == 22);
+    return old_valid ? 0x20000 : 0;
+}
 int fx_coords(FxEntity e, FxVec3* out) { (void)e; *out = s_pos; return 1; }
 float nc_test_heading(FxEntity ped) { (void)ped; return s_heading; }
 """
@@ -59,10 +68,10 @@ float nc_test_heading(FxEntity ped) { (void)ped; return s_heading; }
 
 def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
-    stub.write_text(STUB)
+    stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'noclip.so'
     p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-I' + str(LOADER),
-                        '-shared', '-fPIC', '-DSELF_NOCLIP_TEST', str(SRC / 'self_noclip.c'), str(stub),
+                        '-shared', '-fPIC', '-DSELF_NOCLIP_TEST', '-D__attribute__(x)=', *MENU, str(SRC / 'self_noclip.c'), str(stub),
                         '-o', str(lib)], capture_output=True, text=True, timeout=60)
     if p.returncode:
         raise AssertionError(p.stderr)
@@ -171,32 +180,83 @@ class Noclip(unittest.TestCase):
         self.assertEqual(lib.self_noclip_state(), 0)
 
 
-    def test_superman_uses_the_same_proven_path(self):
-        """Superman is hetzelfde bewezen pad als No clip, met L1/R1 verticaal."""
-        lib = self.lib
+    def test_superman_fallback_is_on_foot_only(self):
+        tick = self.lib.self_noclip_tick
         self.reset()
-        C.c_int32.in_dll(lib, 'g_selfNoClip').value = 0
-        C.c_int32.in_dll(lib, 'g_selfThroughWalls').value = 0
-        C.c_int32.in_dll(lib, 'g_selfSuperman').value = 1
-        C.c_uint32.in_dll(lib, 'g_padButtons').value = 0x0800            # R1: omhoog
-        lib.self_noclip_tick()
-        self.assertEqual(self.handlers(), [0x6f76c60, 0x6f753e0])       # collisie uit, positie gezet
-        self.assertEqual(self.args(0)[:3], [11, 22, 0])
-        move = self.args(1)
-        z = struct.unpack('<f', struct.pack('<I', move[3] & 0xffffffff))[0]
-        self.assertGreater(z, 30.0)                                     # 12 m/s * 1/20 s = 0,6 m omhoog
-        self.assertAlmostEqual(z, 30.6, places=3)
+        self.lib.toggle_superman()
+        self.state('in_vehicle').value = 1
+        tick()
+        self.assertEqual(self.handlers(), [0x6eeeb50])
+        self.state('in_vehicle').value = 0
+        self.reset()
+        self.state('g_padButtons').value = 0x0800  # R1
+        tick()
+        self.assertEqual(self.handlers(), [0x6eeeb50, 0x6f76c60, 0x6f753e0])
+        self.assertEqual(self.args(1)[:3], [11, 22, 0])
+        self.assertAlmostEqual(self.height(2), 30.6, places=3)
+        self.reset()
+        self.state('g_padButtons').value = 0x0402  # L1 + L3
+        tick()
+        self.assertEqual(self.handlers(), [0x6eeeb50, 0x6f753e0])
+        self.assertAlmostEqual(self.height(1), 28.2, places=3)
+        self.reset()
+        self.state('in_vehicle').value = 1
+        tick()
+        self.assertEqual(self.handlers(), [0x6eeeb50, 0x6f76c60])
+        self.assertEqual(self.args(1)[:3], [11, 22, 1])
+        self.reset()
+        self.lib.toggle_superman()
+        tick()
+        self.assertEqual(self.handlers(), [])
 
+    def test_superman_reanchors_after_character_swap(self):
+        tick = self.lib.self_noclip_tick
+        self.lib.toggle_superman()
+        tick()
         self.reset()
-        C.c_uint32.in_dll(lib, 'g_padButtons').value = 0                # niets ingedrukt: alleen vasthouden
-        lib.self_noclip_tick()
-        self.assertEqual(self.handlers(), [0x6f753e0])
-
+        tick()  # holding position without input
+        self.assertEqual(self.handlers(), [0x6eeeb50, 0x6f753e0])
+        self.assertAlmostEqual(self.height(1), 30.0)
         self.reset()
-        C.c_int32.in_dll(lib, 'g_selfSuperman').value = 0               # uit: collisie terug aan
-        lib.self_noclip_tick()
+        self.state('old_valid').value = 1
+        self.ped[1] = 33
+        self.pos[2] = 90
+        tick()
+        self.assertEqual(self.handlers(), [0x6eeeb50, 0x6f76c60, 0x6f76c60, 0x6f753e0])
+        self.assertEqual(self.args(1)[:3], [11, 22, 1])
+        self.assertEqual(self.args(2)[:3], [11, 33, 0])
+        self.assertAlmostEqual(self.height(3), 90.0)
+        self.reset()
+        self.lib.toggle_superman()
+        tick()
+        tick()
         self.assertEqual(self.handlers(), [0x6f76c60])
-        self.assertEqual(self.args(0)[:3], [11, 22, 1])
+        self.assertEqual(self.args(0)[:3], [11, 33, 1])
+
+    def test_superman_off_does_not_restore_on_replacement(self):
+        self.lib.toggle_superman()
+        self.lib.self_noclip_tick()
+        self.reset()
+        self.ped[0] = 55
+        self.lib.toggle_superman()
+        self.lib.self_noclip_tick()
+        self.assertEqual(self.handlers(), [])  # old handle no longer resolves
+
+    def height(self, index):
+        return struct.unpack('<f', struct.pack('<I', self.args(index)[3] & 0xffffffff))[0]
+
+    def setUp(self):
+        self.state('g_selfSuperman').value = 0
+        self.state('g_selfNoClip').value = 0
+        self.ped = (C.c_uint64 * 2).in_dll(self.lib, 's_ped')
+        self.ped[:] = (11, 22)
+        self.pos = (C.c_float * 3).in_dll(self.lib, 's_pos')
+        self.pos[2] = 30
+        self.state('old_valid').value = 0
+        self.state('in_vehicle').value = 0
+        self.state('g_padButtons').value = 0
+        self.lib.self_noclip_tick()
+        self.reset()
 
 if __name__ == '__main__':
     unittest.main()
