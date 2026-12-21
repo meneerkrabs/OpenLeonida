@@ -94,34 +94,17 @@ static int script_provider(void *ud, const char *dir, size_t idx, vise_script_fi
 	out->size = e->size;
 	return 1;
 }
-static unsigned s_dbg_code;
-/* Zet de debugcode en publiceer hem direct in het CTRL-page (CTRL+0x1a4), zodat de loader hem
- * ook leest als het spel kort daarna valt en ol_vise_tick niet meer aan zijn schrijfactie toe komt.
- * vise_script_manager.c schrijft via de functiepointer ol_vise_dbg_hook (in vise_start gezet), zodat
- * de hostfixture zonder glue blijft linken. */
-void ol_vise_dbg_store(unsigned code)
+/* Publish each stage once, without making the game tick wait for a loader poll.
+ * CTRL+0x1a4 is the last stage, not a queue: intermediate stages can be missed. */
+static void dbg_store(unsigned code)
 {
 	extern size_t ol_libc_arena_stats(size_t *cur, size_t *peak);
-	s_dbg_code = code;
 	unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
-	if (c) {
-		uint32_t d = code;
-		size_t cur = 0, peak = 0, size = ol_libc_arena_stats(&cur, &peak);
-		__builtin_memcpy(c + 0x1a4, &d, 4);
-		uint32_t cv = (uint32_t)cur, pv = (uint32_t)peak, sv = (uint32_t)size;
-		__builtin_memcpy(c + 0x1a8, &cv, 4);
-		__builtin_memcpy(c + 0x1ac, &pv, 4);
-		__builtin_memcpy(c + 0x1b0, &sv, 4);
-	}
-	/* Laadpadcodes (0x30-0x5f) en size-class-controle (0xE0-0xE2): korte wachttijd, zodat de
-	 * loader met zijn snelle poll (elke bridgeronde, ~50 ms) elke tussenstap in de log ziet vóór
-	 * een crash het spel wegneemt. */
-	if ((code >= 0x30 && code <= 0x5f) || (code >= 0xE0 && code <= 0xE2)) {
-		volatile unsigned long spin = 180000000ul;
-		while (spin) spin--;
-	}
+	if (!c) return;
+	size_t cur = 0, peak = 0, size = ol_libc_arena_stats(&cur, &peak);
+	uint32_t status[] = {code, (uint32_t)cur, (uint32_t)peak, (uint32_t)size};
+	__builtin_memcpy(c + 0x1a4, status, sizeof status);
 }
-static void dbg_store(unsigned code) { ol_vise_dbg_store(code); }
 static int s_loaded_once;
 static struct {
 	int state; /* 0 idle, 1 list posted, 2 reading, 3 done, 4 read retry */
@@ -325,7 +308,7 @@ static int32_t vise_menu_open(void* ud)
 static int vise_start(void)
 {
 	extern void (*ol_vise_dbg_hook)(unsigned code);
-	ol_vise_dbg_hook = ol_vise_dbg_store;
+	ol_vise_dbg_hook = dbg_store;
 	dbg_store(0x00); /* start van de keten: geen eerdere code meer van toepassing */
 	ps5_ol_backend_config_t backend = {.ud = (void*)&kTable, .lookup = ps5_ol_table_lookup, .send = vise_send, .is_menu_open = vise_menu_open, .has_capability = capability};
 	vise_plugin_info_v1 info = {0};
@@ -398,7 +381,12 @@ void ol_vise_tick(void)
 		}
 	}
 	ps5_vise_host_run_ticks(&s_host, dt);
-	{ unsigned st = 0; unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
-	  if (c) { uint32_t v = 0, d = s_dbg_code; if (ol_vise_manager_status(&st) == VISE_OK) v = (uint32_t)st; __builtin_memcpy(c + 0x1a0, &v, 4); __builtin_memcpy(c + 0x1a4, &d, 4); } }
+	unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
+	if (c) {
+		unsigned ticks = 0;
+		ol_vise_manager_status(&ticks);
+		uint32_t value = (uint32_t)ticks;
+		__builtin_memcpy(c + 0x1a0, &value, sizeof value);
+	}
 	scripts_fs_tick();
 }

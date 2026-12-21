@@ -24,6 +24,7 @@ clang -std=gnu17 -O2 -Wall -Wextra -Werror -ffp-contract=off -I"$glue/LeonidaMen
     -I../sdk-deck-plugin/include -I"$sdk/include" -I"$sdk/vendor/VISE/sdk/include" "$glue/tests/glue_host_test.c" \
     "$sdk"/src/{ps5_vise_host,ps5_vise_backend_openleonida}.c ../sdk-deck-plugin/src/deck_plugin.c -o build/glue
 run build/glue
+run python3 tests/test_glue_status.py
 mkdir -p build/sdk
 cp -R "$sdk"/{Makefile.integration,src,include,tests,vendor,data,tools} build/sdk/
 (

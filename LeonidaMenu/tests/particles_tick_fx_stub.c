@@ -1,8 +1,11 @@
 #define fx_native fx_record_native
 #include "fx_host_stub.c"
 #undef fx_native
+#include "self_menu.h"
 #include <assert.h>
 
+/* The isolated particle tick reads this Self toggle without linking self_menu.c. */
+int32_t g_selfGhostRider;
 int world_extras_test_context = 1;
 uint32_t particles_test_time_ms;
 FxEntity particles_test_aim;
