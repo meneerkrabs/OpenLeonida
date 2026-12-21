@@ -211,6 +211,86 @@ static int take(void *ud, lua_State *L) {
     }
     return 1;
 }
+
+/* Veilige controle vóór luau_load: de Luau-loader leest buiten de buffer bij afgekapte bytecode.
+   Versie >= 12 draagt per proto een protoSize; daarmee is de volledige stroom begrensd te lopen. */
+typedef struct {
+    const unsigned char *data;
+    size_t size, at;
+} ol_bc_reader;
+
+static bool ol_bc_u8(ol_bc_reader *r, unsigned char *out)
+{
+    if (r->at >= r->size)
+        return false;
+    *out = r->data[r->at++];
+    return true;
+}
+
+static bool ol_bc_varint(ol_bc_reader *r, uint32_t *out)
+{
+    uint32_t value = 0;
+    for (unsigned shift = 0; shift < 35; shift += 7) {
+        unsigned char byte = 0;
+        if (!ol_bc_u8(r, &byte))
+            return false;
+        value |= (uint32_t)(byte & 127) << shift;
+        if (!(byte & 128)) {
+            *out = value;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool ol_bc_complete(const unsigned char *data, size_t size)
+{
+    ol_bc_reader r = {data, size, 0};
+    unsigned char version = 0, types = 0;
+    if (!ol_bc_u8(&r, &version))
+        return false;
+    if (version < 4)
+        return true;
+    if (!ol_bc_u8(&r, &types))
+        return false;
+    uint32_t strings = 0;
+    if (!ol_bc_varint(&r, &strings) || strings > ((size_t)1 << 24))
+        return false;
+    for (uint32_t i = 0; i < strings; ++i) {
+        uint32_t length = 0;
+        if (!ol_bc_varint(&r, &length) || (size_t)length > r.size - r.at)
+            return false;
+        r.at += length;
+    }
+    if (types == 3) {
+        unsigned char index = 0;
+        if (!ol_bc_u8(&r, &index))
+            return false;
+        while (index != 0) {
+            uint32_t id = 0;
+            if (!ol_bc_varint(&r, &id) || id == 0 || id > strings)
+                return false;
+            if (!ol_bc_u8(&r, &index))
+                return false;
+        }
+    }
+    uint32_t protos = 0;
+    if (!ol_bc_varint(&r, &protos) || protos == 0 || protos > ((size_t)1 << 20))
+        return false;
+    if (version < 12)
+        return true;
+    for (uint32_t i = 0; i < protos; ++i) {
+        uint32_t psize = 0;
+        if (!ol_bc_varint(&r, &psize) || (size_t)psize > r.size - r.at)
+            return false;
+        r.at += psize;
+    }
+    uint32_t mainid = 0;
+    if (!ol_bc_varint(&r, &mainid) || mainid >= protos)
+        return false;
+    return true;
+}
+
 static int prepare(lua_State *L) {
     script *s = owner(L);
     luaL_openlibs(L);
@@ -219,6 +299,8 @@ static int prepare(lua_State *L) {
     luaL_sandbox(L);
     luaL_sandboxthread(L);
     char err[128];
+    if (s->size && (unsigned char)s->code[0] == 14 && !ol_bc_complete((const unsigned char *)s->code, s->size))
+        luaL_errorL(L, "truncated or incomplete bytecode");
     if (le_load_bytecode_state(L, s->name, s->code, s->size, err, sizeof err) != 0)
         luaL_errorL(L, "%s", err);
     s->chunk = lua_ref(L, -1);

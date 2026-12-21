@@ -11,11 +11,11 @@ od -An -tu1 -N1 build/host.luauc
 
 Compileer elk vertrouwd script apart. De runner controleert vóór uitvoering of de eerste byte 14 is. Dit is alleen een versiecontrole. De losse VM gebruikt 36 objecten en de C-API met longjmp. De VM-test eindigde met nul bijgehouden bytes.
 
-De script-manager laadt uitsluitend voorgecompileerde bytecode (.luauc, eerste byte 14) via `le_load_bytecode_state` (dezelfde loader als `le_load_bytecode`, op de eigen `lua_State` met eigen allocator en sandbox). De provider levert (naam, bytes, lengte); de standaardlimiet is 64 KiB per script en 4 MiB per VM. De hostfixture laadt `tests/scripts/example.luauc` en `fault.luauc`, draait drie ticks (0,125 s), test de groottecap, verkeerde versie, afgekapte en kapotte bytecode en foutisolatie. `vise_compile` bestaat alleen nog in de hostproef (loader/src/compile.cpp) om testbronnen naar bytecode te compileren; de menu-ELF bevat geen compiler. Alle aanroepen verlopen serieel op één thread.
+De script-manager laadt uitsluitend voorgecompileerde bytecode (.luauc, eerste byte 14) via `le_load_bytecode_state` (dezelfde loader als `le_load_bytecode`, op de eigen `lua_State` met eigen allocator en sandbox). De provider levert (naam, bytes, lengte); de standaardlimiet is 64 KiB per script en 4 MiB per VM. De hostfixture laadt `tests/scripts/example.luauc` en `fault.luauc`, draait drie ticks (0,125 s), test de groottecap, verkeerde versie, afgekapte en kapotte bytecode en foutisolatie. `vise_compile` bestaat alleen nog in de hostproef (loader/src/compile.cpp) om testbronnen naar bytecode te compileren; de menu-ELF bevat geen compiler. Alle aanroepen verlopen serieel op één thread. De manager controleert vóór `le_load_bytecode_state` de bytecode-lengte via de protoSize-tabel en weigert afgekapte of onvolledige invoer; de Luau-loader zelf begrenst zijn lezingen niet.
 
 ## Resultaten
 
-20 geslaagde testopdrachten, inclusief één verzamelopdracht voor de SDK. De suites met een eigen teller rapporteerden samen 110.424 controles inclusief herhalingen.
+22 geslaagde testopdrachten, inclusief één verzamelopdracht voor de SDK. De suites met een eigen teller rapporteerden samen 110.424 controles inclusief herhalingen.
 
 | Onderdeel | Per uitvoering |
 |---|---:|
@@ -30,4 +30,6 @@ De overige tabelrijen na glue draaien normaal en met ASan/UBSan. De Luau-bibliot
 
 De SDK-controle werkt de TSV-hash in de bouwkopie bij als alle volgende regels identiek zijn. Het origineel blijft ongewijzigd.
 
-Er is geen console-integratie. Toegang tot de echte map, framedelta en serialisatie van statische toestand op de console zijn onbeproefd. Er zijn geen freestanding libc, doel-ELF, importtelling, sectievergelijking, loader of blobcontrole geleverd.
+## Menu-ELF, loader en blobcontrole
+
+De keten is offline herbouwd met de 251 VISE-bindings. De menu-ELF (`make -j8 PADTICK=1 TICKDIV=10 VISE=1`, met shim, VM, bindings, glue en script-manager) is 2.906.072 bytes, sha256 `bde43a1977496925f23b3044699c3fa210beb1bf460f1eb7dc8df8e241a16109`, heeft 0 undefined symbolen en 6494 `R_X86_64_RELATIVE`-relocaties; entry `0x933b0` (`menu_entry`). De loader (`make -j8 NOPATCH=1 LOCKHOOK=1`) is 3.066.472 bytes, sha256 `ac7543cd4128f9c176f89a3bd1e8c6de06c261be9b16a8196fb14fbf4b3eceba`; `tools/check_loader_blob.py` geeft rc 0 GELIJK, blob op offset `0x1c100`. Er is geen console-integratie: toegang tot de echte map, framedelta en serialisatie van statische toestand op de console zijn onbeproefd.
