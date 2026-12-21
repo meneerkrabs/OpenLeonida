@@ -190,6 +190,11 @@ void lua_setmemorycage(lua_State* L, lua_CageAlloc alloc, void* ud)
 
 lua_State* lua_newstate(lua_Alloc allocator, void* ud)
 {
+#ifdef LUAU_NO_GLOBAL_CTORS
+    // Direct VM users (e.g. le_create_tracked) bypass the script manager's init.
+    if (!luaM_sizeclass_config_ready())
+        luaM_init_sizeclass_config();
+#endif
     void* l = allocator(ud, nullptr, 0, sizeof(LG));
     if (l == nullptr)
         return nullptr;

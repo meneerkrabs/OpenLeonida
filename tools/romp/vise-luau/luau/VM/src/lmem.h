@@ -31,6 +31,9 @@ enum class AllocationPath
 #define luaM_reallocarray(L, v, oldn, n, t, memcat) \
     ((v) = cast_to(t*, luaM_realloc_(L, v, (oldn) * sizeof(t), luaM_arraysize_(L, n, sizeof(t)), memcat)))
 
+extern "C" void luaM_init_sizeclass_config();
+extern "C" int luaM_sizeclass_config_ready();
+
 LUAI_FUNC void* luaM_new_(lua_State* L, size_t nsize, uint8_t memcat);
 LUAI_FUNC void* luaM_trynew_(lua_State* L, size_t nsize, uint8_t memcat);
 LUAI_FUNC GCObject* luaM_newgco_(lua_State* L, size_t nsize, uint8_t memcat, int tt, int tag);

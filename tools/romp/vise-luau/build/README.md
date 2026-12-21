@@ -27,12 +27,31 @@ Deze map bevat alles wat de scratchbouw eerder buiten de repo liet. `build.sh` b
    - headers: `sdk-integratie/include/*.h`, `sdk-deck-plugin/include/deck_plugin.h`, `sdk-integratie/vendor/VISE/sdk/include/*`, `luau/VM/include/{lua,luaconf,lualib}.h`, `luau/Common/include/Luau/*.h`, `luau_embed.h` (naar `vendor/vise/include` en `vendor/vise/luau`);
    - `ps5_vise_host.o`, `ps5_vise_backend_openleonida.o` uit `tools/romp/sdk-integratie/src/*.c` (prospero-clang, dezelfde stricte vlaggen als `Makefile.integration ps5`);
    - `deck_plugin.o` uit `tools/romp/sdk-deck-plugin/src/deck_plugin.c` (bronboom-SDK `~/ps5-payload-sdk/host/bin/prospero-clang`, `-ffreestanding`);
-   - `lib/luau_embed.o` uit `luau_embed.cpp` en `lib/libluau_vm.a` uit de 36 VM-bronnen in `luau/Sources.cmake` (prospero-clang++, `-O2 -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY`, libc++-headers van LLVM 22 + `ps5_libcpp_config.h`).
+   - `lib/luau_embed.o` uit `luau_embed.cpp` en `lib/libluau_vm.a` uit de 36 VM-bronnen in `luau/Sources.cmake` (prospero-clang++, `-Os -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUAU_NO_GLOBAL_CTORS -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY`, libc++-headers van LLVM 22 + `ps5_libcpp_config.h`).
 4. `menu-link/src-vise/*` naar `LeonidaMenu/src/vise/` en `libc/src/ol_freestanding_luau_libc.c` naar `LeonidaMenu/src/`.
 5. `make -j8 PADTICK=1 TICKDIV=10 VISE=1 PS5SDK=...` in `LeonidaMenu`; daarna `make -j8 NOPATCH=1 LOCKHOOK=1 MENU_ELF=... LEONIDA_SRC=...` in `LeonidaLoader`.
-6. `python3 tools/check_loader_blob.py --loader ... --menu ...`, daarna controle op grootte en sha256.
+6. `python3 check_no_ctors.py <menu-elf> <loader-elf>` vóór de blobcontrole en de SHA-256-controle. De actuele hashes staan in `build.sh`.
 
-## Verwachte uitkomst (huidige main; 00e9981 + Luau-heap via loader)
+## Startup-audit (VISE-link zonder CRT)
+
+`menu_entry` doorloopt geen constructorlijst. Ook een dump vol nullen bewijst niet dat
+zo'n lijst leeg is: bij menu `0351922b` waren alle 14 slots in `.ctors` nul op schijf,
+maar `.rela.dyn` vulde ze met 14 `_GLOBAL__sub_I_`-adressen. De guard leest daarom
+zowel de pointers als de relocaties en weigert ook losse `_GLOBAL__sub_I_`- en
+`__cxx_global_var_init`-symbolen. Controleer vóór strippen; pure nulvulling mag.
+
+| Bron (VM-bestanden onder `luau/VM/src/`) | Risico en maatregel |
+|---|---|
+| `lmem.cpp:198–217`, `menu-link/src-vise/vise_script_manager.c:414–418,443` | Hoog: zonder klassentabel faalt de allocator. De menubuild gebruikt alleen expliciete init vóór `lua_newstate`; de gewone hostbuild behoudt de constructor. |
+| `luau_embed.cpp:143`, `linit.cpp:120`, `lstate.cpp:193–198` | Directe VM-aanroepen omzeilen de scriptmanager. Extra controle vóór de eerste allocator-aanroep. |
+| `luau/Common/include/Luau/Common.h:89–108,188–194`, `lgc.cpp:22,26` | Registratie en versiebeheer van flags vereisten globale constructors. Alleen de menubuild gebruikt `constexpr`-defaults zonder het ongebruikte CLI-register en de versiesetters. |
+| `lfunc.cpp:10,332` | `LuauInlineHitsThreshold` hoort 32 te zijn, niet nul. Relevant bij actieve inline-feedback. De VM-test controleert de waarde. |
+| `lapi.cpp:23`, `lbuflib.cpp:11`, `ldebug.cpp:17`, `ldo.cpp:21–22`, `lgc.cpp:21,24–25`, `linit.cpp:9`, `lmathlib.cpp:22`, `lmem.cpp:12–13`, `lstate.cpp:17`, `lstring.cpp:10`, `lstrlib.cpp:11–12`, `lvmexecute.cpp:21–22`, `lvmload.cpp:20` | Alle 19 bool-flags starten op `false`. Geen wijziging van de waarden; dezelfde `constexpr`-oplossing voorkomt dynamische registratie. |
+| `lperf.cpp:66`, `lstrlib.cpp:851` | `period` en `specials` zijn de twee lokale C++-guards. Init bij eerste gebruik, geen CRT nodig. Met `-fno-threadsafe-statics` mag de eerste aanroep niet parallel gebeuren. |
+| `luau/Common/include/Luau/TimeTrace.h:84,215,220` | Lokale dynamische trace-tokens alleen met `LUAU_ENABLE_TIME_TRACE`; niet in deze link. |
+| `LeonidaMenu/src`, `LeonidaLoader/source`, VISE-glue, libc-shim en gelinkte SDK/deck-bronnen | Geen constructorattributen, expliciete opstartsecties, TLS of `atexit`/`__cxa_atexit` gevonden. C-statics vereisen geen dynamische initialisatie. |
+
+## Historische uitkomst (00e9981 + Luau-heap via loader)
 
 | Artefact | Grootte | sha256 |
 |---|---:|---|

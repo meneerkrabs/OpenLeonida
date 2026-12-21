@@ -195,13 +195,15 @@ struct SizeClassConfig
                 classForSize[size] = classForSize[size + 1];
     }
 
+#ifndef LUAU_NO_GLOBAL_CTORS
     SizeClassConfig()
     {
         init();
     }
+#endif
 };
 
-SizeClassConfig kSizeClassConfig;
+SizeClassConfig kSizeClassConfig{};
 
 /* Het menu is een freestanding shared object dat geen C++-statische constructors draait (geen
  * .init_array/.ctors-aanroep vanuit menu_entry). kSizeClassConfig bleef daardoor nul, wat

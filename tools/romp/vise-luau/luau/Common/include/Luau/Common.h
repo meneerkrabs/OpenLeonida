@@ -86,6 +86,17 @@ struct FValue
     FValue* next;
     unsigned int version = 0;
 
+#ifdef LUAU_NO_GLOBAL_CTORS
+    // The freestanding VM reads each flag directly. Keep its default (even nonzero
+    // ones) in the image; there is no CLI flag registry to enumerate or version.
+    constexpr FValue(const char* name, T def, bool dynamic)
+        : value(def)
+        , dynamic(dynamic)
+        , name(name)
+        , next(nullptr)
+    {
+    }
+#else
     FValue(const char* name, T def, bool dynamic)
         : value(def)
         , dynamic(dynamic)
@@ -94,6 +105,7 @@ struct FValue
     {
         list = this;
     }
+#endif
 
     LUAU_FORCEINLINE operator T() const
     {
@@ -173,9 +185,13 @@ struct FValueVersionSetter
     Luau::FValue<int> flag(#flag, def, true); \
     }
 
+#ifdef LUAU_NO_GLOBAL_CTORS
+#define LUAU_FLAGVERSION(flag, version) static_assert((version) != 0, "LUAU_FLAGVERSION version cannot be 0");
+#else
 #define LUAU_FLAGVERSION(flag, version) \
     static_assert((version) != 0, "LUAU_FLAGVERSION version cannot be 0"); \
     static Luau::FValueVersionSetter flag##_VersionSetter(#flag, version);
+#endif
 
 #if defined(__GNUC__)
 #define LUAU_PRINTF_ATTR(fmt, arg) __attribute__((format(printf, fmt, arg)))

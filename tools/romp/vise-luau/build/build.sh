@@ -88,7 +88,7 @@ if [ ! -x "$PROSPERO_DECK" ]; then
 fi
 ( cd "$DECK" && "$PROSPERO_DECK" -std=c11 -O2 -ffreestanding -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror -ffp-contract=off -fvisibility=hidden -fvisibility-nodllstorageclass=keep -ffunction-sections -fdata-sections -Iinclude -Isrc -I"$SDK/vendor/VISE/sdk/include" -c src/deck_plugin.c -o "$VISE_DIR/deck_plugin.o" )
 
-VMXX=(-isystem "$LLVM_CXX_INC" -include "$HERE/ps5_libcpp_config.h" -std=c++17 -Os -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY)
+VMXX=(-isystem "$LLVM_CXX_INC" -include "$HERE/ps5_libcpp_config.h" -std=c++17 -Os -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUAU_NO_GLOBAL_CTORS -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY)
 SOURCES=$(awk '/^target_sources\(Luau\.VM PRIVATE/{active=1} /^\)/{active=0} active && /\.cpp$/{print $1}' "$VISE_ROOT/luau/Sources.cmake")
 [ -n "$SOURCES" ] || { echo "geen Luau VM-bronnen in Sources.cmake" >&2; exit 1; }
 vm_objs=()
@@ -111,10 +111,11 @@ echo "[5/6] menu-ELF en loader bouwen"
 # De loader-build-id is bij lld standaard willekeurig (uuid); vastzetten op de noot van de 8b2a888-loader (--build-id=0x...) maakt de sha reproduceerbaar.
 ( cd "$WORK/LeonidaLoader" && SOURCE_DATE_EPOCH=${LOADER_SOURCE_DATE_EPOCH:-1797857026} make -j8 NOPATCH=1 LOCKHOOK=1 CC="$PROSPERO -Wl,--build-id=0x6de7b0b8ad1f1df3a3f7fdd66858ca0a" MENU_ELF="$WORK/LeonidaMenu/LeonidaMenu.elf" LEONIDA_SRC="$WORK/LeonidaMenu/src" )
 
-echo "[6/6] blobcontrole en verificatie"
+echo "[6/6] startupcontrole, blobcontrole en verificatie"
+python3 "$HERE/check_no_ctors.py" "$WORK/LeonidaMenu/LeonidaMenu.elf" "$WORK/LeonidaLoader/LeonidaLoader.elf"
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=0351922b80efe67db7ee193d75a5b4d87c9621d7e0da03ad78d6323fbddcad6c
-LOADER_SHA=89e2ee7c45ae946122d25bdd6e8e4e48955ee0c0a58f7ebdf955061e8c5f9413
+MENU_SHA=f0602dfd51687a1aa8af94dfe033a7faa2eb3d92da130ad55d09966eab7ba966
+LOADER_SHA=7c9c514c7f3d00317a7f205eebeff3a8815058022233d91181c3b0c24b4fc6f3
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"

@@ -87,6 +87,15 @@ jobs:
             tools/cruise_evidence/terminal250/test_route_check.py::Basis \
             --deselect tools/cruise_evidence/drift/test_quality.py::T::test_flatpair205_is_not_a_passing_drift_trial \
             --deselect tools/cruise_evidence/flatdeck/runtime/test_flatdeck_runtime.py::Replay
+      - name: Test ELF guard and Luau without global constructors
+        if: runner.os == 'Linux'
+        working-directory: tools/romp/vise-luau
+        run: |
+          python3 build/test_no_ctors.py
+          clang++ -std=c++17 -Os -DNDEBUG -DLUAU_NO_GLOBAL_CTORS -DLUA_USE_LONGJMP=1 \
+            -fno-threadsafe-statics -fno-exceptions -fno-rtti -Iluau/VM/include -Iluau/VM/src \
+            -Iluau/Common/include luau/VM/src/*.cpp build/test_vm_startup.cpp -o "$RUNNER_TEMP/test-vm"
+          "$RUNNER_TEMP/test-vm"
       - name: VISE and Luau host suites (normal and sanitizers)
         run: |
           ccache -z
