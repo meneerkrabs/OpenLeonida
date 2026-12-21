@@ -1,6 +1,9 @@
 name: Leonida portgen
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       version:
@@ -21,11 +24,23 @@ permissions:
 jobs:
   portgen:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
+    env:
+      COMPILER: tools/romp/vise-luau/build/compiler/luau-compile
+      INDEX: https://gta6.gg/wp-content/uploads/gta6gg-natives/index-20261129-0653901f-r2.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the vendored VISE host compiler and VM
+        working-directory: tools/romp/vise-luau
+        run: |
+          sh scripts/compiler.sh
+          cmake --build build/compiler --target Luau.VM --parallel 4
+      - name: Fetch the Native DB input (verified against inputs/SHA256SUMS by portgen)
+        run: |
+          curl -q -fsSL --retry 3 --max-time 45 --proto '=https' --proto-redir '=https' \
+            -o "$RUNNER_TEMP/gta6_natives.json" "$INDEX"
       - name: Validate inputs and generate the port plan
         env:
           VERSION: ${{ inputs.version }}
@@ -35,12 +50,21 @@ jobs:
         run: |
           set -euo pipefail
           version_re='^v?[0-9]+\.[0-9]+\.[0-9]+$'
+          common=(--scaffold --emit rust --luau-compile "$COMPILER" --native-index "$RUNNER_TEMP/gta6_natives.json")
+          if [[ $GITHUB_EVENT_NAME != workflow_dispatch ]]; then
+            for ref in data/parity/v*/rows.json; do
+              tag=$(basename "$(dirname "$ref")")
+              python3 tools/portgen/portgen.py --version "$tag" "${common[@]}"
+              cmp "$ref" "build/portgen/$tag/rows.json"
+            done
+            exit 0
+          fi
           if [[ ! $VERSION =~ $version_re ]]; then
             echo 'Expected version vX.Y.Z' >&2
             exit 2
           fi
           tag="v${VERSION#v}"
-          args=(--version "$tag" --scaffold --emit rust)
+          args=(--version "$tag" "${common[@]}")
           if [[ -n $PREVIOUS ]]; then
             if [[ $PREVIOUS != v0.6 && ! $PREVIOUS =~ $version_re ]]; then
               echo 'Invalid previous version' >&2
@@ -61,20 +85,29 @@ jobs:
             args+=("$RUNNER_TEMP/$asset")
           fi
           python3 tools/portgen/portgen.py "${args[@]}"
-      - name: Compile generated MenuItem rows and exercise dispatch guards
+      - name: Gate exact reference coverage, bytecode, VISE traces and C/Rust dispatch
         run: |
-          cc -std=c11 -Wall -Wextra -Werror -ILeonidaMenu/src build/portgen/*/test_dispatch.c -o "$RUNNER_TEMP/dispatch"
-          "$RUNNER_TEMP/dispatch"
-      - name: Compile no_std and compare the emitted table with the reference
-        run: |
+          set -euo pipefail
           rustc --version
-          python3 build/portgen/*/rust/test_rows.py
+          for dir in build/portgen/v*; do
+            ref="data/parity/${dir##*/}/rows.json"
+            if [[ $GITHUB_EVENT_NAME == workflow_dispatch && ! -f $ref ]]; then
+              ref="$dir/rows.json"  # newly imported ZIP, no committed release yet
+            fi
+            python3 tools/portgen/check_definition.py "$dir/definition" --reference "$ref" --luau-compile "$COMPILER"
+            bash tests/portgen/run_scripts.sh "$dir/definition"
+            for probe in "$dir"/{,definition/}test_dispatch.c; do
+              cc -std=c11 -Wall -Wextra -Werror -ILeonidaMenu/src "$probe" -o "$RUNNER_TEMP/dispatch"
+              "$RUNNER_TEMP/dispatch"
+            done
+            python3 "$dir/rust/test_rows.py"
+          done
       - name: Test the generator, importer and existing parity floors
         run: |
           python3 -m unittest discover -s tests/portgen -v
           python3 -m unittest discover -s tests/parity -v
           python3 tools/parity/check_parity.py --min-coverage 0
-      - name: Publish delta counts
+      - name: Publish full coverage and delta counts
         if: always()
         run: |
           if compgen -G 'build/portgen/*/summary.md' > /dev/null; then
@@ -87,5 +120,5 @@ jobs:
         with:
           name: leonida-portgen
           path: build/portgen/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14

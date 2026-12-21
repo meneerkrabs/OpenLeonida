@@ -1,0 +1,201 @@
+"""Full-inventory contract, independent of the delta and of in-game effects."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOLS = ROOT / "tools/portgen"
+REF = ROOT / "data/parity/v0.7.1/rows.json"
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def pair(item):
+    return item["page"], item["key"]
+
+
+class DefinitionTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        self.folder = self.out / "v0.7.1/definition"
+        self.cli = [sys.executable, TOOLS / "portgen.py", "--out", self.out, "--version", "v0.7.1"]
+
+    def generate(self, *args):
+        subprocess.run([*self.cli, *args], check=True, capture_output=True)
+        self.assertTrue((self.folder / "definition.json").is_file())
+        self.rows = {pair(row): row for row in load(self.folder / "definition.json")["rows"]}
+
+    def test_exact_release_even_without_delta(self):
+        old = self.out / "old.json"
+        old.write_text(REF.read_text().replace('"v0.7.1"', '"v0.7.0"'))
+        self.generate("--previous", old)
+        self.assertFalse(load(self.folder.parent / "todo.json")["items"])
+        expected = {pair(r) for r in load(REF)["rows"]}
+        self.assertEqual(len(expected), 930)
+        self.assertEqual(set(self.rows), expected)
+        self.assertEqual([pair(x) for x in load(self.folder / "cases.json")], sorted(expected))
+        report = load(self.folder / "coverage.json")
+        self.assertEqual(report["rows"], 930)
+        self.assertEqual(report["kinds"]["mdsl"], 656)
+        self.assertEqual(report["mdsl"]["native_call"], 8)
+        self.assertEqual(sum(report["kinds"].values()), 930)
+        self.assertEqual(len(report["unreachable"]), 12)
+        self.assertEqual(self.rows["Settings", "Saved settings"]["action"]["mode"], "display")
+        self.assertEqual(self.rows["Saved locations", "Save current position"]["action"]["action"], 206)
+        self.assertEqual(self.rows["Teleport Menu", "Save current position"]["action"]["action"], 6)
+        for p, code in [(("Weather Menu", "Clouds"), "ambiguous"),
+                        (("Mission Replay", "Chapter 1"), "blocked"),
+                        (("Weapon Menu", "Give as pickup"), "new_action_type")]:
+            action = self.rows[p]["action"]
+            self.assertEqual(action["op"], "unresolved")
+            self.assertEqual(action["code"], code)
+            self.assertTrue(action["reason"].strip())
+            self.assertFalse(action["enabled"])
+
+    def test_scoped_dynamic_dispatch_and_macro_arguments(self):
+        self.generate()
+        for page, key, src, op, arg in [
+                ("Garage slot", "Clear this slot", 186, 51, 4),
+                ("Garage slot", "Save current car here", 186, 51, 2),
+                ("Garage slot", "Spawn saved car", 186, 51, 3),
+                ("Towing", "Tow hook (large)", 78, 228, 17),
+                ("Remove Entities", "Delete last object", 75, 222, 1),
+                ("Animations Menu", "Stop animation", 67, 53, 5),
+                ("Player Model Menu", "Back to my character", 136, 50, 2),
+                ("View & Camera", "Reset FOV", 98, 59, 0)]:
+            with self.subTest(page=page, key=key):
+                a = self.rows[page, key]["action"]
+                self.assertEqual(a["op"], "menu_dispatch")
+                self.assertEqual((a["source"], a["action"], a["arg"]), (src, op, arg))
+        binary = self.out / "dispatch"
+        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "LeonidaMenu/src",
+                        self.folder / "test_dispatch.c", "-o", binary], check=True)
+        subprocess.run([binary], check=True)
+
+    def test_hash_recipes_are_scoped_and_disabled_on_missing_metadata(self):
+        self.generate()
+        recipes = {p: r for p, r in self.rows.items() if r["kind"] == "run_lua_script"}
+        self.assertIn(("Vehicle Menu", "Fix engine"), recipes)
+        self.assertIn(("Body, look, sound", "Clear blood"), recipes)
+        self.assertIn(("Wanted Level Menu", "Clear wanted level"), recipes)
+        self.assertNotIn(("Self Menu", "Full heal"), recipes)
+        for p, row in recipes.items():
+            with self.subTest(pair=p):
+                self.assertEqual(row["when"], "scripts_enabled")
+                a = row["action"]
+                code = (self.folder / a["source"]).read_text()
+                self.assertIn("vise.native.available()", code)
+                self.assertEqual(code.count("vise.native.call("), len(a["calls"]))
+                for call in a["calls"]:
+                    self.assertRegex(call["hash"], "^0x[0-9A-F]{16}$")
+                    self.assertIn(f'vise.native.call("{call["hash"]}", "{call["abi"]}"', code)
+        self.assertEqual([c["hash"] for c in recipes["Vehicle Menu", "Fix engine"]["action"]["calls"]],
+                         ["0x6471F11FF69D8A77", "0xE5D157829F6B52FE", "0x74B9AB107423A466"])
+        for page in ("Alien & UFO", "Post Effects Camera Menu"):
+            self.assertEqual(recipes[page, "Clear effect"]["action"]["calls"],
+                             [{"hash": "0x29CB6E04F1C0B50D", "abi": "->"}])
+        for key in ("+1 hour", "-1 hour"):
+            self.assertEqual(recipes["Time Menu", key]["action"]["calls"][-1]["hash"], "0x04D21127C5AD3A60")
+        bad = self.out / "index.json"
+        bad.write_text('{"rows": []}')
+        failed = subprocess.run([*self.cli, "--native-index", bad], text=True, capture_output=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("native index", failed.stderr)
+        self.assertTrue((self.folder / "definition.json").exists())
+
+    def test_gate_compares_reference_not_totals_or_self_report(self):
+        self.generate()
+        checker = TOOLS / "check_definition.py"
+        self.assertTrue(checker.exists())
+        command = [sys.executable, checker, self.folder, "--reference", REF]
+        good = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertIn("930/930", good.stdout)
+        path = self.folder / "definition.json"
+        full = load(path)
+        rows = full["rows"]
+        missing = [*rows[:-1], rows[0]]
+        item = next(x for x in rows if x["kind"] == "unresolved")
+        blank = dict(item, action=dict(item["action"], reason=" "))
+        for broken in (rows[:-1], missing, [blank if r == item else r for r in rows]):
+            path.write_text(json.dumps(dict(full, rows=broken)))
+            bad = subprocess.run(command, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+        path.write_text(json.dumps(full, ensure_ascii=False, indent=2) + "\n")
+        for name in ("cases.json", "coverage.json", "menu_rows.h", "scripts/fix.luau"):
+            with self.subTest(name=name):
+                file = self.folder / name
+                saved = file.read_bytes()
+                file.unlink()
+                self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+                file.write_bytes(saved)
+        script = self.folder / "scripts/fix.luau"
+        script.write_text("return function() return true end\n")
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        script.with_suffix(".luauc").write_bytes(b"old")
+        self.generate()
+        self.assertFalse(script.with_suffix(".luauc").exists())
+        self.assertIn("vise.native.call", script.read_text())
+
+    def test_bad_compiler_cannot_publish(self):
+        proc = subprocess.run([*self.cli, "--luau-compile", "/usr/bin/true"], text=True, capture_output=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("invalid Luau bytecode", proc.stderr)
+        self.assertFalse(self.folder.exists())
+
+    def test_per_row_contract_rejects_missing_script_and_wrong_menu_index(self):
+        self.generate()
+        sys.path.insert(0, str(TOOLS))
+        self.addCleanup(sys.path.remove, str(TOOLS))
+        import portgen
+        definition = portgen.definition
+        ref = load(REF)
+        pages = definition.mdsl.classify(ref)["pages"]
+        source = self.folder / "scripts/wash.luau"
+        original = source.read_bytes()
+        source.unlink()
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            definition.verify(self.folder, ref, pages)
+        source.write_bytes(original)
+        row = self.rows["Towing", "Tow hook"]
+        row["action"]["index"] = 0
+        rows = list(self.rows.values())
+        (self.folder / "definition.json").write_text(json.dumps(dict(schema=1, version=ref["version"], rows=rows)))
+        (self.folder / "cases.json").write_text(json.dumps([definition.case(r) for r in rows]))
+        with self.assertRaisesRegex(ValueError, "dispatch"):
+            definition.verify(self.folder, ref, pages)
+
+    def test_partial_evidence_stays_a_disabled_explanation(self):
+        self.generate()
+        for p, detail in [(("Hunger & thirst", "Show bars"), "HUD"),
+                          (("Bodyguard Menu", "Delete this guard"), "roster"),
+                          (("Weapon Menu", "Give as pickup"), "selected weapon"),
+                          (("Self Menu", "Full heal"), "menu_self.c:")]:
+            with self.subTest(pair=p):
+                action = self.rows[p]["action"]
+                self.assertFalse(action["enabled"])
+                self.assertIn(detail, action["reason"])
+        self.assertEqual(self.rows["Radio Menu", "Volume (%)"]["config"], "radioVolume")
+        self.assertEqual(self.rows["Hunger & thirst", "Show bars"]["action"]["requires"], "toggle")
+        self.assertEqual(load(self.folder / "coverage.json")["kinds"],
+                         {"mdsl": 656, "menu_dispatch": 109, "run_lua_script": 11, "unresolved": 154})
+
+    def test_existing_operation_is_reusable_not_a_label_lookup(self):
+        sys.path.insert(0, str(TOOLS))
+        self.addCleanup(sys.path.remove, str(TOOLS))
+        import recipes
+        # Input to the recipe stage after the exact pair has a unique C match.
+        route = dict(mode="auto", type=0, action=22, arg=100)
+        task = dict(key="Another label for the same C operation", action=route)
+        self.assertIsNone(recipes.emit(self.out, task, "kPostFx"))
+        task["action"]["mode"] = "blocked"
+        self.assertIsNone(recipes.emit(self.out, task, "kTime"))
+        task["action"]["mode"] = "auto"
+        self.assertIsNotNone(recipes.emit(self.out, task, "kTime"))

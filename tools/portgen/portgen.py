@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import sqlite3
 import tempfile
 import zipfile
 
@@ -14,6 +15,8 @@ import check_parity as parity  # type: ignore[import-not-found]
 import import_reference as importer  # type: ignore[import-not-found]
 import actions
 import c_menu
+import definition
+import recipes
 import plan
 import rust
 
@@ -111,6 +114,7 @@ def reference(args, dest, evidence):
 
 
 def generate(args, dest):
+    recipes.verify_natives(args.db, args.native_index)
     evidence = parity.inventory(ROOT)
     old, new = reference(args, dest, evidence)
     diff = plan.delta(old, new)
@@ -131,6 +135,7 @@ def generate(args, dest):
         rust.emit(dest / "rust", spec)
     parity.save(dest / "delta.json", diff)
     summary, details = plan.reports(diff, report["totals"]["implemented"], spec)
+    summary += definition.emit(dest / "definition", new, evidence, args.luau_compile)
     (dest / "summary.md").write_text(summary, encoding="utf-8")
     (dest / "delta.md").write_text(details, encoding="utf-8")
     return summary
@@ -147,6 +152,13 @@ def publish(args):
         dest.mkdir()
         summary = generate(args, dest)
         out.mkdir(exist_ok=True)
+        # Source-only runs must not leave older bytecode/scripts active.
+        scripts = out / "definition/scripts"
+        if scripts.is_symlink() or (out / "definition").is_symlink():
+            raise ValueError("refusing symlinked definition output")
+        for path in scripts.glob("*.luau*"):
+            if path.suffix in (".luau", ".luauc") and not (dest / path.relative_to(out)).exists():
+                path.unlink()
         for optional in ("baseline.json", "scaffolds/test_delta.py", "rust/menu_rows.rs", "rust/test_rows.py"):
             if not (dest / optional).exists():
                 (out / optional).unlink(missing_ok=True)
@@ -175,10 +187,13 @@ def main():
     parser.add_argument("--scaffold", action="store_true", help="generate red row tests outside discovery")
     parser.add_argument("--apply", action="store_true", help="install reviewed rows and baseline")
     parser.add_argument("--emit", choices=["rust"], help="emit a no_std row table and host test")
+    parser.add_argument("--db", type=Path, help="check reviewed hashes and signatures against read-only SQLite")
+    parser.add_argument("--native-index", type=Path, help="verify the pinned gta6.gg index as in Native DB CI")
+    parser.add_argument("--luau-compile", type=Path, help="also emit bytecode with the trusted VISE host compiler")
     args = parser.parse_args()
     try:
         publish(args)
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError, zipfile.BadZipFile,
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, sqlite3.Error, zipfile.BadZipFile,
             argparse.ArgumentTypeError) as error:
         parser.error(str(error))
 

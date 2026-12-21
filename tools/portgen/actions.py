@@ -21,6 +21,22 @@ DYNAMIC = {
     "Saved outfits (XML)": "COMMUNITY_OUTFIT_MENU_PAGE", "Outfit presets": "OL_PM_PRESETS_PAGE",
     "Spooner maps": "XML_SLOTS_MAPS_PAGE", "Spooner vehicles": "XML_SLOTS_VEHICLES_PAGE",
 }
+# A parity group can combine several live pages (e.g. kPlayer and kPmOptions).
+# Bind the owning registry table, not a similarly titled static page.
+TABLE_PAGES = {
+    "kBodyguardAnimations": "BODYGUARD_ANIMATIONS_PAGE", "kBodyguardFace": "BODYGUARD_FACE_PAGE",
+    "kBodyguardAttackers": "BODYGUARD_ATTACKERS_PAGE", "kBodyguardOtherPeds": "BODYGUARD_OTHER_PEDS_PAGE",
+    "kBodyguardPlayerActions": "BODYGUARD_PLAYER_ACTIONS_PAGE", "kSelfLook": "OL_SELF_LOOK_PAGE",
+    "kPmOptions": "OL_PM_OPTIONS_PAGE", "kPmJason": "OL_PM_JASON_PAGE", "kPmLucia": "OL_PM_LUCIA_PAGE",
+    "kCameraView": "CAMERA_VIEW_PAGE", "kCameraGrading": "CAMERA_GRADING_PAGE",
+    "kGamemods228": "GAMEMODS_PAGE_228", "kIpl219": "IPL_PAGE_219", "kParticles156": "PARTICLES_PAGE_156",
+    "kOlSettingsLayout": "OL_SETTINGS_LAYOUT_PAGE", "kXmlOutfitSlot": "XML_SLOTS_OUTFIT_PAGE",
+    "kSpoonerRoot": "SPOONER_MENU_PAGE_OBJECTS", "kSpoonerRemove": "SPOONER_MENU_PAGE_REMOVE",
+    "kSpoonerTowing": "SPOONER_MENU_PAGE_TOWING", "kWorldRestPedGod": "OL_WORLD_PED_GOD_PAGE",
+    "kTeleportRestVehicles": "TELEPORT_REST_VEHICLES_PAGE", "kVehsubExtras": "OL_VEHSUB_EXTRAS_PAGE",
+    "kVehsubSpawnOptions": "OL_VEHSUB_SPAWN_OPTIONS_PAGE", "kVehsubStance": "OL_VEHSUB_STANCE_PAGE",
+    "kWantedRows": "WANTED_MENU_PAGE",
+}
 # Explicit aliases, never fuzzy matches. Position here saves an XML file, NOT
 # Teleport Menu's action 6. Cross uses the current dynamic row, not index zero.
 INLINE = {
@@ -61,6 +77,18 @@ def catalog(root):
         for name, n in re.findall(r"\b([A-Z_0-9]*PAGE[A-Z_0-9]*)\s*=\s*(\d+)\s*[,}]", header):
             symbols[name].add(int(n))
 
+        if path.name == "spooner_browser.h":
+            for name, n in re.findall(r"\b(OL_SPOONER_\w+)\s*=\s*(\d+)\s*[,}]", header):
+                symbols[name].add(int(n))
+        if path.name == "spooner_menu.h":
+            # Accept only the simple, contiguous action enum. Never skip a member.
+            match = re.search(r"enum\s*\{\s*(SPOONER_MENU_ACTION_\w+)\s*=\s*(\d+)\s*,"
+                              r"((?:\s*SPOONER_MENU_ACTION_\w+\s*,)*)\s*\}", header)
+            if match:
+                names = [match[1]] + re.findall(r"SPOONER_MENU_ACTION_\w+", match[3])
+                for n, name in enumerate(names, int(match[2])):
+                    symbols[name].add(n)
+
     def number(token):
         if re.fullmatch(r"-?\d+", token):
             return int(token)
@@ -77,7 +105,13 @@ def catalog(root):
     for path in sorted((src / "tables").glob("menu_*.*")):
         if path.name == "menu_objectdb.c" or path.suffix not in (".c", ".inc"):
             continue
-        for table, key, fields, pending, line in rows(path.read_text()):
+        text = path.read_text()
+        lines = text.splitlines()
+        for table, key, fields, pending, line in rows(text):
+            # The parity parser needs only CMD's action. Dispatch needs arg too.
+            if path.name == "menu_xml_slots.c" and "CMD(" in lines[line - 1]:
+                arg = re.search(r",\s*(-?\d+)\s*\)\s*,", lines[line - 1])
+                fields["arg"] = arg[1] if arg else ""
             if table in pages:
                 bindings[pages[table], key].append((table, fields, pending, f"{path.name}:{line}"))
     with (root / "tests/data/v06_rows.csv").open(encoding="utf-8", newline="") as stream:
@@ -104,9 +138,11 @@ def resolve(task, ids, bindings, blocked, number, src):
     options = bindings.get(pair, [])
     if len(options) == 1:
         table, fields, pending, where = options[0]
+        if table in TABLE_PAGES:
+            source = number(TABLE_PAGES[table])
         typ, action, arg, target = [number(fields.get(k, "0")) for k in ("type", "action", "arg", "page")]
         if pending or (table, key) in blocked:
-            return route("blocked", typ, blocked.get((table, key), "pending effect"), action, arg, target)
+            return route("blocked", typ, blocked.get((table, key), "pending effect: " + where), action, arg, target)
         # The static parity scanner does not follow enqueue(). The queue accepts
         # precisely these two pairs on this page. Never synthesize a command.
         queue = (table == "kViceOnline" and action == 57 and (key, arg) in

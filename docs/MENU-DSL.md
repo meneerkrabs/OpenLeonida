@@ -117,6 +117,13 @@ unresolved. `config` alone never implies a toggle.
 70 without a table match, 8 ambiguous pairs and 196 without a supported
 mapping, including browse-only and external/dynamic destinations. The marker
 means “needs a mapping or new action type”, not 274 distinct new primitives.
+[Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
+a separate definition for **930/930** pairs in one run. For those 274 rows it
+emits 109 `menu_dispatch` descriptors, 11 `run_lua_script` descriptors and 154
+disabled `unresolved` descriptors with reasons. These are offline fallbacks,
+**not** additional MDSL v1 opcodes or native permissions. The wire marker
+remains disabled; the installed runtime does not load the sidecar.
+
 The inferred graph reaches 89 pages (864 rows) from page zero ignoring visibility;
 `summary.json` names the other 12. They remain addressable by index. The counts
 below describe **descriptor shapes**, not the [static parity gate](PARITY-CI.md)
