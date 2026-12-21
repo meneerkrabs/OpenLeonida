@@ -1,6 +1,5 @@
 /* Teleport > Map locations: pure half (contract: maploc.h). Freestanding. */
 #include "maploc.h"
-extern void *malloc(unsigned long);
 #include <stddef.h>
 
 static const char* const kClubs[] = {"strip", "club", "nightclub", "bar", 0};
@@ -95,9 +94,7 @@ void maploc_tick(void)
 	bool due = last_cat != g_maplocCat || (g_page == 49 && !(g_frame & 31) && g_frame != last_frame);
 	if (last_cat != g_maplocCat) scanned = false;
 	if (!due || !maploc_game_player(&player_x, &player_y)) return;
-	static MaplocBlip *blips;
-	if (!blips) blips = (MaplocBlip *)malloc(4096 * sizeof(MaplocBlip));
-	if (!blips) return;
+	static MaplocBlip blips[4096];
 	int n = maploc_game_blips(blips, 4096);
 	found = maploc_select(blips, n, (int)g_maplocCat, player_x, player_y, hits, MAPLOC_MAX, maploc_sprite_name, 0);
 	scanned = true; last_cat = g_maplocCat; last_frame = g_frame;
