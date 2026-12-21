@@ -934,9 +934,10 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
-	/* Image en Luau/libc-heap (512 KiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
-	 * image_size. De ctrl-page gaat daarna via dbg_alloc_hinted op CTRL_ADDR (4 allocaties totaal). */
-	uint64_t tramp = 0, ext = 0, image = 0;
+	/* Image en Luau/libc-heap als aparte dbg_alloc-blokken: één blok van image_size + heap
+	 * (3,7-4,8 MiB) weigerde de debugserver (IMAGE 0x0, alloc failed), terwijl 0x310000 eerder
+	 * nog paste. De ctrl-page gaat via dbg_alloc_hinted op CTRL_ADDR (5 allocaties totaal). */
+	uint64_t tramp = 0, ext = 0, image = 0, heap = 0;
 	for (int i = 0; i < 3; ++i) {
 		uint64_t a = dbg_alloc(PID, 0x4000);
 		if (a >= 0x4000 && !(a & 0xfff)) { tramp = a; break; }
@@ -946,15 +947,20 @@ int main(void)
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp) { ext = a; break; }
 	}
 	for (int i = 0; i < 3; ++i) {
-		uint64_t a = dbg_alloc(PID, (uint64_t)image_size + LIBC_HEAP_SIZE);
+		uint64_t a = dbg_alloc(PID, image_size);
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext) { image = a; break; }
 	}
+	for (int i = 0; i < 4; ++i) {
+		uint64_t a = dbg_alloc(PID, LIBC_HEAP_SIZE);
+		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext && a != image &&
+		    !(a < image + image_size && a + LIBC_HEAP_SIZE > image)) { heap = a; break; }
+	}
 	uint64_t ctrl = dbg_alloc_hinted(PID, CTRL_ADDR, CTRL_PAGE_SIZE);
-	uint64_t libc_heap = image ? image + image_size : 0;
+	uint64_t libc_heap = heap;
 
 	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx ctrl 0x%lx", image, tramp, ext, libc_heap, ctrl);
 	LOG(msg);
-	if (!image || !tramp || !ext || !ctrl) {
+	if (!image || !tramp || !ext || !ctrl || !heap) {
 		LOG("alloc failed");
 		return 3;
 	}
@@ -962,7 +968,7 @@ int main(void)
 		LOG("control page did not land at 0x9200000000 - cannot continue");
 		return 4;
 	}
-	if (libc_heap != image + image_size || (libc_heap & 0x3fff) ||
+	if ((libc_heap & 0xfff) ||
 	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + LIBC_HEAP_SIZE > CTRL_ADDR)) {
 		LOG("heap allocation invalid - not patching");
 		return 5;
@@ -975,7 +981,8 @@ int main(void)
 		LOG("trampoline allocation invalid - not patching");
 		return 5;
 	}
-	if (!dbg_protect_range(PID, image, image_size + LIBC_HEAP_SIZE)) LOG("warn: image protect failed");
+	if (!dbg_protect_range(PID, image, image_size)) LOG("warn: image protect failed");
+	(void)dbg_protect_range(PID, libc_heap, LIBC_HEAP_SIZE);
 	(void)dbg_protect_range(PID, ctrl, CTRL_PAGE_SIZE);
 	(void)dbg_protect_range(PID, tramp, 0x4000);
 
