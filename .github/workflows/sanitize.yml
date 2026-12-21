@@ -1,0 +1,92 @@
+name: Sanitize
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/sanitize.yml'
+      - 'tools/romp/sdk-integratie/**'
+      - 'tools/romp/vise-luau/**'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanitize-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asan-ubsan:
+    name: Host fixture with AddressSanitizer and UndefinedBehaviorSanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install clang and sanitizer runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clang libclang-rt-dev
+          clang --version
+      - name: Build host fixture with ASan+UBSan
+        working-directory: tools/romp/vise-luau
+        shell: bash
+        run: |
+          set -euo pipefail
+          opts=(-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all)
+          vflags=(-std=c++17 "${opts[@]}" -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti
+                  -fno-threadsafe-statics -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"'
+                  -DLE_BYTECODE_ONLY -I. -Iluau/VM/include -Iluau/Common/include)
+          mkdir -p build/san/vm/VM/src
+          pids=()
+          while IFS= read -r src; do
+            out="build/san/vm/${src%.cpp}.o"
+            mkdir -p "$(dirname "$out")"
+            clang++ "${vflags[@]}" -c "luau/$src" -o "$out" &
+            pids+=($!)
+            if [ "${#pids[@]}" -ge 8 ]; then
+              wait "${pids[0]}"
+              pids=("${pids[@]:1}")
+            fi
+          done < <(awk '/^target_sources\(Luau\.VM PRIVATE/{active=1} /^\)/{active=0} active && /\.cpp$/{print $1}' luau/Sources.cmake)
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          flags=(-std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror
+                 -I. -Ibindings/src -Iloader/src -I../sdk-integratie/include
+                 -I../sdk-integratie/vendor/VISE/sdk/include
+                 -isystem luau/VM/include -isystem luau/Compiler/include)
+          clang "${flags[@]}" "${opts[@]}" -c bindings/src/vise_lua_bindings.c -o build/san/bindings.o
+          clang++ -std=c++17 -I. -isystem luau/VM/include -isystem luau/Common/include \
+            -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY -Wall -Wextra -Werror \
+            "${opts[@]}" -c luau_embed.cpp -o build/san/embed.o
+          clang "${flags[@]}" "${opts[@]}" -c loader/src/vise_script_manager.c -o build/san/manager.o
+          clang "${flags[@]}" "${opts[@]}" -c ../sdk-integratie/src/ps5_vise_host.c -o build/san/host.o
+          clang "${flags[@]}" "${opts[@]}" -c tests/host_fixture.c -o build/san/fixture.o
+          clang++ "${opts[@]}" build/san/{manager,bindings,host,fixture,embed}.o \
+            build/san/vm/VM/src/*.o -lm -o build/san/fixture
+      - name: Run host fixture (ASan+UBSan)
+        working-directory: tools/romp/vise-luau
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./build/san/fixture | tee build/san-fixture.log
+          grep -qx 'HOST FIXTURE PASS checks=136 logs=123' build/san-fixture.log
+      - name: Build and run randomized input test (30 s, non-blocking)
+        working-directory: tools/romp/vise-luau
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          opts=(-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all)
+          flags=(-std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror
+                 -I. -Ibindings/src -Iloader/src -I../sdk-integratie/include
+                 -I../sdk-integratie/vendor/VISE/sdk/include
+                 -isystem luau/VM/include -isystem luau/Compiler/include)
+          clang "${flags[@]}" "${opts[@]}" -c tests/fuzz_input.c -o build/san/fuzz_input.o
+          clang++ "${opts[@]}" build/san/{bindings,host,fuzz_input,embed}.o \
+            build/san/vm/VM/src/*.o -lm -o build/san/fuzz_input
+          ./build/san/fuzz_input 30 | tee build/san-fuzz-input.log
+          grep -q '^FUZZ_INPUT PASS ' build/san-fuzz-input.log
