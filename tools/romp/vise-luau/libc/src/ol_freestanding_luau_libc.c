@@ -117,12 +117,18 @@ static void merge(blk *b) { blk *n; while (!b->used && (n = nextb(b)) && !n->use
  * geeft 1 terug als de arena is overgenomen. */
 int ol_libc_set_arena(void *p, size_t n)
 {
-    if (g_arena_init) return 0;
     if (p && ((uintptr_t)p & 15)) return 0;
     if (n < OL_LIBC_ARENA_MIN || n > OL_LIBC_ARENA_MAX) return 0;
     n &= ~(size_t)15;
     if (!p) return 0;
+    if (g_arena_init) {
+        /* De noodpoot is al gebruikt (menu draaide al vóór VISE_GO): mag alleen plaatsmaken
+         * zolang er geen levende blokken zijn en de huidige arena de statische fallback is. */
+        if (g_arena != g_fallback || g_cur != 0) return 0;
+        g_arena_init = 0;
+    }
     g_arena = (unsigned char *)p; g_arena_size = n;
+    arena_init();
     return 1;
 }
 void *malloc(size_t n)
