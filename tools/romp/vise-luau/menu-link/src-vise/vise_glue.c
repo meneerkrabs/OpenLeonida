@@ -93,6 +93,7 @@ static int script_provider(void *ud, const char *dir, size_t idx, vise_script_fi
 	out->size = e->size;
 	return 1;
 }
+static unsigned s_dbg_code;
 static struct {
 	int state; /* 0 idle, 1 list posted, 2 reading, 3 done, 4 read retry */
 	unsigned attempts, count, next, used, total;
@@ -106,14 +107,14 @@ static void fs_read_done(const OlFsResult *r, void *user)
 {
 	(void)user;
 	if (!r->ok) {
-		glue_log(VISE_LOG_ERROR, "scripts: read failed");
+		s_dbg_code = 0x11; glue_log(VISE_LOG_ERROR, "scripts: read failed");
 		s_fs.next++;
 		fs_read_next();
 		return;
 	}
 	if (!r->len || r->total > SCRIPT_BYTES_MAX || r->len > SCRIPT_BYTES_MAX - s_fs.used ||
 	    (!s_fs.bytes && !(s_fs.bytes = (unsigned char *)malloc(SCRIPT_BYTES_MAX)))) {
-		glue_log(VISE_LOG_ERROR, "scripts: bytecode limit");
+		s_dbg_code = 0x12; glue_log(VISE_LOG_ERROR, "scripts: bytecode limit");
 		s_fs.next++;
 		fs_read_next();
 		return;
@@ -126,7 +127,8 @@ static void fs_read_done(const OlFsResult *r, void *user)
 		return;
 	}
 	if (!vise_script_manager_load_bytecode(s_mgr, s_fs.current, s_fs.bytes, s_fs.used))
-		glue_log(VISE_LOG_ERROR, "scripts: load failed");
+		{ s_dbg_code = 0x13; glue_log(VISE_LOG_ERROR, "scripts: load failed"); }
+	else s_dbg_code = 0x01;
 	s_fs.next++;
 	fs_read_next();
 }
@@ -157,7 +159,7 @@ static void fs_list_done(const OlFsResult *r, void *user)
 	s_fs.next = 0;
 	if (!r->ok) {
 		if ((r->error && text_eq(r->error, "open")) || ++s_fs.attempts >= 40) {
-			glue_log(VISE_LOG_ERROR, "scripts: file service unavailable, CTRL buffer only");
+			{ s_dbg_code = 0x10; glue_log(VISE_LOG_ERROR, "scripts: file service unavailable, CTRL buffer only"); }
 			s_fs.state = 3;
 		} else
 			s_fs.state = 0;
@@ -337,6 +339,6 @@ void ol_vise_tick(void)
 	if (dt > 1.0) dt = 1.0; /* na laadscherm of pauze geen sprong */
 	ps5_vise_host_run_ticks(&s_host, dt);
 	{ unsigned st = 0; unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
-	  if (c) { if (ol_vise_manager_status(&st) == VISE_OK) { uint32_t v = (uint32_t)st; __builtin_memcpy(c + 0x1a0, &v, 4); } } }
+	  if (c) { uint32_t v = 0, d = s_dbg_code; if (ol_vise_manager_status(&st) == VISE_OK) v = (uint32_t)st; __builtin_memcpy(c + 0x1a0, &v, 4); __builtin_memcpy(c + 0x1a4, &d, 4); } }
 	scripts_fs_tick();
 }

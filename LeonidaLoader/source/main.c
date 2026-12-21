@@ -645,7 +645,7 @@ static void tick_watch(uint64_t image)
 		char m[96];
 		snprintf(m, sizeof m, "%s, ticks/passed/calls", name[g_tw.verdict]);
 		LOG3(m, w.ticks, w.passed, w.calls);
-		{ uint32_t vt = 0; if (dbg_read(PID, CTRL_ADDR + 0x1a0u, &vt, sizeof vt)) { uint32_t z = 0; LOG3("vise script ticks", vt, z, z); } }
+		{ uint32_t vt = 0, vc = 0; if (dbg_read(PID, CTRL_ADDR + 0x1a0u, &vt, sizeof vt)) { dbg_read(PID, CTRL_ADDR + 0x1a4u, &vc, sizeof vc); LOG3("vise ticks/code", vt, vc, 0); } }
 	}
 }
 
