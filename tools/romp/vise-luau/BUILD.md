@@ -200,3 +200,27 @@ weer op b307dc6 gezet (menu blijft daarmee `03554b8e`).
 `OK: herbouw komt byte-identiek terug`. Menu `03554b8e5791998d25e04f267c9c8b0c77559e647c91138296805963f889f962`
 (2.643.744 B, ongewijzigd); loader `80d77d46c5be486b2bba6495c73fee434cbb2a2794cc80819e8d9abf2e4e8881`
 (2.804.440 B).
+
+## Restore-fix 21-12 (magic@prebridge weg, repair-write faalde)
+
+**Bevinding.** `image_restore_data()` (ce71482, `main.c` r.292) schrijft de file-backed PT_LOAD die
+`MENU_SYM_ol_rpc_box` bevat (vaddr `0x228000`, `p_filesz` `0x32d58`) uit de lokale, ge-reloceerde
+image via `dbg_write_image()` → `dbg_write()` in blokken van `0x10000`; `dbg_write()` controleert
+send_cmd, de status vóór de data, send_all en de eindstatus. De enige protect op de image is
+`dbg_protect(PID, image, image_size + LIBC_HEAP_SIZE)` (prot 7) vóór de eerste write (r.875); de
+returnwaarde werd weggegooid. Nergens in de menu-runtime (`LeonidaMenu/src`), ol_vise_glue of de
+loader wordt een imagepagina daarna nog van protect veranderd; de repair deed dus geen protect
+vooraf. Weigert de debug-server een write op een read-only pagina, dan geeft `dbg_write_image`
+false en blijft de magic 0 (`magic@prebridge-restored ok/lo/hi 1 0 0`).
+
+**Fix.** `image_restore_data()` is nu protect → write → readback: pagina's van het datasegment
+opnieuw RWX (`dbg_protect(PID, page, page-aligned len)`), dan `dbg_write_image`, dan `dbg_read`
+van `ol_rpc_box` en alleen true bij `OL_RPC_MAGIC`. Foutpaden loggen
+`warn: image restore protect failed` / `warn: image restore write failed` /
+`warn: image restore segment not found`; `dbg_write_image` logt een geweigerd blok met
+`warn: dbg_write chunk failed off/len/total`, en de eerste protect logt `warn: image protect failed`.
+Zo wijst het consolelog de stap aan die faalt (protectstatus, write-blok/offset of readback).
+
+**Verificatie.** `./build/build.sh`: menu `03554b8e...` (ongewijzigd), loader
+`360916b406ba1848274cd97d8abbe59c1bec499d3396acc170c62136b74e9f3d` (2.804.440 B), blobcheck
+rc 0 `GELIJK`; daarna `OK: herbouw komt byte-identiek terug`.
