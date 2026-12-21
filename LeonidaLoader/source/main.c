@@ -938,6 +938,7 @@ int main(void)
 	 * (3,7-4,8 MiB) weigerde de debugserver (IMAGE 0x0, alloc failed), terwijl 0x310000 eerder
 	 * nog paste. De ctrl-page gaat via dbg_alloc_hinted op CTRL_ADDR (5 allocaties totaal). */
 	uint64_t tramp = 0, ext = 0, image = 0, heap = 0;
+	uint32_t libc_heap_size = 0;
 	for (int i = 0; i < 3; ++i) {
 		uint64_t a = dbg_alloc(PID, 0x4000);
 		if (a >= 0x4000 && !(a & 0xfff)) { tramp = a; break; }
@@ -950,15 +951,24 @@ int main(void)
 		uint64_t a = dbg_alloc(PID, image_size);
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext) { image = a; break; }
 	}
-	for (int i = 0; i < 4; ++i) {
-		uint64_t a = dbg_alloc(PID, LIBC_HEAP_SIZE);
-		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext && a != image &&
-		    !(a < image + image_size && a + LIBC_HEAP_SIZE > image)) { heap = a; break; }
+	/* Heap in een eigen dbg_alloc; enkele kandidaten aflopend, want de arena weigerde 1 MiB
+	 * terwijl de image-alloc van 2,6 MiB wel slaagde. Log elke ruwe poging. */
+	{
+		static const uint32_t cands[3] = { LIBC_HEAP_SIZE, 768u * 1024u, 512u * 1024u };
+		for (int c = 0; c < 3 && !heap; ++c) {
+			for (int i = 0; i < 2; ++i) {
+				uint64_t a = dbg_alloc(PID, cands[c]);
+				int ok = a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext && a != image &&
+				         !(image && a < image + image_size && a + cands[c] > image);
+				LOG3("heap try hi/lo/ok", (uint32_t)(a >> 32), (uint32_t)a, (uint32_t)ok);
+				if (ok) { heap = a; libc_heap_size = cands[c]; break; }
+			}
+		}
 	}
 	uint64_t ctrl = dbg_alloc_hinted(PID, CTRL_ADDR, CTRL_PAGE_SIZE);
 	uint64_t libc_heap = heap;
 
-	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx ctrl 0x%lx", image, tramp, ext, libc_heap, ctrl);
+	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx size 0x%x ctrl 0x%lx", image, tramp, ext, libc_heap, libc_heap_size, ctrl);
 	LOG(msg);
 	if (!image || !tramp || !ext || !ctrl || !heap) {
 		LOG("alloc failed");
@@ -969,7 +979,7 @@ int main(void)
 		return 4;
 	}
 	if ((libc_heap & 0xfff) ||
-	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + LIBC_HEAP_SIZE > CTRL_ADDR)) {
+	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + libc_heap_size > CTRL_ADDR)) {
 		LOG("heap allocation invalid - not patching");
 		return 5;
 	}
@@ -982,7 +992,7 @@ int main(void)
 		return 5;
 	}
 	if (!dbg_protect_range(PID, image, image_size)) LOG("warn: image protect failed");
-	(void)dbg_protect_range(PID, libc_heap, LIBC_HEAP_SIZE);
+	(void)dbg_protect_range(PID, libc_heap, libc_heap_size);
 	(void)dbg_protect_range(PID, ctrl, CTRL_PAGE_SIZE);
 	(void)dbg_protect_range(PID, tramp, 0x4000);
 
@@ -1050,7 +1060,7 @@ int main(void)
 	cb.image = image;
 	cb.image_size = image_size;
 	cb.libc_heap = libc_heap;
-	cb.libc_heap_size = LIBC_HEAP_SIZE;
+	cb.libc_heap_size = libc_heap_size;
 	cb.orig_pad_cb = rd64(GAME_PAD_CALLBACK_SLOT);
 	cb.orig_acquire = GAME_ONACQUIRE_ORIG;
 	cb.hud = hud;
