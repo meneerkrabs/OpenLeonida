@@ -782,6 +782,19 @@ static int bridge_run(uint64_t image)
 			uint32_t mark = 0xfffffffeu; /* sentinel: een mislukte dbg_read mag niet als 0 lezen */
 			if (dbg_read(PID, CTRL_ADDR + 0x120, &mark, sizeof(mark)) && mark != last_mark) { last_mark = mark; LOG3("menu mark", mark, 0, 0); }
 		}
+		{
+			/* VISE-laadcode (CTRL+0x1a0 ticks, +0x1a4 code) elke ronde lezen en een wijziging direct
+			 * loggen: zo staat de laatst bereikte code in de log als het spel kort daarna valt. */
+			static uint32_t fast_vt, fast_vc;
+			static unsigned fast_seen;
+			uint32_t pair[2] = {0, 0};
+			if (dbg_read(PID, CTRL_ADDR + 0x1a0u, pair, sizeof pair) &&
+			    (!fast_seen || pair[0] != fast_vt || pair[1] != fast_vc)) {
+				LOG3("vise ticks/code", pair[0], pair[1], 0);
+				fast_seen = 1;
+				fast_vt = pair[0]; fast_vc = pair[1];
+			}
+		}
 		if (mono_ms() >= next_watch) { next_watch += 1000; lock_beat(&g_lockst, -1); tick_watch(image); }
 		int r = ol_bridge_step(&br);
 		if (r >= 0) bridge_miss = 0;
