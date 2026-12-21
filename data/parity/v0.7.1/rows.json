@@ -1,0 +1,8195 @@
+{
+  "schema": 1,
+  "version": "v0.7.1",
+  "sha256": {
+    "language.json": "d2853753bbd0027bc45123295a1a5e3c7104ba86f4b4d8d133245de4c48a94cd",
+    "CONFIG.md": "11c93d28f71048c5e896080be0a6d2df4c1c3446fc36947a16f9c76621520c96"
+  },
+  "key_count": 4240,
+  "config_without_key": [
+    "animationsBlend",
+    "animationsSyncWithPartner",
+    "stealthInvisibilityEveryoneIgnoresYou",
+    "stealthInvisibilityUndetectable"
+  ],
+  "rows": [
+    {
+      "page": "Abilities",
+      "key": "Body, look, sound",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Abilities",
+      "key": "Burn mode (fire-proof)",
+      "source": "CONFIG.md",
+      "config": "abilitiesBurnMode"
+    },
+    {
+      "page": "Abilities",
+      "key": "Explode myself (deadly)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Abilities",
+      "key": "Fast swim",
+      "source": "CONFIG.md",
+      "config": "abilitiesFastSwim"
+    },
+    {
+      "page": "Abilities",
+      "key": "Freeze position",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Abilities",
+      "key": "Ghost rider",
+      "source": "CONFIG.md",
+      "config": "abilitiesGhostRider"
+    },
+    {
+      "page": "Abilities",
+      "key": "Hulk: god, jump, punch",
+      "source": "CONFIG.md",
+      "config": "abilitiesHulkGodJumpPunch"
+    },
+    {
+      "page": "Abilities",
+      "key": "Ragdoll now",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Abilities",
+      "key": "Seatbelt",
+      "source": "CONFIG.md",
+      "config": "abilitiesSeatbelt"
+    },
+    {
+      "page": "Abilities",
+      "key": "Superman (R1 up, L1 down, L3 fast)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Abilities",
+      "key": "Walk on water / air, flight",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Aim at",
+      "source": "CONFIG.md",
+      "config": "aimbotAimAt"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Aimbot (hold L2)",
+      "source": "CONFIG.md",
+      "config": "aimbotAimbot"
+    },
+    {
+      "page": "Aimbot",
+      "key": "No recoil",
+      "source": "CONFIG.md",
+      "config": "aimbotNoRecoil"
+    },
+    {
+      "page": "Aimbot",
+      "key": "No sway",
+      "source": "CONFIG.md",
+      "config": "aimbotNoSway"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Silent aim",
+      "source": "CONFIG.md",
+      "config": "aimbotSilentAim"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Silent aim mode",
+      "source": "CONFIG.md",
+      "config": "aimbotSilentAimMode"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Target animals",
+      "source": "CONFIG.md",
+      "config": "aimbotTargetAnimals"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Target people in vehicles",
+      "source": "CONFIG.md",
+      "config": "aimbotTargetPeopleInVehicles"
+    },
+    {
+      "page": "Aimbot",
+      "key": "Target police",
+      "source": "CONFIG.md",
+      "config": "aimbotTargetPolice"
+    },
+    {
+      "page": "Alien & UFO",
+      "key": "Back to my character",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Alien & UFO",
+      "key": "Clear effect",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Alien & UFO",
+      "key": "Fly UFO",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Alien & UFO",
+      "key": "UFO effects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Alien & UFO",
+      "key": "Ufo Abduction Cattle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Ambient &amp; scenarios (3319)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Animals (4276)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Combat (9311)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Cutscenes &amp; missions (7220)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Dances",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Dances (1362)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Face, scenarios, voice",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Facial (182)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Fun",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Gestures",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Gestures &amp; reactions (7972)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Loop",
+      "source": "CONFIG.md",
+      "config": "animationsLoop"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Movement (6925)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Other (5661)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Paired (ready)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Phone &amp; selfies (2018)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Play on",
+      "source": "CONFIG.md",
+      "config": "animationsPlayOn"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Playing now",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Radius (m)",
+      "source": "CONFIG.md",
+      "config": "animationsRadius"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Sexy",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Sitting &amp; lying (5127)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Smoking &amp; drinking (4393)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Stop animation",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Strip club",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Type animation (dict clip)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Vehicles (12065)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Animations Menu",
+      "key": "Workout (288)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Apply damage pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Clear blood",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Damage pack #",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Flash invisibility",
+      "source": "CONFIG.md",
+      "config": "bodyLookSoundFlashInvisibility"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Keep model after death",
+      "source": "CONFIG.md",
+      "config": "bodyLookSoundKeepModelAfterDeath"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Mute pain sounds",
+      "source": "CONFIG.md",
+      "config": "bodyLookSoundMutePainSounds"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Noise (?)",
+      "source": "CONFIG.md",
+      "config": "bodyLookSoundNoise"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Stance",
+      "source": "CONFIG.md",
+      "config": "bodyLookSoundStance"
+    },
+    {
+      "page": "Body, look, sound",
+      "key": "Thin body (squeeze through gaps)",
+      "source": "CONFIG.md",
+      "config": "bodyLookSoundThinBody"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Animations (play on bodyguards)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Attack my target",
+      "source": "CONFIG.md",
+      "config": "bodyguardAttackMyTarget"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Consumables (guards use them)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Count",
+      "source": "CONFIG.md",
+      "config": "bodyguardCount"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Delete all bodyguards",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Delete this guard",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Follow me",
+      "source": "CONFIG.md",
+      "config": "bodyguardFollowMe"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Formation",
+      "source": "CONFIG.md",
+      "config": "bodyguardFormation"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Give weapon to guards",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Guard to delete",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Guard to dress (0 = all)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Guard to use them (0 = all)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Hold fire until I shoot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Invincible",
+      "source": "CONFIG.md",
+      "config": "bodyguardInvincible"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Kill all bodyguards",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Max chase distance (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Other peds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Outfit Changer (dress guards)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Outfits per bodyguard",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Pick model (Model Changer list)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Player actions",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Random look per guard",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Revive dead ped next to me",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Spacing (m)",
+      "source": "CONFIG.md",
+      "config": "bodyguardSpacing"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Spawn bodyguard(s)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Stop animation",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Type model name",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Type weapon name for guards",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Vehicle convoy",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Weapon",
+      "source": "CONFIG.md",
+      "config": "bodyguardWeapon"
+    },
+    {
+      "page": "Bodyguard Menu",
+      "key": "Weapon Editor (guards' guns)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bullets",
+      "key": "Bullet type",
+      "source": "CONFIG.md",
+      "config": "bulletsBulletType"
+    },
+    {
+      "page": "Bullets",
+      "key": "Explosive bullets",
+      "source": "CONFIG.md",
+      "config": "bulletsExplosiveBullets"
+    },
+    {
+      "page": "Bullets",
+      "key": "Fire ammo (hit point burns)",
+      "source": "CONFIG.md",
+      "config": "bulletsFireAmmo"
+    },
+    {
+      "page": "Bullets",
+      "key": "No explosion camera shake",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bullets",
+      "key": "No explosion effects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Bullets",
+      "key": "One shot kill",
+      "source": "CONFIG.md",
+      "config": "bulletsOneShotKill"
+    },
+    {
+      "page": "Bullets",
+      "key": "Rapid fire (hold R2)",
+      "source": "CONFIG.md",
+      "config": "bulletsRapidFire"
+    },
+    {
+      "page": "Camera",
+      "key": "Camera shake",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Free cam (Square: land there)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Orbit cam (360)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Orbit distance (m, no collision)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Orbit speed (deg/s)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Shake amount",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Top-down cam (up = aim, red line)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Top-down height (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Camera",
+      "key": "Wardrobe cam (on foot, frozen)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Arm nearby peds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Chaos every (s)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Chaos mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Difficulty",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Jump-around",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Lightning storm",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Lightning strike (aim)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Massacre",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Ped chaos",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Spawn speed",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Waypoint blasts",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Zombie mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Chaos & zombies",
+      "key": "Zombies",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Clear area",
+      "key": "Animals",
+      "source": "CONFIG.md",
+      "config": "clearAreaAnimals"
+    },
+    {
+      "page": "Clear area",
+      "key": "Clear area",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Clear area",
+      "key": "Objects",
+      "source": "CONFIG.md",
+      "config": "clearAreaObjects"
+    },
+    {
+      "page": "Clear area",
+      "key": "Peds",
+      "source": "CONFIG.md",
+      "config": "clearAreaPeds"
+    },
+    {
+      "page": "Clear area",
+      "key": "Radius (m)",
+      "source": "CONFIG.md",
+      "config": "clearAreaRadius"
+    },
+    {
+      "page": "Clear area",
+      "key": "Vehicles",
+      "source": "CONFIG.md",
+      "config": "clearAreaVehicles"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Amount",
+      "source": "CONFIG.md",
+      "config": "consumablesAmount"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Drinks",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Food",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Hand",
+      "source": "CONFIG.md",
+      "config": "consumablesHand"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Medical & armor",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Other",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Consumables Menu",
+      "key": "Spawn to",
+      "source": "CONFIG.md",
+      "config": "consumablesSpawnTo"
+    },
+    {
+      "page": "Debug Menu",
+      "key": "ESP",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Debug Menu",
+      "key": "Navigation",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Debug Menu",
+      "key": "Notification Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Debug Menu",
+      "key": "Preview",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Debug Menu",
+      "key": "Sounds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Debug Menu",
+      "key": "Textures",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Barracho 6-Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Barracho Beer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Blitz Berry Smoothie",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Blitz Green Smoothie",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "CBD Soda",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Champagne",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Coffee (High)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Coffee (Low 2)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Coffee (Low)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Coffee (Mid)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Coffee (Mug)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Coffee Grounds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Dreich Pilsner",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Fizzazz Soda",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "La Nuit Etoilee Champagne",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Lavazas 6-Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Lavazas Beer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Logger 6-Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Logger Beer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Macbeth Whiskey",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Mr Enigma Soda",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Patriot 6-Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Patriot Beer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Pindayho 6-Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Pindayho Beer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Pisswasser 6-Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Pisswasser Can",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Pisswasser Pilsner",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Protein Shake",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Raine Water",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Red: Crimson Harlot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Smoothie",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Soda Bottle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Sprunk Fuel Soda",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Sprunk Soda",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "Stronzo Beer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Drinks",
+      "key": "eCola Soda",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Anchor to the world",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Animals too",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Box",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Box colour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Dead NPCs too",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Distance (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Head circle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Health bar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Lag compensation (frames)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Line thickness (px)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Max NPCs drawn",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Max distance (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Model hash",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Model name",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "NPC ESP",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Object model hashes",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Only NPCs on screen",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Ped model names",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Relationship & status",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Skeleton",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Skeleton colour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Snap line colour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Snap line from",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Snap lines",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Vehicle names",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ESP",
+      "key": "Weapon in hand",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Bloom",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Chromatic aberration",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Contrast",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Exposure",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Gamma",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Grain",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Highlights",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Lens flare",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Reset defaults",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Saturation",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Shadows",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Sharpness",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Temperature",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Effects Menu",
+      "key": "Tint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Face clip #",
+      "source": "CONFIG.md",
+      "config": "faceScenariosVoiceFaceClip"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Face dict",
+      "source": "CONFIG.md",
+      "config": "faceScenariosVoiceFaceDict"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Pain sound type",
+      "source": "CONFIG.md",
+      "config": "faceScenariosVoicePainSoundType"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Play face clip",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Say ouch",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Scenario",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Stop face clip",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Face, scenarios, voice",
+      "key": "Stop scenario",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Angel-Os",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Apple",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Bam's Buns",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Belial Hot Sauce (inventory)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Bocadillos Chips",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Candybox Milk Chocolate",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Cheese Pasta",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Empanada",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Flaming O's Chili Chips",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Fuel Tank Protein Bar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Glazed Donut",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Granola Bar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Hors d'Oeuvres",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Hot Dog",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Mac and Cheese",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Maize Balls",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Meteorite Bar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Muesli",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Phat Chips",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Quads Chips",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Sandwich",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Food",
+      "key": "Throb Protein Bar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun Menu",
+      "key": "Alien & UFO",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun Menu",
+      "key": "Aura range m",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun Menu",
+      "key": "Drunk mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun Menu",
+      "key": "Light aura",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun Menu",
+      "key": "Slow motion",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Black hole",
+      "source": "CONFIG.md",
+      "config": "funGunsBlackHole"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Black hole strength",
+      "source": "CONFIG.md",
+      "config": "funGunsBlackHoleStrength"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Explosive punch",
+      "source": "CONFIG.md",
+      "config": "funGunsExplosivePunch"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Grab reach (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Gravity gun (hold R2)",
+      "source": "CONFIG.md",
+      "config": "funGunsGravityGun"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Launch power",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun guns",
+      "key": "One hit kill (melee)",
+      "source": "CONFIG.md",
+      "config": "funGunsOneHitKill"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Pull in / out (L1 / R1)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Punch power",
+      "source": "CONFIG.md",
+      "config": "funGunsPunchPower"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Shoot anywhere",
+      "source": "CONFIG.md",
+      "config": "funGunsShootAnywhere"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Shoot peds",
+      "source": "CONFIG.md",
+      "config": "funGunsShootPeds"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Shoot vehicles",
+      "source": "CONFIG.md",
+      "config": "funGunsShootVehicles"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Super punch",
+      "source": "CONFIG.md",
+      "config": "funGunsSuperPunch"
+    },
+    {
+      "page": "Fun guns",
+      "key": "Teleport gun",
+      "source": "CONFIG.md",
+      "config": "funGunsTeleportGun"
+    },
+    {
+      "page": "Funny car",
+      "key": "Disguise",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Funny car",
+      "key": "Disguise my car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Funny car",
+      "key": "Height (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Game Mods Menu",
+      "key": "Radio Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Game Mods Menu",
+      "key": "TV Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Game Mods Menu",
+      "key": "Web Broweser (phone app)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Garage Menu",
+      "key": "Old garage slots",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Garage Menu",
+      "key": "Saved cars (XML files)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Garage slot",
+      "key": "Clear this slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Garage slot",
+      "key": "Export the 10 slots",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Garage slot",
+      "key": "Garage bank",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Garage slot",
+      "key": "Garage slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Garage slot",
+      "key": "Save current car here",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Garage slot",
+      "key": "Spawn saved car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Aim snap",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimAimSnap"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Airstrike gun (shoot > 10 m)",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimAirstrikeGun"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Firework muzzle",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimFireworkMuzzle"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Flamethrower (R2)",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimFlamethrower"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Guided rocket",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimGuidedRocket"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Gun mode",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimGunMode"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Impact FX",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimImpactFX"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Invisible weapon",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimInvisibleWeapon"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Laser colour",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimLaserColour"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Laser sight (L2)",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimLaserSight"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Night vision on aim (L2)",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimNightVisionOnAim"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Objects: prop # (0 random)",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimObjectsProp"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Slow-mo aim",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimSlowMoAim"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Tenfold bullets",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimTenfoldBullets"
+    },
+    {
+      "page": "Gun modes and aim",
+      "key": "Triggerbot (aim)",
+      "source": "CONFIG.md",
+      "config": "gunModesAndAimTriggerbot"
+    },
+    {
+      "page": "Health & body",
+      "key": "Auto-clean",
+      "source": "CONFIG.md",
+      "config": "healthBodyAutoClean"
+    },
+    {
+      "page": "Health & body",
+      "key": "Clean player",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Health & body",
+      "key": "Focus on any model",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Health & body",
+      "key": "Health (%)",
+      "source": "CONFIG.md",
+      "config": "healthBodyHealth"
+    },
+    {
+      "page": "Health & body",
+      "key": "Infinite breath",
+      "source": "CONFIG.md",
+      "config": "infiniteBreath"
+    },
+    {
+      "page": "Health & body",
+      "key": "Infinite focus",
+      "source": "CONFIG.md",
+      "config": "infiniteFocus"
+    },
+    {
+      "page": "Health & body",
+      "key": "Infinite health (ragdoll)",
+      "source": "CONFIG.md",
+      "config": "infiniteHealth"
+    },
+    {
+      "page": "Health & body",
+      "key": "Infinite stamina",
+      "source": "CONFIG.md",
+      "config": "infiniteStamina"
+    },
+    {
+      "page": "Health & body",
+      "key": "Lock sweat",
+      "source": "CONFIG.md",
+      "config": "healthBodyLockSweat"
+    },
+    {
+      "page": "Health & body",
+      "key": "No ragdoll",
+      "source": "CONFIG.md",
+      "config": "noRagdoll"
+    },
+    {
+      "page": "Health & body",
+      "key": "Set health",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Health & body",
+      "key": "Suicide",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Health & body",
+      "key": "Sweat (%)",
+      "source": "CONFIG.md",
+      "config": "healthBodySweat"
+    },
+    {
+      "page": "Health & body",
+      "key": "Wet clothes up to (% of body)",
+      "source": "CONFIG.md",
+      "config": "healthBodyWetClothesUpTo"
+    },
+    {
+      "page": "Hotkeys",
+      "key": "First person",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Hotkeys",
+      "key": "God mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Hotkeys",
+      "key": "Hotkeys (R3 + button)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Hotkeys",
+      "key": "No clip",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Hotkeys",
+      "key": "Teleport to waypoint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Hotkeys",
+      "key": "Vehicle boost",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Damage at 0 (%/s)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Drink restores (%)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Food restores (%)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Hunger empty (min)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Show bars",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Thirst empty (min)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Hunger & thirst",
+      "key": "Warning at (%)",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "All IPLs",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Bang For Your Buck 1",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Bang For Your Buck 2",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Bang For Your Buck 3",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Cargo ship",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Jason's crash pad",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Malibu Club",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "President's office",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Street Trash III",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Telenovela town",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Tenebrae Lux",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Time Jackers",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "UFO mothership",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "IPL Menu",
+      "key": "Unload / back",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Insanity",
+      "key": "Blood & gore",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Insanity",
+      "key": "Crazy traffic",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Insanity",
+      "key": "Launch everything (loop)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Insanity",
+      "key": "Launch everything into the sky",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Insanity",
+      "key": "Magnet mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Insanity",
+      "key": "Pinball mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Anglin Courthouse",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Cecilia's Mansion",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Cellerica Center",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Galina Opera House",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Kensinger Tower",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Leonida State Prison",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Limit Tower",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Mission props (entity sets)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Unload interior",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Interiors",
+      "key": "Vice-Dale Police Dept.",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Carry every gun",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Give parachute",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Infinite parachutes",
+      "source": "CONFIG.md",
+      "config": "inventoryInfiniteParachutes"
+    },
+    {
+      "page": "Inventory",
+      "key": "Next carried gun",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Put moved weapons back",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Remove all weapons (reset owned)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Reset owned weapons",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Restore loadout",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Inventory",
+      "key": "Save loadout",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Jason",
+      "key": "Load this slot on Jason",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Jason",
+      "key": "Ready outfits",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Anchor",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Animations",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Blur",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Corner radius",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Footer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Header height",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Header images",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Horizontal offset",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Link text",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Max visible options",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Menu scale",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Menu width",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Reset layout",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Row height",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Row icons",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Scrollbar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Version text",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Layout",
+      "key": "Vertical offset",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Lua/Luau Plugins Menu",
+      "key": "Refresh list",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Lua/Luau Plugins Menu",
+      "key": "Reload script",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Lua/Luau Plugins Menu",
+      "key": "Start script",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Lua/Luau Plugins Menu",
+      "key": "Stop all scripts",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Lua/Luau Plugins Menu",
+      "key": "Stop script",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Lucia",
+      "key": "Load this slot on Lucia",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Lucia",
+      "key": "Ready outfits",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Animations Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Bodyguard Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Consumables Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Debug Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Game Mods Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "IPL Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Misc Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Object Spooner Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Particles Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Player Model Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Plugin Loader Menu",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Self Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Settings Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Stats Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Teleport Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Vehicle Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Wanted Level Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "Weapon Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "World Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Main Menu",
+      "key": "XML Community Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Adrenaline",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Body Armor",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Energy Bar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "First Aid Kit",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Pure Manifestick",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Trauma Kit",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Vitality Manifestick",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Medical & armor",
+      "key": "Zombix",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "ESP",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "Effects Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "Mission Replay",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "Overlay Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "Screen Effects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "Time while menu is open",
+      "source": "CONFIG.md",
+      "config": "miscTimeWhileMenuIsOpen"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "VI-Patches Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Misc Menu",
+      "key": "View & Camera",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Chapter 1",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Chapter 2",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Chapter 3",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Chapter 4",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Chapter 5",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Other missions",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Mission Replay",
+      "key": "Restore",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Model favorites (XML)",
+      "key": "Cross on a list",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Model favorites (XML)",
+      "key": "Reload folder",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Model favorites (XML)",
+      "key": "Save my favorites as a list",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Loop colour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Looped on last aimed",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Looped on my vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "One-shot target",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Place looped FX here",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Remove placed FX",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Repeat every s",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "More particles",
+      "key": "Repeat one-shot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement",
+      "key": "Jump height",
+      "source": "CONFIG.md",
+      "config": "movementJumpHeight"
+    },
+    {
+      "page": "Movement",
+      "key": "No clip (L1/R1 down/up, L3 fast)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement",
+      "key": "No clip speed",
+      "source": "CONFIG.md",
+      "config": "movementNoClipSpeed"
+    },
+    {
+      "page": "Movement",
+      "key": "Run speed",
+      "source": "CONFIG.md",
+      "config": "movementRunSpeed"
+    },
+    {
+      "page": "Movement",
+      "key": "Slow motion",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement",
+      "key": "Super jump",
+      "source": "CONFIG.md",
+      "config": "movementSuperJump"
+    },
+    {
+      "page": "Movement",
+      "key": "Super run",
+      "source": "CONFIG.md",
+      "config": "movementSuperRun"
+    },
+    {
+      "page": "Movement",
+      "key": "Walk through walls",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement & height",
+      "key": "Forward distance (m)",
+      "source": "CONFIG.md",
+      "config": "movementHeightForwardDistance"
+    },
+    {
+      "page": "Movement & height",
+      "key": "Reveal map (fog of war)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement & height",
+      "key": "Teleport forward",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement & height",
+      "key": "Teleport to space (4 km)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement & height",
+      "key": "Teleport up",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Movement & height",
+      "key": "Teleport up altitude (m)",
+      "source": "CONFIG.md",
+      "config": "movementHeightTeleportUpAltitude"
+    },
+    {
+      "page": "Navigation",
+      "key": "Button hints",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Navigation",
+      "key": "Remember submenu rows",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Navigation",
+      "key": "Search this page (R3)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Nearby peds & vehicles",
+      "key": "Disco lights",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Central message",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Clear help and objective",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Game update banner",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Help text",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Help text, timed 10 s",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Objective text",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Ticker",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Toast",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Toast, skinny",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Notification Menu",
+      "key": "Toast, special",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Extras",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Manage Entity Database",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Remove Entities",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Saved maps (XML)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Saved vehicles (XML)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Settings",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Spawn Entity Into World",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Object Spooner Menu",
+      "key": "Towing",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Ammo Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Cigarettes",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Coke Baggie",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Driip Vape",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Explosives Pack",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Joint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Macizo Cigar",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Pet Snacks x10 (inventory)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other",
+      "key": "Veterinary Pills",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other peds",
+      "key": "Chauffeur to waypoint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other peds",
+      "key": "Delete spawned peds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other peds",
+      "key": "Dismiss chauffeur",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other peds",
+      "key": "Pet",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Other peds",
+      "key": "Spawn and attackers",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Clear this slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Export the 20 preset slots",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Load (model, then outfit)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Naked (take off all clothes)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Random outfit",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Random outfit for nearest ped",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Remove tattoos",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Remove tattoos of nearest ped",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Save current outfit here",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Saved outfits (XML)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit presets",
+      "key": "Undo last change",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit slot",
+      "key": "Load this slot on them",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit slot",
+      "key": "Random outfit for them",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit slot",
+      "key": "Ready outfits",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit slot",
+      "key": "Remove their tattoos",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit slot",
+      "key": "Slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Outfit slot",
+      "key": "Take their clothes off",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Overlay Menu",
+      "key": "CPU temperature",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Overlay Menu",
+      "key": "FPS",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Overlay Menu",
+      "key": "Fan speed",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Overlay Menu",
+      "key": "Frame time (ms)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Overlay Menu",
+      "key": "GPU temperature",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Overlay Menu",
+      "key": "Temperature unit",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Paint",
+      "key": "Body trim (gold, carbon)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Paint",
+      "key": "Colour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Paint",
+      "key": "Finish",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Paint",
+      "key": "Paint types (pearl, flake)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Paint",
+      "key": "Rainbow paint",
+      "source": "CONFIG.md",
+      "config": "paintRainbowPaint"
+    },
+    {
+      "page": "Paint",
+      "key": "Rainbow speed",
+      "source": "CONFIG.md",
+      "config": "paintRainbowSpeed"
+    },
+    {
+      "page": "Paint",
+      "key": "Respray colours (by name)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Paint",
+      "key": "Wraps & liveries (gold)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Particles Menu",
+      "key": "Car wheel trail",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Particles Menu",
+      "key": "FX scale",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Particles Menu",
+      "key": "Looped body FX",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Particles Menu",
+      "key": "More particles",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Particles Menu",
+      "key": "One-shot FX",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Particles Menu",
+      "key": "One-shot on",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Ped god mode",
+      "key": "All nearby peds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Ped god mode",
+      "key": "Partner & mission allies",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Ped god mode",
+      "key": "Pick nearby peds",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Animal attack (R2)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Back to my character",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Favorite current model",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Keep look, allow accessories",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Keep weapons on model change",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Lock outfit",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Model Changer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Model favorites (XML)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Outfit presets",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Random outfit every (saved!)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Soft swap (the story keeps working)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Type model name",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Use Jason's animations",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player Model Menu",
+      "key": "Use Lucia's animations",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player actions",
+      "key": "Become nearest animal",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player actions",
+      "key": "Return to my body",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player actions",
+      "key": "Tennis swing (+racket, saved)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Player actions",
+      "key": "Walk me to waypoint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Plugin Loader Menu",
+      "key": "Lua/Luau Plugins Menu",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Clone yourself",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Delete clones",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Forcefield",
+      "source": "CONFIG.md",
+      "config": "possessCloneForcefieldForcefield"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Hold Square to possess",
+      "source": "CONFIG.md",
+      "config": "possessCloneForcefieldHoldSquareToPossess"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Possess nearest ped",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Possess radius (m)",
+      "source": "CONFIG.md",
+      "config": "possessCloneForcefieldPossessRadius"
+    },
+    {
+      "page": "Possess, clone, forcefield",
+      "key": "Return to my character",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Post Effects Camera Menu",
+      "key": "Camera & grading",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Post Effects Camera Menu",
+      "key": "Clear effect",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Post Effects Camera Menu",
+      "key": "Fog & haze",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Post Effects Camera Menu",
+      "key": "Screen effects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Action (plays a sound)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Float slider",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Int slider",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "List",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Reset preview values",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Signed slider",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Sub Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Toggle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Preview",
+      "key": "Toggle (on by default)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "AirPlay station on the wheel",
+      "source": "CONFIG.md",
+      "config": "radioAirPlayStationOnTheWheel"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "AirPlay: auto pause",
+      "source": "CONFIG.md",
+      "config": "radioAirPlayAutoPause"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "Leonida Player on the wheel",
+      "source": "CONFIG.md",
+      "config": "radioLeonidaPlayerOnTheWheel"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "Radio on foot (headphones)",
+      "source": "CONFIG.md",
+      "config": "radioRadioOnFoot"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "Shuffle",
+      "source": "CONFIG.md",
+      "config": "radioShuffle"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "Station in every car",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Radio Menu",
+      "key": "Volume (%)",
+      "source": "CONFIG.md",
+      "config": "radioVolume"
+    },
+    {
+      "page": "Remove Entities",
+      "key": "Delete all objects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Remove Entities",
+      "key": "Delete everything spawned",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Remove Entities",
+      "key": "Delete last object",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Remove Entities",
+      "key": "Delete spawned animals",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Remove Entities",
+      "key": "Remove leftover map icons (50 m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Saved cars (XML files)",
+      "key": "Cross on a car",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved cars (XML files)",
+      "key": "Reload folder",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved cars (XML files)",
+      "key": "Save current car",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved locations",
+      "key": "Cross on a location",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved locations",
+      "key": "Reload folder",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved locations",
+      "key": "Save current position",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved outfits (XML)",
+      "key": "Cross on an outfit",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved outfits (XML)",
+      "key": "Reload folder",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Saved outfits (XML)",
+      "key": "Save current outfit",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Screen Effects",
+      "key": "Night vision",
+      "source": "CONFIG.md",
+      "config": "screenEffectsNightVision"
+    },
+    {
+      "page": "Screen Effects",
+      "key": "Night vision goggles",
+      "source": "CONFIG.md",
+      "config": "screenEffectsNightVisionGoggles"
+    },
+    {
+      "page": "Screen Effects",
+      "key": "No dark edges",
+      "source": "CONFIG.md",
+      "config": "noDarkEdges"
+    },
+    {
+      "page": "Screen Effects",
+      "key": "No depth of field",
+      "source": "CONFIG.md",
+      "config": "noDepthOfField"
+    },
+    {
+      "page": "Screen Effects",
+      "key": "No lens flare",
+      "source": "CONFIG.md",
+      "config": "noLensFlare"
+    },
+    {
+      "page": "Screen Effects",
+      "key": "No vignette",
+      "source": "CONFIG.md",
+      "config": "noVignette"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Abilities",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "First person (on foot)",
+      "source": "CONFIG.md",
+      "config": "selfFirstPerson"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Full heal",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "God mode",
+      "source": "CONFIG.md",
+      "config": "godMode"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Health & body",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Hunger & thirst",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Movement",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Possess, clone, forcefield",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Refill armour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Self Menu",
+      "key": "Stealth & invisibility",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Delete saved settings",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Language",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Language file",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Load on start",
+      "source": "CONFIG.md",
+      "config": "loadOnStart"
+    },
+    {
+      "page": "Settings",
+      "key": "Load saved settings",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Menu hue",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Save settings",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Settings",
+      "key": "Saved settings",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Soft swap (the story keeps working)",
+      "key": "Jason plays as this model",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Soft swap (the story keeps working)",
+      "key": "Keep the model's walk & voice",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Soft swap (the story keeps working)",
+      "key": "Lucia plays as this model",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Entity Into World",
+      "key": "All objects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Entity Into World",
+      "key": "Favourite objects",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Entity Into World",
+      "key": "Peds & animals",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Entity Into World",
+      "key": "Spawn Vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Entity Into World",
+      "key": "Type object name",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Entity Into World",
+      "key": "Type ped / animal name",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Options Menu",
+      "key": "Aircraft spawn in the air",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Options Menu",
+      "key": "Delete last spawned",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn Options Menu",
+      "key": "Delete previous spawn",
+      "source": "CONFIG.md",
+      "config": "deletePreviousSpawn"
+    },
+    {
+      "page": "Spawn Options Menu",
+      "key": "Random style",
+      "source": "CONFIG.md",
+      "config": "randomStyle"
+    },
+    {
+      "page": "Spawn Options Menu",
+      "key": "Spawn customized",
+      "source": "CONFIG.md",
+      "config": "spawnCustomized"
+    },
+    {
+      "page": "Spawn Options Menu",
+      "key": "Spawn inside",
+      "source": "CONFIG.md",
+      "config": "spawnInside"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Attack dogs (?)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Clone of me as",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Count",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Delete attackers",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Model",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Passengers in my car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Sentry here",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Spawn attackers",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Vehicle attackers",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spawn and attackers",
+      "key": "Weapon",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Extras",
+      "key": "Animal",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Extras",
+      "key": "Cash in bag",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Extras",
+      "key": "Drop stash bag",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Extras",
+      "key": "Rain max count",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Extras",
+      "key": "Raining animals",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Extras",
+      "key": "Spawn animal",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Spooner / Settings",
+      "key": "Freeze spawned objects",
+      "source": "CONFIG.md",
+      "config": "settingsFreezeSpawnedObjects"
+    },
+    {
+      "page": "Spooner / Settings",
+      "key": "Show spawned on map",
+      "source": "CONFIG.md",
+      "config": "settingsShowSpawnedOnMap"
+    },
+    {
+      "page": "Spooner maps",
+      "key": "Cross on a map",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Spooner maps",
+      "key": "Reload folder",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Spooner maps",
+      "key": "Save all spawned as a map",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Spooner vehicles",
+      "key": "Cross on a build",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Spooner vehicles",
+      "key": "Reload folder",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Spooner vehicles",
+      "key": "Save my car + attachments",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Camber",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Camber front",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Camber rear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Reset to stock",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Ride height",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Ride height front",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Ride height rear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Rim size",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Rim size front",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Rim size rear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Track width",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Track width front",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Track width rear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel design (Customize)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel size",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel size front",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel size rear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel width",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel width front",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stance & wheels",
+      "key": "Wheel width rear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Add bank",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Add cash",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Criminal profile",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Max all",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Max focus",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Max health",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Max melee stamina",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Max stamina",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Relationship",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Relationship points",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Remove bank",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Remove cash",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stats Menu",
+      "key": "Reset profile",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Stealth & invisibility",
+      "key": "Invisible",
+      "source": "CONFIG.md",
+      "config": "stealthInvisibilityInvisible"
+    },
+    {
+      "page": "Stealth & invisibility",
+      "key": "Invisible alpha (%)",
+      "source": "CONFIG.md",
+      "config": "stealthInvisibilityInvisibleAlpha"
+    },
+    {
+      "page": "Sub Menu",
+      "key": "Nested toggle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Auto teleport to waypoint",
+      "source": "CONFIG.md",
+      "config": "teleportAutoTeleportToWaypoint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Map locations (clubs, stores ...)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Movement & height",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Nightclubs",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Places",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Save current position",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Saved locations",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Secrets",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Strip clubs",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Teleport to objective",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Teleport to saved position",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Teleport to vehicles",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport Menu",
+      "key": "Teleport to waypoint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport to vehicles",
+      "key": "Last used vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport to vehicles",
+      "key": "Launch vehicle up",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport to vehicles",
+      "key": "Nearest vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Teleport to vehicles",
+      "key": "Nearest: not closer than (m)",
+      "source": "CONFIG.md",
+      "config": "teleportToVehiclesNearestNotCloserThan"
+    },
+    {
+      "page": "Teleport to vehicles",
+      "key": "Nearest: type",
+      "source": "CONFIG.md",
+      "config": "teleportToVehiclesNearestType"
+    },
+    {
+      "page": "Teleport to vehicles",
+      "key": "Personal vehicles",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Textures",
+      "key": "Animated",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Textures",
+      "key": "Blips",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Textures",
+      "key": "Images",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "+1 hour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "-1 hour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Afternoon 16:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Dawn 05:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Freeze time",
+      "source": "CONFIG.md",
+      "config": "timeFreezeTime"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Hour",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Midnight 00:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Minute",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Morning 08:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Night 22:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Noon 12:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Sunset 19:00",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Time Menu",
+      "key": "Sync with console clock",
+      "source": "CONFIG.md",
+      "config": "timeSyncWithConsoleClock"
+    },
+    {
+      "page": "Towing",
+      "key": "Airport tow bar 1",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Airport tow bar 2",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Attach nearest trailer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Detach trailer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Spawn a trailer",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Tow hook",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Tow hook (extra small)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Tow hook (large)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Towing",
+      "key": "Tow hook (small)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Traffic",
+      "key": "Freeze traffic",
+      "source": "CONFIG.md",
+      "config": "trafficFreezeTraffic"
+    },
+    {
+      "page": "Traffic",
+      "key": "Ghost traffic (hidden cars)",
+      "source": "CONFIG.md",
+      "config": "trafficGhostTraffic"
+    },
+    {
+      "page": "Traffic",
+      "key": "Open doors (parked cars)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Traffic",
+      "key": "Push cars away",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Traffic",
+      "key": "Traffic density (%)",
+      "source": "CONFIG.md",
+      "config": "trafficTrafficDensity"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Close game fix",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "FPS",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "First person",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Freecam (R3 + Left)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Lucia replaced by",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No Bloom",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No Dark Edges",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No Motion Blur",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No Vignette",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No clothing (restart, Down + R3)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No depth of field",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "No lens flare",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "PS5 Pro preset (restart)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Resolution (restart)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Skip intro logos (restart)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Ultrawide (restart)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Uncensored",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "VI-Patches Menu",
+      "key": "Weather fix",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Auto-drive to waypoint (driver)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Car on fire",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Car weapons (hold R3)",
+      "source": "CONFIG.md",
+      "config": "extrasCarWeapons"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Carry nearest car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Clone last car (model)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Collision bomb",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Drift mode (low tyre grip)",
+      "source": "CONFIG.md",
+      "config": "extrasDriftMode"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Freeze vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Hydraulics (L1 + stick)",
+      "source": "CONFIG.md",
+      "config": "extrasHydraulics"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Indicators",
+      "source": "CONFIG.md",
+      "config": "extrasIndicators"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Instant stop (L2+X)",
+      "source": "CONFIG.md",
+      "config": "extrasInstantStop"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Keep engine on",
+      "source": "CONFIG.md",
+      "config": "extrasKeepEngineOn"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Last car: come to me",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Mute siren",
+      "source": "CONFIG.md",
+      "config": "extrasMuteSiren"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Next seat",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "R1 stunt (hold R1)",
+      "source": "CONFIG.md",
+      "config": "extrasR1Stunt"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "See-through",
+      "source": "CONFIG.md",
+      "config": "extrasSeeThrough"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Shuffle seat (animated)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Siren",
+      "source": "CONFIG.md",
+      "config": "extrasSiren"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Speed limiter (my car)",
+      "source": "CONFIG.md",
+      "config": "extrasSpeedLimiter"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Spin",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle / Extras",
+      "key": "Trick (in a car, X runs it)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Alarm",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "All parts (modded)",
+      "source": "CONFIG.md",
+      "config": "vehicleAllParts"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "All windows",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Auto flip",
+      "source": "CONFIG.md",
+      "config": "autoFlip"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Boost now",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Bulletproof tyres",
+      "source": "CONFIG.md",
+      "config": "bulletproofTyres"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Burst tyres",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Clear this slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Customize",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Destroy body",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Dirt (%)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Door",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Door (0 = all)",
+      "source": "CONFIG.md",
+      "config": "vehicleDoor"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Drive in air",
+      "source": "CONFIG.md",
+      "config": "vehicleDriveInAir"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Drive on water",
+      "source": "CONFIG.md",
+      "config": "vehicleDriveOnWater"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Empty fuel",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Explode vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Extras",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Fix engine",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Flip upright",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Flying car (R1 up, R1 twice glides down)",
+      "source": "CONFIG.md",
+      "config": "vehicleFlyingCar"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Flying top speed",
+      "source": "CONFIG.md",
+      "config": "vehicleFlyingTopSpeed"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Funny car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Garage Menu",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Garage slot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "God mode",
+      "source": "CONFIG.md",
+      "config": "vehicleGodMode"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Handling",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Infinite fuel",
+      "source": "CONFIG.md",
+      "config": "infiniteFuel"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Infinite nitro",
+      "source": "CONFIG.md",
+      "config": "vehicleInfiniteNitro"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Jump (L3)",
+      "source": "CONFIG.md",
+      "config": "vehicleJump"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Kill engine",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Lift car (m)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Lights",
+      "source": "CONFIG.md",
+      "config": "vehicleLights"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Lock doors",
+      "source": "CONFIG.md",
+      "config": "vehicleLockDoors"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Make personal vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Max out look",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Max out nearby cars (chrome)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Max performance",
+      "source": "CONFIG.md",
+      "config": "vehicleMaxPerformance"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Neon underglow",
+      "source": "CONFIG.md",
+      "config": "vehicleNeonUnderglow"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Nitro (fire with L3)",
+      "source": "CONFIG.md",
+      "config": "vehicleNitro"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "No contact (pass through cars)",
+      "source": "CONFIG.md",
+      "config": "vehicleNoContact"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "No speed cap (over 335 mph)",
+      "source": "CONFIG.md",
+      "config": "vehicleNoSpeedCap"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "No visual damage",
+      "source": "CONFIG.md",
+      "config": "noVisualDamage"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Open doors",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Paint",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "R2 boost to (km/h, 0 = off)",
+      "source": "CONFIG.md",
+      "config": "vehicleR2BoostTo"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Refill fuel & charger",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Remove tracker (no police)",
+      "source": "CONFIG.md",
+      "config": "vehicleRemoveTracker"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Remove trackers on nearby cars",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Repair car (doors, glass)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Repair vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Save current car here",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Spawn Options Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Spawn Vehicle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Spawn by name (type it)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Spawn saved car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Speedometer",
+      "source": "CONFIG.md",
+      "config": "speedometer"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Stance & wheels",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Stick to ground",
+      "source": "CONFIG.md",
+      "config": "vehicleStickToGround"
+    },
+    {
+      "page": "Vehicle Menu",
+      "key": "Wash",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle convoy",
+      "key": "Add my car (I take another)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle convoy",
+      "key": "Add nearest empty car",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle convoy",
+      "key": "Convoy (guards drive behind me)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle convoy",
+      "key": "Remove convoy cars",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Vehicle convoy",
+      "key": "Spawn convoy car (vehicle list)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ViceOnline Menu",
+      "key": "Leave session",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "ViceOnline Menu",
+      "key": "Send message",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "View & Camera",
+      "key": "Camera",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "View & Camera",
+      "key": "Driving camera",
+      "source": "CONFIG.md",
+      "config": "viewCameraDrivingCamera"
+    },
+    {
+      "page": "View & Camera",
+      "key": "FOV (50 = game)",
+      "source": "CONFIG.md",
+      "config": "viewCameraFOV"
+    },
+    {
+      "page": "View & Camera",
+      "key": "First person in vehicles (?)",
+      "source": "CONFIG.md",
+      "config": "viewCameraFirstPersonInVehicles"
+    },
+    {
+      "page": "View & Camera",
+      "key": "Post Effects Camera Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "View & Camera",
+      "key": "Reset FOV",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Jetpack (Superman keys)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Magic carpet (air + board)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Psychokinesis (cars float round me)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Sink in water (infinite breath)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Smash (lift, then slam)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Throw the floating cars",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Walk on water / air, flight",
+      "key": "Walk on",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Clear wanted level",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Crimes add no stars",
+      "source": "CONFIG.md",
+      "config": "crimesAddNoStars"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Freeze wanted level",
+      "source": "CONFIG.md",
+      "config": "wantedLevelFreezeWantedLevel"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Max wanted level",
+      "source": "CONFIG.md",
+      "config": "wantedLevelMaxWantedLevel"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Never wanted",
+      "source": "CONFIG.md",
+      "config": "neverWanted"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Police difficulty",
+      "source": "CONFIG.md",
+      "config": "wantedLevelPoliceDifficulty"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Police ignore me",
+      "source": "CONFIG.md",
+      "config": "policeIgnoreMe"
+    },
+    {
+      "page": "Wanted Level Menu",
+      "key": "Set wanted stars",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Water Menu",
+      "key": "Water level (m)",
+      "source": "CONFIG.md",
+      "config": "waterWaterLevel"
+    },
+    {
+      "page": "Water Menu",
+      "key": "Water look",
+      "source": "CONFIG.md",
+      "config": "waterWaterLook"
+    },
+    {
+      "page": "Water Menu",
+      "key": "Wave height",
+      "source": "CONFIG.md",
+      "config": "waterWaveHeight"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Aimbot",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "All weapons & variants",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Bullets",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Crosshair style",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Fun guns",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Give as pickup",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Give weapon",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Gun modes and aim",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Infinite ammo",
+      "source": "CONFIG.md",
+      "config": "infiniteAmmo"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Inventory",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Max ammo",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "No reload",
+      "source": "CONFIG.md",
+      "config": "noReload"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Refill clip",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Type weapon name",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weapon Menu",
+      "key": "Weapon Editor (held gun)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Clear",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Clouds",
+      "source": "CONFIG.md",
+      "config": "weatherClouds"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Dark overcast",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Drizzle",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Fog",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Hold the picked weather",
+      "source": "CONFIG.md",
+      "config": "weatherHoldThePickedWeather"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Hurricane",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Misty",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Natural weather",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Overcast",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Rain",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Sandstorm",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Shower",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Sunny",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Thunder",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Thunderstorm",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "Weather Menu",
+      "key": "Waves & wind",
+      "source": "CONFIG.md",
+      "config": "weatherWavesWind"
+    },
+    {
+      "page": "World & sky",
+      "key": "Black hole",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World & sky",
+      "key": "Black hole follows aim",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World & sky",
+      "key": "Black hole strength",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World & sky",
+      "key": "Fireworks",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World & sky",
+      "key": "Meteor shower",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World & sky",
+      "key": "Money rain",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World & sky",
+      "key": "No gravity (nearby)",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Blackout",
+      "source": "CONFIG.md",
+      "config": "worldBlackout"
+    },
+    {
+      "page": "World Menu",
+      "key": "Chaos & Zombies",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Clear area",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "EMP mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Ghost town",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Interiors",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Ped god mode",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Sky & Physics",
+      "source": "reviewed hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Time Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Traffic",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Water Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "World Menu",
+      "key": "Weather Menu",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "XML Community Menu",
+      "key": "Garage",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "XML Community Menu",
+      "key": "Model favorites",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "XML Community Menu",
+      "key": "Outfits",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "XML Community Menu",
+      "key": "Spooner maps",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "XML Community Menu",
+      "key": "Spooner vehicles",
+      "source": "v0.6 hint"
+    },
+    {
+      "page": "XML Community Menu",
+      "key": "Teleport Menu",
+      "source": "v0.6 hint"
+    }
+  ],
+  "unplaced": [
+    "  (GFx blip, no texture)",
+    " (list cut)",
+    " (next ",
+    " (none within 150 m)",
+    " (off)",
+    " (off): ",
+    " - streamed",
+    " ON",
+    " ago",
+    " and ",
+    " cars",
+    " cars, ",
+    " channels",
+    " colour",
+    " finish",
+    " frames",
+    " frames   30 fps",
+    " incident(s)",
+    " inside a sentence.",
+    " items)",
+    " km",
+    " level ",
+    " m",
+    " m, dead)",
+    " m, dead, in view)",
+    " m, driven)",
+    " m, in view)",
+    " of ",
+    " off",
+    " parts",
+    " phase ",
+    " refusal: ",
+    " replaces Lucia)",
+    " seated",
+    " seen ",
+    " star(s), ",
+    " stars",
+    " to open",
+    " variant)",
+    " weapons",
+    "%s and %s joined",
+    "%s and %s left",
+    "%s and %s turned PvP on",
+    "%s died",
+    "%s joined",
+    "%s killed you",
+    "%s left",
+    "%s left the session",
+    "%s lost connection",
+    "%s turned PvP on",
+    "%s was banned",
+    "%s was kicked",
+    "%s, %s and %s more joined",
+    "%s, %s and %s more left",
+    "%s, %s and %s more turned PvP on",
+    "'s area",
+    "(cloud)",
+    "(not found)",
+    "(restart) rows",
+    "(row not found)",
+    ", arrest",
+    ", custom",
+    ", fixed)",
+    ", last seen ",
+    ", mission)",
+    ", neon ",
+    ", no bust",
+    ", no patrols",
+    ", patrols",
+    ", the game refused the rest",
+    ", unseen",
+    "...",
+    "0.01 m | 1 deg",
+    "0.05 m | 5 deg",
+    "0.1 m | 15 deg",
+    "0.5 m | 45 deg",
+    "1 m | 90 deg",
+    "1. A numbered item",
+    "10 deg",
+    "10 rows",
+    "10 s",
+    "1080p",
+    "120 Hz (restart)",
+    "120 Hz is on",
+    "120 Hz: close the game, send the loader, then start the game",
+    "120 Hz: stays on until you close the game",
+    "120 Hz: this display does not offer it (still 60 Hz)",
+    "120 km/h",
+    "15 deg",
+    "160 km/h",
+    "2. Another one",
+    "20 deg",
+    "30 deg",
+    "30 km/h",
+    "30 s",
+    "360 spin",
+    "40 FPS",
+    "40 FPS needs 120 Hz: turn on 120 Hz (restart) below (60 Hz: 20 FPS)",
+    "45 deg",
+    "5 deg",
+    "5 s",
+    "50 km/h",
+    "60 FPS",
+    "60 deg",
+    "720p",
+    "8 s",
+    "80 km/h",
+    "90 deg",
+    ": all 6 animation hotkeys taken",
+    ": all 6 custom hotkeys taken",
+    ": hotkey ",
+    ": hotkey removed",
+    "A bodyguard",
+    "A bullet item",
+    "A clone is still loading",
+    "A map is still unloading",
+    "A page is still loading",
+    "A ped is still loading",
+    "A plate is still being set",
+    "A quoted paragraph, drawn in grey.",
+    "A secure connection could not be made.",
+    "A spawn is on its way: try again in a moment",
+    "A trailer is coupled already",
+    "A vehicle is still loading",
+    "A wall right in front",
+    "ALL BODYGUARDS",
+    "ATM",
+    "Abandoned",
+    "Accessories",
+    "Accessory",
+    "Account Menu",
+    "Account Menu first",
+    "Action mode",
+    "Actions",
+    "Active",
+    "Active sets (turn off)",
+    "Activities",
+    "AdB M350",
+    "AdB PD-90",
+    "Add selected ped to Spooner",
+    "Add to my favorites",
+    "Added to Favorites",
+    "Added to Model Changer: Favorites",
+    "Address",
+    "Address or search",
+    "Admins only",
+    "Advance one hour",
+    "Aerial mounts",
+    "Aerials",
+    "Afterburner",
+    "Aggressive",
+    "Agitated",
+    "Aim",
+    "Aim FOV (from crosshair)",
+    "Aimbot: push the stick while L2",
+    "Air (R1 up, L1 down)",
+    "Air blast",
+    "Air dash (Square in air)",
+    "Air dash power (m/s)",
+    "Air tank",
+    "AirPlay (nothing connected)",
+    "AirPlay (receiver not running)",
+    "AirPlay: play / pause",
+    "Aircraft",
+    "Airports",
+    "All",
+    "All 6 animation hotkeys are taken",
+    "All 6 custom hotkeys are taken",
+    "All 8 personal vehicle marks used",
+    "All Spooner",
+    "All Spooner peds",
+    "All animations",
+    "All channels",
+    "All hidden map sets",
+    "All map icons",
+    "All nearby peds on foot",
+    "All ok",
+    "All parts off: Customize lists this model's parts",
+    "All parts on: Customize now lists every category and other models' parts",
+    "All videos",
+    "Alligator",
+    "Alloy",
+    "Ally",
+    "Already at the highest value",
+    "Already at the lowest value",
+    "Already in Favorites",
+    "Already revealing the map ...",
+    "Already spawning",
+    "Always",
+    "Always show HUD",
+    "Amber",
+    "Ammo",
+    "Ammo refilled",
+    "An export is already running",
+    "An old slot cannot be written",
+    "Angry",
+    "Angry (female)",
+    "Angry (male)",
+    "Animals: Birds",
+    "Animals: Cats",
+    "Animals: Dogs",
+    "Animals: Farm",
+    "Animals: Fish &amp; Sea Life",
+    "Animals: Reptiles &amp; Amphibians",
+    "Animals: Wild",
+    "Animation",
+    "Animation did not load in 10 s",
+    "Animation not found in the game",
+    "Animation: dict clip",
+    "Animations (play on it)",
+    "Animations: Square on a clip adds",
+    "Animations: set Play on = me for face clips",
+    "Animations: set Play on = me for the swing",
+    "Ankle Left Back",
+    "Anklets",
+    "Annoyed",
+    "Another car is being spawned",
+    "Another save or the keyboard is under way",
+    "Anxious",
+    "Any (pick below)",
+    "Appearance (face, hair, accessories)",
+    "Apply scale",
+    "Apply to all",
+    "Aprons",
+    "Arcade Games",
+    "Arch covers",
+    "Area logo on every arrival",
+    "Arm Elbow Left",
+    "Arm Elbow Left Back",
+    "Arm Elbow Right",
+    "Arm Elbow Right Back",
+    "Arm Lower Left",
+    "Arm Lower Left Back",
+    "Arm Lower Right",
+    "Arm Lower Right Back",
+    "Arm Lower Right Left",
+    "Arm Shoulder Left",
+    "Arm Shoulder Right",
+    "Arm Sleeve Left",
+    "Arm Sleeve Right",
+    "Arm Sleeve Right Left",
+    "Arm Upper Left",
+    "Arm Upper Left Back",
+    "Arm Upper Left Front",
+    "Arm Upper Right",
+    "Arm Upper Right Back",
+    "Arm Upper Right Left",
+    "Arm muscle (extra)",
+    "Armor Arm",
+    "Armor Leg",
+    "Armor Torso",
+    "Armored SWAT",
+    "Armpit Hair",
+    "Armpit Hair Colour",
+    "Arms & Shoulders",
+    "Arms & shoulders",
+    "Arms crossed",
+    "Artist",
+    "Ask the server",
+    "Asked the server",
+    "Assault (100)",
+    "Assault Rifles",
+    "Attach to",
+    "Attach to me (carry)",
+    "Attach to ped ",
+    "Attachment",
+    "Attachments",
+    "Attack me",
+    "Attributes",
+    "Author (your name)",
+    "Auto",
+    "Auto-drive on: hands off, it stops at the waypoint",
+    "Auto-drive: the game did not start driving. Hands off R2 / L2 and the stick, try again",
+    "BBQ grill",
+    "Back",
+    "Back & Neck",
+    "Back & neck",
+    "Back Centre",
+    "Back Fat (%)",
+    "Back Full",
+    "Back Left",
+    "Back Lower",
+    "Back Lower Centre",
+    "Back Middle",
+    "Back Middle Left",
+    "Back Middle Right",
+    "Back Muscle (%)",
+    "Back Packs",
+    "Back Right",
+    "Back Upper",
+    "Back Upper Centre",
+    "Back Upper Left",
+    "Back Upper Right",
+    "Back fat",
+    "Back muscle",
+    "Back up your save first",
+    "Backfire pops",
+    "Backflip",
+    "Badges",
+    "Badges sticker",
+    "Bag Straps",
+    "Bandanas",
+    "Bank",
+    "Bank money is switched off",
+    "Bank robbery (250)",
+    "Banks",
+    "Bar rock (female)",
+    "Bar rock (male)",
+    "Bar, back, drink (fem.)",
+    "Bar, back, drink (male)",
+    "Barbers",
+    "Barrel",
+    "Barrel blast",
+    "Bars &amp; Clubs",
+    "Base Bottoms",
+    "Base Menu",
+    "Base Tops",
+    "Basic",
+    "Beach &amp; Tourists",
+    "Beach ball",
+    "Beard Colour",
+    "Beards",
+    "Become it",
+    "Beer chug, yeah bro",
+    "Bees",
+    "Behaviour",
+    "Behaviour & formation",
+    "Beige",
+    "Belly & Waist",
+    "Belly & waist",
+    "Belly Fat (%)",
+    "Belly Muscle (%)",
+    "Belly Round Volume",
+    "Belly Roundness (%)",
+    "Belly fat",
+    "Belly muscle",
+    "Belly roundness",
+    "Belly shape (extra)",
+    "Bench",
+    "Biceps",
+    "Biceps (%)",
+    "Big boat",
+    "Big cheer",
+    "Big fire",
+    "Bike fairing rear",
+    "Bike forks",
+    "Bike handguards",
+    "Bike handlebars",
+    "Bike mudguard front",
+    "Bike mudguard rear",
+    "Bike ramp",
+    "Bike rear extras",
+    "Bike sissybar",
+    "Bike sumpguard",
+    "Bike windshield",
+    "Bikes",
+    "Biohazard barrel",
+    "Birch",
+    "Bird crap",
+    "Birds",
+    "Black",
+    "Black hole distance",
+    "Black hole pulls",
+    "Black oil",
+    "Blend",
+    "Blizzard",
+    "Blood Moon",
+    "Blood burst",
+    "Blood mist",
+    "Blood red",
+    "Blue",
+    "Boat",
+    "Boats",
+    "Bodices",
+    "Body",
+    "Body Full",
+    "Body Hair",
+    "Body Hair Colour",
+    "Body Lower",
+    "Body Upper",
+    "Body fat",
+    "Body fat (%)",
+    "Body kit",
+    "Body muscle (%)",
+    "Body shape",
+    "Body shape sliders",
+    "Body size (%)",
+    "Body trim",
+    "Bodyguard",
+    "Bodyguard ",
+    "Bodyguard (0 = all)",
+    "Bodyguard model (e.g. cs_tal_kb)",
+    "Bodyshell",
+    "Bodysuit",
+    "Bodywork",
+    "Bolt",
+    "Bombs (aircraft)",
+    "Bone (me or ped)",
+    "Bonfire",
+    "Bonnet",
+    "Bonnet accessories",
+    "Bonnet catches",
+    "Bookmarks",
+    "Boost",
+    "Boost, jump, fly",
+    "Boot",
+    "Boot accessories",
+    "Boots",
+    "Border collie",
+    "Both",
+    "Bottom",
+    "Bottom centre",
+    "Bottom of screen",
+    "Bottom right",
+    "Bottoms",
+    "Bouncy",
+    "Bouncy mode",
+    "Bouncy strength (%)",
+    "Bowling ball",
+    "Bowling ramp",
+    "Bracelet Left",
+    "Bracelets",
+    "Brake force",
+    "Brakediscs",
+    "Brakediscs rear",
+    "Brakes",
+    "Brands & styles",
+    "Bras",
+    "Brave",
+    "Breach charge",
+    "Break apart",
+    "Break off",
+    "Breast / Chest Height",
+    "Breast / Chest Volume",
+    "Breast Cosmetic Volume",
+    "Breast Height (%)",
+    "Breast Lift",
+    "Breast Roundness (%)",
+    "Breast Size (%)",
+    "Breast Spacing",
+    "Breast Spacing (%)",
+    "Breast cosmetic volume",
+    "Breast lift",
+    "Breast size",
+    "Breast spacing",
+    "Bright ",
+    "Brown",
+    "Brows",
+    "Brows Colour",
+    "Build",
+    "Build name",
+    "Bullbar extras",
+    "Bullbars",
+    "Bumper front accessories",
+    "Bumper front canards",
+    "Bumper rear accessories",
+    "Bunny hop",
+    "Burst this tyre",
+    "Businesses & clubs",
+    "Busy for 10 s: save dropped",
+    "Busy with all bodyguards: wait",
+    "Busy with another file job",
+    "Busy, try again",
+    "Busy: a model or outfit change is running",
+    "Busy: try again",
+    "Butt Additive Volume",
+    "Butt Fat (%)",
+    "Butt Muscle (%)",
+    "Butt Right",
+    "Butt Size (%)",
+    "Butt fat",
+    "Butt muscle",
+    "Butt volume",
+    "Butterflies",
+    "Button names",
+    "CCTV recording",
+    "CPU",
+    "Cage dance A",
+    "Cage dance B",
+    "Cage dance C",
+    "Calf Fat (%)",
+    "Calf Muscle (%)",
+    "Calf fat",
+    "Calf muscle",
+    "Calipers",
+    "Calipers front",
+    "Calipers rear",
+    "Call the cops on me",
+    "Call the cops on them",
+    "Calm",
+    "Calm down",
+    "Camera & effects",
+    "Camera track full. Remove a marker first.",
+    "Camo",
+    "Camo layout",
+    "Can't attach it to itself",
+    "Cancel pending action",
+    "Canister",
+    "Cannon ball",
+    "Cannot clone this one",
+    "Cannot read the plugins folder",
+    "Cape",
+    "Car",
+    "Car Dealers",
+    "Car Washes",
+    "Car forcefield (keep speed)",
+    "Car gravity",
+    "Car name",
+    "Car's own handling",
+    "Cardio Leveled Up",
+    "Cardio level",
+    "Cardio progress",
+    "Cardio window",
+    "Cards: America's Next Top Hooker Trading Cards",
+    "Cards: Backyard Wrestling",
+    "Cards: Delights",
+    "Cards: ED Comics Universe",
+    "Cards: Jack of Hearts",
+    "Cards: Liberty City Penetrators",
+    "Cards: Liberty City Swingers",
+    "Cards: Liberty City Wrath",
+    "Cards: Los Santos Corkers",
+    "Cards: Los Santos Panic",
+    "Cards: Los Santos Pounders",
+    "Cards: NINE1NINE",
+    "Cards: Right Wing: America's Hero",
+    "Cards: The Legends of Ratface",
+    "Cards: Vice City Club de Fútbol",
+    "Cards: Vice City Flamingos",
+    "Cards: Vice City Manatees",
+    "Cards: Vice City Narcos",
+    "Cargo",
+    "Cars",
+    "Cars, bikes and boats only",
+    "Cartel",
+    "Cash",
+    "Cash bin bag",
+    "Cash burst",
+    "Cash debris",
+    "Cash trolley",
+    "Cat",
+    "Catch up by teleport",
+    "Cats",
+    "Cautious",
+    "Celebrate",
+    "Celsius",
+    "Cemeteries",
+    "Central message with our own text",
+    "Centre",
+    "Centre dot",
+    "Chains & metal",
+    "Change",
+    "Change Model",
+    "Change engine sound",
+    "Change model (they drive on)",
+    "Change to a random model",
+    "Changes",
+    "Changing models: wait until it is done",
+    "Channels",
+    "Chaos: ",
+    "Character",
+    "Character #",
+    "Chasing you",
+    "Chassis",
+    "Chat Menu",
+    "Chat messages",
+    "Check server",
+    "Cheer",
+    "Cheer (female)",
+    "Cheer, no drink (female)",
+    "Cheer, no drink (male)",
+    "Cheer, smoke",
+    "Cheers (drink)",
+    "Chest",
+    "Chest Centre",
+    "Chest Fat (%)",
+    "Chest Full",
+    "Chest Hair",
+    "Chest Hair Colour",
+    "Chest Height (%)",
+    "Chest Left",
+    "Chest Muscle (%)",
+    "Chest Right",
+    "Chest fat",
+    "Chest height",
+    "Chest muscle",
+    "Chicken",
+    "Chin",
+    "Chin Colour",
+    "Chops",
+    "Chops Colour",
+    "Chrome",
+    "Chrome (shop)",
+    "Chrome paint",
+    "Chrome wrap",
+    "Circle",
+    "Circle around me",
+    "City",
+    "Classic",
+    "Clean",
+    "Clean up",
+    "Clear camera markers",
+    "Clear selection",
+    "Clear wanted / lose the cops",
+    "Cleavage",
+    "Cleavage (%)",
+    "Client",
+    "Client Info Menu",
+    "Client version",
+    "Clip missing or invalid. Your edit is unchanged.",
+    "Clock speed",
+    "Clone",
+    "Clone of me",
+    "Clones",
+    "Close",
+    "Close game fix: from the next game start (send the loader before you load story mode)",
+    "Close pause to watch the last 60 seconds. A shorter recording starts at its first frame.",
+    "Close the editor and return to your character. The clip stays available.",
+    "Closed",
+    "Clothing Stores",
+    "Cloudless",
+    "Club",
+    "Club dance (Jason)",
+    "Club head bob (Jason)",
+    "Club idle (Jason)",
+    "Club paired (Jason)",
+    "Club twerk (male)",
+    "Club twerk A",
+    "Club twerk B",
+    "Club twerk C",
+    "Clubs & bars",
+    "Coal roll (R2)",
+    "Coast Guard Bison 1800",
+    "Coast Guard Granger 3600LX",
+    "Coast Guard Montagne",
+    "Coats",
+    "Code",
+    "Codec not supported",
+    "Coffin",
+    "Collar Centre",
+    "Collar Full",
+    "Collar Left",
+    "Collar Right",
+    "Collision",
+    "Collision while attached",
+    "Colors",
+    "Colour combo",
+    "Colours",
+    "Combat",
+    "Come to me",
+    "Come to me: cancelled",
+    "Come to me: no driver model",
+    "Come to me: the car is gone",
+    "Come to me: the driver could not be created",
+    "Come to me: the driver model did not load",
+    "Come to me: timed out",
+    "Compacts",
+    "Companion",
+    "Companions",
+    "Compounds",
+    "Compounds &amp; Criminal Fronts",
+    "Condition",
+    "Connected",
+    "Connected (relay)",
+    "Connecting to players...",
+    "Connecting...",
+    "Connection",
+    "Connection restored",
+    "Connection to the session lost",
+    "Console time",
+    "Consumable",
+    "Consumables (it uses them)",
+    "Contacting the server...",
+    "Contacting...",
+    "Continue on your phone",
+    "Controls",
+    "Convenience Stores",
+    "Convoy",
+    "Convoy car added",
+    "Convoy car on its way",
+    "Convoy cars (up to 8)",
+    "Convoy cars: cars, trucks and bikes only",
+    "Cool white LED",
+    "Cops coming",
+    "Copy",
+    "Copy MP3s to /data/leonida/player",
+    "Copy from",
+    "Copy from...",
+    "Copy handling",
+    "Copy handling (drift cars)",
+    "Copy outfit to me",
+    "Coral",
+    "Cosmetics",
+    "Costume",
+    "Costumes",
+    "Could not connect (NAT)",
+    "Could not create the ped",
+    "Could not drop it: it stays on you",
+    "Could not join the session",
+    "Could not join: another game version",
+    "Could not join: the session is full",
+    "Could not join: update Leonida",
+    "Could not join: wrong password",
+    "Could not join: your name is taken in this session",
+    "Could not place it here",
+    "Could not place it here: choose Spawn to: Inventory",
+    "Could not read the map list",
+    "Could not save this clip.",
+    "Could not start loading the clip.",
+    "Could not start saving the clip.",
+    "Coupes",
+    "Couple a trailer to your vehicle first",
+    "Cower",
+    "Crash it (full speed)",
+    "Crazy in Love",
+    "Create",
+    "Create Session",
+    "Crimes are ignored: Never wanted or Crimes add no stars is on",
+    "Crimson",
+    "Crocodile image",
+    "Cross   Play / pause   |   Left / Right   Seek   |   Up / Down   Speed   |   Triangle   Camera   |   Circle   Exit",
+    "Cross on a favorite",
+    "Crosshair",
+    "Crouch",
+    "Crystal clear",
+    "Cube",
+    "Curious",
+    "Current",
+    "Current model",
+    "Custom",
+    "Custom TV",
+    "Custom videos (experimental)",
+    "Custom: Square on a row adds / removes",
+    "Cut",
+    "Cyan",
+    "Cycle time scale",
+    "Cycles",
+    "D-pad   Choose action     |     Cross   Select     |     Circle   Back",
+    "D-pad Down",
+    "D-pad Left",
+    "D-pad Right",
+    "D-pad Up",
+    "DJ reaction (female)",
+    "DJ reaction (male)",
+    "Damaged file",
+    "Dance",
+    "Dance together",
+    "Dancer waiting A",
+    "Dancer waiting B",
+    "Dancer waiting C",
+    "Dancers chatting",
+    "Dark ",
+    "Dark red",
+    "Data file differs (send the matching loader)",
+    "Data not available (needs LeonidaLoader)",
+    "Data read error (see menu.log)",
+    "Dead",
+    "Deep blue",
+    "Deer",
+    "Default",
+    "Delete",
+    "Delete file",
+    "Delete my companions",
+    "Demo page",
+    "Demo page (offline)",
+    "Depth",
+    "Destination didn't load in 10 s; stayed here",
+    "Destination is not a valid position",
+    "Destroy",
+    "Destroy (health 0)",
+    "Destruction",
+    "Detach",
+    "Detach / drop",
+    "Diagnostics Menu",
+    "Diffuser",
+    "Dinghy",
+    "Direction",
+    "Disable all mods",
+    "Disband my companions",
+    "Disconnected by the server",
+    "Discord ID",
+    "Discord ID visible to",
+    "Discord login failed, try again",
+    "Discord login is not available on this server",
+    "Discord login needed for",
+    "Discoverables",
+    "Disguise hid me too: off",
+    "Display",
+    "Doberman",
+    "Dog",
+    "Dog Tags",
+    "Dogs",
+    "Done",
+    "Donk",
+    "Donut",
+    "Doors",
+    "Doors front",
+    "Doors open",
+    "Doors rear",
+    "Dot",
+    "Double",
+    "Drag chute",
+    "Dresses",
+    "Drift cars",
+    "Drink dance (female)",
+    "Drink dance (male)",
+    "Drink dance max (female)",
+    "Drive",
+    "Drive away",
+    "Drive in air / on water: the road is ready",
+    "Drive in air: R1 raises the road, L1 lowers it.~n~Lift car (m) takes the car up from the ground.",
+    "Drive to me",
+    "Drive underwater",
+    "Driver",
+    "Driving",
+    "Drug labs",
+    "Drum kit",
+    "Drunk",
+    "Drunk (vomit)",
+    "Drunk dance",
+    "Drunk smoke (railing)",
+    "Duck",
+    "Duffel bag",
+    "Duke 556",
+    "Dumpster",
+    "Duplicate",
+    "Duplicate: a car is still spawning",
+    "Duplicate: the copy appears in front of you",
+    "Duplicate: the copy appears next to you",
+    "Duplicate: the last copy is still loading",
+    "Duplicate: this prop cannot be copied",
+    "Dust",
+    "Dust cover",
+    "Dynamite",
+    "Dynamite (volatile)",
+    "Dynamite arrow",
+    "Dynamite stack",
+    "EDM (Jason)",
+    "EDM (Lucia)",
+    "EDM moves (Jason)",
+    "EDM moves (Lucia)",
+    "EV Chargers",
+    "Ear shape",
+    "Easy",
+    "Edit entity",
+    "Editing",
+    "Editor",
+    "Effects",
+    "Eject driver",
+    "Electric",
+    "Electric car",
+    "Electronics",
+    "Elsewhere in the menu",
+    "Embers",
+    "Emerald",
+    "Emergency",
+    "Emergency Services",
+    "Empty (no data)",
+    "Empty message not sent",
+    "End",
+    "End of the demo page.",
+    "End the manual take and open it in the editor. Your last saved files are unchanged.",
+    "Enemies only",
+    "Enemy",
+    "Engine",
+    "Engine boat",
+    "Engine power",
+    "Engine sound did not change",
+    "Engine sound from",
+    "Engine sound unavailable for this vehicle",
+    "Engine, alarm, siren",
+    "Enter the session ID first",
+    "Entity",
+    "Environment",
+    "Equipment",
+    "Error",
+    "Events & set dressing",
+    "Events in / out",
+    "Events: Random",
+    "Events: Street Encounters",
+    "Every submenu",
+    "Everyone out",
+    "Everything",
+    "Excited",
+    "Exhaust",
+    "Exhaust FX",
+    "Exit replay",
+    "Explode",
+    "Exploding watermelon",
+    "Explorables &amp; Secrets",
+    "Explosion size",
+    "Explosions",
+    "Explosive barrel",
+    "Explosive jerry can",
+    "Explosive pumpkin",
+    "Explosives",
+    "Extinguisher",
+    "Extra gore",
+    "Extra peds (%)",
+    "Extra traffic (%)",
+    "Face",
+    "Face Brow Left",
+    "Face Brow Right",
+    "Face Cheekbone Left",
+    "Face Cheekbone Right",
+    "Face Ear Left Back",
+    "Face Ear Left Front",
+    "Face Ear Left Lower",
+    "Face Ear Right Front",
+    "Face Ear Right Lower",
+    "Face Editor",
+    "Face Forehead Right",
+    "Face Temple Right",
+    "Face clip stops the Animations clip: press again",
+    "Face preset",
+    "Face presets",
+    "Facial animation: dict clip",
+    "Facial animations",
+    "Factory builds",
+    "Fahrenheit",
+    "Fan",
+    "Fans around me",
+    "Far",
+    "Farm",
+    "Fast",
+    "Fast x2",
+    "Favorite",
+    "Favorite animations",
+    "Favorite current vehicle",
+    "Favorite this car's handling",
+    "Favorite vehicles",
+    "Favorites",
+    "Favorites (",
+    "Favorites are busy: try again",
+    "Favorites are full",
+    "Favorites are not loaded yet",
+    "Favorites list",
+    "Favorites list name",
+    "Feathers",
+    "Feed (right)",
+    "Feet",
+    "Feet Left",
+    "Feet Right",
+    "Fight & grab on a model",
+    "Fight each other",
+    "File missing",
+    "Fill the streets now",
+    "Filter",
+    "Fine sliders",
+    "Fingernails",
+    "Finish or quit the mission first",
+    "Finish recording",
+    "Finished",
+    "Finishes",
+    "Finishing replay cleanup. Try again shortly.",
+    "Fire",
+    "Fire Stations",
+    "Fire hydrant",
+    "Fire mode",
+    "Fireflies",
+    "Firework",
+    "First: Give weapon > Pistols > Duke 1922",
+    "Fist bump",
+    "Fit",
+    "Fitness",
+    "Fitted",
+    "Fix",
+    "Flame burst",
+    "Flame jet",
+    "Flames, palms & bones",
+    "Flamingo",
+    "Flare",
+    "Flashbang",
+    "Flashlight",
+    "Floor dance A",
+    "Floor dance A (low)",
+    "Floor dance B",
+    "Floor dance C (low)",
+    "Foam",
+    "Focus Leveled Up",
+    "Focus level",
+    "Focus progress",
+    "Folder station ",
+    "Folder stations on the wheel",
+    "Follow distance (m, 0 = game)",
+    "Follow me (bodyguard)",
+    "Follower",
+    "Font",
+    "Fonts",
+    "Food &amp; Drink",
+    "Footer background",
+    "Footer font",
+    "Footer left image",
+    "Footer picture",
+    "Footer right image",
+    "Footer text",
+    "Force",
+    "Force field size (m)",
+    "Forcefield bullets",
+    "Forearm Fat (%)",
+    "Forearm Muscle (%)",
+    "Forearm fat",
+    "Forearm muscle",
+    "Forend",
+    "Forget outfit & face",
+    "Fortune & Son Moreland 850",
+    "Forward 30 seconds",
+    "Fountain",
+    "Frame",
+    "Free",
+    "Freeze",
+    "Friendly",
+    "Front bumper",
+    "Front flip",
+    "Front left",
+    "Front plate",
+    "Front right",
+    "Front rims",
+    "Fuel",
+    "Fuel tank",
+    "Full",
+    "Full Body",
+    "Full Body Muscle Look",
+    "Full force",
+    "Furious",
+    "Furry - No Paws Clause",
+    "Furry 1",
+    "Furry 1 (alternate)",
+    "Furry 2",
+    "Furry 2 (wrap)",
+    "GPU",
+    "GUI",
+    "GUI: 8 looks (Serendipity, Moon, PS3 menus...)",
+    "Game",
+    "Game Ready Outfits",
+    "Game Ready Vehicles",
+    "Game channel",
+    "Game checks",
+    "Game default",
+    "Game font ",
+    "Game memory error, try again",
+    "Game picks",
+    "Game shop paints",
+    "Game task pool is full",
+    "Game time",
+    "Game's own",
+    "Gameplay camera",
+    "Gang Territory",
+    "Gangs",
+    "Garage file",
+    "Garage file not loaded",
+    "Garages",
+    "Garden gnome",
+    "Gas Stations",
+    "Gas canister",
+    "Gated",
+    "German shepherd",
+    "Get in a car first",
+    "Get in a car or plane first",
+    "Get in a vehicle",
+    "Get in a vehicle first",
+    "Get in a vehicle the spawner lists first",
+    "Get into their car",
+    "Get out of it first",
+    "Get out of the vehicle first",
+    "Giant skull",
+    "Giant tyre",
+    "Gilets",
+    "Girardi ES9",
+    "Give weapon (type name)",
+    "Glass",
+    "Glasses",
+    "Gloss",
+    "Gloves",
+    "Glow",
+    "Goggles",
+    "Gold",
+    "Gold bar",
+    "Gold wrap",
+    "Good health",
+    "Gore",
+    "Gore Head",
+    "Gore Left Arm",
+    "Gore Left Calf",
+    "Gore Left Foot",
+    "Gore Left Forearm",
+    "Gore Left Hand",
+    "Gore Leftleg",
+    "Gore Right Arm",
+    "Gore Right Calf",
+    "Gore Right Foot",
+    "Gore Right Forearm",
+    "Gore Right Hand",
+    "Gore Rightleg",
+    "Graphite",
+    "Grapple",
+    "Gravity gun",
+    "Green",
+    "Grenade",
+    "Grenade launcher",
+    "Grey",
+    "Grill",
+    "Grip",
+    "Ground",
+    "Ground, air, water",
+    "Guards",
+    "Guards per car (0 = fill)",
+    "Gun Stores",
+    "Gun Straps",
+    "Gun modes",
+    "Guns on you",
+    "Gyms",
+    "HTTP error",
+    "HUD & map",
+    "HUD commands",
+    "HUD icons",
+    "HUD skipped",
+    "Hair",
+    "Hair Accessories",
+    "Hair Colour",
+    "Hair Styles",
+    "Halogen",
+    "Hand Fingers Left",
+    "Hand Fingers Right",
+    "Hand Knuckles Left",
+    "Hand Knuckles Right",
+    "Hand Left",
+    "Hand Right",
+    "Handbrake",
+    "Handguard",
+    "Handle",
+    "Handling of",
+    "Hands up",
+    "Hands up (female)",
+    "Hands up (male)",
+    "Hands up max (female)",
+    "Hands up max (male)",
+    "Hard",
+    "Hardened",
+    "Harm",
+    "Hats",
+    "Hay bale",
+    "Hazard lights",
+    "Hazards",
+    "Head",
+    "Head &amp; Eyes",
+    "Head Full",
+    "Head bob EDM (Jason)",
+    "Head bob rock (Jason)",
+    "Head bob rock (Lucia)",
+    "Head scale",
+    "Header",
+    "Header & footer",
+    "Header background",
+    "Header picture",
+    "Headlight colour",
+    "Headlight tint",
+    "Headlights",
+    "Headphones",
+    "Health",
+    "Heat",
+    "Heat shield",
+    "Heavy",
+    "Held back by the story now",
+    "Held by the story",
+    "Heli (?)",
+    "Heli body",
+    "Helicopter",
+    "Helicopters",
+    "Helmets",
+    "Help (top left)",
+    "Helper not running",
+    "Hi-octane",
+    "Hidden",
+    "Hidden map sets",
+    "Hidden weapons",
+    "Hidden: ",
+    "Hide all of this model (40 m)",
+    "High",
+    "High End",
+    "Hip Fat (%)",
+    "Hip Height",
+    "Hip Height (%)",
+    "Hip Left",
+    "Hip Muscle (%)",
+    "Hip Right",
+    "Hip Width (%)",
+    "Hip fat",
+    "Hip height",
+    "Hip hop",
+    "Hip hop (Jason)",
+    "Hip hop (Lucia)",
+    "Hip hop (female)",
+    "Hip hop (male)",
+    "Hip hop chill",
+    "Hip hop chill (female)",
+    "Hip hop chill (male)",
+    "Hip hop cringe",
+    "Hip hop moves (Jason)",
+    "Hip hop moves (Lucia)",
+    "Hip hop slow (female)",
+    "Hip hop slow (male)",
+    "Hip hop, drink (female)",
+    "Hip hop, drink (male)",
+    "Hip hop, smoke (female)",
+    "Hip hop, smoke (male)",
+    "Hip muscle",
+    "Hip width",
+    "Hips & Butt",
+    "Hips & butt",
+    "Hit and run (50)",
+    "Hold R3 + button, menu closed",
+    "Hold a gun to edit it",
+    "Hold a plain gun",
+    "Hold close",
+    "Hold touchpad",
+    "Holsters Leg",
+    "Home",
+    "Honk",
+    "Hoodies",
+    "Horde",
+    "Horizontal",
+    "Horn",
+    "Hospitals",
+    "Host",
+    "Host only",
+    "Hostile",
+    "Hot Rod",
+    "Hot Together",
+    "Hot pink",
+    "Hotels &amp; Motels",
+    "Hotkey",
+    "Hotkeys",
+    "Houses",
+    "Hug",
+    "Hungry",
+    "Hunting Spots",
+    "Hurt protected peds",
+    "Hydrant (side)",
+    "ID + password only",
+    "Impound Lots",
+    "In a vehicle",
+    "In the air",
+    "In their car",
+    "In this slot",
+    "In use by another feature: turn that off first",
+    "In your inventory: fed to your pet from its own prompt",
+    "In your inventory: the game never holds this one",
+    "In: ",
+    "Include dead peds",
+    "Incognito mode",
+    "Induction",
+    "Industrial",
+    "Infinite ammo (guards & peds)",
+    "Inflatable alligator",
+    "Inflatable flamingo",
+    "Inflatable ice cube",
+    "Inflatable pop",
+    "Info",
+    "Info above head",
+    "Info feed",
+    "Inner metal",
+    "Inspector Menu",
+    "Instant stop",
+    "Intakes",
+    "Interior",
+    "Interior accessories",
+    "Interior extras",
+    "Interior rollcage",
+    "Internal error",
+    "Into their car...",
+    "Iron sights",
+    "It worked on none of the cars",
+    "Item",
+    "Item ",
+    "Item not found in the game",
+    "Jackets",
+    "Jail break (250)",
+    "Jason & Lucia",
+    "Jason / Lucia",
+    "Jason 1-shot (12)",
+    "Jason mood (29)",
+    "Jason not found: change model from him",
+    "Jason off (load your save)",
+    "Jason only",
+    "Jason only: switch to Jason",
+    "Jason or Lucia",
+    "Jewelry Stores",
+    "Join",
+    "Join Session",
+    "Join a session first",
+    "Join public session",
+    "Joined",
+    "Joining...",
+    "Jukebox",
+    "Jump",
+    "Karen shouting",
+    "Keep earlier animations",
+    "Keep face until outfit change",
+    "Keep the menu open a moment",
+    "Kept",
+    "Kept in your save",
+    "Keyboard",
+    "Kick",
+    "Kickflip",
+    "Kidnapping (100)",
+    "Kill",
+    "Killed by %s",
+    "Killed by the police",
+    "Kind",
+    "Kiss",
+    "Knock down",
+    "Knock down: peds on foot",
+    "Kozlov KZ-59",
+    "L1",
+    "L1 + Left / Right   Set in / out   |   Up   Loop   |   Down   Reset range   |   Square   Remove nearest marker",
+    "L2",
+    "L2 at TV, right after Weazel",
+    "L3",
+    "L3 + Down",
+    "L3 + Left",
+    "L3 + R3",
+    "LED",
+    "LOADING",
+    "Lamp colour",
+    "Lamp lights off",
+    "Landmarks",
+    "Lantern",
+    "Large canister",
+    "Laser",
+    "Lashes",
+    "Lashes Colour",
+    "Last 10 models",
+    "Last aimed",
+    "Last car",
+    "Last car is too far (not loaded): go closer",
+    "Last update",
+    "Latin",
+    "Latin (female)",
+    "Latin (male)",
+    "Latin chill (female)",
+    "Latin slow (male)",
+    "Latin, drink",
+    "Latin, phone",
+    "Launch",
+    "Launch into the sky",
+    "Launchers",
+    "Lavender",
+    "Law off",
+    "Lawn flamingo",
+    "Layout",
+    "Layout (SAFE MODE)",
+    "Lean + phone",
+    "Lean wall",
+    "Lean wall 2",
+    "Learn this safe's code",
+    "Leave the session first",
+    "Leave the vehicle or release protected entities, then unload again",
+    "Leave this session?",
+    "Leaves",
+    "Leaving...",
+    "Left",
+    "Left hand",
+    "Left wing",
+    "Left, above the map",
+    "Leg Hair",
+    "Leg Hair Colour",
+    "Leg Knee Left",
+    "Leg Knee Right",
+    "Leg Knee Right Back",
+    "Leg Knee Right Left",
+    "Leg Lower Left",
+    "Leg Lower Left Back",
+    "Leg Lower Left Front",
+    "Leg Lower Right",
+    "Leg Lower Right Back",
+    "Leg Sleeve Left",
+    "Leg Sleeve Right",
+    "Leg Sleeve Right Left",
+    "Leg Upper Left",
+    "Leg Upper Left Back",
+    "Leg Upper Left Front",
+    "Leg Upper Right",
+    "Leg Upper Right Back",
+    "Leg Upper Right Front",
+    "Leg Upper Right Left",
+    "Legs",
+    "Leonida Player (helper not running)",
+    "Leonida Player (no songs)",
+    "Leonida Web draws the page as styled text, pictures and links in the phone. ",
+    "Leonida blue",
+    "Leonida game update banner",
+    "Leonida help text ~BLIP_EMOJI_THUMBS_UP~~n~Press ~INPUT_FRONTEND_ACCEPT~ ~o~orange~s~ ~b~bold~b~",
+    "Leonida is still loading",
+    "Leonida menu version",
+    "Leonida objective: ~o~our own text~s~ at the bottom",
+    "Leonida ticker: our own text in the game feed",
+    "Leonida timed help: 10 s ~BLIP_EMOJI_FIRE~",
+    "Leonida toast",
+    "Leonida: Hotkeys turned On (Settings > Hotkeys)",
+    "Leonida: actions paused (script hook not running)",
+    "Leonida: menu hidden (another mod replaced its UI hook)",
+    "Leonida: no row in the menu contains ",
+    "Leonida: no row on this page contains ",
+    "Leonida: open menu = ",
+    "Lethal squad",
+    "Level",
+    "License plate",
+    "Lid",
+    "Light",
+    "Light ",
+    "Lightning",
+    "Lights & Windows",
+    "Lights front",
+    "Lights roof",
+    "Lime",
+    "Line behind",
+    "Linear",
+    "Lingerie",
+    "Link font",
+    "Linked item: example.com",
+    "Liquor Stores",
+    "List arrows",
+    "List background",
+    "List changed. Choose a script again",
+    "Lists",
+    "Livery",
+    "Livery truckbed ext",
+    "Load",
+    "Load a save: the swap starts",
+    "Load and teleport",
+    "Load clip 1",
+    "Load clip 2",
+    "Load clip 3",
+    "Load on a bodyguard",
+    "Load on me",
+    "Load on the Spooner ped",
+    "Load on the other protagonist",
+    "Loader version",
+    "Loading dictionary...",
+    "Loading outfit...",
+    "Loading the destination",
+    "Loading...",
+    "Loadout",
+    "Loan Offices",
+    "Location name",
+    "Locations",
+    "Locations & access",
+    "Lock",
+    "Lock bank (BuckMe)",
+    "Lock cash",
+    "Lock fitness",
+    "Lock me out",
+    "Lock profile",
+    "Lock wanted level",
+    "Locked",
+    "Log in with Discord",
+    "Log in with Discord again",
+    "Log in with Discord first",
+    "Log out",
+    "Logged in until",
+    "Look",
+    "Looking for objects...",
+    "Looking for peds...",
+    "Looking for vehicles...",
+    "Looking...",
+    "Loose",
+    "Lost visual",
+    "Love Handles (%)",
+    "Love Handles Muscle (%)",
+    "Love handles fat",
+    "Love handles muscle",
+    "Low",
+    "Low & wide",
+    "Lowrider",
+    "Lua plugin error",
+    "Lucia / Jason drives closest",
+    "Lucia / Jason must be next to you",
+    "Lucia 1-shot (13)",
+    "Lucia layer (35)",
+    "Lucia mood (26)",
+    "Lucia not found: change model from her",
+    "Lucia off (load your save)",
+    "Lucia only",
+    "Lucia only: switch to Lucia",
+    "M3U channels",
+    "MG",
+    "Machine Guns",
+    "Mag assist",
+    "Magazine",
+    "Magenta",
+    "Magnet",
+    "Magnet (pull to me)",
+    "Magnet pulls",
+    "Magwell",
+    "Mailbox",
+    "Main Characters",
+    "Main Menu",
+    "Main menu: Teleport",
+    "Main trim",
+    "Make",
+    "Make them forget me",
+    "Makeup Blush",
+    "Makeup Brows Colour",
+    "Makeup Eyeliner",
+    "Makeup Eyeshadow",
+    "Makeup Face Full",
+    "Makeup Lipstick",
+    "Male twerk (low)",
+    "Manage",
+    "Manage guards",
+    "Mandy",
+    "Manipulate Options",
+    "Manual Placement",
+    "Map fog revealed: open the pause map",
+    "Map locations",
+    "Map name",
+    "Map reveal stopped (save loaded?): press the row twice again",
+    "Map unloaded:",
+    "Maple",
+    "Marinas",
+    "Marked for this session: map blip, Personal vehicles list, kept in the world. Not added to your garage or the Scooter Bros app",
+    "Marker on the map: go there",
+    "Markers",
+    "Mars",
+    "Masks",
+    "Mass",
+    "Master key (unlock doors)",
+    "Match paint 1",
+    "Match paint 2",
+    "Match paint 3",
+    "Matte",
+    "Matte metallic",
+    "Max",
+    "Max out (best parts)",
+    "Max out (chrome)",
+    "Max out + gold",
+    "Max players",
+    "Maxed out: ",
+    "Mayhem",
+    "Me",
+    "Media",
+    "Medical",
+    "Meditate",
+    "Medium",
+    "Mega blast",
+    "Melee",
+    "Menu arrows & tick",
+    "Menus",
+    "Message",
+    "Message not sent",
+    "Messages",
+    "Metallic",
+    "Meteor",
+    "Miami",
+    "Military",
+    "Military APC",
+    "Military and coast guard",
+    "Milk white",
+    "Minigame maps",
+    "Minigames",
+    "Minimap shape",
+    "Mint",
+    "Misc",
+    "Mission",
+    "Mission Replay: the mission's marker is on the map.",
+    "Mission car: Vehicle rows skip it",
+    "Mission car: not touched",
+    "Missions",
+    "Missions: Contacts &amp; Jobs",
+    "Missions: Partner &amp; Hangouts",
+    "Missions: Side &amp; Strangers",
+    "Missions: Story",
+    "Mixed",
+    "Mixed heavy",
+    "Mod Shops",
+    "Model ",
+    "Model Changer: pick a human",
+    "Model Swap",
+    "Model did not load",
+    "Model name (e.g. cs_tal_kb)",
+    "Model not found",
+    "Model unavailable",
+    "Models",
+    "Modules",
+    "Molotov",
+    "Mono",
+    "Moon",
+    "More characters",
+    "More files not shown",
+    "More locations not shown",
+    "More not shown",
+    "Motorbike",
+    "Motorcycles",
+    "Move",
+    "Move to me",
+    "Move with camera",
+    "Movie",
+    "Mud",
+    "Muddy brown",
+    "Multi jump (jump in air)",
+    "Murder (150)",
+    "Murder: law (500)",
+    "Murky",
+    "Muscle",
+    "Muscle look",
+    "Muscle: Back",
+    "Muscle: Belly",
+    "Muscle: Breast / Chest",
+    "Muscle: Butt",
+    "Muscle: Calf",
+    "Muscle: Forearm",
+    "Muscle: Hip Width",
+    "Muscle: Neck",
+    "Muscle: Obliques",
+    "Muscle: Shoulder",
+    "Muscle: Thigh",
+    "Muscle: Upper Arm",
+    "Music, upbeat",
+    "Mustache Colour",
+    "Mustaches",
+    "Muzzle",
+    "My PvP state",
+    "My bodyguards",
+    "My clones",
+    "My face and hair",
+    "My outfit",
+    "My vehicle",
+    "NO CONTROL",
+    "NO PLAYER",
+    "NO SCRIPT HOOK",
+    "NOOSE Patriot",
+    "Naked",
+    "Name already in use",
+    "Name for this model",
+    "Name tags",
+    "Names",
+    "Natural",
+    "Nature & causes",
+    "Navy",
+    "Navy blue",
+    "Nearby",
+    "Nearby distance (m)",
+    "Nearby objects (X: select)",
+    "Nearby objects (all targeted)",
+    "Nearby peds (X: select)",
+    "Nearby peds (all targeted)",
+    "Nearby vehicles (X: select)",
+    "Nearby vehicles (all targeted)",
+    "Nearest",
+    "Nearest ped",
+    "Nearest ped (30 m)",
+    "Neck Back",
+    "Neck Centre",
+    "Neck Fat (%)",
+    "Neck Full",
+    "Neck Left",
+    "Neck Muscle (%)",
+    "Neck Right",
+    "Neck fat",
+    "Neck muscle",
+    "Necklaces",
+    "Neckwear",
+    "Needs a real crime on record first (commit one, then try again)",
+    "Needs loader update",
+    "Needs the loader's helper",
+    "Needs the loader's helper (LeonidaLoader)",
+    "Neon",
+    "Neon front",
+    "Neon rear",
+    "Neon sides",
+    "Nervous",
+    "Neutral",
+    "New random plate",
+    "Newer than this loader",
+    "Next",
+    "Next car gets the handling of",
+    "Next colour (tint)",
+    "Next song",
+    "Next station",
+    "Nickname",
+    "Nickname is empty",
+    "Nightmare",
+    "Nitrous flame",
+    "No",
+    "No activity yet",
+    "No animal within 30 m",
+    "No blood",
+    "No bodyguard",
+    "No bodyguard of the outfit's model",
+    "No bodyguard with that number",
+    "No bodyguards",
+    "No bodyguards to arm",
+    "No car could be changed",
+    "No car of yours to add",
+    "No car saved in this Garage slot",
+    "No car within 20 m (mission, personal cars, trains skipped)",
+    "No cars nearby",
+    "No channels",
+    "No character change in a VI2GETHER session",
+    "No chase to end",
+    "No clip found in the animation",
+    "No collision (walk through)",
+    "No companions",
+    "No compatible clothes",
+    "No connection",
+    "No empty car within 40 m",
+    "No engine sounds found",
+    "No favourites yet: Square on a clip",
+    "No favourites yet: Square on a model",
+    "No favourites yet: Square on a vehicle",
+    "No floor found: going back",
+    "No free outfit handle",
+    "No free passenger seat",
+    "No free seat",
+    "No free seat in their car",
+    "No free trailer within 30 m (Spawn a trailer)",
+    "No game colour found",
+    "No gravity",
+    "No gravity (float)",
+    "No gun on you",
+    "No gun to edit in its hands",
+    "No heat",
+    "No hero vehicle found",
+    "No interior loaded",
+    "No items",
+    "No leftover icons found",
+    "No link selected",
+    "No location saved yet",
+    "No map loaded",
+    "No marker edit available.",
+    "No marker yet: wait, or Restore",
+    "No messages yet",
+    "No model change in a VI2GETHER session",
+    "No models in this list",
+    "No models yet",
+    "No name for this model: type one",
+    "No nearby targets found",
+    "No network",
+    "No object took the action",
+    "No objective on the map",
+    "No objects nearby",
+    "No other players here yet",
+    "No other seat",
+    "No outfit for the driver model",
+    "No outfits",
+    "No owned weapons on this character",
+    "No paint data for this vehicle",
+    "No part data for this vehicle",
+    "No partner of the Play on kind next to you",
+    "No ped or inventory to give it to",
+    "No ped selected",
+    "No ped to dress",
+    "No ped took the action",
+    "No ped took the model",
+    "No ped was dressed",
+    "No ped was spawned",
+    "No ped was stripped",
+    "No peds nearby",
+    "No personal vehicles",
+    "No pictures in /data/leonida/images",
+    "No plate could be set",
+    "No player",
+    "No player inventory",
+    "No player ped",
+    "No player position",
+    "No recent gameplay yet. Play for a few seconds.",
+    "No room for it: Remove all weapons first",
+    "No row in the menu contains",
+    "No row on this page contains",
+    "No safe or keypad with a code next to you",
+    "No scripts in plugins/lua4u/",
+    "No seat in the heli",
+    "No slow-motion camera",
+    "No songs",
+    "No songs on this station",
+    "No spawned peds to delete",
+    "No spawned props attached to you",
+    "No state yet: /passive still works",
+    "No stations",
+    "No such bodyguard / ped",
+    "No teams here",
+    "No text typed",
+    "No tow hitch here: fit a tow bar (Vehicle Customize > Towing) or use a truck",
+    "No trackers within 150 m",
+    "No trailer on this vehicle",
+    "No training cooldown",
+    "No vehicle",
+    "No vehicle nearby",
+    "No vehicles nearby",
+    "No vest worn",
+    "No waypoint set",
+    "No weapon to refill",
+    "No witnesses",
+    "Nobody could play it",
+    "Nobody dead within 10 m",
+    "Nobody in view within",
+    "Nobody of that kind around",
+    "Nobody to dress here",
+    "Nobody within",
+    "None",
+    "None nearby",
+    "None on the map",
+    "None yet: Square on a drift car",
+    "Normal",
+    "Normal size",
+    "Not a consumable in this version",
+    "Not a model of this game build",
+    "Not a ped model",
+    "Not a picture",
+    "Not a stream",
+    "Not a valid ped model",
+    "Not allowed in a VI2GETHER session",
+    "Not available (no kernel access)",
+    "Not available in VI2GETHER",
+    "Not available now (VI-Patch model swap?)",
+    "Not connected",
+    "Not done",
+    "Not done on this save",
+    "Not every wanted level was found",
+    "Not exact: quit without saving, load your save",
+    "Not in a car",
+    "Not in a session",
+    "Not in a vehicle",
+    "Not in this game version",
+    "Not in this game's story table",
+    "Not in this version: no exact undo yet",
+    "Not loaded in 10 s",
+    "Not now: another mission is active",
+    "Not now: not unlocked yet",
+    "Not now: pause, loading or a cutscene",
+    "Not now: the contact is on cooldown",
+    "Not now: the story is not at that point",
+    "Not now: wrong in-game time of day",
+    "Not possible right now",
+    "Not replayable",
+    "Not replayable (story setup)",
+    "Not the game's stock upscaler",
+    "Nothing changed",
+    "Nothing for this character",
+    "Nothing for this vehicle",
+    "Nothing from the file could be spawned",
+    "Nothing in sight more than 10 m away",
+    "Nothing is playing",
+    "Nothing matches",
+    "Nothing selected to clear",
+    "Nothing spawned left to delete",
+    "Nothing spawned yet",
+    "Nothing to attach it to",
+    "Nothing to clear nearby",
+    "Nothing to reset yet",
+    "Nothing to restore",
+    "Nothing to save",
+    "Nothing to stand on there: fallback spot",
+    "Nothing to undo here yet",
+    "Nothing typed",
+    "Nothing worn",
+    "Now playing",
+    "Nozzle",
+    "Nuke the waypoint",
+    "ON (voice not found): load a save",
+    "ON for Jason: now load a save",
+    "ON for Lucia: now load a save",
+    "Object Options",
+    "Object model name",
+    "Objects Menu",
+    "Ocean",
+    "Oddities",
+    "Off",
+    "Off-Road",
+    "Offices",
+    "Offline",
+    "Oil container",
+    "On",
+    "On hotkey",
+    "On my roof",
+    "On the forks",
+    "On the ground in front of you",
+    "On this page",
+    "On this save",
+    "One-shot target Last aimed: aim at something first",
+    "One-shot target My vehicle: get in a vehicle",
+    "Online",
+    "Only for you: peds have no hand use for this one",
+    "Only from the driver seat",
+    "Only objects can be put on the ground",
+    "Opacity %",
+    "Opacity % (both)",
+    "Open",
+    "Open a replay first.",
+    "Open anyway (not secure)",
+    "Open current clip",
+    "Open menu",
+    "Open menu: left button",
+    "Open menu: right button",
+    "Open the first saved clip and its camera markers. Replaces the current edit.",
+    "Open the second saved clip and its camera markers. Replaces the current edit.",
+    "Open the third saved clip and its camera markers. Replaces the current edit.",
+    "Opening",
+    "Opt-in",
+    "Optic",
+    "Option text",
+    "Options",
+    "Options (config.json)",
+    "Options font",
+    "Or dress one ped (X)",
+    "Or one ped",
+    "Orange",
+    "Orbit",
+    "Orbit / zoom",
+    "Orbit me",
+    "Original",
+    "Original engine sound restored",
+    "Other actions",
+    "Other player lost",
+    "Other presets",
+    "Other states",
+    "Out of memory",
+    "Out of memory.",
+    "Outfit",
+    "Outfit #",
+    "Outfit Changer (dress it)",
+    "Outfit Menu",
+    "Outfit Options Menu",
+    "Outfit Preset Menu",
+    "Outfit for all nearby peds",
+    "Outfit for the selected peds",
+    "Outfit name",
+    "Outfit presets (dress it)",
+    "Outfit unavailable right now",
+    "Outfits & animations",
+    "Outfits busy for 10 s",
+    "Outfits file is busy",
+    "Owned weapons removed: ",
+    "PAUSED",
+    "PLAYER DEAD",
+    "PS5 preset with PSSR",
+    "PS5 preset with TAA",
+    "Packed streets",
+    "Page or player changed meanwhile",
+    "Page title",
+    "Paint gun: personal vehicles are skipped (their paint is saved)",
+    "Paint type",
+    "Paired animations",
+    "Palette",
+    "Palms image",
+    "Panic",
+    "Pants",
+    "Parachute",
+    "Part gated",
+    "Partial",
+    "Partner",
+    "Partners in Crime",
+    "Parts",
+    "Party",
+    "Passenger",
+    "Passionate kiss",
+    "Passive mode",
+    "Password",
+    "Paused",
+    "Pawn Shops",
+    "Pay 'n' Sprays",
+    "Peak memory (KiB)",
+    "Ped",
+    "Ped ",
+    "Ped / animal model name",
+    "Ped gone, dead or the list is full",
+    "Ped: ",
+    "Pedestrians: Men",
+    "Pedestrians: Women",
+    "Peds Menu",
+    "Pelican",
+    "Pelvis",
+    "People",
+    "People & traffic",
+    "People on foot",
+    "Performance",
+    "Person",
+    "Personal vehicle mark removed",
+    "Pet & chauffeur",
+    "Petrol pump",
+    "Pharmacies",
+    "Phone",
+    "Phosphorus",
+    "Piano",
+    "Pick a slot saved on this model",
+    "Picked model",
+    "Pickup",
+    "Pickups",
+    "Picture",
+    "Picture fit",
+    "Pictures",
+    "Piercing Brow Left",
+    "Piercing Brow Right",
+    "Piercing Earlobes",
+    "Piercing Lip",
+    "Piercing Nose",
+    "Piercings",
+    "Pig",
+    "Pink",
+    "Pistol",
+    "Pistols",
+    "Pitch",
+    "Place in front of me",
+    "Place on ground",
+    "Plain text, ",
+    "Plane",
+    "Planes",
+    "Plate design",
+    "Plate frame",
+    "Plate numbers",
+    "Plate position",
+    "Plate text (8 letters / digits)",
+    "Plate text (PS5 keyboard)",
+    "Plate text (type it)",
+    "Play / pause",
+    "Play in story mode to use this action",
+    "Playback",
+    "Player",
+    "Player Menu",
+    "Player is dead",
+    "Player list",
+    "Player list is off (Session Info Menu)",
+    "Players",
+    "Players Menu",
+    "Players are strangers",
+    "Playful",
+    "Playing",
+    "Playing as a model",
+    "Please wait for the loader",
+    "Please wait...",
+    "Points",
+    "Pole VIP show",
+    "Pole dance (back)",
+    "Pole dance (back) 2",
+    "Pole dance (front)",
+    "Pole dance (front) 2",
+    "Pole enter",
+    "Pole idle (low)",
+    "Pole idle (med)",
+    "Pole look (loop)",
+    "Pole routine A",
+    "Pole routine B",
+    "Pole routine C",
+    "Pole routine D",
+    "Pole routine E",
+    "Pole routine F",
+    "Pole spin",
+    "Police",
+    "Police &amp; Uniformed Services",
+    "Police Bison 1800",
+    "Police Buffalo",
+    "Police Buzzard",
+    "Police Gauntlet",
+    "Police Granger",
+    "Police Landstalker",
+    "Police Lowline",
+    "Police Lure Predator",
+    "Police Montagne",
+    "Police Stanier",
+    "Police Stations",
+    "Police called. It may take a moment before units arrive.",
+    "Police ignore you",
+    "Police know",
+    "Police on map",
+    "Population",
+    "Portable toilet",
+    "Position",
+    "Position 1/9",
+    "Possess",
+    "Possess button (hold)",
+    "Possess this ped",
+    "Post effects",
+    "Powder",
+    "Powers",
+    "Pre-formatted and quote",
+    "Preparing replay...",
+    "Presets",
+    "Presets file",
+    "Press ",
+    "Press Cross again to replace this slot.",
+    "Press Replay again. Back up your save first: the game autosaves.",
+    "Press again to remove every weapon you carry and its ammo",
+    "Press again to remove every weapon you own for good, also the stored ones (tools stay)",
+    "Press again to reveal the whole map for good (kept in your save)",
+    "Press again: reset colors + fonts",
+    "Preview on me before equip",
+    "Previous",
+    "Previous song",
+    "Previous station",
+    "Previous track",
+    "Primary metal",
+    "Primary polymer",
+    "Prisons",
+    "Privacy",
+    "Private",
+    "Private Session Menu",
+    "Private dance",
+    "Private dance tease",
+    "Private dance twerk",
+    "Professional",
+    "Profile",
+    "Prop ",
+    "Prop: ",
+    "Properties",
+    "Protection",
+    "Protocol",
+    "Proximity mine",
+    "Psychokinesis is off",
+    "Psychopathic",
+    "Public",
+    "Public Session Menu",
+    "Purge",
+    "Purple",
+    "Purple Haze",
+    "Pursuit",
+    "Push",
+    "Push + Destroy",
+    "Push away",
+    "Push-ups",
+    "Put .m3u in mods/tv/m3u",
+    "Put back in storage: ",
+    "Put out fire",
+    "PvP",
+    "PvP Menu",
+    "QTE assist (buttons & sticks)",
+    "Quick",
+    "Quick fixes",
+    "Quit Session",
+    "R1",
+    "R1 + Left / Right   Hour   |   Up / Down   Weather   |   Square   Reset   |   Release R1 and press Square to mark",
+    "R2",
+    "R3",
+    "R3 + Circle",
+    "R3 + Cross",
+    "R3 + Down",
+    "R3 + L1",
+    "R3 + Left",
+    "R3 + R1",
+    "R3 + Right",
+    "R3 + Square",
+    "R3 + Triangle",
+    "R3 + Up",
+    "REC",
+    "REPLAY MODE",
+    "RPG blast",
+    "Races",
+    "Racing",
+    "Radio",
+    "Radio Menu (new submenus)",
+    "Radio is off",
+    "Radio off",
+    "Radio on",
+    "Ragdoll: on foot, with God mode, No ragdoll, and Forcefield off",
+    "Rail",
+    "Railing hip hop (female)",
+    "Railing hip hop (male)",
+    "Railing techno",
+    "Railing techno (female)",
+    "Railing, back (female)",
+    "Railing, back (male)",
+    "Railing, side",
+    "Rainbow",
+    "Rainbow car",
+    "Raise (m)",
+    "Random look",
+    "Random plate",
+    "Read error (see menu.log)",
+    "Reader",
+    "Reading engine sounds...",
+    "Reading folder...",
+    "Reading hiddenmaps.dat...",
+    "Reading spawn.bin...",
+    "Reading the weapon...",
+    "Reading...",
+    "Real time",
+    "Reapply the last marker change you undid.",
+    "Rear bumper",
+    "Rear left",
+    "Rear right",
+    "Rear rims",
+    "Rear tyres",
+    "Receiver",
+    "Reckless",
+    "Recoil",
+    "Recorded",
+    "Recording",
+    "Recording starts after you leave pause. The latest 60 seconds are kept.",
+    "Recording the latest minute. Use Finish recording in Replay Mode.",
+    "Rectangle",
+    "Red",
+    "Red letters",
+    "Red line I",
+    "Red line II",
+    "Red line III",
+    "Red line IV",
+    "Red line V",
+    "Red line VI",
+    "Red line VII",
+    "Red line VIII",
+    "Redo marker edit",
+    "Refuel",
+    "Refused",
+    "Rejected, dropped",
+    "Relaxed",
+    "Relay",
+    "Release NPC to world",
+    "Reload",
+    "Reload playlist",
+    "Remember a car's handling first",
+    "Remember this car's handling",
+    "Remembered the handling of",
+    "Remove all camera markers from the current clip. Undo brings them back.",
+    "Remove all tattoos",
+    "Remove all, then Ammu-Nation",
+    "Remove glass",
+    "Remove held weapon",
+    "Remove spooner props stuck on me",
+    "Remove weapons",
+    "Removed from Favorites",
+    "Rename",
+    "Rename failed. Reload folder",
+    "Repair",
+    "Repeat mode",
+    "Replay",
+    "Replay (press twice)",
+    "Replay Mode",
+    "Replay Mode is available in story mode only.",
+    "Replay camera unavailable. Close other camera modes first.",
+    "Replay last minute",
+    "Replay on",
+    "Replay over: marked done again",
+    "Replay saved.",
+    "Replayed",
+    "Replayed and completed",
+    "Replaying...",
+    "Reptiles",
+    "Rescan folder stations",
+    "Reset body",
+    "Reset face",
+    "Reset fine sliders",
+    "Reset handling",
+    "Reset look to stock",
+    "Reset my outfit",
+    "Reset theme",
+    "Reset time scale",
+    "Reset to default",
+    "Reset trim",
+    "Residential",
+    "Respawn where I died",
+    "Respray",
+    "Restore engine sound",
+    "Restore incomplete: see menu.log",
+    "Restore loadout: it belongs to another character, switch back first",
+    "Restore loadout: save one first",
+    "Restore loadout: still running",
+    "Restore the full length of this clip.",
+    "Restore the replayed mission first",
+    "Restore undoes the menu's change",
+    "Restored",
+    "Restored (menu reload)",
+    "Restricted Areas",
+    "Results for",
+    "Resume your edit after closing pause. Press Circle to return to the game.",
+    "Reticle",
+    "Return to your body before saving",
+    "Revealing the map (about half a minute) ...",
+    "Revert the latest marker change. The original gameplay camera is always available.",
+    "Revive",
+    "Revolvers",
+    "Ribs Left",
+    "Ribs Right",
+    "Right",
+    "Right foot",
+    "Right hand",
+    "Right in car",
+    "Right on foot",
+    "Right stick",
+    "Right wing",
+    "Right, middle",
+    "Rim colour",
+    "Rim finish",
+    "Rim layout",
+    "Rims",
+    "Rings",
+    "Riot",
+    "Riser",
+    "Roadblock (cars avoid it)",
+    "Rock",
+    "Rock (female)",
+    "Rock (male)",
+    "Rock + drink",
+    "Rock chill (female)",
+    "Rock chill (male)",
+    "Rock max (female)",
+    "Rock max (male)",
+    "Rocket",
+    "Rocket launcher",
+    "Rocket not loaded yet",
+    "Rocket trail",
+    "Roll",
+    "Roll down",
+    "Roll down windows",
+    "Roll up",
+    "Roll up windows",
+    "Roof",
+    "Roof accessories",
+    "Roof attachments",
+    "Roof extras",
+    "Roof scoops",
+    "Roof spoiler",
+    "Root",
+    "Rotate 90 degrees",
+    "Rotate with camera",
+    "Round trip",
+    "Royal",
+    "Run",
+    "Running",
+    "Running on Empty",
+    "Ruthless",
+    "SAFE MODE",
+    "SAFE MODE: kept until restart",
+    "SAFE MODE: not read",
+    "SAFE MODE: not saved",
+    "SCREEN FADED",
+    "SUVs",
+    "SWITCHING",
+    "Saddle",
+    "Safe",
+    "Safe / keypad",
+    "Safehouses",
+    "Safes",
+    "Sand",
+    "Satin",
+    "Satin metallic",
+    "Save",
+    "Save & load",
+    "Save clip 1",
+    "Save clip 2",
+    "Save clip 3",
+    "Save current outfit (Outfit presets)",
+    "Save loadout: Restore loadout is still running",
+    "Save loadout: no weapons owned, the saved set is kept",
+    "Save settings now",
+    "Save the current edit to slot 1. Select twice to replace the previous file.",
+    "Save the current edit to slot 2. Select twice to replace the previous file.",
+    "Save the current edit to slot 3. Select twice to replace the previous file.",
+    "Save this position",
+    "Saved locations are still loading",
+    "Saved locations file is busy",
+    "Saved outfits",
+    "Saved position",
+    "Saved presets",
+    "Scale % (props, test)",
+    "Scale (%)",
+    "Scan with your phone",
+    "Scare them (flee)",
+    "Scared",
+    "Scattered",
+    "Scenario ID",
+    "Scenarios",
+    "Scope",
+    "Scream in pain",
+    "Script options",
+    "Scrollbar track",
+    "Sea life",
+    "Search results",
+    "Search the menu",
+    "Search this list row by row",
+    "Searching",
+    "Searchlight",
+    "Seats",
+    "Second header\u0002nd header background",
+    "Second header font",
+    "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~",
+    "Secondary metal",
+    "Secondary polymer",
+    "Secret / hidden locations",
+    "Secret / other",
+    "Security",
+    "Sedans",
+    "Select",
+    "Select a car or motorcycle",
+    "Select a person in the Spooner",
+    "Select objects first (Square on an object)",
+    "Select one eligible ped first",
+    "Select one living ped first",
+    "Select peds first: Peds Menu, Square on a ped",
+    "Select peds in the Peds Menu",
+    "Select the same save slot twice before closing pause.",
+    "Select vehicles first (Square on a car)",
+    "Selected",
+    "Selected peds",
+    "Selected text",
+    "Selection",
+    "Selection bar",
+    "Selfie",
+    "Selfie (kneel)",
+    "Sent to the server",
+    "Separator lines",
+    "Separator text",
+    "Server",
+    "Server busy, try again",
+    "Server is full",
+    "Server not reachable",
+    "Server replies",
+    "Server rule",
+    "Server version",
+    "Service",
+    "Service fleets",
+    "Services",
+    "Session",
+    "Session ID",
+    "Session ID (share it)",
+    "Session Info Menu",
+    "Session is full",
+    "Session name",
+    "Session no longer exists",
+    "Session password",
+    "Session uses another Leonida version",
+    "Sessions are not listed",
+    "Set",
+    "Set a password first",
+    "Set a waypoint first",
+    "Set a waypoint on the map first",
+    "Set a waypoint to them",
+    "Set lamp colour",
+    "Set on fire",
+    "Set traffic light",
+    "Settings (Open menu: left / right button)",
+    "Several endings",
+    "Sexy (Lucia)",
+    "Sexy (railing)",
+    "Sexy hip hop",
+    "Sexy hip hop (male)",
+    "Sexy hip hop chill",
+    "Sexy hip hop max",
+    "Sexy hip hop slow",
+    "Sexy latin",
+    "Sexy latin (male)",
+    "Sexy latin slow",
+    "Sexy latin, drink",
+    "Sexy latin, hands up",
+    "Sexy latin, phone",
+    "Sexy rock",
+    "Sexy rock (male)",
+    "Sexy rock chill",
+    "Sexy rock max",
+    "Sexy rock max (male)",
+    "Sexy techno",
+    "Sexy techno (male)",
+    "Sexy techno chill",
+    "Sexy techno max",
+    "Shared HUD",
+    "Shared traffic and people",
+    "Shark jaw",
+    "Shipping container",
+    "Ships",
+    "Ships & sea",
+    "Shipwrecks",
+    "Shirts",
+    "Shocked",
+    "Shocked (Lucia)",
+    "Shoes",
+    "Shooting Ranges",
+    "Shopping cart",
+    "Shops & items on a model",
+    "Shorts",
+    "Shotgun",
+    "Shotguns",
+    "Shots / hits dropped",
+    "Shoulder Fat (%)",
+    "Shoulder Muscle (%)",
+    "Shoulder fat",
+    "Shoulder muscle",
+    "Show",
+    "Show hashes",
+    "Show hidden models",
+    "Show names",
+    "Show refusals",
+    "Show-off twerk",
+    "Show-off twerk (low)",
+    "Show-off twerk (male)",
+    "Showcase",
+    "Shut",
+    "Side by side",
+    "Sidestep left",
+    "Sidestep rear",
+    "Sidesteps",
+    "Signature",
+    "Silent",
+    "Silver",
+    "Simple",
+    "Single file",
+    "Siren (emergency vehicles)",
+    "Sirens roofbar1",
+    "Sit + phone",
+    "Sit ground",
+    "Sit ground 2",
+    "Sit in a vehicle first",
+    "Sit in a vehicle with a free seat",
+    "Sit-ups",
+    "Six-pack",
+    "Size",
+    "Size (cm)",
+    "Skidplate",
+    "Skin tone",
+    "Skip track",
+    "Skipped HUD frames",
+    "Skipped files",
+    "Skirt splitter",
+    "Skirts",
+    "Skull",
+    "Sky",
+    "Sky & out-of-map",
+    "Sky drop",
+    "Sleep (Jason)",
+    "Sleep (Lucia)",
+    "Slide",
+    "Slide grip",
+    "Slider fill",
+    "Slider frame",
+    "Slider knob",
+    "Slider track",
+    "Slider track (selected)",
+    "Sliders",
+    "Slings",
+    "Slingshot",
+    "Slot empty",
+    "Slots (10 banks of 10)",
+    "Slow",
+    "Slow x0.5",
+    "Slow-mo jumps",
+    "Small boat",
+    "Small breach",
+    "Smash",
+    "Smash windows",
+    "Smoke",
+    "Smoke (railing)",
+    "Smoked 10%",
+    "Smoked 30%",
+    "Smoked 50%",
+    "Smoked 70%",
+    "Smoked 90%",
+    "Smooth",
+    "Smoothness (0 = snap)",
+    "Snap to ground (props)",
+    "Sniper",
+    "Sniper Rifles",
+    "Snow",
+    "Snowfall",
+    "Socks",
+    "Soda machine",
+    "Sofa",
+    "Soft swap",
+    "Soft swap body: switch the swap off first",
+    "Soft swap plays Lucia: switch it off first",
+    "Some scenarios could not be confirmed. IDs kept in XML.",
+    "Someone is driving it",
+    "Something went wrong.",
+    "Song",
+    "Song reaction (female)",
+    "Song reaction (male)",
+    "Songs",
+    "Songs of all stations",
+    "Songs of this station",
+    "Space! Turn on God mode or Infinite parachutes before you drop",
+    "Spare wheels",
+    "Sparkler",
+    "Sparks",
+    "Spawn",
+    "Spawn Enduro",
+    "Spawn as a bodyguard",
+    "Spawn as a ped",
+    "Spawn garage car (slot above)",
+    "Spawn queue busy: try again",
+    "Spawn queue full",
+    "Spawn queue full (4 at a time)",
+    "Spawn queue full for 10 s",
+    "Spawns still loading",
+    "Spear",
+    "Special",
+    "Special events",
+    "Spectate",
+    "Speed (aim)",
+    "Speed up",
+    "Speedometer height",
+    "Speedometer position",
+    "Spine",
+    "Splitter",
+    "Spoiler",
+    "Spooner",
+    "Spooner XML",
+    "Spooner map unloaded",
+    "Spooner ped",
+    "Spooner ped (selected)",
+    "Sports",
+    "Sports Classics",
+    "Sports teams",
+    "Spray paint",
+    "Sprocket",
+    "Square",
+    "Square   Mark   |   R3   Blend   |   L1   Trim / loop   |   R1   Hour / weather   |   Touchpad   Hide   |   L3 + R3   Actions",
+    "Square on Send message",
+    "Square on a car: select",
+    "Square on a clip",
+    "Square on an object: select",
+    "Square: try again. Circle: back. L1: start page.",
+    "Stage show (4.5 min)",
+    "Stamina",
+    "Stand",
+    "Stand near a TV that is on",
+    "Standard",
+    "Stars",
+    "Start",
+    "Start a recording first.",
+    "Start recording",
+    "Starving or dying of thirst: you lose health. Eat or drink.",
+    "Stash bag",
+    "Stash bag $",
+    "States sent / snapshots",
+    "Station",
+    "Station ",
+    "Stations",
+    "Stations & songs",
+    "Statues",
+    "Status",
+    "Stay in the game and discard the queued pause menu command.",
+    "Steal locked cars (motels, hideouts)",
+    "Steam",
+    "Steering",
+    "Steering lock",
+    "Step (L1 / R1)",
+    "Sticker",
+    "Stickers bumper rear",
+    "Stickers tailgate",
+    "Stickers windows side",
+    "Stickers windscreen front",
+    "Stickers windscreen rear",
+    "Sticks   Move / look   |   L1 / R1   Height   |   L2 / R2   Zoom   |   L3   Boost   |   Square   Mark   |   R3   Blend   |   L3 + R3   Actions",
+    "Sticky bomb",
+    "Still in use:",
+    "Still reading the last map",
+    "Stock",
+    "Stock presets",
+    "Stomach",
+    "Stomach Centre",
+    "Stomach Left",
+    "Stomach Right",
+    "Stop",
+    "Stop all animations",
+    "Stoppie",
+    "Storage",
+    "Stores",
+    "Storm",
+    "Story",
+    "Story & end-game scenes",
+    "Story Characters",
+    "Story character required",
+    "Story characters",
+    "Story characters too (risky)",
+    "Story events",
+    "Story scenes & aftermath",
+    "Stream",
+    "Stream ended",
+    "Street",
+    "Street light",
+    "Strength Leveled Up",
+    "Strength level",
+    "Strength progress",
+    "Strength window",
+    "Stretch",
+    "Strip",
+    "Strip (loop)",
+    "Strip Clubs",
+    "Strip club moves (Jason)",
+    "Stripper idle 1",
+    "Stripper idle 2",
+    "Stripper walk",
+    "Strobe",
+    "Strong",
+    "Stubble",
+    "Stubble Colour",
+    "Stuffed alligator",
+    "Stun",
+    "Style",
+    "Styles",
+    "Styles (whole car)",
+    "Submachine Guns",
+    "Sunbathe",
+    "Sunglasses",
+    "Sunset",
+    "Super",
+    "Supplies",
+    "Supportive hug",
+    "Surfboard",
+    "Survival",
+    "Suspenders",
+    "Suspension",
+    "Suspension front",
+    "Suspension rear",
+    "Swamp green",
+    "Swap",
+    "Swap start / end",
+    "Sweatshirts",
+    "Swimsuits",
+    "Switch on Lucia or Jason",
+    "Switches",
+    "Sync",
+    "Sync with partner",
+    "Sync: now pick the partner's animation",
+    "Synced by VI2GETHER",
+    "T-Shirts",
+    "TLS error",
+    "TV",
+    "Tactical Rifles",
+    "Tail light bulbs",
+    "Tail light tint",
+    "Taken off",
+    "Taken off: the car's own part is back",
+    "Talk (female)",
+    "Talk (male)",
+    "Tank Tops",
+    "Tanker",
+    "Tannerite",
+    "Tap touchpad",
+    "Tapes",
+    "Target guard (0 = all)",
+    "Targets",
+    "Tattoo Parlors",
+    "Tattoos",
+    "Taxi Minivan",
+    "Taxis",
+    "Teal",
+    "Team",
+    "Teams",
+    "Tear gas",
+    "Techno",
+    "Techno (female)",
+    "Techno (male)",
+    "Techno chill (female)",
+    "Techno chill (male)",
+    "Techno cringe",
+    "Techno cringe max",
+    "Techno max",
+    "Techno max (female)",
+    "Techno max (male)",
+    "Techno slow (female)",
+    "Techno slow (male)",
+    "Teeth Accessories",
+    "Teleport",
+    "Teleport me to it",
+    "Teleport to it",
+    "Teleport to me",
+    "Teleport to them",
+    "Teleported",
+    "Teleporting...",
+    "Television",
+    "Tennis: adds a racket to your saved weapons. Press again",
+    "Tertiary metal",
+    "Tether",
+    "Tether: anchor set. Now shoot a car, a ped on foot or a loose prop",
+    "Tether: nothing to tie there",
+    "Tether: this target cannot be tied",
+    "Tether: tied (red line). The next shot sets a new anchor",
+    "That object can't be spawned here",
+    "The UFO prop could not be queued",
+    "The UFO prop did not spawn",
+    "The address is not valid.",
+    "The bank account is full ($2,000,000 BuckMe limit)",
+    "The browser needs the Leonida loader's helper: start the game with the Leonida loader.",
+    "The code expired, try again",
+    "The convoy is full (8 cars)",
+    "The current look could not be stored",
+    "The face did not show",
+    "The file list changed: try again",
+    "The file list is out of date",
+    "The game camera is not the stock one",
+    "The game did not hand over this weapon",
+    "The game didn't seat you in their car",
+    "The game gave no blip",
+    "The game has no carry for this prop: it is in front of you",
+    "The game has no hand animation for this one",
+    "The game has no hand animation for this one: it is in your inventory",
+    "The game has no handling record for this car",
+    "The game has no world object for this one: choose Spawn to: Inventory",
+    "The game never created it",
+    "The game refused a step: undone",
+    "The game refused it",
+    "The game refused the camera",
+    "The game refused the outfit",
+    "The game refused the ped",
+    "The game refused the ped change",
+    "The game refused the spawn",
+    "The game refused the switch",
+    "The game refused the transaction",
+    "The game refused this item",
+    "The game took the view back",
+    "The game's crime table is not as expected",
+    "The game's keyboard is busy",
+    "The game's safe code table is not there",
+    "The game's task pool is full",
+    "The ground there did not load: fallback spot",
+    "The heli did not spawn",
+    "The keyboard cannot open here",
+    "The keyboard did not open",
+    "The keyboard is busy, try again",
+    "The last one is still on its way",
+    "The last throw is still flying",
+    "The list is not loaded yet",
+    "The map list file is damaged",
+    "The menu cannot be drawn: another mod replaced its UI hook",
+    "The model change took too long",
+    "The model did not load in 10 s",
+    "The model did not load in time",
+    "The name is empty",
+    "The object did not spawn",
+    "The old look cannot come back (ped gone or other model)",
+    "The other character is not around",
+    "The outfit copy failed",
+    "The outfit did not load",
+    "The outfit did not load in 10 s",
+    "The outfit did not load in time",
+    "The page could not be read.",
+    "The page is still busy with the last text",
+    "The page is too big for the phone.",
+    "The page redirected too many times.",
+    "The ped could not be created",
+    "The ped is gone",
+    "The prop did not spawn in 30 s",
+    "The server refused the connection.",
+    "The server took too long to answer.",
+    "The server's name could not be found.",
+    "The session ID is a number",
+    "The session name has no usable characters",
+    "The six-pack prop is not available here",
+    "The spawner gave up on the convoy car",
+    "The tow bar gave this vehicle no hitch",
+    "The waypoint is too close: the blast would kill you",
+    "The weather state could not be read",
+    "Theft: vehicle (100)",
+    "Their body is still loading",
+    "Their ready outfits",
+    "Theme",
+    "Theme & layout",
+    "Theme file",
+    "Themes",
+    "They have no car here",
+    "They left",
+    "Thick layer",
+    "Thigh Fat (%)",
+    "Thigh Muscle (%)",
+    "Thigh fat",
+    "Thigh muscle",
+    "Thin layer",
+    "This bind is from another menu version",
+    "This copy of Leonida was modified",
+    "This copy of Leonida was modified. Download Leonida from the official link.",
+    "This favourite was removed",
+    "This guard is another model than the outfit",
+    "This hotkey's row no longer exists",
+    "This kind of file can't be shown.",
+    "This list is not loaded yet",
+    "This map cannot be switched",
+    "This model can't be saved",
+    "This model has no outfit",
+    "This model is not allowed",
+    "This outfit is not for this model",
+    "This part cannot be taken off",
+    "This ped can't be possessed",
+    "This ped is gone",
+    "This place's data is not loaded yet",
+    "This plate cannot take text",
+    "This response is not in the game's dispatch data",
+    "This site can't be reached",
+    "This trailer does not fit this vehicle's hitch",
+    "This vehicle build could not be read",
+    "Tick avg / max",
+    "Tiki statue",
+    "Time",
+    "Time of day",
+    "Timecycle modifier missing",
+    "Timed out",
+    "Tired",
+    "Tired & hungry",
+    "Title Leonida",
+    "Title font",
+    "To test",
+    "Toast (shot glass)",
+    "Toenails",
+    "Toggle god mode",
+    "Toggle never wanted",
+    "Toggle off",
+    "Toggle on",
+    "Toggle player list",
+    "Toggles",
+    "Toilet",
+    "Too big",
+    "Too many messages, wait a moment",
+    "Too many parts to save",
+    "Too many requests",
+    "Too many wrong tries",
+    "Toolbox left",
+    "Toolbox rear",
+    "Top",
+    "Top right",
+    "Top speed (%)",
+    "Tops",
+    "Torpedo",
+    "Torso Centre",
+    "Torso Front",
+    "Torso Full",
+    "Torso Left",
+    "Torso Right",
+    "Total VM memory (KiB)",
+    "Tow behind",
+    "Tow parts (Spooner objects)",
+    "Towel",
+    "Towhook",
+    "Towing: get in the towing vehicle first",
+    "Toxic green",
+    "Track",
+    "Trackers removed: ",
+    "Traffic cone",
+    "Traffic light",
+    "Trailer",
+    "Trailer coupled",
+    "Trailer detached",
+    "Trailer not coupled. Check the tow hitch.",
+    "Trailers",
+    "Train",
+    "Train robbery (500)",
+    "Training",
+    "Trains",
+    "Transit Stations",
+    "Transmission",
+    "Transport",
+    "Triangle",
+    "Triangle: type an address or search. Cross: open the selected link. Circle: back. Square: reload. L1: this page. R1: readable mode.",
+    "Triceps",
+    "Triceps (%)",
+    "Trigger",
+    "Triple",
+    "Tropical storm",
+    "Tropical turquoise",
+    "Truck",
+    "Truckbed",
+    "Truckbed accessories",
+    "Truckbed extras",
+    "Trucks",
+    "Tuning & look",
+    "Turn off Bullet type and Airstrike first",
+    "Turret",
+    "Twerk",
+    "Twerk (booth)",
+    "Twerk (booth) 2",
+    "Twerk (booth) moves",
+    "Twerk (railing)",
+    "Twerk (railing) 2",
+    "Twerk (railing) moves",
+    "Twerk (stage)",
+    "Twerk (stage) 2",
+    "Twerk (stage) moves",
+    "Twerk 2",
+    "Twerk moves A",
+    "Twerk moves B",
+    "Twerk moves C",
+    "Twerk moves D",
+    "Twerk tease",
+    "Two wheels L",
+    "Two wheels R",
+    "Type face clip (dict clip)",
+    "Typing...",
+    "Tyre",
+    "Tyre colour",
+    "Tyre sidewalls",
+    "Tyre smoke FX",
+    "Tyres",
+    "Tyrone's dot",
+    "UFO",
+    "UFO model not found",
+    "Ultra",
+    "Unavailable",
+    "Unbreakable",
+    "Under blur",
+    "Under menu",
+    "Underbarrel",
+    "Underwater torpedo",
+    "Underwear",
+    "Undo marker edit",
+    "Unfriendly",
+    "Unique vehicles",
+    "Universities",
+    "Unknown",
+    "Unknown item category",
+    "Unknown model",
+    "Unload a Spooner map first",
+    "Unload map",
+    "Unlock FPS",
+    "Unlock all safe codes",
+    "Unlock this safe's code",
+    "Unsupported",
+    "Unsupported (progressive JPEG?)",
+    "Until game restart",
+    "Up and Down go from link to link, Left and Right turn a page, the left stick scrolls. ",
+    "Update Leonida: the server is newer",
+    "Update LeonidaLoader for Lua plugins",
+    "Upper Arm Fat (%)",
+    "Upper Arm Muscle (%)",
+    "Upper Thigh Width",
+    "Upper arm fat",
+    "Upper arm muscle",
+    "Upper thigh width",
+    "Uproot (make it loose)",
+    "Upside down",
+    "Use remembered handling",
+    "Username",
+    "Utilities",
+    "Utility",
+    "V / wedge",
+    "VI-Patch already replaces Lucia",
+    "VI2GETHER error",
+    "VI2GETHER is off in this loader",
+    "VI2GETHER self-test",
+    "VM memory (KiB)",
+    "Value text",
+    "Vandalism (50)",
+    "Vans",
+    "Variant ",
+    "Vault robbery (200)",
+    "Vehicle ",
+    "Vehicle Controls",
+    "Vehicle Finds",
+    "Vehicle Menu deletes your last spawn: press again",
+    "Vehicle Menu only",
+    "Vehicle Options",
+    "Vehicle name (or a part of it)",
+    "Vehicle not found",
+    "Vehicle not in this version",
+    "Vehicle part unavailable",
+    "Vehicle spawn failed",
+    "Vehicle: ",
+    "Version",
+    "Versions",
+    "Vertical",
+    "Very easy",
+    "Very far",
+    "Very fast",
+    "Very fast x10",
+    "Very hard",
+    "Very smooth",
+    "Vests",
+    "Vice City",
+    "Vicky",
+    "Viewpoints",
+    "Visible",
+    "Voice",
+    "WTF",
+    "Wait",
+    "Wait a moment between messages",
+    "Wait for the clip transfer to finish.",
+    "Wait: the last weapon is still dropping",
+    "Waiting for AirPlay",
+    "Waiting for players",
+    "Waiting for the helper",
+    "Waiting...",
+    "Walk",
+    "Walk away",
+    "Walk style",
+    "Walk underwater",
+    "Walnut",
+    "Wander",
+    "Wanted level",
+    "Wardrobe",
+    "Wardrobe Menu",
+    "Wardrobe cam",
+    "Wardrobe cam (right stick turns)",
+    "Wardrobe cam: on foot only",
+    "Warm halogen",
+    "Watches",
+    "Water",
+    "Water blast",
+    "Water force field",
+    "Water jet",
+    "Water spray",
+    "Waypoint set",
+    "Weapon Editor",
+    "Weapon Editor (its gun)",
+    "Weapon changed: go back",
+    "Weapon in sight",
+    "Weapon name",
+    "Weapon name for guards",
+    "Weapon not loaded yet",
+    "Weapons",
+    "Weapons & police",
+    "Weapons removed: ",
+    "Weather",
+    "Weather change",
+    "Weather fix Classic",
+    "Weight",
+    "Weight: Back",
+    "Weight: Belly",
+    "Weight: Breast / Chest",
+    "Weight: Butt",
+    "Weight: Calf",
+    "Weight: Forearm",
+    "Weight: Hip Width",
+    "Weight: Neck",
+    "Weight: Obliques",
+    "Weight: Shoulder",
+    "Weight: Thigh",
+    "Weight: Upper Arm",
+    "Welcome back!",
+    "What is left is in use by another feature",
+    "What the police know about me",
+    "Wheelchair",
+    "Wheelie",
+    "Wheels",
+    "While aiming",
+    "While shooting",
+    "White",
+    "White LED",
+    "White halogen",
+    "White letters",
+    "White line I",
+    "White line II",
+    "White line III",
+    "White line IV",
+    "White line V",
+    "White line VI",
+    "White line VII",
+    "White line VIII",
+    "White wall I",
+    "White wall II",
+    "White wall III",
+    "Who can play it",
+    "Whole body",
+    "Wigs",
+    "Wild",
+    "Window tints",
+    "Windows",
+    "Wing mirrors",
+    "Wings",
+    "Wingsuit glide",
+    "Wireframe Map",
+    "Wireframe Render",
+    "With a partner",
+    "Witnesses",
+    "Wood",
+    "Workers: Other Jobs",
+    "Workers: Shops &amp; Venues",
+    "Workshops",
+    "Worn items",
+    "Worn items (Cross: take off)",
+    "Wraps",
+    "Wreck body",
+    "Wrist Left",
+    "Wrist Left Back",
+    "Wrist Left Front",
+    "Wrist Right",
+    "Wrist Right Back",
+    "Write a log snapshot",
+    "Written to loader.log",
+    "Wrong ID or password",
+    "X offset",
+    "Xmas",
+    "Xmas Dark",
+    "Y offset",
+    "Yaw",
+    "Yellow",
+    "Yellow letters",
+    "Yes",
+    "Yes (uploaded)",
+    "Yes, leave",
+    "Yoga",
+    "You",
+    "You already have a parachute",
+    "You already have this weapon: Remove all weapons first",
+    "You already know this code",
+    "You are hungry: eat something.",
+    "You are sitting in it",
+    "You are thirsty: drink something.",
+    "You created a session",
+    "You died",
+    "You joined a public session",
+    "You joined the session",
+    "You killed %s",
+    "You killed yourself",
+    "You left the session",
+    "Your Discord name and ID",
+    "Your IP address",
+    "Your area",
+    "Your car joins the convoy once you are out of it",
+    "Your partner is not around",
+    "Your role",
+    "Z offset",
+    "a link back to the start page",
+    "a model",
+    "a vehicle",
+    "added to my favorites:",
+    "again",
+    "alligator",
+    "already on (switch it off first)",
+    "auto",
+    "bear",
+    "big cat",
+    "body renamed: restart the game",
+    "bold",
+    "busy, try again",
+    "by",
+    "cancel",
+    "car gone",
+    "change model first (you are Jason / Lucia)",
+    "charge",
+    "clip 0x",
+    "clips",
+    "config.json is not valid JSON (loader.log)",
+    "copy",
+    "damaged file, defaults",
+    "damaged file, not used",
+    "deleted",
+    "dog",
+    "editing",
+    "empty",
+    "fall, get up; you stand",
+    "file error",
+    "file not read: kept until restart",
+    "files (bad ones: loader.log):",
+    "files:",
+    "found",
+    "get in a car first",
+    "gone",
+    "grapple",
+    "has an icon; typing rows: keyboard",
+    "helper not answering",
+    "helper not answering: English",
+    "helper not running",
+    "hiddenmaps.dat not installed",
+    "host",
+    "host only",
+    "id ",
+    "into melee",
+    "italic",
+    "km/h",
+    "language.json is not valid JSON (loader.log)",
+    "language.json too big: English",
+    "loaded",
+    "loaded on start, rows:",
+    "loaded, rows:",
+    "loader update needed",
+    "loader update needed: English",
+    "loader update needed: kept until restart",
+    "loader update needed: not read",
+    "loading on start...",
+    "locations (bad files: loader.log):",
+    "locations:",
+    "logged for moderation",
+    "melee",
+    "model not in the game's model map",
+    "mph",
+    "ms",
+    "need Soft swap",
+    "needs the loader's helper",
+    "no cars saved yet",
+    "no favorites yet: Square on a model",
+    "no file access (old loader)",
+    "no guard",
+    "no language.json: English",
+    "no loader helper: English",
+    "no player ped",
+    "no presets saved yet",
+    "no reason given",
+    "no slots saved",
+    "none",
+    "not an animal",
+    "not available",
+    "not loaded: the game closed right after the last load",
+    "not money, items or story results",
+    "not saved yet",
+    "not yet",
+    "nothing spawned yet",
+    "off",
+    "off (VI-Patch: ",
+    "off (earlier swap undone: load a save)",
+    "off (was not on)",
+    "off in safe mode",
+    "off: English",
+    "other FPS patch on",
+    "out of memory",
+    "out of memory: English",
+    "pending",
+    "players",
+    "preview",
+    "public sessions",
+    "pulse",
+    "read error: English",
+    "read error: kept until restart",
+    "reading...",
+    "repeat 1-2 for the other",
+    "rotation",
+    "s",
+    "saved",
+    "saving...",
+    "send the loader before the story loads",
+    "sessions",
+    "settings not saved",
+    "share no personal info",
+    "shared for moderation",
+    "shown as PS5 button icons",
+    "shows Buy again",
+    "small dog",
+    "snake",
+    "spawn some first",
+    "spawn.bin not installed",
+    "spawned, some left out (menu.log, loader.log):",
+    "spawned:",
+    "stored gun comes to your hand",
+    "target down",
+    "texts loaded:",
+    "the game autosaves",
+    "the game decides",
+    "this body is VI-Patch's Lucia",
+    "this car",
+    "this model already plays Jason",
+    "this model already plays Lucia",
+    "try rows below",
+    "underlined",
+    "variant",
+    "vehicle",
+    "view stays on target, you stay in view",
+    "visible to players in your session",
+    "write error",
+    "x0",
+    "x1",
+    "x10",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "you",
+    "you and moderation",
+    "~BLIP_EMOJI_FIRE~ Leonida: menu input lost - another tool took the controller hook. Restart the game to use the menu.",
+    "~n~Saved once it has opened the menu",
+    "~n~The road is ready a few seconds after you switch it on.",
+    "~n~~o~The game gets it too: L2 aims, R2 fires, L3 sprints~s~",
+    "~s~ loaded~n~Press "
+  ]
+}

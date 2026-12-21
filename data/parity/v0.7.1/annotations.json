@@ -1,0 +1,107 @@
+{
+  "Bodyguard Menu": [
+    "Random look per guard",
+    "Guard to delete",
+    "Delete this guard"
+  ],
+  "Chaos & zombies": [
+    "Spawn speed",
+    "Difficulty"
+  ],
+  "Garage Menu": [
+    "Saved cars (XML files)",
+    "Old garage slots"
+  ],
+  "Garage slot": [
+    "Garage bank"
+  ],
+  "Hunger & thirst": [
+    "Hunger empty (min)",
+    "Thirst empty (min)",
+    "Food restores (%)",
+    "Drink restores (%)",
+    "Warning at (%)",
+    "Damage at 0 (%/s)",
+    "Show bars"
+  ],
+  "Lua/Luau Plugins Menu": [
+    "Refresh list",
+    "Start script",
+    "Stop script",
+    "Reload script",
+    "Stop all scripts"
+  ],
+  "Main Menu": [
+    "Plugin Loader Menu"
+  ],
+  "Mission Replay": [
+    "Chapter 1",
+    "Chapter 2",
+    "Chapter 3",
+    "Chapter 4",
+    "Chapter 5",
+    "Other missions",
+    "Restore"
+  ],
+  "Model favorites (XML)": [
+    "Save my favorites as a list",
+    "Cross on a list",
+    "Reload folder"
+  ],
+  "Outfit presets": [
+    "Export the 20 preset slots"
+  ],
+  "Plugin Loader Menu": [
+    "Lua/Luau Plugins Menu"
+  ],
+  "Radio Menu": [
+    "Station in every car"
+  ],
+  "Saved cars (XML files)": [
+    "Save current car",
+    "Cross on a car",
+    "Reload folder"
+  ],
+  "Saved locations": [
+    "Save current position",
+    "Cross on a location",
+    "Reload folder"
+  ],
+  "Saved outfits (XML)": [
+    "Save current outfit",
+    "Cross on an outfit",
+    "Reload folder"
+  ],
+  "Self Menu": [
+    "Hunger & thirst"
+  ],
+  "Settings": [
+    "Save settings",
+    "Load saved settings",
+    "Delete saved settings",
+    "Saved settings",
+    "Language",
+    "Language file",
+    "Menu hue"
+  ],
+  "Spooner maps": [
+    "Save all spawned as a map",
+    "Cross on a map",
+    "Reload folder"
+  ],
+  "Spooner vehicles": [
+    "Save my car + attachments",
+    "Cross on a build",
+    "Reload folder"
+  ],
+  "Vehicle Menu": [
+    "Garage Menu"
+  ],
+  "Weapon Menu": [
+    "Give as pickup"
+  ],
+  "World Menu": [
+    "Chaos & Zombies",
+    "Sky & Physics"
+  ]
+}

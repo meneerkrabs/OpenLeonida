@@ -1,0 +1,207 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+from tools.parity.menu_source import inventory
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOLS = ROOT / "tools/parity"
+
+
+class ArchiveTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.archive = self.root / "LeonidaMenu_v9.2.0.zip"
+        self.version = self.root / "v9.2.0"
+
+    def upload(self, language, config=""):
+        with zipfile.ZipFile(self.archive, "w") as z:
+            z.writestr("LeonidaMenu_v9.2.0/language.json", json.dumps(language))
+            z.writestr("LeonidaMenu_v9.2.0/CONFIG.md", config)
+            z.writestr("../other", "never extract this")
+
+    def invoke(self, version="v9.2.0"):
+        return subprocess.run([sys.executable, TOOLS / "import_reference.py", self.archive,
+                               "--version", version, "--data-dir", self.root],
+                              capture_output=True, text=True)
+
+    def test_exact_english_keys_and_independent_pages(self):
+        self.upload({"_about": "ignored", "God mode": "translated", " part ": "",
+                     "New toggle": ""}, "| `newToggle` | Future: New toggle |\n"
+                     "| `godMode` | Self Menu: God mode |\n")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.version / "rows.json"
+        raw = output.read_bytes()
+        ref = json.loads(raw)
+        self.assertEqual(ref["key_count"], 3)
+        self.assertEqual(ref["unplaced"], [" part "])
+        rows = {(r["page"], r["key"]): r for r in ref["rows"]}
+        self.assertEqual(rows["Self Menu", "God mode"]["config"], "godMode")
+        self.assertEqual(rows["Vehicle Menu", "God mode"]["source"], "v0.6 hint")
+        self.assertEqual(rows["Future", "New toggle"]["source"], "CONFIG.md")
+        self.assertEqual(self.invoke("9.2.0").returncode, 0)
+        self.assertEqual(output.read_bytes(), raw)
+        self.assertFalse((self.root / "other").exists())
+
+    def test_bad_version_or_schema_does_not_overwrite(self):
+        self.upload({"God mode": ""})
+        self.assertNotEqual(self.invoke("v9.2.1").returncode, 0)
+        self.assertNotEqual(self.invoke("../v9.2.0").returncode, 0)
+        self.upload({"God mode": {"nested": 1}})
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse((self.version / "rows.json").exists())
+
+
+class SourceTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.src = self.root / "LeonidaMenu/src"
+        self.tables = self.src / "tables"
+        self.tables.mkdir(parents=True)
+        (self.root / "tools").mkdir()
+        (self.root / "tests/data").mkdir(parents=True)
+        self.backlog = self.root / "tests/data/v06_rows.csv"
+        self.backlog.write_text("table,label,status,module,handler\nkMain,Other,blocked,,\n")
+        (self.root / "tools/translations_en.tsv").write_text("kPlaceText\ta\tLost\n")
+        (self.tables / "menu_objectdb.c").write_text('const char *name = "Lost";')
+        (self.src / "items.c").write_text("*item = kPages[page].items[index];")
+        (self.src / "pad.c").write_text('''
+            if (item.type == 1) push(item.page);
+            switch (item->action) { case 200: settings_save(); return; }
+        ''')
+        self.menu = self.tables / "menu_pages.c"
+        self.menu.write_text(r'''
+            const MenuItem kMain[] = {
+                {1, 84, 0, 0, 0, "Self\040Menu", 0},
+                /* {.type=1, .page=8, .label="Lost"}, */
+                {.type=2, .label="Not consumed", .value=&g_lost},
+                {.type=2, .label="Switch", .value=&g_used},
+                {.type=0, .label="Save", .action=200},
+                {.type=0, .label="Not available", .action=ACTION_UNAVAILABLE},
+                /* effect: needs more work */
+                TOGGLE("Maybe", g_used),
+                {.type=6, .label="Heading"},
+            };
+            const MenuPage kPages[] = { { kMain, 8u } };
+        ''')
+        (self.src / "self_effects.c").write_text('if (g_used) apply(); /* g_lost */')
+
+    def test_scoped_evidence_not_just_any_literal(self):
+        index = inventory(self.root)
+
+        def lookup(label):
+            return index.get(("Main Menu", label), {}).get("status")
+
+        self.assertEqual(lookup("Self Menu"), "implemented")
+        self.assertEqual(lookup("Switch"), "implemented")
+        self.assertEqual(lookup("Save"), "implemented")
+        self.assertEqual(lookup("Not available"), "missing")
+        self.assertEqual(lookup("Not consumed"), "unknown")
+        self.assertEqual(lookup("Maybe"), "unknown")
+        self.assertNotIn(("Vehicle Menu", "Switch"), index)
+        self.assertIsNone(lookup("Lost"))
+        self.assertIsNone(lookup("Heading"))
+
+    def test_header_rows_and_character_literals(self):
+        (self.src / "world_rest_menu.h").write_text(
+            '#define WORLD_REST_ROOT_ROWS \\\n{.type=1, .page=8, .label="Clear area"},\n')
+        self.menu.write_text(self.menu.read_text().replace("kMain", "kWorld").replace(
+            '/* {.type=1, .page=8, .label="Lost"}, */', 'WORLD_REST_ROOT_ROWS'))
+        (self.src / "self_effects.c").write_text("if (c == '\"') return; if (g_used) apply();")
+        index = inventory(self.root)
+        self.assertEqual(index["World Menu", "Switch"]["status"], "implemented")
+        self.assertEqual(index["World Menu", "Clear area"]["status"], "implemented")
+
+    def test_no_handler_or_registration_is_not_implemented(self):
+        (self.src / "pad.c").write_text("/* case 200: settings_save(); */")
+        self.assertEqual(inventory(self.root)["Main Menu", "Save"]["status"], "unknown")
+        (self.src / "items.c").write_text("// no dispatch")
+        self.assertEqual(inventory(self.root)["Main Menu", "Switch"]["status"], "unknown")
+
+    def make_ref(self, tag="v9.2.0"):
+        data = self.root / "data/parity" / tag
+        data.mkdir(parents=True)
+        labels = ["Switch", "Save", "Lost", "Not consumed"]
+        ref = dict(schema=1, version=tag, key_count=len(labels) + 1, unplaced=["fragment "],
+                   rows=[dict(page="Main Menu", key=s, source="reviewed hint") for s in labels])
+        (data / "rows.json").write_text(json.dumps(ref))
+        return data
+
+    def check(self, *args, expected=0):
+        result = subprocess.run([sys.executable, TOOLS / "check_parity.py", "--root", self.root,
+                                 *args], capture_output=True, text=True)
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_loss_not_offset_by_gain_and_reports_even_on_red(self):
+        self.make_ref()
+        self.check("--version", "9.2.0", "--write-baseline")
+        self.check("--min-coverage", "50")
+        self.check("--min-coverage", "50.01", expected=1)
+        self.menu.write_text(self.menu.read_text().replace('"Save"', '"Lost"'))
+        self.check(expected=1)
+        out = self.root / "build/parity/v9.2.0"
+        report = json.loads((out / "report.json").read_text())
+        self.assertEqual(report["regressions"], [{"page": "Main Menu", "key": "Save"}])
+        self.assertEqual(report["totals"], {"implemented": 2, "missing": 1, "unknown": 1})
+        self.assertEqual(report["pages"]["Main Menu"]["status"], "unknown")
+        self.assertIn("Save", (out / "report.md").read_text())
+        self.assertIn("FAIL", (out.parent / "summary.md").read_text())
+
+    def test_all_versions_missing_baseline_and_reference_drift(self):
+        data = self.make_ref()
+        self.make_ref("v9.3.0")
+        self.check("--version", "9.3.0", "--write-baseline")
+        self.check(expected=1)
+        self.assertTrue((self.root / "build/parity/v9.3.0/report.md").exists())
+        self.check("--version", "9.2.0", "--write-baseline")
+        self.check()
+        path = data / "rows.json"
+        path.write_text(path.read_text().replace("fragment ", "changed"))
+        self.check(expected=1)
+        self.check("--version", "9.3.0")
+
+    def test_empty_version_list_and_invalid_threshold_fail_closed(self):
+        self.check(expected=2)
+        self.check("--min-coverage", "nan", expected=2)
+
+    def test_worklist_blocks_false_positives_and_checks_handler(self):
+        self.backlog.write_text("table,label,status,module,handler\n"
+                                "kMain,Save,blocked,,\n"
+                                "kMain,Switch,ported,self_effects,my_tick\n")
+        index = inventory(self.root)
+        self.assertEqual(index["Main Menu", "Save"]["status"], "unknown")
+        self.assertEqual(index["Main Menu", "Switch"]["status"], "unknown")
+        (self.src / "self_effects.c").write_text("void my_tick(void) { if (g_used) apply(); }")
+        self.assertEqual(inventory(self.root)["Main Menu", "Switch"]["status"], "implemented")
+
+    def test_dynamic_page_does_not_match_another_page(self):
+        (self.src / "items.c").write_text(
+            '*item=kPages[page].items[index];\ncase 47: {\n'
+            '*item=(MenuItem){.type=0, .action=200, .label="Reload folder"};\n}\n'
+            'case 48: { *item=(MenuItem){.type=0,.action=200,.label="Other"}; }')
+        index = inventory(self.root)
+        self.assertEqual(index["Saved locations", "Reload folder"]["status"], "implemented")
+        self.assertNotIn(("Saved locations", "Other"), index)
+
+    def test_handler_loss_and_empty_baseline_are_red(self):
+        folder = self.make_ref()
+        self.check("--version", "9.2.0", "--write-baseline")
+        (self.src / "self_effects.c").write_text("/* g_used */")
+        self.check(expected=1)
+        report = json.loads((self.root / "build/parity/v9.2.0/report.json").read_text())
+        self.assertEqual(report["regressions"], [{"page": "Main Menu", "key": "Switch"}])
+        base = folder / "baseline.json"
+        old = json.loads(base.read_text())
+        old["implemented"] = {}
+        base.write_text(json.dumps(old))
+        self.check(expected=1)

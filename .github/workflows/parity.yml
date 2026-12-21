@@ -1,0 +1,57 @@
+name: Leonida release parity
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/parity.yml'
+      - 'LeonidaMenu/src/**'
+      - 'tools/translations_en.tsv'
+      - 'tools/parity/**'
+      - 'data/parity/**'
+      - 'tests/parity/**'
+      - 'tests/data/v06_rows.csv'
+      - 'docs/PARITY-CI.md'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+    inputs:
+      min-coverage:
+        description: Minimum percentage for each release (baseline also enforced)
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test archive, source and regression checks
+        run: python3 -m unittest discover -s tests/parity -v
+      - name: Check all imported releases
+        if: ${{ !cancelled() }}
+        env:
+          MIN_COVERAGE: ${{ inputs.min-coverage || 0 }}
+        run: python3 tools/parity/check_parity.py --min-coverage "$MIN_COVERAGE"
+      - name: Publish coverage and regressions
+        if: always()
+        run: |
+          if [[ -s build/parity/summary.md ]]; then
+            cat build/parity/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '## No release parity report — check the job log.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: leonida-parity
+          path: build/parity/
+          if-no-files-found: error
+          retention-days: 14

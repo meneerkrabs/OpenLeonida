@@ -1,0 +1,635 @@
+{
+  "schema": 1,
+  "version": "v0.7.1",
+  "rows_sha256": "1317f65125219796e4ff08c6e67e36949cb9b7bee5cdfe134eafd5c5e932b6e5",
+  "implemented": {
+    "Abilities": [
+      "Body, look, sound",
+      "Burn mode (fire-proof)",
+      "Explode myself (deadly)",
+      "Freeze position",
+      "Ragdoll now",
+      "Seatbelt",
+      "Walk on water / air, flight"
+    ],
+    "Alien & UFO": [
+      "Clear effect",
+      "UFO effects",
+      "Ufo Abduction Cattle"
+    ],
+    "Animations Menu": [
+      "Dances",
+      "Face, scenarios, voice",
+      "Fun",
+      "Gestures",
+      "Loop",
+      "Play on",
+      "Sexy",
+      "Stop animation",
+      "Strip club"
+    ],
+    "Body, look, sound": [
+      "Apply damage pack",
+      "Clear blood",
+      "Damage pack #",
+      "Flash invisibility",
+      "Keep model after death",
+      "Mute pain sounds",
+      "Noise (?)",
+      "Thin body (squeeze through gaps)"
+    ],
+    "Bodyguard Menu": [
+      "Animations (play on bodyguards)",
+      "Count",
+      "Delete all bodyguards",
+      "Follow me",
+      "Give weapon to guards",
+      "Invincible",
+      "Kill all bodyguards",
+      "Other peds",
+      "Pick model (Model Changer list)",
+      "Player actions",
+      "Revive dead ped next to me",
+      "Spawn bodyguard(s)",
+      "Stop animation",
+      "Type model name",
+      "Vehicle convoy",
+      "Weapon"
+    ],
+    "Bullets": [
+      "Explosive bullets",
+      "One shot kill",
+      "Rapid fire (hold R2)"
+    ],
+    "Camera": [
+      "Camera shake",
+      "Orbit cam (360)",
+      "Orbit distance (m, no collision)",
+      "Orbit speed (deg/s)",
+      "Shake amount",
+      "Top-down height (m)"
+    ],
+    "Chaos & zombies": [
+      "Jump-around"
+    ],
+    "Consumables Menu": [
+      "Drinks",
+      "Food",
+      "Hand",
+      "Medical & armor",
+      "Other",
+      "Spawn to"
+    ],
+    "Debug Menu": [
+      "ESP",
+      "Navigation",
+      "Notification Menu",
+      "Preview",
+      "Sounds",
+      "Textures"
+    ],
+    "ESP": [
+      "Anchor to the world",
+      "Animals too",
+      "Box",
+      "Box colour",
+      "Dead NPCs too",
+      "Head circle",
+      "Lag compensation (frames)",
+      "Line thickness (px)",
+      "Max NPCs drawn",
+      "Max distance (m)",
+      "NPC ESP",
+      "Only NPCs on screen",
+      "Skeleton",
+      "Skeleton colour",
+      "Snap line colour",
+      "Snap line from",
+      "Snap lines"
+    ],
+    "Effects Menu": [
+      "Bloom",
+      "Chromatic aberration",
+      "Contrast",
+      "Exposure",
+      "Gamma",
+      "Grain",
+      "Highlights",
+      "Lens flare",
+      "Reset defaults",
+      "Saturation",
+      "Shadows",
+      "Sharpness",
+      "Temperature",
+      "Tint"
+    ],
+    "Face, scenarios, voice": [
+      "Face clip #",
+      "Face dict",
+      "Pain sound type",
+      "Play face clip",
+      "Say ouch",
+      "Scenario",
+      "Stop face clip",
+      "Stop scenario"
+    ],
+    "Fun Menu": [
+      "Alien & UFO",
+      "Aura range m",
+      "Drunk mode",
+      "Light aura",
+      "Slow motion"
+    ],
+    "Fun guns": [
+      "Teleport gun"
+    ],
+    "Game Mods Menu": [
+      "Radio Menu",
+      "TV Menu"
+    ],
+    "Garage slot": [
+      "Clear this slot",
+      "Garage slot",
+      "Save current car here",
+      "Spawn saved car"
+    ],
+    "Gun modes and aim": [
+      "Airstrike gun (shoot > 10 m)",
+      "Invisible weapon",
+      "Night vision on aim (L2)",
+      "Slow-mo aim"
+    ],
+    "Health & body": [
+      "Auto-clean",
+      "Clean player",
+      "Health (%)",
+      "Infinite breath",
+      "Infinite health (ragdoll)",
+      "Infinite stamina",
+      "Lock sweat",
+      "No ragdoll",
+      "Set health",
+      "Suicide",
+      "Sweat (%)",
+      "Wet clothes up to (% of body)"
+    ],
+    "IPL Menu": [
+      "All IPLs"
+    ],
+    "Insanity": [
+      "Crazy traffic",
+      "Launch everything (loop)",
+      "Launch everything into the sky",
+      "Magnet mode"
+    ],
+    "Inventory": [
+      "Infinite parachutes"
+    ],
+    "Jason": [
+      "Ready outfits"
+    ],
+    "Layout": [
+      "Anchor",
+      "Animations",
+      "Header height",
+      "Header images",
+      "Horizontal offset",
+      "Max visible options",
+      "Menu scale",
+      "Reset layout",
+      "Row height",
+      "Row icons",
+      "Scrollbar",
+      "Version text",
+      "Vertical offset"
+    ],
+    "Lucia": [
+      "Ready outfits"
+    ],
+    "Main Menu": [
+      "Animations Menu",
+      "Bodyguard Menu",
+      "Consumables Menu",
+      "Debug Menu",
+      "Game Mods Menu",
+      "IPL Menu",
+      "Misc Menu",
+      "Object Spooner Menu",
+      "Particles Menu",
+      "Player Model Menu",
+      "Self Menu",
+      "Settings Menu",
+      "Stats Menu",
+      "Teleport Menu",
+      "Vehicle Menu",
+      "Wanted Level Menu",
+      "Weapon Menu",
+      "World Menu",
+      "XML Community Menu"
+    ],
+    "Misc Menu": [
+      "ESP",
+      "Effects Menu",
+      "Mission Replay",
+      "Overlay Menu",
+      "Screen Effects",
+      "Time while menu is open",
+      "VI-Patches Menu",
+      "View & Camera"
+    ],
+    "Model favorites (XML)": [
+      "Reload folder"
+    ],
+    "More particles": [
+      "Loop colour",
+      "Looped on last aimed",
+      "Looped on my vehicle",
+      "One-shot target",
+      "Place looped FX here",
+      "Remove placed FX",
+      "Repeat every s",
+      "Repeat one-shot"
+    ],
+    "Movement": [
+      "Jump height",
+      "No clip (L1/R1 down/up, L3 fast)",
+      "No clip speed",
+      "Slow motion",
+      "Super jump",
+      "Walk through walls"
+    ],
+    "Movement & height": [
+      "Forward distance (m)",
+      "Teleport forward",
+      "Teleport to space (4 km)",
+      "Teleport up",
+      "Teleport up altitude (m)"
+    ],
+    "Navigation": [
+      "Search this page (R3)"
+    ],
+    "Nearby peds & vehicles": [
+      "Disco lights"
+    ],
+    "Notification Menu": [
+      "Central message",
+      "Clear help and objective",
+      "Game update banner",
+      "Help text",
+      "Help text, timed 10 s",
+      "Objective text",
+      "Ticker",
+      "Toast",
+      "Toast, skinny",
+      "Toast, special"
+    ],
+    "Object Spooner Menu": [
+      "Extras",
+      "Manage Entity Database",
+      "Remove Entities",
+      "Settings",
+      "Spawn Entity Into World",
+      "Towing"
+    ],
+    "Other peds": [
+      "Delete spawned peds",
+      "Spawn and attackers"
+    ],
+    "Outfit presets": [
+      "Saved outfits (XML)",
+      "Slot"
+    ],
+    "Outfit slot": [
+      "Ready outfits",
+      "Slot"
+    ],
+    "Paint": [
+      "Colour",
+      "Finish",
+      "Rainbow paint",
+      "Rainbow speed"
+    ],
+    "Particles Menu": [
+      "Car wheel trail",
+      "FX scale",
+      "Looped body FX",
+      "More particles",
+      "One-shot FX",
+      "One-shot on"
+    ],
+    "Ped god mode": [
+      "Pick nearby peds"
+    ],
+    "Player Model Menu": [
+      "Back to my character",
+      "Model Changer",
+      "Model favorites (XML)",
+      "Outfit presets",
+      "Random outfit every (saved!)",
+      "Soft swap (the story keeps working)",
+      "Type model name"
+    ],
+    "Player actions": [
+      "Return to my body"
+    ],
+    "Post Effects Camera Menu": [
+      "Camera & grading",
+      "Clear effect",
+      "Fog & haze",
+      "Screen effects"
+    ],
+    "Preview": [
+      "Float slider",
+      "Int slider",
+      "List",
+      "Reset preview values",
+      "Signed slider",
+      "Sub Menu",
+      "Toggle",
+      "Toggle (on by default)"
+    ],
+    "Remove Entities": [
+      "Delete all objects",
+      "Delete last object"
+    ],
+    "Saved cars (XML files)": [
+      "Reload folder"
+    ],
+    "Saved locations": [
+      "Reload folder"
+    ],
+    "Saved outfits (XML)": [
+      "Reload folder"
+    ],
+    "Screen Effects": [
+      "Night vision",
+      "No dark edges",
+      "No depth of field",
+      "No lens flare",
+      "No vignette"
+    ],
+    "Self Menu": [
+      "Abilities",
+      "God mode",
+      "Health & body",
+      "Movement",
+      "Possess, clone, forcefield",
+      "Refill armour",
+      "Stealth & invisibility"
+    ],
+    "Settings": [
+      "Load saved settings",
+      "Save settings"
+    ],
+    "Spawn Entity Into World": [
+      "All objects",
+      "Favourite objects",
+      "Spawn Vehicle",
+      "Type object name"
+    ],
+    "Spawn Options Menu": [
+      "Delete last spawned",
+      "Delete previous spawn",
+      "Spawn inside"
+    ],
+    "Spawn and attackers": [
+      "Attack dogs (?)",
+      "Count",
+      "Delete attackers",
+      "Model",
+      "Weapon"
+    ],
+    "Spooner / Extras": [
+      "Animal"
+    ],
+    "Spooner / Settings": [
+      "Freeze spawned objects"
+    ],
+    "Stance & wheels": [
+      "Camber",
+      "Camber front",
+      "Camber rear",
+      "Reset to stock",
+      "Ride height",
+      "Ride height front",
+      "Ride height rear",
+      "Rim size",
+      "Rim size front",
+      "Rim size rear",
+      "Track width",
+      "Track width front",
+      "Track width rear",
+      "Wheel design (Customize)",
+      "Wheel size",
+      "Wheel size front",
+      "Wheel size rear",
+      "Wheel width",
+      "Wheel width front",
+      "Wheel width rear"
+    ],
+    "Stats Menu": [
+      "Add cash",
+      "Criminal profile",
+      "Max all",
+      "Max focus",
+      "Max health",
+      "Max melee stamina",
+      "Max stamina",
+      "Relationship",
+      "Relationship points",
+      "Reset profile"
+    ],
+    "Stealth & invisibility": [
+      "Invisible",
+      "Invisible alpha (%)"
+    ],
+    "Sub Menu": [
+      "Nested toggle"
+    ],
+    "Teleport Menu": [
+      "Auto teleport to waypoint",
+      "Map locations (clubs, stores ...)",
+      "Movement & height",
+      "Nightclubs",
+      "Places",
+      "Save current position",
+      "Saved locations",
+      "Secrets",
+      "Strip clubs",
+      "Teleport to objective",
+      "Teleport to saved position",
+      "Teleport to vehicles",
+      "Teleport to waypoint"
+    ],
+    "Teleport to vehicles": [
+      "Last used vehicle",
+      "Nearest vehicle",
+      "Nearest: not closer than (m)",
+      "Nearest: type",
+      "Personal vehicles"
+    ],
+    "Textures": [
+      "Animated",
+      "Blips",
+      "Images"
+    ],
+    "Time Menu": [
+      "+1 hour",
+      "-1 hour",
+      "Afternoon 16:00",
+      "Dawn 05:00",
+      "Freeze time",
+      "Hour",
+      "Midnight 00:00",
+      "Minute",
+      "Morning 08:00",
+      "Night 22:00",
+      "Noon 12:00",
+      "Sunset 19:00",
+      "Sync with console clock"
+    ],
+    "Towing": [
+      "Airport tow bar 1",
+      "Airport tow bar 2",
+      "Attach nearest trailer",
+      "Detach trailer",
+      "Spawn a trailer",
+      "Tow hook",
+      "Tow hook (extra small)",
+      "Tow hook (large)",
+      "Tow hook (small)"
+    ],
+    "Traffic": [
+      "Traffic density (%)"
+    ],
+    "VI-Patches Menu": [
+      "First person"
+    ],
+    "Vehicle / Extras": [
+      "Auto-drive to waypoint (driver)",
+      "Car on fire",
+      "Car weapons (hold R3)",
+      "Carry nearest car",
+      "Clone last car (model)",
+      "Collision bomb",
+      "Drift mode (low tyre grip)",
+      "Freeze vehicle",
+      "Hydraulics (L1 + stick)",
+      "Indicators",
+      "Instant stop (L2+X)",
+      "Keep engine on",
+      "Last car: come to me",
+      "Mute siren",
+      "Next seat",
+      "R1 stunt (hold R1)",
+      "See-through",
+      "Shuffle seat (animated)",
+      "Siren",
+      "Speed limiter (my car)",
+      "Spin",
+      "Trick (in a car, X runs it)"
+    ],
+    "Vehicle Menu": [
+      "Alarm",
+      "All windows",
+      "Auto flip",
+      "Boost now",
+      "Bulletproof tyres",
+      "Burst tyres",
+      "Customize",
+      "Destroy body",
+      "Dirt (%)",
+      "Door",
+      "Door (0 = all)",
+      "Empty fuel",
+      "Extras",
+      "Flip upright",
+      "Funny car",
+      "God mode",
+      "Handling",
+      "Infinite fuel",
+      "Kill engine",
+      "Lights",
+      "No visual damage",
+      "Open doors",
+      "Paint",
+      "Refill fuel & charger",
+      "Repair car (doors, glass)",
+      "Repair vehicle",
+      "Spawn Options Menu",
+      "Spawn Vehicle",
+      "Stance & wheels",
+      "Wash"
+    ],
+    "View & Camera": [
+      "Camera",
+      "Post Effects Camera Menu",
+      "Reset FOV"
+    ],
+    "Wanted Level Menu": [
+      "Clear wanted level",
+      "Freeze wanted level",
+      "Max wanted level",
+      "Never wanted",
+      "Police difficulty",
+      "Police ignore me",
+      "Set wanted stars"
+    ],
+    "Water Menu": [
+      "Water level (m)",
+      "Water look",
+      "Wave height"
+    ],
+    "Weapon Menu": [
+      "Aimbot",
+      "Bullets",
+      "Fun guns",
+      "Gun modes and aim",
+      "Infinite ammo",
+      "Inventory",
+      "No reload"
+    ],
+    "Weather Menu": [
+      "Clear",
+      "Clouds",
+      "Dark overcast",
+      "Drizzle",
+      "Fog",
+      "Hold the picked weather",
+      "Hurricane",
+      "Misty",
+      "Natural weather",
+      "Overcast",
+      "Rain",
+      "Sandstorm",
+      "Shower",
+      "Sunny",
+      "Thunder",
+      "Thunderstorm",
+      "Waves & wind"
+    ],
+    "World & sky": [
+      "Fireworks",
+      "Meteor shower",
+      "Money rain"
+    ],
+    "World Menu": [
+      "Blackout",
+      "Clear area",
+      "Interiors",
+      "Ped god mode",
+      "Time Menu",
+      "Traffic",
+      "Water Menu",
+      "Weather Menu"
+    ],
+    "XML Community Menu": [
+      "Garage",
+      "Model favorites",
+      "Outfits",
+      "Spooner maps",
+      "Spooner vehicles",
+      "Teleport Menu"
+    ]
+  }
+}
