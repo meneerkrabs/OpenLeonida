@@ -5,7 +5,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
-#include <new>
 
 struct le_vm
 {
@@ -135,9 +134,11 @@ le_vm* le_create() { return le_create_tracked(nullptr); }
 le_vm* le_create_tracked(le_memory* memory)
 {
     if (memory) *memory = {};
-    auto vm = new (std::nothrow) le_vm{nullptr};
+    le_vm* vm = static_cast<le_vm*>(malloc(sizeof *vm));
     if (!vm)
         return nullptr;
+    vm->state = nullptr;
+    vm->chunk = LUA_NOREF;
     {
         vm->state = memory ? lua_newstate(tracked, memory) : luaL_newstate();
         if (vm->state && !protect(vm, [](lua_State* L) { luaL_openlibs(L); return nullptr; }))
@@ -152,7 +153,7 @@ void le_destroy(le_vm* vm)
 {
     if (vm && vm->state)
         lua_close(vm->state);
-    delete vm;
+    free(vm);
 }
 
 int le_register(le_vm* vm, const char* name, le_binary_fn fn)
@@ -201,6 +202,17 @@ int le_get_string(le_vm* v, const char* n, char* out, size_t cap)
         memcpy(out, s, len + 1);
         return true;
     });
+}
+
+int le_load_bytecode_state(lua_State* L, const char* name, const char* src, size_t len, char* err, size_t cap)
+{
+    if (!L)
+        return fail(err, cap, "null state");
+    if (!src || !len || (unsigned char)src[0] != 14)
+        return fail(err, cap, "bytecode version mismatch");
+    if (luau_load(L, name && *name ? name : "=embed", src, len, 0))
+        return fail(err, cap, stack_error(L));
+    return 0;
 }
 
 int le_load_bytecode(le_vm* vm, const char* src, size_t len, char* err, size_t cap)

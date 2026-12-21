@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 typedef struct le_vm le_vm;
+typedef struct lua_State lua_State;
 typedef double (*le_binary_fn)(double, double);
 /* Single-threaded. Callbacks must not throw or reenter the VM.
    Status functions return 0 on success. Error buffers are optional. */
@@ -29,6 +30,10 @@ int le_load(le_vm*, const char* source, size_t length, char* error, size_t capac
 #endif
 /* Trusted binary output from the matching luau-compile. Borrowed during load. */
 int le_load_bytecode(le_vm*, const char* bytes, size_t length, char* error, size_t capacity);
+/* Same loader for a caller-owned state with its own allocator and sandbox (the script manager).
+   Checks the version byte like le_load_bytecode; leaves the chunk on the stack. */
+int le_load_bytecode_state(lua_State* state, const char* chunkname, const char* bytes, size_t length,
+                           char* error, size_t capacity);
 int le_run(le_vm*, double* result, char* error, size_t capacity);
 int le_tick(le_vm*, double dt, double* result, char* error, size_t capacity);
 

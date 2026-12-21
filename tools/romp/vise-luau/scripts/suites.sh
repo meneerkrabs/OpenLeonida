@@ -37,7 +37,7 @@ cp -R "$sdk"/{Makefile.integration,src,include,tests,vendor,data,tools} build/sd
 )
 run make -C build/sdk -f Makefile.integration MENU_SRC="$PWD/$menu" host
 run python3 build/sdk/tests/generator_test.py
-flags="-std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror -Ibindings/src -Iloader/src -I$sdk/include -I$sdk/vendor/VISE/sdk/include -isystem luau/VM/include -isystem luau/Compiler/include"
+flags="-std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror -I. -Ibindings/src -Iloader/src -I$sdk/include -I$sdk/vendor/VISE/sdk/include -isystem luau/VM/include -isystem luau/Compiler/include"
 libs=(build/compiler/libLuau.{VM,Compiler,Ast,Bytecode,Common}.a)
 for mode in normal san; do
     out=build/$mode
@@ -48,18 +48,19 @@ for mode in normal san; do
     fi
     clang $flags $opts -c bindings/src/vise_lua_bindings.c -o "$out/bindings.o"
     clang++ -std=c++17 -Iluau/Compiler/include $opts -c loader/src/compile.cpp -o "$out/compile.o"
+    clang++ -std=c++17 -I. -isystem luau/VM/include -isystem luau/Common/include -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY -Wall -Wextra -Werror $opts -c luau_embed.cpp -o "$out/embed.o"
     clang $flags $opts -c loader/src/vise_script_manager.c -o "$out/manager.o"
     clang $flags $opts -c "$sdk/src/ps5_vise_host.c" -o "$out/host.o"
     clang $flags $opts ../runtime/tests/host_test.c "$out/host.o" -o "$out/runtime"
     run "$out/runtime"
     clang $flags $opts -c tests/host_fixture.c -o "$out/fixture.o"
-    clang++ $opts "$out"/{manager,bindings,host,fixture}.o build/vm/VM/src/*.o -o "$out/fixture"
+    clang++ $opts "$out"/{manager,bindings,host,fixture,embed}.o build/vm/VM/src/*.o -o "$out/fixture"
     run "$out/fixture"
     for test in test_luau_host table_stub_test extended smoke manager_test members; do
         src=bindings/tests/$test.c
         if test "$test" = manager_test; then src=loader/tests/test.c; fi
         clang $flags $opts -c "$src" -o "$out/$test.o"
-        clang++ $opts "$out"/{manager,compile,bindings,host}.o "$out/$test.o" "${libs[@]}" -o "$out/$test"
+        clang++ $opts "$out"/{manager,compile,bindings,host,embed}.o "$out/$test.o" "${libs[@]}" -o "$out/$test"
         cd bindings
         if test "$test" = members; then
             run "../$out/$test" > "../$out/names.log"

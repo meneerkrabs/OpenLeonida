@@ -1,10 +1,10 @@
 #include "vise_script_manager.h"
 #include <lualib.h>
+#include "luau_embed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-extern char *vise_compile(const char *, size_t, size_t *);
 typedef struct script script;
 struct vise_script_manager {
     vise_script_config cfg;
@@ -218,8 +218,9 @@ static int prepare(lua_State *L) {
         luaL_errorL(L, "bindings failed");
     luaL_sandbox(L);
     luaL_sandboxthread(L);
-    if (luau_load(L, s->name, s->code, s->size, 0) != 0)
-        lua_error(L);
+    char err[128];
+    if (le_load_bytecode_state(L, s->name, s->code, s->size, err, sizeof err) != 0)
+        luaL_errorL(L, "%s", err);
     s->chunk = lua_ref(L, -1);
     return 0;
 }
@@ -288,14 +289,13 @@ static bool install(vise_script_manager *m, size_t i, const vise_script_file *f)
                                       .input = &m->cfg.input, .now_us = m->cfg.now_us,
                                       .clock_ctx = m->cfg.clock_ctx};
     vise_lua_bindings_init(&s->bindings, &cfg);
-    size_t len = 0;
-    while (len <= m->cfg.source_limit && f->source[len])
-        len++;
-    if (len > m->cfg.source_limit)
-        failure(s, "source limit");
-    else if (!(s->code = vise_compile(f->source, len, &s->size)))
-        failure(s, "compile failed");
-    else if (!(s->vm = lua_newstate(allocate, s)))
+    if (!f->data || !f->size)
+        failure(s, "empty bytecode");
+    else if (f->size > m->cfg.bytecode_limit)
+        failure(s, "bytecode limit");
+    else if (!(s->code = malloc(f->size)))
+        failure(s, "bytecode allocation failed");
+    else if (!(memcpy(s->code, f->data, f->size), s->size = f->size, s->vm = lua_newstate(allocate, s)))
         failure(s, "memory limit");
     else {
         lua_callbacks(s->vm)->userdata = s;
@@ -342,7 +342,7 @@ static bool install(vise_script_manager *m, size_t i, const vise_script_file *f)
 vise_script_config vise_script_manager_defaults(void) {
     return (vise_script_config){.directory = "/data/leonida/scripts/",
                                 .max_scripts = 16,
-                                .source_limit = 256 * 1024,
+                                .bytecode_limit = 64 * 1024,
                                 .memory_limit = 4 * 1024 * 1024,
                                 .interrupt_limit = 100000,
                                 .watchdog = 3,
@@ -351,7 +351,7 @@ vise_script_config vise_script_manager_defaults(void) {
 bool vise_script_manager_init(vise_script_manager **out, const vise_script_config *c) {
     if (!out || *out || !c || !c->host || !c->host->register_tick || !c->host->unregister_tick ||
         !c->directory || !c->file || !c->max_scripts || !c->watchdog || !c->interrupt_limit ||
-        c->source_limit == SIZE_MAX ||
+        !c->bytecode_limit || c->bytecode_limit == SIZE_MAX ||
         c->max_scripts > (SIZE_MAX - sizeof(vise_script_manager)) / sizeof(script *))
         return false;
     int32_t present = 0;
@@ -393,7 +393,7 @@ static bool scan(vise_script_manager *m, const char *target) {
             return !target && ok;
         if (rc != 1 || k == m->cfg.max_scripts)
             return false;
-        if (!f.name || !*f.name || strlen(f.name) >= sizeof(((script *)0)->name) || !f.source) {
+        if (!f.name || !*f.name || strlen(f.name) >= sizeof(((script *)0)->name) || !f.data || !f.size) {
             ok = false;
             continue;
         }
@@ -408,10 +408,37 @@ static bool scan(vise_script_manager *m, const char *target) {
     return false;
 }
 bool vise_script_manager_load_all(vise_script_manager *m) { return m && !m->count && scan(m, NULL); }
+bool vise_script_manager_load_bytecode(vise_script_manager *m, const char *name, const uint8_t *data, size_t size) {
+    if (!m || !name || !*name || strlen(name) >= sizeof(((script *)0)->name) || !data || !size)
+        return false;
+    size_t i = find(m, name);
+    if (i == m->count && m->count >= m->cfg.max_scripts)
+        return false;
+    vise_script_file f = {name, data, size};
+    return install(m, i, &f);
+}
 bool vise_script_manager_reload(vise_script_manager *m, const char *name) { return name && scan(m, name); }
 bool vise_script_manager_status(const vise_script_manager *m, const char *name, vise_script_status *out) {
-    if (!m || !name || !out)
+    if (!m || !out)
         return false;
+    if (!name) {
+        vise_script_status st = {0};
+        for (size_t i = 0; i < m->count; i++) {
+            const vise_script_status *s = &m->slots[i]->status;
+            st.enabled = st.enabled || s->enabled;
+            st.errors += s->errors;
+            if (s->consecutive > st.consecutive)
+                st.consecutive = s->consecutive;
+            st.memory += s->memory;
+            st.peak += s->peak;
+            st.ticks += s->ticks;
+            st.interrupts += s->interrupts;
+            if (s->last_error[0])
+                snprintf(st.last_error, sizeof st.last_error, "%s", s->last_error);
+        }
+        *out = st;
+        return true;
+    }
     size_t i = find(m, name);
     if (i == m->count)
         return false;

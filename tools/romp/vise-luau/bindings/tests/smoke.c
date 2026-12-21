@@ -169,7 +169,6 @@ static void smoke(const char *name, const char *path, enum fixture_kind fixture)
     if (syntax)
         printf(" message=%s", lua_tostring(vm, -1));
     putchar('\n');
-    free(bytecode);
     lua_close(vm);
 
     vise_host_api_v1 host = {0};
@@ -181,8 +180,9 @@ static void smoke(const char *name, const char *path, enum fixture_kind fixture)
     host.register_tick = register_tick;
     host.unregister_tick = unregister_tick;
     host.query_capability = query;
-    vise_script_file entry = {name, source};
+    vise_script_file entry = {name, (const uint8_t *)bytecode, size};
     vise_script_config cfg = vise_script_manager_defaults();
+    cfg.bytecode_limit = 256 * 1024; /* refs include the 68 KiB web_swing template */
     cfg.host = &host;
     cfg.file = file;
     cfg.file_ctx = &entry;
@@ -192,6 +192,7 @@ static void smoke(const char *name, const char *path, enum fixture_kind fixture)
     assert(vise_script_manager_init(&manager, &cfg));
     log_count = 0;
     int loaded = vise_script_manager_load_all(manager);
+    free(bytecode);
     vise_script_status status;
     assert(vise_script_manager_status(manager, name, &status));
     printf("%s: load=%s enabled=%d errors=%u last=%s\n", name,

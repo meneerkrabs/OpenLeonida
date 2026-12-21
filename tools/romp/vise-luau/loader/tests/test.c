@@ -19,6 +19,29 @@ static ps5_vise_host_t host;
 static vise_script_manager *m;
 static vise_script_config cfg;
 static vise_script_file files[3];
+static char *codes[3];
+static size_t lens[3];
+static const unsigned char badcode[2] = {0xff, 0x00};
+extern char *vise_compile(const char *, size_t, size_t *);
+/* Compile a Lua source string to bytecode; invalid source becomes deliberately bad bytecode. */
+static void setfile(int i, const char *name, const char *src) {
+    free(codes[i]);
+    codes[i] = NULL;
+    lens[i] = 0;
+    if (src) {
+        codes[i] = vise_compile(src, strlen(src), &lens[i]);
+        if (!codes[i] || !lens[i]) {
+            free(codes[i]);
+            codes[i] = malloc(sizeof badcode);
+            CHECK(codes[i]);
+            memcpy(codes[i], badcode, sizeof badcode);
+            lens[i] = sizeof badcode;
+        }
+    }
+    files[i].name = name;
+    files[i].data = codes[i] ? (const uint8_t *)codes[i] : badcode;
+    files[i].size = codes[i] ? lens[i] : 0;
+}
 static char logs[256], error[352];
 static uint64_t now, delta;
 static uint64_t clock_us(void *ctx) {
@@ -49,9 +72,9 @@ static void setup(const char *title, const char *a) {
     printf("case %d %s\n", ++cases, title);
     logs[0] = error[0] = 0;
     delta = 0;
-    files[0] = (vise_script_file){"a", a};
-    files[1] = (vise_script_file){"b", B};
-    files[2] = (vise_script_file){0};
+    setfile(0, "a", a);
+    setfile(1, "b", B);
+    setfile(2, NULL, NULL);
     cfg = vise_script_manager_defaults();
     cfg.host = ps5_vise_host_api(&host);
     cfg.file = provider;
@@ -78,7 +101,7 @@ int main(void) {
     ps5_vise_backend_t be = {.log = logger, .has_capability = capability};
     ps5_vise_host_init(&host, &be);
     setup("independent globals", "x=42 function on_tick() assert(x==42) end");
-    files[1].source = "x=7 function on_tick() assert(x==7) end";
+    setfile(1, "b", "x=7 function on_tick() assert(x==7) end");
     start(true);
     tick();
     CHECK(!status("a").errors && !status("b").errors);
@@ -137,7 +160,7 @@ int main(void) {
     setup("reload", A);
     start(true);
     tick();
-    files[0].source = B;
+    setfile(0, "a", B);
     CHECK(vise_script_manager_reload(m, "a"));
     tick();
     CHECK(!strcmp(logs, "ABBB"));
@@ -146,7 +169,7 @@ int main(void) {
     vise_script_status st;
     CHECK(!vise_script_manager_status(m, "x", &st));
     CHECK(!vise_script_manager_reload(m, "x"));
-    files[0].name = NULL;
+    setfile(0, NULL, A);
     CHECK(!vise_script_manager_reload(m, "a"));
     setup("lifecycle", A);
     start(true);
@@ -162,14 +185,14 @@ int main(void) {
     start(true);
     tick();
     tick();
-    files[0].source =
-        "local t=vise.hot.take() assert(t.n==2 and t.data[1] and #t.data[2]==3 and vise.hot.take()==nil) " A;
+    setfile(0, "a",
+        "local t=vise.hot.take() assert(t.n==2 and t.data[1] and #t.data[2]==3 and vise.hot.take()==nil) " A);
     CHECK(vise_script_manager_reload(m, "a"));
     tick();
     CHECK(!strcmp(logs, "BBAB"));
     setup("bad reload", A);
     start(true);
-    files[0].source = "syntax !";
+    setfile(0, "a", "syntax !");
     CHECK(!vise_script_manager_reload(m, "a"));
     tick();
     CHECK(!strcmp(logs, "AB"));
@@ -178,7 +201,7 @@ int main(void) {
     tick();
     CHECK(!status("a").enabled);
     CHECK(!strcmp(logs, "B"));
-    files[0].source = A;
+    setfile(0, "a", A);
     CHECK(vise_script_manager_reload(m, "a"));
     tick();
     CHECK(!strcmp(logs, "BAB"));
@@ -205,7 +228,7 @@ int main(void) {
     CHECK(vise_script_manager_shutdown(&m));
     setup("invalid candidate skips capture", "vise.hot.keep(function() vise.log('X') end) " A);
     start(true);
-    files[0].source = "syntax !";
+    setfile(0, "a", "syntax !");
     CHECK(!vise_script_manager_reload(m, "a"));
     tick();
     CHECK(!strcmp(logs, "AB"));
@@ -233,5 +256,6 @@ int main(void) {
     CHECK(!status("a").enabled && status("a").errors == 3);
     CHECK(!strcmp(logs, "BBBB"));
     CHECK(vise_script_manager_shutdown(&m));
+    for (int i = 0; i < 3; i++) free(codes[i]);
     printf("PASS %d cases, %d checks\n", cases, checks);
 }

@@ -11,7 +11,7 @@ od -An -tu1 -N1 build/host.luauc
 
 Compileer elk vertrouwd script apart. De runner controleert vóór uitvoering of de eerste byte 14 is. Dit is alleen een versiecontrole. De losse VM gebruikt 36 objecten en de C-API met longjmp. De VM-test eindigde met nul bijgehouden bytes.
 
-De hostfixture simuleert `/data/leonida/scripts/` met een lokaal bestand. Een testdubbel voor `vise_compile` levert de binaire inhoud aan de manager. De fixture bevat geen compiler. De gewone manager gebruikt nog broncode. De test geeft zelf 0,125 seconde per tick door. De eventlog is 1, 2, 1 door de herstart bij reload. Alle aanroepen verlopen serieel op één thread. De standaardlimiet is 4 MiB per VM.
+De script-manager laadt uitsluitend voorgecompileerde bytecode (.luauc, eerste byte 14) via `le_load_bytecode_state` (dezelfde loader als `le_load_bytecode`, op de eigen `lua_State` met eigen allocator en sandbox). De provider levert (naam, bytes, lengte); de standaardlimiet is 64 KiB per script en 4 MiB per VM. De hostfixture laadt `tests/scripts/example.luauc` en `fault.luauc`, draait drie ticks (0,125 s), test de groottecap, verkeerde versie, afgekapte en kapotte bytecode en foutisolatie. `vise_compile` bestaat alleen nog in de hostproef (loader/src/compile.cpp) om testbronnen naar bytecode te compileren; de menu-ELF bevat geen compiler. Alle aanroepen verlopen serieel op één thread.
 
 ## Resultaten
 

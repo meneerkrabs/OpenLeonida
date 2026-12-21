@@ -6,6 +6,7 @@
 #include "ps5_vise_host.h"
 #include "ps5_vise_backend_openleonida.h"
 #include "vise/vise_script_manager.h"
+#include "fs_client.h"
 
 
 #ifndef OL_VISE_ON
@@ -29,9 +30,169 @@ static uint32_t tick_clock_ms(void);
 extern void ol_libc_set_clock_ms(uint64_t (*)(void *), void *);
 static uint64_t libc_clock_ms(void *ud) { (void)ud; return tick_clock_ms(); }
 
-/* VM-only: geen Luau-compiler in het menu en nog geen scriptbron. Provider = leeg (EOF), vise_compile = niet beschikbaar. */
-char *vise_compile(const char *src, size_t len, size_t *size) { (void)src; (void)len; (void)size; return NULL; }
-static int script_provider(void *ud, const char *dir, size_t idx, vise_script_file *out) { (void)ud; (void)dir; (void)idx; (void)out; return 0; }
+/* Scriptbron op de console: alleen voorgecompileerde bytecode (.luauc, eerste byte 14),
+ * gemaakt met de offline luau-compile. Twee bronnen:
+ * 1. Vaste map /data/leonida/scripts/ via de asynchrone file-service (fs_client.h):
+ *    ol_fs_list, daarna per *.luauc-bestand ol_fs_read in brokken van 8 KiB, tot 64 KiB.
+ *    De levering loopt via de menutick (ol_rpc_tick) en installeert met
+ *    vise_script_manager_load_bytecode; grootte- en foutcontrole doet de manager.
+ * 2. Fallback: een gepubliceerde tabel in het CTRL-page (CTRL = g_args):
+ *      CTRL+0x1000: uint32 magic 0x3143534c ("LSC1"), uint32 version=1,
+ *                   uint32 count (<=8), uint32 reserved;
+ *                   8 x { char name[32] (NUL-terminated); uint32 offset, size; }
+ *      CTRL+0x1200: bytecode-bytes, offset vanaf 0x1200, samen max 0x2e00 bytes.
+ *    Eerst entries en data schrijven, dan pas magic/version/count publiceren.
+ * Deze fallback wordt bij de start eenmaal gelezen; de vaste map is de primaire bron. */
+#define SCRIPT_DIR "/data/leonida/scripts/"
+#define SCRIPT_PUBLISH_OFF 0x1000u
+#define SCRIPT_PUBLISH_DATA_OFF 0x1200u
+#define SCRIPT_PUBLISH_MAX 0x2e00u
+#define SCRIPT_PUBLISH_MAGIC 0x3143534cu
+#define SCRIPT_PUBLISH_SLOTS 8
+#define SCRIPT_FS_SLOTS 4
+#define SCRIPT_NAME_MAX 32
+#define SCRIPT_READ_CHUNK 8192u
+#define SCRIPT_BYTES_MAX (64u * 1024u)
+struct script_publish_entry { char name[32]; uint32_t offset, size; };
+struct script_publish { uint32_t magic, version, count, reserved; struct script_publish_entry entries[SCRIPT_PUBLISH_SLOTS]; };
+static const unsigned char *ctrl_base(void) { return (const unsigned char *)(const void *)g_args; }
+static size_t text_len(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
+static int text_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static void glue_log(vise_log_level_t level, const char *msg)
+{
+	const vise_host_api_v1 *api = ps5_vise_host_api(&s_host);
+	if (api && api->log)
+		api->log(api->ctx, level, (vise_str_view_t){msg, text_len(msg)});
+}
+static int script_provider(void *ud, const char *dir, size_t idx, vise_script_file *out)
+{
+	(void)ud; (void)dir;
+	const unsigned char *base = ctrl_base();
+	if (!base || idx >= SCRIPT_PUBLISH_SLOTS)
+		return 0;
+	const struct script_publish *p = (const struct script_publish *)(base + SCRIPT_PUBLISH_OFF);
+	if (p->magic != SCRIPT_PUBLISH_MAGIC || p->version != 1u)
+		return 0;
+	if (idx >= p->count)
+		return 0;
+	const struct script_publish_entry *e = &p->entries[idx];
+	size_t n = 0;
+	while (n < sizeof e->name && e->name[n]) n++;
+	if (!n || n == sizeof e->name)
+		return -1;
+	if (e->offset > SCRIPT_PUBLISH_MAX || e->size > SCRIPT_PUBLISH_MAX - e->offset)
+		return -1;
+	static char name[sizeof e->name];
+	__builtin_memcpy(name, e->name, n);
+	name[n] = 0;
+	out->name = name;
+	out->data = base + SCRIPT_PUBLISH_DATA_OFF + e->offset;
+	out->size = e->size;
+	return 1;
+}
+static struct {
+	int state; /* 0 idle, 1 list posted, 2 reading, 3 done, 4 read retry */
+	unsigned attempts, count, next, used, total;
+	char names[SCRIPT_FS_SLOTS][SCRIPT_NAME_MAX];
+	char path[sizeof(SCRIPT_DIR) + SCRIPT_NAME_MAX];
+	char current[SCRIPT_NAME_MAX];
+	unsigned char bytes[SCRIPT_BYTES_MAX];
+} s_fs;
+static void fs_read_next(void);
+static void fs_read_done(const OlFsResult *r, void *user)
+{
+	(void)user;
+	if (!r->ok) {
+		glue_log(VISE_LOG_ERROR, "scripts: read failed");
+		s_fs.next++;
+		fs_read_next();
+		return;
+	}
+	if (!r->len || r->total > sizeof s_fs.bytes || r->len > sizeof s_fs.bytes - s_fs.used) {
+		glue_log(VISE_LOG_ERROR, "scripts: bytecode limit");
+		s_fs.next++;
+		fs_read_next();
+		return;
+	}
+	__builtin_memcpy(s_fs.bytes + s_fs.used, r->data, r->len);
+	s_fs.used += r->len;
+	if (s_fs.used < r->total) {
+		if (!ol_fs_read(s_fs.path, s_fs.used, SCRIPT_READ_CHUNK, fs_read_done, NULL))
+			s_fs.state = 4;
+		return;
+	}
+	if (!vise_script_manager_load_bytecode(s_mgr, s_fs.current, s_fs.bytes, s_fs.used))
+		glue_log(VISE_LOG_ERROR, "scripts: load failed");
+	s_fs.next++;
+	fs_read_next();
+}
+static void fs_read_next(void)
+{
+	if (s_fs.next >= s_fs.count) { s_fs.state = 3; return; }
+	const char *n = s_fs.names[s_fs.next];
+	size_t d = text_len(SCRIPT_DIR), k = 0;
+	__builtin_memcpy(s_fs.path, SCRIPT_DIR, d);
+	while (n[k] && k < SCRIPT_NAME_MAX - 1) {
+		s_fs.current[k] = n[k];
+		s_fs.path[d + k] = n[k];
+		k++;
+	}
+	s_fs.current[k] = 0;
+	s_fs.path[d + k] = 0;
+	s_fs.used = s_fs.total = 0;
+	if (!ol_fs_read(s_fs.path, 0, SCRIPT_READ_CHUNK, fs_read_done, NULL)) {
+		s_fs.state = 4;
+		return;
+	}
+	s_fs.state = 2;
+}
+static void fs_list_done(const OlFsResult *r, void *user)
+{
+	(void)user;
+	s_fs.count = 0;
+	s_fs.next = 0;
+	if (!r->ok) {
+		if ((r->error && text_eq(r->error, "open")) || ++s_fs.attempts >= 40) {
+			glue_log(VISE_LOG_ERROR, "scripts: file service unavailable, CTRL buffer only");
+			s_fs.state = 3;
+		} else
+			s_fs.state = 0;
+		return;
+	}
+	unsigned off = 0;
+	while (off < r->len && s_fs.count < SCRIPT_FS_SLOTS) {
+		const char *nm = (const char *)r->data + off;
+		unsigned n = 0;
+		while (off + n < r->len && nm[n]) n++;
+		if (n > 6 && n < SCRIPT_NAME_MAX) {
+			const char *ext = nm + n - 6;
+			if (ext[0] == '.' && ext[1] == 'l' && ext[2] == 'u' && ext[3] == 'a' && ext[4] == 'u' && ext[5] == 'c') {
+				__builtin_memcpy(s_fs.names[s_fs.count], nm, n);
+				s_fs.names[s_fs.count][n] = 0;
+				s_fs.count++;
+			}
+		}
+		off += n + 1;
+	}
+	if (!s_fs.count) { s_fs.state = 3; return; }
+	s_fs.state = 2;
+	fs_read_next();
+}
+static void scripts_fs_tick(void)
+{
+	if (s_fs.state == 4) {
+		if (!ol_fs_busy())
+			fs_read_next();
+	} else if (s_fs.state == 0 && s_fs.attempts < 40) {
+		if (ol_fs_busy())
+			return;
+		s_fs.attempts++;
+		if (ol_fs_list(SCRIPT_DIR, fs_list_done, NULL))
+			s_fs.state = 1;
+		else if (s_fs.attempts >= 40)
+			glue_log(VISE_LOG_ERROR, "scripts: file service unavailable, CTRL buffer only");
+	}
+}
 static uint64_t script_now_us(void *ud) { (void)ud; return (uint64_t)tick_clock_ms() * 1000u; }
 vise_status_t ol_vise_manager_status(unsigned *ticks) { vise_script_status st; if (!s_mgr) return VISE_ERR_UNAVAILABLE; if (!vise_script_manager_status(s_mgr, NULL, &st)) return VISE_ERR_UNAVAILABLE; if (ticks) *ticks = (unsigned)st.ticks; return VISE_OK; }
 
@@ -128,7 +289,12 @@ static int vise_start(void)
 	ol_libc_set_clock_ms(libc_clock_ms, NULL);
 	vise_script_config sc = vise_script_manager_defaults();
 	sc.host = ps5_vise_host_api(&s_host); sc.file = script_provider; sc.now_us = script_now_us; sc.memory_limit = 1024 * 1024; sc.max_scripts = 4;
-	if (vise_script_manager_init(&s_mgr, &sc)) vise_script_manager_load_all(s_mgr);
+	if (vise_script_manager_init(&s_mgr, &sc)) {
+		vise_script_manager_load_all(s_mgr); /* CTRL-buffer, indien gepubliceerd */
+		s_fs.state = 0;
+		s_fs.attempts = 0;
+		scripts_fs_tick(); /* start de asynchrone vaste map */
+	}
 	return 1;
 }
 
@@ -142,4 +308,5 @@ void ol_vise_tick(void)
 	s_last_ms = now;
 	if (dt > 1.0) dt = 1.0; /* na laadscherm of pauze geen sprong */
 	ps5_vise_host_run_ticks(&s_host, dt);
+	scripts_fs_tick();
 }
