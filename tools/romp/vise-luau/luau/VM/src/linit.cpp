@@ -8,18 +8,16 @@
 LUAU_FASTFLAG(DebugLuauUserDefinedClassesRuntime)
 LUAU_FASTFLAGVARIABLE(LuauSandboxFreezesVectorMetatable)
 
+/* LEAN image: only the libraries the menu scripts/bindings need.
+ * Kept: base (pcall/select/unpack/tostring/type/pairs...), table, string, math, buffer.
+ * Dropped: coroutine, debug, utf8, bit32, vector (saves VM code in the menu image; see BUILD.md). */
 static const luaL_Reg lualibs[] = {
     {"", luaopen_base},
-    {LUA_COLIBNAME, luaopen_coroutine},
     {LUA_TABLIBNAME, luaopen_table},
-    {LUA_OSLIBNAME, luaopen_os},
+    {LUA_OSLIBNAME, luaopen_os}, /* v.time.now/date roepen os.time/os.date aan (bindings metrics.inc) */
     {LUA_STRLIBNAME, luaopen_string},
     {LUA_MATHLIBNAME, luaopen_math},
-    {LUA_DBLIBNAME, luaopen_debug},
-    {LUA_UTF8LIBNAME, luaopen_utf8},
-    {LUA_BITLIBNAME, luaopen_bit32},
     {LUA_BUFFERLIBNAME, luaopen_buffer},
-    {LUA_VECLIBNAME, luaopen_vector},
     {NULL, NULL},
 };
 

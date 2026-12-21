@@ -25,7 +25,7 @@
 #include "ol_rename.h"
 #endif
 #ifndef OL_LIBC_ARENA_SIZE
-#define OL_LIBC_ARENA_SIZE (64u * 1024u)                /* statische noodpoot */
+#define OL_LIBC_ARENA_SIZE (16u * 1024u)                /* statische noodpoot (was 64 KiB; loader levert 1 MiB) */
 #endif
 #define OLX __attribute__((visibility("default")))
 

@@ -88,7 +88,7 @@ if [ ! -x "$PROSPERO_DECK" ]; then
 fi
 ( cd "$DECK" && "$PROSPERO_DECK" -std=c11 -O2 -ffreestanding -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror -ffp-contract=off -fvisibility=hidden -fvisibility-nodllstorageclass=keep -ffunction-sections -fdata-sections -Iinclude -Isrc -I"$SDK/vendor/VISE/sdk/include" -c src/deck_plugin.c -o "$VISE_DIR/deck_plugin.o" )
 
-VMXX=(-isystem "$LLVM_CXX_INC" -include "$HERE/ps5_libcpp_config.h" -std=c++17 -O2 -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY)
+VMXX=(-isystem "$LLVM_CXX_INC" -include "$HERE/ps5_libcpp_config.h" -std=c++17 -Os -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY)
 SOURCES=$(awk '/^target_sources\(Luau\.VM PRIVATE/{active=1} /^\)/{active=0} active && /\.cpp$/{print $1}' "$VISE_ROOT/luau/Sources.cmake")
 [ -n "$SOURCES" ] || { echo "geen Luau VM-bronnen in Sources.cmake" >&2; exit 1; }
 vm_objs=()
@@ -113,8 +113,8 @@ echo "[5/6] menu-ELF en loader bouwen"
 
 echo "[6/6] blobcontrole en verificatie"
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=be95120cd0d67aefe02ffbd1e1ba29b131b0d27c5c099271164d4b8a38c9dd2b
-LOADER_SHA=48f97c48b9a119b24cf9f9671a3adc9d879b52386be86106b6c8ab12e840d16b
+MENU_SHA=865b3c6f925d3a872e391b1d8f4030963f4fd7ca58f8f56dc3a61a5c4d7f6763
+LOADER_SHA=c19cb4d6bbc2bb485ac06326f5d029f73b1884788df998d1e0834cb6333c61a7
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"

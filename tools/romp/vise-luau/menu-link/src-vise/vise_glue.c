@@ -8,6 +8,7 @@
 #include "ps5_vise_backend_openleonida.h"
 #include "vise/vise_script_manager.h"
 #include "fs_client.h"
+extern void *malloc(unsigned long);
 
 
 #ifndef OL_VISE_ON
@@ -98,7 +99,7 @@ static struct {
 	char names[SCRIPT_FS_SLOTS][SCRIPT_NAME_MAX];
 	char path[sizeof(SCRIPT_DIR) + SCRIPT_NAME_MAX];
 	char current[SCRIPT_NAME_MAX];
-	unsigned char bytes[SCRIPT_BYTES_MAX];
+	unsigned char *bytes;
 } s_fs;
 static void fs_read_next(void);
 static void fs_read_done(const OlFsResult *r, void *user)
@@ -110,7 +111,8 @@ static void fs_read_done(const OlFsResult *r, void *user)
 		fs_read_next();
 		return;
 	}
-	if (!r->len || r->total > sizeof s_fs.bytes || r->len > sizeof s_fs.bytes - s_fs.used) {
+	if (!r->len || r->total > SCRIPT_BYTES_MAX || r->len > SCRIPT_BYTES_MAX - s_fs.used ||
+	    (!s_fs.bytes && !(s_fs.bytes = (unsigned char *)malloc(SCRIPT_BYTES_MAX)))) {
 		glue_log(VISE_LOG_ERROR, "scripts: bytecode limit");
 		s_fs.next++;
 		fs_read_next();
