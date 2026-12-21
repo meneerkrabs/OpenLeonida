@@ -94,6 +94,15 @@ static int script_provider(void *ud, const char *dir, size_t idx, vise_script_fi
 	return 1;
 }
 static unsigned s_dbg_code;
+/* Zet de debugcode en publiceer hem direct in het CTRL-page (CTRL+0x1a4), zodat de loader hem
+ * ook leest als het spel kort daarna valt en ol_vise_tick niet meer aan zijn schrijfactie toe komt. */
+static void dbg_store(unsigned code)
+{
+	s_dbg_code = code;
+	unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
+	if (c) { uint32_t d = code; __builtin_memcpy(c + 0x1a4, &d, 4); }
+}
+static int s_loaded_once;
 static struct {
 	int state; /* 0 idle, 1 list posted, 2 reading, 3 done, 4 read retry */
 	unsigned attempts, count, next, used, total;
@@ -107,14 +116,14 @@ static void fs_read_done(const OlFsResult *r, void *user)
 {
 	(void)user;
 	if (!r->ok) {
-		s_dbg_code = 0x11; glue_log(VISE_LOG_ERROR, "scripts: read failed");
+		dbg_store(0x11); glue_log(VISE_LOG_ERROR, "scripts: read failed");
 		s_fs.next++;
 		fs_read_next();
 		return;
 	}
 	if (!r->len || r->total > SCRIPT_BYTES_MAX || r->len > SCRIPT_BYTES_MAX - s_fs.used ||
 	    (!s_fs.bytes && !(s_fs.bytes = (unsigned char *)malloc(SCRIPT_BYTES_MAX)))) {
-		s_dbg_code = 0x12; glue_log(VISE_LOG_ERROR, "scripts: bytecode limit");
+		dbg_store(0x12); glue_log(VISE_LOG_ERROR, "scripts: bytecode limit");
 		s_fs.next++;
 		fs_read_next();
 		return;
@@ -127,8 +136,11 @@ static void fs_read_done(const OlFsResult *r, void *user)
 		return;
 	}
 	if (!vise_script_manager_load_bytecode(s_mgr, s_fs.current, s_fs.bytes, s_fs.used))
-		{ s_dbg_code = 0x13; glue_log(VISE_LOG_ERROR, "scripts: load failed"); }
-	else s_dbg_code = 0x01;
+		{ dbg_store(0x13); glue_log(VISE_LOG_ERROR, "scripts: load failed"); }
+	else if (!s_loaded_once)
+		{ s_loaded_once = 1; dbg_store(0x24); }
+	else
+		dbg_store(0x01);
 	s_fs.next++;
 	fs_read_next();
 }
@@ -159,7 +171,7 @@ static void fs_list_done(const OlFsResult *r, void *user)
 	s_fs.next = 0;
 	if (!r->ok) {
 		if ((r->error && text_eq(r->error, "open")) || ++s_fs.attempts >= 40) {
-			{ s_dbg_code = 0x10; glue_log(VISE_LOG_ERROR, "scripts: file service unavailable, CTRL buffer only"); }
+			{ dbg_store(0x10); glue_log(VISE_LOG_ERROR, "scripts: file service unavailable, CTRL buffer only"); }
 			s_fs.state = 3;
 		} else
 			s_fs.state = 0;
@@ -282,6 +294,7 @@ static int32_t vise_menu_open(void* ud)
 
 static int vise_start(void)
 {
+	dbg_store(0x00); /* start van de keten: geen eerdere code meer van toepassing */
 	ps5_ol_backend_config_t backend = {.ud = (void*)&kTable, .lookup = ps5_ol_table_lookup, .send = vise_send, .is_menu_open = vise_menu_open, .has_capability = capability};
 	vise_plugin_info_v1 info = {0};
 	ps5_ol_backend_init(&s_be, &backend);
@@ -291,22 +304,27 @@ static int vise_start(void)
 	 * de statische 16 KiB-noodpoot vastzetten voordat de 512 KiB heap bekend is (ol_libc_set_arena
 	 * weigert namelijk zodra er al een alloc geweest is). */
 	ol_libc_set_clock_ms(libc_clock_ms, NULL);
-	{ /* Luau/libc-heap: door de loader als eigen dbg_alloc gealloceerd en in het CTRL-page gepubliceerd (types.h OL_CTRL_HEAP). */
+	{
+		int arena_ok = 0;
+		/* Luau/libc-heap: door de loader als eigen dbg_alloc gealloceerd en in het CTRL-page gepubliceerd (types.h OL_CTRL_HEAP). */
 		const unsigned char *ctl = ctrl_base();
 		if (ctl) {
 			uint64_t hp = 0, hs = 0;
 			__builtin_memcpy(&hp, ctl + OL_CTRL_HEAP, sizeof hp);
 			__builtin_memcpy(&hs, ctl + OL_CTRL_HEAP_SIZE, sizeof hs);
-			ol_libc_set_arena((void *)(uintptr_t)hp, (size_t)hs);
+			arena_ok = ol_libc_set_arena((void *)(uintptr_t)hp, (size_t)hs);
 		}
+		dbg_store(arena_ok ? 0x20 : 0x21);
 	}
 	s_init = vise_plugin_init(ps5_vise_host_api(&s_host), &info);
 	if (s_init != VISE_OK) return 0;
+	dbg_store(0x22);
 	deck_plugin_config_t cfg = {.clock = tick_clock, .place = place};
 	deck_plugin_configure(&cfg);
 	vise_script_config sc = vise_script_manager_defaults();
 	sc.host = ps5_vise_host_api(&s_host); sc.file = script_provider; sc.now_us = script_now_us; sc.memory_limit = 1024 * 1024; sc.max_scripts = 4;
 	if (vise_script_manager_init(&s_mgr, &sc)) {
+		dbg_store(0x23);
 		vise_script_manager_load_all(s_mgr); /* CTRL-buffer, indien gepubliceerd */
 		s_fs.state = 0;
 		s_fs.attempts = 0;
@@ -337,6 +355,16 @@ void ol_vise_tick(void)
 	double dt = (double)(uint32_t)(now - s_last_ms) * 0.001;
 	s_last_ms = now;
 	if (dt > 1.0) dt = 1.0; /* na laadscherm of pauze geen sprong */
+	{
+		static int first_script_tick;
+		if (!first_script_tick && s_mgr) {
+			vise_script_status st;
+			if (vise_script_manager_status(s_mgr, NULL, &st) && st.enabled) {
+				first_script_tick = 1;
+				dbg_store(0x25); /* vóór de eerste run_ticks met een geladen (enabled) script */
+			}
+		}
+	}
 	ps5_vise_host_run_ticks(&s_host, dt);
 	{ unsigned st = 0; unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
 	  if (c) { uint32_t v = 0, d = s_dbg_code; if (ol_vise_manager_status(&st) == VISE_OK) v = (uint32_t)st; __builtin_memcpy(c + 0x1a0, &v, 4); __builtin_memcpy(c + 0x1a4, &d, 4); } }
