@@ -285,11 +285,9 @@ static int vise_start(void)
 	ps5_ol_backend_init(&s_be, &backend);
 	ps5_vise_host_init(&s_host, ps5_ol_backend_base(&s_be));
 	ps5_ol_backend_install_host_hooks(&s_host);
-	s_init = vise_plugin_init(ps5_vise_host_api(&s_host), &info);
-	if (s_init != VISE_OK) return 0;
-	deck_plugin_config_t cfg = {.clock = tick_clock, .place = place};
-	deck_plugin_configure(&cfg);
-	s_ready = 1;
+	/* Eerst de libc-klok en de loader-arena zetten: vise_plugin_init of een latere alloc mag nooit
+	 * de statische 16 KiB-noodpoot vastzetten voordat de 512 KiB heap bekend is (ol_libc_set_arena
+	 * weigert namelijk zodra er al een alloc geweest is). */
 	ol_libc_set_clock_ms(libc_clock_ms, NULL);
 	{ /* Luau/libc-heap: door de loader als eigen dbg_alloc gealloceerd en in het CTRL-page gepubliceerd (types.h OL_CTRL_HEAP). */
 		const unsigned char *ctl = ctrl_base();
@@ -300,6 +298,10 @@ static int vise_start(void)
 			ol_libc_set_arena((void *)(uintptr_t)hp, (size_t)hs);
 		}
 	}
+	s_init = vise_plugin_init(ps5_vise_host_api(&s_host), &info);
+	if (s_init != VISE_OK) return 0;
+	deck_plugin_config_t cfg = {.clock = tick_clock, .place = place};
+	deck_plugin_configure(&cfg);
 	vise_script_config sc = vise_script_manager_defaults();
 	sc.host = ps5_vise_host_api(&s_host); sc.file = script_provider; sc.now_us = script_now_us; sc.memory_limit = 1024 * 1024; sc.max_scripts = 4;
 	if (vise_script_manager_init(&s_mgr, &sc)) {
@@ -308,12 +310,25 @@ static int vise_start(void)
 		s_fs.attempts = 0;
 		scripts_fs_tick(); /* start de asynchrone vaste map */
 	}
+	s_ready = 1;
 	return 1;
+}
+
+/* De loader zet OL_CTRL_VISE_GO pas nadat de mailbox-magic bij bridge_start klopte. Zo begint de VISE-VM
+ * niet in de eerste script_ticks (vóór de bridge), en blijft een menu met een kapotte mailbox/idle veilig. */
+static int vise_go(void)
+{
+	const unsigned char *ctl = ctrl_base();
+	uint32_t v = 0;
+	if (!ctl) return 0;
+	__builtin_memcpy(&v, ctl + OL_CTRL_VISE_GO, sizeof v);
+	return v == OL_CTRL_VISE_GO_MAGIC;
 }
 
 void ol_vise_tick(void)
 {
 	if (!g_viseOn) { s_clock_ok = 0; return; } /* idle: geen run_ticks, nul natives */
+	if (!s_ready && !vise_go()) return; /* wacht op bevestigde loader-bridge: geen VM-init in de eerste script_ticks */
 	const uint32_t now = tick_clock(NULL); /* u32 ms, zie particles_effects.c:20-26 */
 	if (!s_ready && !vise_start()) { g_viseOn = 0; return; }
 	if (!s_clock_ok) { s_clock_ok = 1; s_last_ms = now; return; } /* eerste tick na aanzetten: alleen de klok zetten */

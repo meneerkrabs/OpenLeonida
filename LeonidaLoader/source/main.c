@@ -34,6 +34,7 @@
 #include <unistd.h>
 
 #include "menu_syms.h" /* MENU_SYM_* offsets of the embedded menu image (generated from its symtab) */
+#include "rpc_box.h"     /* OL_RPC_MAGIC: readback van de mailbox na het schrijven van de image */
 #include "bridge.h"
 #include "tick_watch.h"
 #include "lock_owner.h"
@@ -100,6 +101,11 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
+/* Luau/libc-heap: 512 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+ * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
+ * apart via dbg_alloc_hinted op CTRL_ADDR; die combinatie werkte eerder al. Pointer en grootte gaan
+ * naar het CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). */
+#define LIBC_HEAP_SIZE (512u * 1024u) /* 0x80000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
@@ -256,13 +262,28 @@ static void probe_menu(uint64_t image)
 }
 
 // 0x9630
-static void dbg_write(int pid, uint64_t addr, const void *buf, int len)
+/* false when the write did not complete: the debug server's final status is checked, so a refused or
+ * truncated image write cannot silently continue into hook installation. */
+static bool dbg_write(int pid, uint64_t addr, const void *buf, int len)
 {
 	struct cmd_proc_rw_packet wp = {pid, addr, len};
-	if (!send_cmd(CMD_PROC_WRITE, &wp, sizeof(wp))) return;
-	if (!recv_status_ok()) return;
-	if (!send_all(buf, len)) return;
-	dbg_status();
+	if (!send_cmd(CMD_PROC_WRITE, &wp, sizeof(wp))) return false;
+	if (!recv_status_ok()) return false;
+	if (!send_all(buf, len)) return false;
+	return dbg_status() == 0;
+}
+
+/* The debug server's large proc-writes are not always reliable (the alloc replies already aren't): write the
+ * menu image in bounded chunks and check every chunk, so a dropped tail cannot leave .data/.bss zeroed while
+ * the .text hooks appear to work. */
+static bool dbg_write_image(int pid, uint64_t addr, const uint8_t *buf, uint32_t len)
+{
+	const uint32_t chunk = 0x10000u;
+	for (uint32_t off = 0; off < len; off += chunk) {
+		uint32_t n = len - off < chunk ? len - off : chunk;
+		if (!dbg_write(pid, addr + off, buf + off, (int)n)) return false;
+	}
+	return true;
 }
 
 // 0x9520
@@ -393,9 +414,14 @@ struct control_init {
 	uint64_t hud;           /* +0x100 find_hud() */
 	uint32_t pad_status;    /* +0x108 written by the menu at run time */
 	uint32_t visual_magic;  /* +0x10c LEONIDA_VISUAL_MAGIC once the visual_sites pages are writable */
-	uint8_t pad110[0x110];
+	uint8_t pad110[0x70];    /* +0x110..0x17f: tramp-teller, mark, watchdogs (main.c/bridge.c) */
+	uint64_t libc_heap;      /* +0x180 Luau/libc-heap (in de image-allocatie), voor ol_libc_set_arena */
+	uint64_t libc_heap_size; /* +0x188 grootte in bytes */
+	uint8_t pad190[0x90];    /* +0x190..0x20f */
 };
 _Static_assert(sizeof(struct control_init) == 0x220, "control block");
+_Static_assert(offsetof(struct control_init, libc_heap) == 0x180, "libc_heap offset");
+_Static_assert(offsetof(struct control_init, libc_heap_size) == 0x188, "libc_heap_size offset");
 
 static void put64(uint64_t addr, uint64_t v)
 {
@@ -584,6 +610,9 @@ static bool vo_bridge_wr(void *ctx, uint64_t off, const void *buf, uint32_t len)
 {
 	return kernel_proc_copyin(PID, buf, (intptr_t)(*(uint64_t *)ctx + off), len) == 0;
 }
+#define CTRL_VISE_GO 0x198u        /* na bevestigde mailbox: menu mag de VISE-VM starten (types.h OL_CTRL_VISE_GO) */
+#define CTRL_VISE_GO_MAGIC 0x56495345u /* "VISE" */
+
 static int bridge_run(uint64_t image)
 {
 	static struct ol_bridge br;
@@ -607,7 +636,16 @@ static int bridge_run(uint64_t image)
 	{
 		int rr = ol_bridge_reset(&br);
 		if (rr == 1) LOG("bridge: mailbox normalised");
-		else if (rr < 0) LOG(rr == -2 ? "bridge: no OpenLeonida mailbox at the menu image" : "bridge: mailbox unreadable at start");
+		else if (rr < 0) {
+			uint64_t m = 0;
+			dbg_read(PID, box, &m, sizeof m);
+			LOG3("bridge: mailbox magic lo/hi", (uint32_t)m, (uint32_t)(m >> 32), 0);
+			LOG(rr == -2 ? "bridge: no OpenLeonida mailbox at the menu image" : "bridge: mailbox unreadable at start");
+		}
+		if (rr >= 0) {
+			uint32_t go = CTRL_VISE_GO_MAGIC;
+			dbg_write(PID, CTRL_ADDR + CTRL_VISE_GO, &go, sizeof go);
+		}
 	}
 	memset(&g_tw, 0, sizeof g_tw);
 	snprintf(msg, sizeof(msg), "bridge: mailbox 0x%lx, holding %s", box, LEO_LOCK);
@@ -759,6 +797,8 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
+	/* Image en Luau/libc-heap (512 KiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
+	 * image_size. De ctrl-page gaat daarna via dbg_alloc_hinted op CTRL_ADDR (4 allocaties totaal). */
 	uint64_t tramp = 0, ext = 0, image = 0;
 	for (int i = 0; i < 3; ++i) {
 		uint64_t a = dbg_alloc(PID, 0x4000);
@@ -769,20 +809,26 @@ int main(void)
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp) { ext = a; break; }
 	}
 	for (int i = 0; i < 3; ++i) {
-		uint64_t a = dbg_alloc(PID, image_size);
+		uint64_t a = dbg_alloc(PID, (uint64_t)image_size + LIBC_HEAP_SIZE);
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext) { image = a; break; }
 	}
 	uint64_t ctrl = dbg_alloc_hinted(PID, CTRL_ADDR, CTRL_PAGE_SIZE);
+	uint64_t libc_heap = image ? image + image_size : 0;
 
-	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx ctrl 0x%lx", image, tramp, ext, ctrl);
+	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx ctrl 0x%lx", image, tramp, ext, libc_heap, ctrl);
 	LOG(msg);
-	if (!image || !tramp || !ext) {
+	if (!image || !tramp || !ext || !ctrl) {
 		LOG("alloc failed");
 		return 3;
 	}
 	if (ctrl != CTRL_ADDR) {
 		LOG("control page did not land at 0x9200000000 - cannot continue");
 		return 4;
+	}
+	if (libc_heap != image + image_size || (libc_heap & 0x3fff) ||
+	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + LIBC_HEAP_SIZE > CTRL_ADDR)) {
+		LOG("heap allocation invalid - not patching");
+		return 5;
 	}
 	if (tramp > 0x7f000000) { /* the hooked call site must reach it with a rel32 */
 		LOG("trampoline out of rel32 reach");
@@ -792,7 +838,8 @@ int main(void)
 		LOG("trampoline allocation invalid - not patching");
 		return 5;
 	}
-	(void)dbg_protect(PID, image, image_size);
+	(void)dbg_protect(PID, image, image_size + LIBC_HEAP_SIZE);
+	(void)dbg_protect(PID, ctrl, CTRL_PAGE_SIZE);
 	(void)dbg_protect(PID, tramp, 0x4000);
 
 	/* Unlock the eboot text pages holding the menu's post-effect toggle sites (visual_sites.h), one
@@ -821,8 +868,18 @@ int main(void)
 			if (ELF64_R_TYPE(r->r_info) == R_X86_64_RELATIVE) *(uint64_t *)(local + r->r_offset) = image + r->r_addend;
 		}
 	}
-	dbg_write(PID, image, local, image_size);
+	if (!dbg_write_image(PID, image, local, image_size)) {
+		free(local);
+		LOG("image write failed");
+		return 3;
+	}
 	free(local);
+	{
+		uint64_t m = 0;
+		dbg_read(PID, image + MENU_SYM_ol_rpc_box, &m, sizeof m);
+		LOG3("image mailbox magic lo/hi", (uint32_t)m, (uint32_t)(m >> 32), 0);
+		if (m != OL_RPC_MAGIC) LOG("warn: mailbox magic missing after image write");
+	}
 
 	put64(CTRL_ADDR + 0x800, ext);
 
@@ -846,6 +903,8 @@ int main(void)
 	cb.usleep = fn_usleep;
 	cb.image = image;
 	cb.image_size = image_size;
+	cb.libc_heap = libc_heap;
+	cb.libc_heap_size = LIBC_HEAP_SIZE;
 	cb.orig_pad_cb = rd64(GAME_PAD_CALLBACK_SLOT);
 	cb.orig_acquire = GAME_ONACQUIRE_ORIG;
 	cb.hud = hud;

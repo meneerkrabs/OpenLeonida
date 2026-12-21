@@ -78,13 +78,13 @@ gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `
 
 | Artefact | Grootte | sha256 |
 |---|---:|---|
-| `LeonidaMenu.elf` | 2.643.744 B | `865b3c6f925d3a872e391b1d8f4030963f4fd7ca58f8f56dc3a61a5c4d7f6763` |
-| `LeonidaLoader.elf` | 2.804.328 B | `4fa7732a8413fee51bea09752987bcf3db1b6ff49ac8b80191d4390323e43a6e` |
+| `LeonidaMenu.elf` | 2.643.744 B | `03554b8e5791998d25e04f267c9c8b0c77559e647c91138296805963f889f962` |
+| `LeonidaLoader.elf` | 2.804.400 B | `df14ab82fe836c065d75fe4584ea38fb5e254247e61ba625f8afaef22d63ebd6` |
 
-- Memory: 0 undefined symbolen (`llvm-nm -u`), entry `0x872b0` (`menu_entry`).
+- Memory: 0 undefined symbolen (`llvm-nm -u`), entry `0x872f0` (`menu_entry`).
 - PT_LOADs: `0x0..0xd41ca` (text), `0xd41d0..0x2257d8` (const+rela), `0x228000..0x28d9f0`
   (data + bss), image_size `0x290000`.
-- Blobcontrole: rc 0 `GELIJK`, menublob op offset `0x1c140`, 2.643.744 B, sha `865b3c6f…`.
+- Blobcontrole: rc 0 `GELIJK`, menublob op offset `0x1c220`, 2.643.744 B, sha `03554b8e…`.
 - Loader: 3 gewone `dbg_alloc` (tramp `0x4000`, ext `0x10000`, image+heap `0x310000`) +
   1 `dbg_alloc_hinted` voor de ctrl-page (`0x4000` op `0x9200000000`) = 4 allocaties.
   image = basis, heap = basis + `image_size` (`0x290000`, 16 KiB uitgelijnd), heap `0x80000`;
@@ -115,3 +115,40 @@ gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `
 - `ol_libc_set_arena()` moet vóór de eerste menu-malloc lopen (`vise_start` in `ol_vise_tick`, na de
   menu-modules in dezelfde tick); de lazy buffers worden pas bij gebruik gealloceerd en vallen
   anders terug op de 16 KiB noodpoot (NULL → actie doet niets tot de arena er is).
+
+## Crash-fix 21-12 (consolemeting 16:35: mailbox-magic weg + 'game gone')
+
+**Bevinding.** De mailbox-detectie klopt: `ol_rpc_box` staat in de 865b3c6f-ELF op vaddr `0x230628`
+(magic-bytes `4f 4c 52 50 43 42 58 31` = `OLRPCBX1`); met image `0x18000` is dat `0x248628`.
+Toch las `ol_bridge_reset()` daar geen magic (-2) en bleef `tick frame/hooks/open 307 843 0` op
+open=0. De image-write van `0x290000` B in één `CMD_PROC_WRITE` landde niet volledig: `.text` en de
+buildstamp op `0xf9e60` (< 1 MiB) klopten, maar `.data` (vanaf `0x228000`) stond in het spelproces
+op nul. Daardoor was ook `g_viseOn` (`0x23b658`, .data) nul: de VISE-tick draaide niet, en de crash
+kwam uit menu-code (`acq_hook` → `gfx_tick`) die de .data-tabellen als null/verkeerd zag.
+
+**Fixes.**
+1. `LeonidaLoader/source/main.c`: `dbg_write()` geeft nu een bool terug (status van de debug-server
+   gecontroleerd) en `dbg_write_image()` schrijft de image in blokken van 64 KiB met controle per
+   blok; na de write wordt de mailbox-magic teruggelezen en gelogd (`image mailbox magic lo/hi`,
+   verwacht lo/hi `0x50524c4f 0x31584243`), en bij bridge_start een mismatch gelogd
+   (`bridge: mailbox magic lo/hi`).
+2. VISE start pas na bevestigde bridge: de loader zet `CTRL+0x198 = 0x56495345` ("VISE",
+   `OL_CTRL_VISE_GO`) alleen als `ol_bridge_reset()` de mailbox vindt; `ol_vise_tick()` wacht
+   daarop vóór `vise_start()`. In `vise_start()` staan `ol_libc_set_clock_ms()` en
+   `ol_libc_set_arena()` nu vóór `vise_plugin_init()` (anders zet een vroege malloc de 16 KiB
+   noodpoot vast) en `s_ready = 1` pas na de arena/manager-init.
+3. De shrink-set op main was door commit `4a8a41f` teruggedraaid (compacte objectdb, arena-buffers,
+   heap-velden in `types.h`/`main.c`); die is uit `370ed36` hersteld. Zonder die restore bouwt de
+   repo niet (OL_CTRL_HEAP ontbrak) en is het menu ~213 KB groter.
+
+**Verificatie.** `./build/build.sh` rc 0, `0 GELIJK: de loader draagt precies deze menubuild`,
+`OK: herbouw komt byte-identiek terug`; menu 0 undefined, entry `0x872f0`, `ol_rpc_box` nog steeds
+`0x230628`. sha256: menu `03554b8e5791998d25e04f267c9c8b0c77559e647c91138296805963f889f962`
+(2.643.744 B), loader `df14ab82fe836c065d75fe4584ea38fb5e254247e61ba625f8afaef22d63ebd6`
+(2.804.400 B).
+
+**A/B-test op console.** (a) Met deze loader+menu moet het log `image mailbox magic lo/hi` tonen met
+`lo 0x50524c4f` / `hi 0x31584243` (`OLRPCBX1`), daarna `bridge: start` en (zonder
+mismatch) `OL_CTRL_VISE_GO`; pas dan start VISE. (b) Blijft het spel daarna alsnog vallen, bouw het
+menu met `-DOL_VISE_ON=0` (of laat `CTRL+0x198` weg) als isolatie: zonder VISE-start maar met
+werkende mailbox/tabellen is een crash dan direct aan de VISE-tick/VM te wijten.
