@@ -1,0 +1,54 @@
+--- a/LeonidaMenu/Makefile
++++ b/LeonidaMenu/Makefile
+@@ -23,14 +23,26 @@
+ # globals cannot be dropped, so their stores stay. Under LTO they would be internalised and the stores deleted.
+ KEEP += g_evt g_hookLog g_dbgOn g_padTsc g_dbgSig g_dbgX g_dbgW g_dbgY g_dbgThrW g_dbgThrR g_animOn g_iconsOn \
+ 	g_vsDist g_fakeFrames g_fakePad
++# VISE-runtime (VODKA-port): make PADTICK=1 TICKDIV=10 VISE=1 [VISE_DIR=<map met de drie .o en include/>].
++# Zonder VISE=1 verandert er niets aan de build: geen vlag, geen bron, geen object, geen -u.
++VISE_DIR ?= vendor/vise
++ifneq ($(VISE),)
++CFLAGS += -DOL_VISE -DOL_VISE_ON=1 -I$(VISE_DIR)/include
++KEEP += g_viseOn ol_vise_start_motion ol_vise_set_entity ol_vise_init_status ol_vise_last_placement
++CFLAGS += -DOL_VISE_LUAU=1 -I$(VISE_DIR)/luau -DOL_LIBC_NO_MEM=1
++# Luau-bindings en script-manager gebruiken libc-headers (declaraties); de symbolen komen uit src/ol_freestanding_luau_libc.c.
++PS5SDK ?= $(HOME)/ps5-payload-sdk-install
++build/vise/vise_lua_bindings.o build/vise/vise_script_manager.o: CFLAGS += -isystem $(PS5SDK)/target/include
++VISE_OBJS := $(addprefix $(VISE_DIR)/,ps5_vise_host.o ps5_vise_backend_openleonida.o deck_plugin.o lib/luau_embed.o) $(VISE_DIR)/lib/libluau_vm.a
++endif
+ LDFLAGS := -shared -Bsymbolic --no-undefined -z max-page-size=0x4000 --build-id=none -e menu_entry -T menu.ld $(addprefix -u ,$(KEEP))
+-SOURCES := $(filter-out src/vo_net_none.c,$(wildcard src/*.c src/tables/*.c))
++SOURCES := $(filter-out src/vo_net_none.c,$(wildcard src/*.c src/tables/*.c $(if $(VISE),src/vise/*.c)))
+ OBJECTS := $(patsubst src/%.c,build/%.o,$(SOURCES))
+ 
+ .PHONY: all clean
+ all: LeonidaMenu.elf
+-LeonidaMenu.elf: $(OBJECTS) menu.ld Makefile
+-	$(LD) $(LDFLAGS) -o $@ $(OBJECTS)
++LeonidaMenu.elf: $(OBJECTS) $(VISE_OBJS) menu.ld Makefile
++	$(LD) $(LDFLAGS) -o $@ $(OBJECTS) $(VISE_OBJS)
+ build/%.o: src/%.c Makefile
+ 	@mkdir -p $(dir $@)
+ 	$(CLANG) $(CFLAGS) -MMD -MP -c $< -o $@
+--- a/LeonidaMenu/src/hooks.c
++++ b/LeonidaMenu/src/hooks.c
+@@ -223,6 +223,9 @@
+ 	--g_espLeft;
+ }
+ 
++#ifdef OL_VISE
++#include "vise/vise_glue.h"
++#endif
+ #include "hook_world.inc"
+ #include "hook_vehicle.inc"
+ #include "hook_esp.inc"
+@@ -310,6 +313,9 @@
+ 	noclothing_tick();
+ 	visual_tick();
+ 	patches_menu_tick();
++#ifdef OL_VISE
++	ol_vise_tick(); /* VISE-runtime: na alle menu-modules, voor het probe-blok */
++#endif
+ 
+ 	if (g_args->probe_trigger == 1) run_probe(g_args);
+ 	if (g_reqUi) {

@@ -1,0 +1,30 @@
+--- a/LeonidaLoader/Makefile
++++ b/LeonidaLoader/Makefile
+@@ -20,10 +20,15 @@
+ # MENU_SYM_<name> offsets of the menu symbols the loader patches/hooks.  The original loader has
+ # them as constants (0xcc130, 0x10170, ...); they are the menu ELF's symbol values.  Generated here
+ # rather than by a helper script so an out-of-tree build (Makefile + source/ + menu.elf only) works.
++# EXTRAHOOK (a hook in the third callback slot 0xa7df5a0) is gone: that slot is an event callback, not a tick source (measured twice, no
++# call in 10 s), and a hook that does not call the original disturbs the game. A build that still asks for it must say so, not ignore it.
++ifneq ($(EXTRAHOOK),)
++$(error EXTRAHOOK is removed from the loader; see the commit that removed it)
++endif
+ BRIDGE ?= 1
+-BRIDGE_SRC := $(if $(filter 1,$(BRIDGE)),source/bridge.c source/vo_relay.c)
+-CFLAGS += $(if $(filter 1,$(BRIDGE)),-DOL_BRIDGE -Isource)
+-MENU_SYMS := $(if $(filter 1,$(BRIDGE)),ol_rpc_box ol_vo_box) g_orig g_args g_fnGettimeofday g_fnUtcToLocal g_acq_orig pad_hook acq_hook script_hook
++BRIDGE_SRC := $(if $(filter 1,$(BRIDGE)),source/bridge.c source/vo_relay.c source/lock_owner.c) source/tick_watch.c
++CFLAGS += $(if $(filter 1,$(BRIDGE)),-DOL_BRIDGE -Isource) $(if $(NOPATCH),-DOL_NO_PPID_PATCH) $(if $(LOCKHOOK),-DOL_LOCK_HOOK) $(if $(SELFTEST),-DOL_SELF_TELEPORT) $(if $(SITESTUB),-DOL_SITE_STUB)
++MENU_SYMS := $(if $(filter 1,$(BRIDGE)),ol_rpc_box $(if $(MINTICK),,ol_vo_box)) g_orig g_args g_fnGettimeofday g_fnUtcToLocal g_acq_orig pad_hook acq_hook script_hook g_frame g_hookPos g_open g_scriptFrame g_hookLog ol_build_flags ol_build_stamp
+ 
+ build/menu_syms.h: $(MENU_ELF) Makefile
+ 	@mkdir -p build
+@@ -34,7 +39,7 @@
+ 	       echo "#define MENU_SYM_$$s 0x$${v}ul"; \
+ 	   done; } > $@
+ 
+-LeonidaLoader.elf: source/main.c source/bridge.c source/bridge.h source/vo_relay.c source/vo_relay.h $(LEONIDA_SRC)/vo_bridge.h $(LEONIDA_SRC)/vo_net.h source/menu_blob.S build/menu_syms.h $(MENU_ELF)
++LeonidaLoader.elf: source/main.c source/bridge.c source/bridge.h source/tick_watch.c source/tick_watch.h source/lock_owner.c source/lock_owner.h source/vo_relay.c source/vo_relay.h $(LEONIDA_SRC)/vo_bridge.h $(LEONIDA_SRC)/vo_net.h source/menu_blob.S build/menu_syms.h $(MENU_ELF)
+ 	$(CC) $(CFLAGS) -DMENU_ELF='"$(abspath $(MENU_ELF))"' -o $@ source/main.c $(BRIDGE_SRC) source/menu_blob.S -lkernel_sys
+ 
+ clean:

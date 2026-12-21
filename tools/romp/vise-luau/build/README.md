@@ -1,0 +1,52 @@
+# Reproduceerbare herbouw van de VISE-Luau keten (8b2a888, offline)
+
+Deze map bevat alles wat de scratchbouw eerder buiten de repo liet. `build.sh` bouwt de menu-ELF, de loader en de blobcontrole opnieuw uit de bronnen in de repo; er komen **geen** vooraf gebouwde `vendor/vise`-objecten meer uit scratch.
+
+## Wat er in staat
+
+| Bestand | Inhoud |
+|---|---|
+| `build.sh` | Volledige volgorde: SDK/LLVM controleren, bronboom kopiëren, patches toepassen, vendor-objecten uit de repo compileren, menu-link + loader + blobcheck, hashes vergelijken. |
+| `loader-makefile.patch` | Delta van `LeonidaLoader/Makefile` (8b2a888) naar de levende Makefile: `NOPATCH=1` → `-DOL_NO_PPID_PATCH`, `LOCKHOOK=1` → `-DOL_LOCK_HOOK`, plus `lock_owner.c`/`tick_watch.c` en de uitgebreide `MENU_SYMS`. Wordt overgeslagen als de bron-Makefile de delta al heeft. |
+| `ps5_libcpp_config.h` | Headerconfiguratie voor de PS5-build van de Luau VM met de libc++-headers van Homebrew LLVM 22 (`-include`). |
+| `../menu-link/patches/menu-vise.patch` | `LeonidaMenu/src/hooks.c`: de `#ifdef OL_VISE` include en `ol_vise_tick()` in de tick. `LeonidaMenu/Makefile`: de VISE-regel (`-DOL_VISE -DOL_VISE_ON=1`, Luau-include, `-DOL_VISE_LUAU=1 -DOL_LIBC_NO_MEM=1`, `PS5SDK`-include, `VISE_OBJS` incl. `lib/luau_embed.o` en `lib/libluau_vm.a`). |
+
+## Voorwaarden
+
+- macOS met Homebrew `llvm@22` en `lld@22` (`/opt/homebrew/opt/llvm@22/bin`, `/opt/homebrew/opt/lld@22/bin/ld.lld`).
+- `PS5_PAYLOAD_SDK` (standaard `~/ps5-payload-sdk-install`), met `prospero-clang`, `prospero-clang++` en `llvm-ar`.
+- `PS5_BRON_SDK` (standaard `~/ps5-payload-sdk`, bronboom-SDK) voor `deck_plugin.o`: `host/bin/prospero-clang` is Homebrew clang 23.1.3; die combinatie geeft exact sha `6687b19f…`. Zonder die SDK valt `build.sh` terug op `PS5_PAYLOAD_SDK` en meldt dat de sha kan afwijken.
+- `LLVM_CONFIG=/opt/homebrew/opt/llvm@22/bin/llvm-config` (de SDK-wrapper heeft dat nodig; `llvm-config-22` staat hier niet in `PATH`).
+- De bronboom `LEONIDA_ROOT` (standaard de repo-root): `LeonidaMenu/` en `LeonidaLoader/`. De repo-kopie van `LeonidaMenu/Makefile` is ouder dan de levende `~/projects/openleonida-mcp/LeonidaMenu/Makefile`; `build.sh` neemt de levende Makefile over als de repo-Makefile geen `PADTICK` kent (of te overschrijven met `LEONIDA_ROOT=~/projects/openleonida-mcp`). De levende boom wordt nooit gewijzigd.
+
+## Volgorde van `build.sh`
+
+1. SDK en `LLVM_CONFIG` controleren; `LeonidaMenu` en `LeonidaLoader` uit `LEONIDA_ROOT` naar `build/work/` kopiëren.
+2. `loader-makefile.patch` toepassen als de loader-Makefile de delta nog niet heeft; `menu-vise.patch` toepassen op `Makefile` en `src/hooks.c`.
+3. `vendor/vise/` volledig uit de repo-bronnen opbouwen:
+   - headers: `sdk-integratie/include/*.h`, `sdk-deck-plugin/include/deck_plugin.h`, `sdk-integratie/vendor/VISE/sdk/include/*`, `luau/VM/include/{lua,luaconf,lualib}.h`, `luau/Common/include/Luau/*.h`, `luau_embed.h` (naar `vendor/vise/include` en `vendor/vise/luau`);
+   - `ps5_vise_host.o`, `ps5_vise_backend_openleonida.o` uit `tools/romp/sdk-integratie/src/*.c` (prospero-clang, dezelfde stricte vlaggen als `Makefile.integration ps5`);
+   - `deck_plugin.o` uit `tools/romp/sdk-deck-plugin/src/deck_plugin.c` (bronboom-SDK `~/ps5-payload-sdk/host/bin/prospero-clang`, `-ffreestanding`);
+   - `lib/luau_embed.o` uit `luau_embed.cpp` en `lib/libluau_vm.a` uit de 36 VM-bronnen in `luau/Sources.cmake` (prospero-clang++, `-O2 -DNDEBUG -fPIC -fno-math-errno -fno-exceptions -fno-rtti -fno-threadsafe-statics -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY`, libc++-headers van LLVM 22 + `ps5_libcpp_config.h`).
+4. `menu-link/src-vise/*` naar `LeonidaMenu/src/vise/` en `libc/src/ol_freestanding_luau_libc.c` naar `LeonidaMenu/src/`.
+5. `make -j8 PADTICK=1 TICKDIV=10 VISE=1 PS5SDK=...` in `LeonidaMenu`; daarna `make -j8 NOPATCH=1 LOCKHOOK=1 MENU_ELF=... LEONIDA_SRC=...` in `LeonidaLoader`.
+6. `python3 tools/check_loader_blob.py --loader ... --menu ...`, daarna controle op grootte en sha256.
+
+## Verwachte uitkomst (8b2a888)
+
+| Artefact | Grootte | sha256 |
+|---|---:|---|
+| `LeonidaMenu.elf` | 2.906.072 B | `bde43a1977496925f23b3044699c3fa210beb1bf460f1eb7dc8df8e241a16109` |
+| `LeonidaLoader.elf` | 3.066.472 B | `ac7543cd4128f9c176f89a3bd1e8c6de06c261be9b16a8196fb14fbf4b3eceba` |
+
+Menu: 0 undefined symbolen (`llvm-nm -u`), 6494 `R_X86_64_RELATIVE`, entry `0x933b0` (`menu_entry`). Blobcontrole: rc 0 `GELIJK`, menu-blob op offset `0x1c100`. `build.sh` eindigt met exit 1 als een van de hashes afwijkt.
+
+De menu-ELF bevat `ol_build_stamp = "OLM " __DATE__ " " __TIME__` (`LeonidaMenu/src/globals.c`) en de loader logt `__DATE__`/`__TIME__` (`LeonidaLoader/source/main.c`). `build.sh` zet daarom per stap `SOURCE_DATE_EPOCH`: menu `1797857020` (2026-12-21 12:43:40 UTC) en loader `1797857026` (12:43:46 UTC), de stempels van de 8b2a888-bouw. De loader-link krijgt bovendien `-Wl,--build-id=0x6de7b0b8ad1f1df3a3f7fdd66858ca0a` (lld geeft anders elke link een willekeurige uuid-noot). Met een andere klok of build-id is de grootte gelijk maar wijkt de sha af. Met deze vaste waarden komen beide ELF's byte-identiek terug (gecontroleerd op deze Mac).
+
+## Levende hooks.c
+
+`~/projects/openleonida-mcp/LeonidaMenu/src/hooks.c` (en de repo-kopie op 8b2a888) bevat de VISE-tick nog niet. `menu-vise.patch` wordt alleen in de bouwkopie toegepast; de levende bronboom blijft ongewijzigd. De `ol_vise_tick()`-regel landt pas in de levende `hooks.c` bij de console-uitrol. Er is geen consolecontact en niets is op de PS5 geladen of gemeten.
+
+## Opmerking over git
+
+De root-`.gitignore` negeert `build/`, `*.log` en `*.o`. Daarom zijn deze bestanden met `git add -f` opgenomen; `build/work/`, de compiler en de ELF's blijven ongetrackt. `logs/resultaten.txt` is bijgewerkt naar 8b2a888; de oude b9bafc7-cijfers staan daar als historisch.

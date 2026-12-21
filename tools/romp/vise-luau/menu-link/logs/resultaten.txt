@@ -1,6 +1,12 @@
-menu-ELF: 2871232 bytes sha256 ebaa33408054f2c80f22143dc2087106ec5732017f93e1b0effe02fe68190f02
+# 8b2a888-bouw (251 VISE-bindings, offline; zie ../README.md en ../build/README.md)
+menu-ELF: 2906072 bytes sha256 bde43a1977496925f23b3044699c3fa210beb1bf460f1eb7dc8df8e241a16109
 llvm-nm -u:        0 regels
-6342 R_X86_64_RELATIVE
-  Entry point address:               0x93740
-0000000000093740 t menu_entry
-loader: 3033704 bytes sha256 8abbd3b1f74931ff706f8f7dc91af527267119d52df570d12bf966bfb4123921
+6494 R_X86_64_RELATIVE
+  Entry point address:               0x933b0
+00000000000933b0 t menu_entry
+loader: 3066472 bytes sha256 ac7543cd4128f9c176f89a3bd1e8c6de06c261be9b16a8196fb14fbf4b3eceba
+
+# Historisch (b9bafc7; de waarden die hier eerder stonden):
+# menu-ELF: 2871232 bytes sha256 ebaa33408054f2c80f22143dc2087106ec5732017f93e1b0effe02fe68190f02
+# llvm-nm -u: 0 regels; 6342 R_X86_64_RELATIVE; entry 0x93740 (menu_entry)
+# loader: 3033704 bytes sha256 8abbd3b1f74931ff706f8f7dc91af527267119d52df570d12bf966bfb4123921

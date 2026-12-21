@@ -30,6 +30,10 @@ De overige tabelrijen na glue draaien normaal en met ASan/UBSan. De Luau-bibliot
 
 De SDK-controle werkt de TSV-hash in de bouwkopie bij als alle volgende regels identiek zijn. Het origineel blijft ongewijzigd.
 
+## Reproduceerbare herbouw
+
+`build/build.sh` (uitleg: `build/README.md`) bouwt de keten opnieuw uit de repo: de loader-Makefile-delta staat als `build/loader-makefile.patch`, de menu-patch als `menu-link/patches/menu-vise.patch`, en alle `vendor/vise`-objecten (`ps5_vise_host.o`, `ps5_vise_backend_openleonida.o`, `deck_plugin.o`, `lib/luau_embed.o`, `lib/libluau_vm.a`) worden uit de bronnen in deze repo gecompileerd (`tools/romp/sdk-integratie/src`, `tools/romp/sdk-deck-plugin/src`, `luau_embed.cpp`, de 36 VM-bronnen uit `luau/Sources.cmake`), niet meer uit scratch overgenomen. De levende `LeonidaMenu/src/hooks.c` bevat de VISE-tick nog niet; `menu-vise.patch` voegt die alleen in de bouwkopie toe en de levende wijziging hoort pas bij de console-uitrol.
+
 ## Menu-ELF, loader en blobcontrole
 
 De keten is offline herbouwd met de 251 VISE-bindings. De menu-ELF (`make -j8 PADTICK=1 TICKDIV=10 VISE=1`, met shim, VM, bindings, glue en script-manager) is 2.906.072 bytes, sha256 `bde43a1977496925f23b3044699c3fa210beb1bf460f1eb7dc8df8e241a16109`, heeft 0 undefined symbolen en 6494 `R_X86_64_RELATIVE`-relocaties; entry `0x933b0` (`menu_entry`). De loader (`make -j8 NOPATCH=1 LOCKHOOK=1`) is 3.066.472 bytes, sha256 `ac7543cd4128f9c176f89a3bd1e8c6de06c261be9b16a8196fb14fbf4b3eceba`; `tools/check_loader_blob.py` geeft rc 0 GELIJK, blob op offset `0x1c100`. Er is geen console-integratie: toegang tot de echte map, framedelta en serialisatie van statische toestand op de console zijn onbeproefd.
