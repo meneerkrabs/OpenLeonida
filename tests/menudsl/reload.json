@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "version": "test-reload",
+  "pages": [
+    {
+      "name": "Replacement",
+      "rows": [
+        {"key": " Travel ", "when": "on_foot", "action": {"op": "teleport", "args": [3]}},
+        {"key": "Evening", "when": "in_vehicle", "action": {
+          "op": "native_call", "hash": "0x04D21127C5AD3A60", "args": [18, 30, 45, 0]
+        }}
+      ]
+    }
+  ]
+}

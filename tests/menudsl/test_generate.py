@@ -1,0 +1,142 @@
+"""The parity input is a set of placed page/key pairs, not a menu tree."""
+import copy
+import json
+import sqlite3
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.menudsl import generate, pack
+
+
+class Generation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = json.loads((ROOT / "data/parity/v0.7.1/rows.json").read_text())
+        cls.menu = generate.classify(cls.source)
+        cls.rows = {(page["name"], row["key"]): row for page in cls.menu["pages"]
+                    for row in page["rows"]}
+
+    def test_exact_placed_pairs_only(self):
+        self.assertEqual(self.menu["pages"][0]["name"], "Main Menu")
+        self.assertEqual(set(self.rows), {(r["page"], r["key"]) for r in self.source["rows"]})
+        self.assertEqual(len(self.rows), 930)
+        self.assertEqual(len(self.menu["pages"]), 101)
+        self.assertEqual(self.rows["Self Menu", "God mode"]["config"], "godMode")
+        self.assertEqual(self.rows["Vehicle Menu", "God mode"]["config"], "vehicleGodMode")
+        self.assertEqual(self.rows["Self Menu", "God mode"]["action"], {"op": "toggle", "args": []})
+        for pair in [("Weather Menu", "Clouds"), ("Stats Menu", "Max health"),
+                     ("Weapon Menu", "Give weapon"), ("Hotkeys", "Teleport to waypoint")]:
+            self.assertEqual(self.rows[pair]["action"]["op"], "needs_new_action", pair)
+
+    def test_scoped_actions(self):
+        expected = {
+            ("Main Menu", "World Menu"): ("submenu", ["World Menu"]),
+            ("Self Menu", "Hunger & thirst"): ("submenu", ["Hunger & thirst"]),
+            ("World Menu", "Chaos & Zombies"): ("submenu", ["Chaos & zombies"]),
+            ("World Menu", "Clear area"): ("submenu", ["Clear area"]),
+            ("World Menu", "Blackout"): ("choice", []),
+            ("Misc Menu", "Mission Replay"): ("submenu", ["Mission Replay"]),
+            ("View & Camera", "Post Effects Camera Menu"): ("submenu", ["Post Effects Camera Menu"]),
+            ("Screen Effects", "No dark edges"): ("toggle", []),
+            ("XML Community Menu", "Teleport Menu"): ("submenu", ["Saved locations"]),
+            ("Teleport Menu", "Teleport to waypoint"): ("teleport", [0]),
+            ("Food", "Apple"): ("spawn", [17]),
+            ("Stats Menu", "Relationship points"): ("set_stat", [0]),
+            ("Bodyguard Menu", "Give weapon to guards"): ("give_weapon", [1]),
+            ("Weather Menu", "Rain"): ("weather", [9]),
+            ("IPL Menu", "Street Trash III"): ("interior", [0, 0]),
+            ("Notification Menu", "Toast"): ("notify", [4]),
+            ("Lua/Luau Plugins Menu", "Start script"): ("run_script", [0]),
+        }
+        for pair, (op, args) in expected.items():
+            self.assertEqual(self.rows[pair]["action"], {"op": op, "args": args}, pair)
+        self.assertEqual(self.rows["Lua/Luau Plugins Menu", "Start script"]["when"], "scripts_enabled")
+        self.assertGreater(sum(r["action"]["op"] != "needs_new_action" for r in self.rows.values()),
+                           len(self.rows) / 2)
+
+    def test_native_descriptors(self):
+        self.assertEqual(self.rows["Time Menu", "Sunset 19:00"]["action"],
+                         dict(op="native_call", hash="0x04D21127C5AD3A60", args=[19, 0, 0, 0]))
+        self.assertEqual(self.rows["Weather Menu", "Natural weather"]["action"],
+                         dict(op="native_call", hash="0xECE1B51627A201A3", args=[]))
+        self.assertNotEqual(self.rows["Time Menu", "+1 hour"]["action"]["op"], "native_call")
+
+    def test_roundtrip_to_wire_header(self):
+        blob = pack.encode(self.menu)
+        magic, version, pages, rows, _, size = struct.unpack_from("<4sHHHHI", blob)
+        self.assertEqual((magic, version, pages, rows, size), (b"MDSL", 1, 101, 930, len(blob)))
+        self.assertLessEqual(size, 65536)
+        self.assertEqual(blob, pack.encode(json.loads(json.dumps(self.menu))))
+
+    def test_offline_native_index(self):
+        # Single-purpose unit fixture. The real DB is optional, never uploaded.
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "index.db"
+            db = sqlite3.connect(path)
+            db.execute("create table natives(hash, ns, name, nparams)")
+            db.executemany("insert into natives values(?,?,?,?)", [
+                ("0x04d21127c5ad3a60", "CLOCK", "SET_CLOCK_TIME", 4),
+                ("0xece1b51627a201a3", "MISC", "CLEAR_WEATHER_TYPE_PERSIST", 0)])
+            db.commit()
+            self.assertEqual(pack.encode(self.menu, path), pack.encode(self.menu))
+            db.execute("update natives set nparams=1 where ns='CLOCK'")
+            db.commit()
+            db.close()
+            with self.assertRaisesRegex(ValueError, "SET_CLOCK_TIME"):
+                pack.encode(self.menu, path)
+
+    def test_cli_repack(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            cmd = [sys.executable, "-B", ROOT / "tools/menudsl/generate.py", "--out", out]
+            result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+            self.assertIn("classified", result.stdout)
+            summary = json.loads((out / "summary.json").read_text())
+            self.assertEqual(summary["classified"] + summary["counts"]["needs_new_action"], 930)
+            self.assertEqual(sum(summary["counts"].values()), 930)
+            self.assertIn("Fun Menu", summary["unreachable"])
+            self.assertNotIn("Food", summary["unreachable"])
+            subprocess.run(cmd + ["--menu", out / "menu.json"], check=True, capture_output=True)
+            self.assertEqual((out / "menu.bin").read_bytes(), pack.encode(self.menu))
+
+    def test_schema_rejects_silently_ignored_fields(self):
+        for extra in [dict(schema=True), dict(when="in_vehicle"), dict(version=None)]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                pack.encode({**self.menu, **extra})
+        bad = copy.deepcopy(self.menu)
+        bad["pages"][0]["when"] = "on_foot"
+        with self.assertRaises(ValueError):
+            pack.encode(bad)
+        with self.assertRaisesRegex(ValueError, "duplicate JSON field"):
+            json.loads('{"op":"toggle", "op":"spawn"}', object_pairs_hook=generate.unique)
+
+    def test_bad_authoring(self):
+        for change in [dict(key="bad\0key"), dict(when="on_fooot"),
+                       dict(action=dict(op="unknown", args=[])),
+                       dict(action=dict(op="spawn", args=[76])),
+                       dict(action=dict(op="run_script", args=[0])),
+                       dict(action=dict(op="submenu", args=["Does not exist"])),
+                       dict(action=dict(op="native_call", hash="0x04D21127C5AD3A60", args=[24, 0, 0, 0])),
+                       dict(action=dict(op="native_call", hash="0x0000000000000000", args=[]))]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                bad = copy.deepcopy(self.menu)
+                bad["pages"][0]["rows"][0].update(change)
+                pack.encode(bad)
+        bad = copy.deepcopy(self.menu)
+        bad["pages"][0]["rows"].append(bad["pages"][0]["rows"][0])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            pack.encode(bad)
+        with self.assertRaisesRegex(ValueError, "size"):
+            pack.encode(dict(schema=1, version="test", pages=[dict(name="Page", rows=[
+                dict(key=str(i) + "A" * 100, when="always", action=dict(op="toggle", args=[]))
+                for i in range(600)])]))
+
+
+if __name__ == "__main__":
+    unittest.main()

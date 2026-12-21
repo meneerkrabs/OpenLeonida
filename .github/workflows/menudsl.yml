@@ -1,0 +1,52 @@
+name: Menu DSL
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/menudsl.yml'
+      - 'docs/MENU-DSL.md'
+      - 'data/parity/**/rows.json'
+      - 'tools/game/native_handlers.tsv'
+      - 'tools/parity/menu_source.py'
+      - 'tools/parity/pages.json'
+      - 'LeonidaMenu/src/tables/**'
+      - 'LeonidaMenu/src/world_rest_menu.h'
+      - 'LeonidaMenu/src/camera_menu.c'
+      - 'tools/menudsl/**'
+      - 'tests/menudsl/**'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate the release, check freestanding C and run both host fixtures
+        run: bash tests/menudsl/run.sh
+      - name: Report descriptor coverage (not game effects)
+        run: |
+          {
+            echo '### Menu DSL (host only)'
+            echo '```json'
+            cat build/menudsl/summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: menu-dsl
+          path: |
+            build/menudsl/menu.json
+            build/menudsl/menu.bin
+            build/menudsl/summary.json
+            build/menudsl/runtime.su
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,186 @@
+"""Suggest data-only menu descriptors for exact release parity pairs."""
+import argparse
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import sqlite3
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.parity import menu_source
+from tools.menudsl import pack
+
+
+def controls():
+    """Use C tables as evidence of *shape*, never of an implemented effect."""
+    pages = json.loads((ROOT / "tools/parity/pages.json").read_text(encoding="utf-8"))
+    src = ROOT / "LeonidaMenu/src"
+    camera = menu_source.clean((src / "camera_menu.c").read_text(encoding="utf-8"))
+    world = (src / "world_rest_menu.h").read_text(encoding="utf-8")
+    world = world.replace("\\\n", " ").partition("#define WORLD_REST_ROOT_ROWS")[2].partition("\n")[0]
+    found = defaultdict(list)
+    for path in sorted((src / "tables").glob("menu_*.*")):
+        if path.suffix not in {".c", ".inc"} or path.name == "menu_objectdb.c":
+            continue
+        text = path.read_text(encoding="utf-8").replace("WORLD_REST_ROOT_ROWS", world)
+        for table, key, row, _, _ in menu_source.rows(text):
+            if table not in pages:
+                continue
+            page = pages[table]
+            # Same delegated rows as the parity inventory, without status/veto scoring.
+            if table == "kMisc" and key == "Post Effects Camera Menu" and "kMisc[0]" in camera:
+                page = "View & Camera"
+            if table == "kPostFx" and row.get("type") == "2" and "kPostFx[indices[row]]" in camera:
+                page = "Screen Effects"
+            found[page, key].append((table, row))
+    return found
+
+
+def action(op, *args):
+    return {"op": op, "args": list(args)}
+
+
+# Reviewed menus with a target different from the displayed label.
+LINKS = {
+    ("Main Menu", "Settings Menu"): "Settings",
+    ("World Menu", "Chaos & Zombies"): "Chaos & zombies",
+    ("Vehicle Menu", "Extras"): "Vehicle / Extras",
+    ("Object Spooner Menu", "Extras"): "Spooner / Extras",
+    ("Object Spooner Menu", "Settings"): "Spooner / Settings",
+    ("XML Community Menu", "Teleport Menu"): "Saved locations",
+    ("XML Community Menu", "Garage"): "Saved cars (XML files)",
+    ("XML Community Menu", "Outfits"): "Saved outfits (XML)",
+    ("XML Community Menu", "Model favorites"): "Model favorites (XML)",
+}
+SCRIPTS = ("Start script", "Stop script", "Reload script", "Refresh list", "Stop all scripts")
+TARGETS = {
+    ("Teleport Menu", "Teleport to waypoint"): 0,
+    ("Teleport Menu", "Teleport to objective"): 1,
+    ("Teleport Menu", "Teleport to saved position"): 2,
+    ("Movement & height", "Teleport forward"): 3,
+    ("Movement & height", "Teleport up"): 4,
+    ("Movement & height", "Teleport to space (4 km)"): 5,
+}
+
+
+def command(pair, table, row):
+    # C action numbers overlap. Match against the owning table, not a global ID.
+    code = row.get("action")
+    arg = row.get("arg", "0")
+    if pair in TARGETS:
+        return action("teleport", TARGETS[pair])
+    if code == "CONSUMABLES_MENU_SPAWN":
+        return action("spawn", int(arg))
+    if pair == ("Inventory", "Give parachute"):
+        return action("give_weapon", 0)
+    if pair == ("Bodyguard Menu", "Give weapon to guards"):
+        return action("give_weapon", 1)
+    if (table, code) == ("kNotify", "18"):
+        return action("notify", int(arg))
+    if (table, code) in (("kIpl219", "70"), ("kWorldRestInteriors", "68")):
+        return action("interior", int(table == "kWorldRestInteriors"),
+                      255 if arg == "-1" else int(arg))
+    if (table, code) == ("kWeatherPage", "20"):
+        return action("weather", int(arg))
+    if (table, code) == ("kWeatherPage", "21"):
+        return dict(op="native_call", hash=pack.CLEAR, args=[])
+    # hook_world.inc: fixed presets encode hour+1; 100/101 need live clock state.
+    if (table, code) == ("kTime", "22") and 1 <= int(arg) <= 24:
+        return dict(op="native_call", hash=pack.CLOCK, args=[int(arg) - 1, 0, 0, 0])
+    return action("needs_new_action")
+
+
+def describe(pair, matches, pages, reviewed):
+    page, key = pair
+    if page == "Lua/Luau Plugins Menu" and key in SCRIPTS:
+        return action("run_script", SCRIPTS.index(key)), "reviewed plugin control"
+    target = LINKS.get(pair, key)
+    if not matches and target in pages and (page == "Main Menu" or reviewed):
+        return action("submenu", target), "inferred link to placed page"
+    # Separate modules may repeat the exact same navigation record.
+    if matches and all(r.get("type") == "1" and r == matches[0][1] for _, r in matches):
+        matches = matches[:1]
+    if len(matches) != 1:
+        return action("needs_new_action"), "ambiguous" if matches else "no table match"
+    table, row = matches[0]
+    kind = row.get("type", "0")
+    if kind == "0":
+        return command(pair, table, row), table
+    if kind == "1" and target in pages and row.get("arg", "0") == "0":
+        return action("submenu", target), table
+    if kind in ("2", "3", "4"):
+        if pair == ("Stats Menu", "Relationship points"):
+            return action("set_stat", 0), table
+        return action({"2": "toggle", "3": "slider", "4": "choice"}[kind]), table
+    return action("needs_new_action"), table
+
+
+def classify(data):
+    if data["schema"] != 1 or not data["rows"]:
+        raise ValueError("expected nonempty parity schema 1")
+    groups = {r["page"]: [] for r in data["rows"]}
+    evidence = controls()
+    for row in data["rows"]:
+        pair = row["page"], row["key"]
+        descriptor, basis = describe(pair, evidence[pair], groups,
+                                     row.get("source") == "reviewed hint")
+        when = "scripts_enabled" if descriptor["op"] == "run_script" else "always"
+        item = dict(key=row["key"], when=when, action=descriptor, evidence=basis)
+        if "config" in row:
+            item["config"] = row["config"]
+        groups[row["page"]].append(item)
+    order = sorted(groups, key=lambda p: p != "Main Menu")
+    return dict(schema=1, version=data["version"],
+                pages=[dict(name=p, rows=groups[p]) for p in order])
+
+
+def unreachable(pages):
+    links = {p["name"]: [r["action"]["args"][0] for r in p["rows"] if r["action"]["op"] == "submenu"]
+             for p in pages}
+    todo, seen = [pages[0]["name"]], set()
+    while todo:
+        page = todo.pop()
+        if page not in seen:
+            seen.add(page)
+            todo.extend(links[page])
+    return sorted(links.keys() - seen)
+
+
+def unique(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--rows", type=Path, default=ROOT / "data/parity/v0.7.1/rows.json")
+    inputs.add_argument("--menu", type=Path, help="repack a reviewed menu.json instead of inferring rows")
+    parser.add_argument("--db", type=Path, help="also require offline native DB metadata to match")
+    parser.add_argument("--out", type=Path, default=ROOT / "build/menudsl")
+    args = parser.parse_args()
+    try:
+        data = json.loads((args.menu or args.rows).read_text(encoding="utf-8"), object_pairs_hook=unique)
+        menu = data if args.menu else classify(data)
+        blob = pack.encode(menu, args.db)
+        counts = Counter(r["action"]["op"] for p in menu["pages"] for r in p["rows"])
+        total = sum(counts.values())
+        summary = dict(version=menu["version"], pages=len(menu["pages"]), rows=total, bytes=len(blob),
+                       classified=total - counts["needs_new_action"], counts=dict(sorted(counts.items())),
+                       unreachable=unreachable(menu["pages"]),
+                       native_sources=["native_handlers.tsv"] + (["SQLite"] if args.db else []))
+        args.out.mkdir(parents=True, exist_ok=True)
+        if not args.menu:
+            (args.out / "menu.json").write_text(json.dumps(menu, indent=2) + "\n", encoding="utf-8")
+        (args.out / "menu.bin").write_bytes(blob)
+        (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(summary))
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

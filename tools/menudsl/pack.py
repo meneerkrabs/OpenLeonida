@@ -1,0 +1,125 @@
+"""MDSL v1: little-endian records, scalar operands, external translations."""
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+import struct
+
+OPS = ("needs_new_action", "submenu", "toggle", "slider", "choice", "teleport",
+       "spawn", "set_stat", "give_weapon", "native_call", "run_script", "weather",
+       "notify", "interior")
+WHEN = ("always", "on_foot", "in_vehicle", "scripts_enabled")
+# Inclusive bounds for single-argument primitives.
+RANGES = {"teleport": (0, 5), "spawn": (0, 75), "set_stat": (0, 0), "give_weapon": (0, 1),
+          "run_script": (0, 4), "weather": (0, 13), "notify": (1, 10)}
+CLOCK = "0x04D21127C5AD3A60"
+CLEAR = "0xECE1B51627A201A3"
+NATIVES = {CLOCK: ("CLOCK", "SET_CLOCK_TIME", 4), CLEAR: ("MISC", "CLEAR_WEATHER_TYPE_PERSIST", 0)}
+ROOT = Path(__file__).resolve().parents[2]
+MAX_BYTES = 65536
+
+
+def native_index(db):
+    """Only approved hashes; no handlers, fuzzy name matches or ABI inference."""
+    with (ROOT / "tools/game/native_handlers.tsv").open(encoding="utf-8") as source:
+        known = {line.split("\t")[1] for line in source if "\t" in line}
+    if not NATIVES.keys() <= known:
+        raise ValueError("missing reviewed native in native_handlers.tsv")
+    if db is None:
+        return NATIVES
+    index = {}
+    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        for key, metadata in NATIVES.items():
+            matches = conn.execute("SELECT ns, name, nparams FROM natives WHERE hash=? COLLATE NOCASE",
+                                   (key,)).fetchall()
+            if matches != [metadata]:
+                raise ValueError(f"native metadata mismatch for {key} {metadata[1]}")
+            index[key] = matches[0]
+    return index
+
+
+def operands(action, when, pages, natives):
+    op, args = action["op"], action["args"]
+    if op not in OPS or not isinstance(args, list):
+        raise ValueError("invalid descriptor")
+    if set(action) != ({"op", "args", "hash"} if op == "native_call" else {"op", "args"}):
+        raise ValueError(f"unexpected fields for {op}")
+    if op == "submenu":
+        if len(args) != 1 or args[0] not in pages:
+            raise ValueError("unknown submenu target")
+        return [pages[args[0]]]
+    if any(type(n) is not int or not 0 <= n <= 0xffffffff for n in args):
+        raise ValueError("expected unsigned scalar arguments")
+    if op == "native_call":
+        key = action["hash"]
+        if key not in natives or len(args) != natives[key][2]:
+            raise ValueError("unapproved native or wrong arity")
+        if key == CLOCK and any(n > top for n, top in zip(args, (23, 59, 59, 0))):
+            raise ValueError("invalid clock time or event flag")
+        value = int(key, 16)
+        return [value & 0xffffffff, value >> 32, *args]
+    if op == "run_script" and when != "scripts_enabled":
+        raise ValueError("scripts_enabled required")
+    if op == "interior":
+        if (len(args) != 2 or args[0] > 1 or
+                (args[1] != 255 and args[1] > (11, 7)[args[0]])):
+            raise ValueError("invalid interior catalogue or item")
+    elif op in RANGES:
+        low, high = RANGES[op]
+        if len(args) != 1 or not low <= args[0] <= high:
+            raise ValueError(f"invalid argument for {op}")
+    elif args:
+        raise ValueError(f"unexpected arguments for {op}")
+    return args
+
+
+def encode(menu, db=None):
+    if (set(menu) != {"schema", "version", "pages"} or type(menu["schema"]) is not int or
+            menu["schema"] != 1 or not isinstance(menu["version"], str) or not menu["version"] or
+            not isinstance(menu["pages"], list) or not 1 <= len(menu["pages"]) <= 256):
+        raise ValueError("bad schema, version or page count")
+    natives = native_index(db)
+    pages = {p["name"]: i for i, p in enumerate(menu["pages"])}
+    if len(pages) != len(menu["pages"]):
+        raise ValueError("duplicate page")
+    page_table, rows, words, strings = (bytearray() for _ in range(4))
+    offsets = {}
+
+    def intern(s):
+        if not isinstance(s, str) or not 1 <= len(s) <= 120 or not s.isascii() or not s.isprintable():
+            raise ValueError(f"invalid English key or config: {s!r}")
+        if s not in offsets:
+            offsets[s] = len(strings)
+            strings.extend(s.encode("ascii") + b"\0")
+            if len(strings) > MAX_BYTES:
+                raise ValueError("string pool exceeds size limit")
+        return offsets[s]
+
+    count = 0
+    for page in menu["pages"]:
+        if set(page) != {"name", "rows"} or not isinstance(page["rows"], list):
+            raise ValueError("invalid page fields")
+        size = len(page["rows"])
+        if not size or count + size > 2048:
+            raise ValueError("empty page or too many rows")
+        page_table.extend(struct.pack("<HHH", intern(page["name"]), count, size))
+        seen = set()
+        for row in page["rows"]:
+            if set(row) - {"key", "config", "when", "action", "evidence"}:
+                raise ValueError("unexpected row field")
+            key = intern(row["key"])
+            if key in seen:
+                raise ValueError(f"duplicate key in {page['name']}: {row['key']}")
+            seen.add(key)
+            config = intern(row["config"]) if "config" in row else 0xffff
+            action, when = row["action"], row["when"]
+            argv = operands(action, when, pages, natives)
+            rows.extend(struct.pack("<HHHBBBB", key, config, len(words) // 4, OPS.index(action["op"]),
+                                    WHEN.index(when), len(argv), 0))
+            for value in argv:
+                words.extend(struct.pack("<I", value))
+        count += size
+    total = 16 + len(page_table) + len(rows) + len(words) + len(strings)
+    if total > MAX_BYTES:
+        raise ValueError(f"menu size {total} exceeds {MAX_BYTES}")
+    header = struct.pack("<4sHHHHI", b"MDSL", 1, len(pages), count, len(words) // 4, total)
+    return header + page_table + rows + words + strings
