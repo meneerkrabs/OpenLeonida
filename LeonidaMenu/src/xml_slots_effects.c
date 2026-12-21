@@ -1,5 +1,4 @@
 #include "xml_slots_effects.h"
-extern void *malloc(unsigned long);
 #include "xml_slots_menu.h"
 #include "community_garage.h"
 #include "community_outfit.h"
@@ -21,8 +20,7 @@ static uint32_t pending;
 static uint32_t read_slot;
 static unsigned used, total, asked, refusals;
 static bool waiting;
-static char *file_xml;
-static char *file_xml_buf(void) { if (!file_xml) file_xml = (char *)malloc(COMMUNITY_GARAGE_XML_MAX); return file_xml; }
+static char file_xml[COMMUNITY_GARAGE_XML_MAX];
 static char file_path[64];
 
 int xml_slots_stage_xml(int32_t page, int32_t slot, const char* xml, size_t len)
@@ -178,15 +176,15 @@ static void garage_read_done(const OlFsResult* r, void* user)
 {
     (void)user;
     waiting = false;
-    if (!r->ok || !r->total || !file_xml_buf() || r->total > COMMUNITY_GARAGE_XML_MAX || (used && total != r->total) ||
+    if (!r->ok || !r->total || r->total > sizeof file_xml || (used && total != r->total) ||
         used >= r->total || !r->len || r->len > asked || r->len > r->total - used || !r->data) {
         finish_read(false);
         return;
     }
     total = r->total;
-    for (unsigned i = 0; i < r->len; ++i) file_xml_buf()[used + i] = (char)r->data[i];
+    for (unsigned i = 0; i < r->len; ++i) file_xml[used + i] = (char)r->data[i];
     used += r->len;
-    if (used == total) finish_read(xml_slots_stage_xml(XML_SLOTS_GARAGE_PAGE, read_slot, file_xml_buf(), used));
+    if (used == total) finish_read(xml_slots_stage_xml(XML_SLOTS_GARAGE_PAGE, read_slot, file_xml, used));
 }
 
 static void begin_read(uint32_t slot)

@@ -66,13 +66,6 @@ _Static_assert(offsetof(ControlBlock, visual_magic) == 0x10c, "visual patch flag
 #define OL_CTRL_RELATCH 0x154u
 #define OL_CTRL_LASTH 0x158u
 #define OL_CTRL_RELREQ 0x15cu
-/* Luau/libc-heap: de loader neemt hem mee in de image-allocatie (image + image_size) en publiceert
- * hier pointer (+0x180) en grootte in bytes (+0x188); vise_glue geeft ze door aan ol_libc_set_arena(). */
-#define OL_CTRL_HEAP 0x180u
-#define OL_CTRL_HEAP_SIZE 0x188u
-/* Loader -> menu: pas VISE starten nadat de bridge de mailbox bevestigd heeft (bridge_run in main.c). */
-#define OL_CTRL_VISE_GO 0x198u
-#define OL_CTRL_VISE_GO_MAGIC 0x56495345u /* "VISE" */
 
 /* Read-only row that can receive focus so long lists remain scrollable. */
 enum { MENU_ITEM_BROWSE = 7 };
