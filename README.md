@@ -1,5 +1,10 @@
 # Vicewave
 
+[![CI](https://github.com/meneerkrabs/Vicewave/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/ci.yml)
+[![Native DB](https://github.com/meneerkrabs/Vicewave/actions/workflows/nativedb.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/nativedb.yml)
+[![Sanitizers](https://github.com/meneerkrabs/Vicewave/actions/workflows/sanitize.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/sanitize.yml)
+[CI guide](docs/CI.md)
+
 **A mod platform that lives inside GTA VI on the PlayStation 5.**
 
 Vicewave drops a full in-game menu, a native-call layer and an embedded Luau script VM into a running, jailbroken PS5 copy of GTA VI. No PC loader, no emulator, no streaming, no cloud: the console loads the code, the console runs the scripts, and the console talks to the outside world through its own file bridge.

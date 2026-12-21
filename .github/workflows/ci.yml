@@ -89,6 +89,7 @@ jobs:
             --deselect tools/cruise_evidence/flatdeck/runtime/test_flatdeck_runtime.py::Replay
       - name: VISE and Luau host suites (normal and sanitizers)
         run: |
+          ccache -z
           ln -s "$(command -v ccache)" "$RUNNER_TEMP/clang++"
           if [[ $RUNNER_OS == Linux ]]; then
             # VM.mk links via the C driver; Linux needs libm explicitly.
@@ -126,9 +127,13 @@ jobs:
         if: github.event_name != 'schedule' && !inputs.cold
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/vise-toolchain.sh') }}
+          key: llvm-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/vise-toolchain.sh') }}
           path: |
-            ${{ runner.temp }}/*.tar.gz
+            ${{ runner.temp }}/llvm*.tar.gz
+            ${{ runner.temp }}/lld*.tar.gz
+            ${{ runner.temp }}/z3.tar.gz
+            ${{ runner.temp }}/libedit.tar.gz
+            ${{ runner.temp }}/sdk-src.tar.gz
             ${{ runner.temp }}/sdk.zip
       - name: Install SDK and LLVM, build and verify both hashes
         shell: bash
