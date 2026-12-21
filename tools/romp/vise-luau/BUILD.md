@@ -1,4 +1,4 @@
-# BUILD: kleiner menu-image voor de 1 MiB Luau/libc-heap (dbg_alloc_hinted)
+# BUILD: kleiner menu-image; image + 1 MiB Luau/libc-heap in één dbg_alloc
 
 ## Probleem (gemeten)
 
@@ -47,8 +47,7 @@ script-bytecodebuffer, 64 KiB libc-noodpoot, 48 KiB maploc-blips, 32 KiB savedlo
 
 Let op: commit `0784c06` ("Voortgang subagents…") had op main de loader/types.h van 62dce30
 teruggedraaid (geen heap-alloc, geen `OL_CTRL_HEAP*`). Deze build is weer op de 62dce30-basis
-gezet: loader met 1 MiB heap via `dbg_alloc_hinted` op `0x9200004000` en `OL_CTRL_HEAP`-velden in
-`types.h`.
+gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `types.h`.
 
 ## Secties en image_size
 
@@ -73,16 +72,18 @@ gezet: loader met 1 MiB heap via `dbg_alloc_hinted` op `0x9200004000` en `OL_CTR
 | Artefact | Grootte | sha256 |
 |---|---:|---|
 | `LeonidaMenu.elf` | 2.643.744 B | `865b3c6f925d3a872e391b1d8f4030963f4fd7ca58f8f56dc3a61a5c4d7f6763` |
-| `LeonidaLoader.elf` | 2.804.328 B | `87c141076b99588b24196a83cc265b3dec79344aee118798aa4ed7b84d164c1f` |
+| `LeonidaLoader.elf` | 2.804.328 B | `5902bfac0080d2218b80cd60543f21458b28349b5fb3d3b6b522de6f4bf566d8` |
 
 - Memory: 0 undefined symbolen (`llvm-nm -u`), entry `0x872b0` (`menu_entry`).
 - PT_LOADs: `0x0..0xd41ca` (text), `0xd41d0..0x2257d8` (const+rela), `0x228000..0x28d9f0`
   (data + bss), image_size `0x290000`.
-- Blobcontrole: rc 0 `GELIJK`, menublob op offset `0x1c120`, 2.643.744 B, sha `865b3c6f…`.
-- Loader: 3 `dbg_alloc` (tramp `0x4000`, ext `0x10000`, image `0x290000`) + 1 `dbg_alloc_hinted`
-  (één blok van `0x104000` = ctrl `0x4000` + heap `0x100000` op `0x9200000000`; ctrl = basis,
-  heap = basis + `0x4000` = `0x9200004000`; één `dbg_protect` over het hele blok). De eerdere
-  tweede hinted-alloc op `0x9200004000` faalde op de console (`heap 0x0` / `alloc failed`).
+- Blobcontrole: rc 0 `GELIJK`, menublob op offset `0x1c140`, 2.643.744 B, sha `865b3c6f…`.
+- Loader: 3 gewone `dbg_alloc` (tramp `0x4000`, ext `0x10000`, image+heap `0x390000`) +
+  1 `dbg_alloc_hinted` voor de ctrl-page (`0x4000` op `0x9200000000`) = 4 allocaties.
+  image = basis, heap = basis + `image_size` (`0x290000`, 16 KiB uitgelijnd);
+  `dbg_protect` over image+heap (`0x390000`) en over de ctrl-page (`0x4000`). De eerdere
+  gecombineerde ctrl+heap hinted-alloc van `0x104000` faalde op de console (`alloc failed`);
+  de losse hinted ctrl-alloc werkte eerder wel.
 - Hosttests: `bash scripts/run_all_host.sh` rc 0 — `PASS 22 host test commands` (normal + san),
   `Registered names 254`, `HOST FIXTURE PASS checks=136 logs=123`, `PASS 23 cases, 324 checks`,
   110.424 gerapporteerde checks. De VM-hosttest (`created current=273640`, `chunk current=388160`)
@@ -91,10 +92,11 @@ gezet: loader met 1 MiB heap via `dbg_alloc_hinted` op `0x9200004000` en `OL_CTR
 
 ## Open punten
 
-- Geen consolecontact: de combinatie image `0x290000` + 1 MiB heap in één hinted-alloc op
-  `0x9200000000` (ctrl + heap, `0x104000` totaal) is nog niet op de PS5 gemeten. Faalt die
-  hinted alloc, dan blijft dat een losse loader-meting (log `heap 0x0 ctrl 0x0`, rc 3); de image
-  is nu ruim onder het 4 MB-plafond.
+- Geen consolecontact: de combinatie image+heap in één gewone `dbg_alloc` van `0x390000`
+  (image `0x290000`, heap `0x100000` op basis + `0x290000`) en ctrl apart via
+  `dbg_alloc_hinted` (`0x4000` op `0x9200000000`) is nog niet op de PS5 gemeten. Faalt de
+  image+heap-alloc, dan blijft dat een losse loader-meting (log `heap 0x0` / `alloc failed`, rc 3);
+  de image is nu ruim onder het 4 MB-plafond.
 - De lazy XML/scriptbuffers leven in de 1 MiB loader-arena en worden niet vrijgegeven (max ~732 KiB
   piek gemeten/berekend); bij scripts boven ~64 KiB bytecode of veel gelijktijdige community-acties
   kan de arena voller worden. `s_fs.bytes` is één 64 KiB-blok, gelijk aan de oude `SCRIPT_BYTES_MAX`.
