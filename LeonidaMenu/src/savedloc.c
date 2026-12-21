@@ -6,7 +6,6 @@
 #include "osk.h"
 #include <stddef.h>
 #include <stdint.h>
-extern void *malloc(unsigned long);
 
 /* ---- pure XML scan ---------------------------------------------------------------------------------------- */
 static bool space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
@@ -122,9 +121,7 @@ static int state;
 static int nlocs;
 static SavedLoc locs[SAVEDLOC_MAX];
 static char status[SAVEDLOC_NAME] = "(not loaded)";
-static char curpath[160];
-static char *names, *filebuf;
-static char *sc_buf(char **slot) { if (!*slot) *slot = (char *)malloc(OL_FS_CAP); return *slot; }
+static char names[OL_FS_CAP], filebuf[OL_FS_CAP], curpath[160];
 static unsigned names_len, names_pos;
 static void set_status(const char* s)
 {
@@ -154,11 +151,11 @@ static void next_file(void);
 static void file_read(const OlFsResult* r, void* user)
 {
 	(void)user;
-	if (r->ok && r->total <= r->len && r->len < OL_FS_CAP && sc_buf(&filebuf)) {
+	if (r->ok && r->total <= r->len && r->len < sizeof filebuf) {
 		/* the bytes live in the mailbox until this callback returns: take them now */
-		__builtin_memcpy(sc_buf(&filebuf), r->data, r->len);
-		sc_buf(&filebuf)[r->len] = 0;
-		int k = savedloc_parse(sc_buf(&filebuf), r->len, locs + nlocs, SAVEDLOC_MAX - (unsigned)nlocs);
+		__builtin_memcpy(filebuf, r->data, r->len);
+		filebuf[r->len] = 0;
+		int k = savedloc_parse(filebuf, r->len, locs + nlocs, SAVEDLOC_MAX - (unsigned)nlocs);
 		if (k < 0) k = 0;
 		nlocs += k;
 	}
@@ -167,7 +164,7 @@ static void file_read(const OlFsResult* r, void* user)
 static void next_file(void)
 {
 	while (names_pos < names_len) {
-		const char* name = sc_buf(&names) + names_pos;
+		const char* name = names + names_pos;
 		unsigned l = 0; while (names_pos + l < names_len && name[l]) ++l;
 		names_pos += l + 1;
 		if (l < 5 || name[l - 4] != '.' || name[l - 3] != 'x' || name[l - 2] != 'm' || name[l - 1] != 'l') continue;
@@ -179,7 +176,7 @@ static void next_file(void)
 		for (unsigned k = 0; k < l; ++k) curpath[o++] = name[k];
 		curpath[o] = 0;
 		state = ST_READING;
-		if (!ol_fs_read(curpath, 0, OL_FS_CAP - 1, file_read, 0)) { set_status("Read refused"); state = ST_DONE; }
+		if (!ol_fs_read(curpath, 0, sizeof filebuf - 1, file_read, 0)) { set_status("Read refused"); state = ST_DONE; }
 		return;
 	}
 	finish();
@@ -187,12 +184,12 @@ static void next_file(void)
 static void listed(const OlFsResult* r, void* user)
 {
 	(void)user;
-	if (!r->ok || r->len >= OL_FS_CAP || !sc_buf(&names)) {
+	if (!r->ok || r->len >= sizeof names) {
 		set_status(!r->ok ? "Folder failed" : "Folder too large");
 		state = ST_DONE;
 		return;
 	}
-	__builtin_memcpy(sc_buf(&names), r->data, r->len ? r->len : 0);
+	__builtin_memcpy(names, r->data, r->len ? r->len : 0);
 	names_len = r->len; names_pos = 0;
 	next_file();
 }
