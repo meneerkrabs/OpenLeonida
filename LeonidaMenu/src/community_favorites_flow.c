@@ -1,6 +1,7 @@
 #include "community_favorites_flow.h"
 #include "fs_client.h"
 #include "rpc_box.h"
+extern void *malloc(unsigned long);
 
 #define ST(name) COMMUNITY_FAVORITES_FLOW_##name
 #define FRAME_PAYLOAD (OL_FS_CAP - 256u) /* reserve room for the header */
@@ -15,7 +16,8 @@ static char names[OL_FS_CAP];
 static unsigned short rows[COMMUNITY_FAVORITES_MAX_FILES];
 static unsigned count, omitted;
 static char path[sizeof COMMUNITY_FAVORITES_FOLDER + COMMUNITY_FAVORITES_FILENAME_CAP];
-static char xml[COMMUNITY_FAVORITES_MAX_XML];
+static char *xml;
+static char *xml_buf(void) { if (!xml) xml = (char *)malloc(COMMUNITY_FAVORITES_MAX_XML); return xml; }
 static unsigned xml_used, xml_total, requested;
 static CommunityFavorites loaded;
 static char save_name[COMMUNITY_FAVORITES_FILENAME_CAP];
@@ -101,15 +103,15 @@ static void read_done(const OlFsResult* r, void* user)
 	(void)user;
 	waiting = false;
 	if (!r->ok) { status = ST(READ_FAILED); return; }
-	if (r->total > sizeof xml) { status = ST(TOO_LARGE); return; }
+	if (!xml_buf() || r->total > COMMUNITY_FAVORITES_MAX_XML) { status = ST(TOO_LARGE); return; }
 	if ((xml_used && xml_total != r->total) || xml_used > r->total ||
 	    r->len > requested || r->len > r->total - xml_used ||
 	    (r->len ? !r->data : xml_used != r->total)) { status = ST(READ_FAILED); return; }
 	xml_total = r->total;
-	for (unsigned i = 0; i < r->len; ++i) xml[xml_used + i] = (char)r->data[i];
+	for (unsigned i = 0; i < r->len; ++i) xml_buf()[xml_used + i] = (char)r->data[i];
 	xml_used += r->len;
 	if (xml_used != xml_total) return;
-	if (!community_favorites_parse(xml, xml_used, &loaded)) { status = ST(BAD_XML); return; }
+	if (!community_favorites_parse(xml_buf(), xml_used, &loaded)) { status = ST(BAD_XML); return; }
 	if (!loaded.name[0]) {
 		const char* filename = path + sizeof COMMUNITY_FAVORITES_FOLDER;
 		unsigned i = 0;
@@ -142,7 +144,7 @@ static char* append_slug(char* dest, const char* label)
 bool community_favorites_flow_save(const CommunityFavorites* favorites)
 {
 	if (status == ST(BUSY)) return false;
-	xml_used = (unsigned)community_favorites_write(favorites, xml, FRAME_PAYLOAD);
+	xml_used = (unsigned)community_favorites_write(favorites, xml_buf(), FRAME_PAYLOAD);
 	if (!xml_used) { status = ST(BAD_XML); return false; }
 	char* end = favorites->name[0] ? append_slug(save_name, favorites->name) : append(save_name, "favorites");
 	if (favorites->author[0]) end = append_slug(append(end, "_by_"), favorites->author);
@@ -226,7 +228,7 @@ void community_favorites_flow_tick(void)
 		failure = ST(READ_FAILED);
 		break;
 	case WRITE:
-		waiting = ol_fs_write(path, (const unsigned char*)xml, xml_used, 0, true, written, 0);
+		waiting = ol_fs_write(path, (const unsigned char*)xml_buf(), xml_used, 0, true, written, 0);
 		failure = ST(WRITE_FAILED);
 		break;
 	}

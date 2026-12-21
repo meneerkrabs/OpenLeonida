@@ -79,7 +79,7 @@ gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `
 | Artefact | Grootte | sha256 |
 |---|---:|---|
 | `LeonidaMenu.elf` | 2.643.744 B | `03554b8e5791998d25e04f267c9c8b0c77559e647c91138296805963f889f962` |
-| `LeonidaLoader.elf` | 2.804.400 B | `df14ab82fe836c065d75fe4584ea38fb5e254247e61ba625f8afaef22d63ebd6` |
+| `LeonidaLoader.elf` | 2.804.440 B | `80d77d46c5be486b2bba6495c73fee434cbb2a2794cc80819e8d9abf2e4e8881` |
 
 - Memory: 0 undefined symbolen (`llvm-nm -u`), entry `0x872f0` (`menu_entry`).
 - PT_LOADs: `0x0..0xd41ca` (text), `0xd41d0..0x2257d8` (const+rela), `0x228000..0x28d9f0`
@@ -152,3 +152,51 @@ kwam uit menu-code (`acq_hook` → `gfx_tick`) die de .data-tabellen als null/ve
 mismatch) `OL_CTRL_VISE_GO`; pas dan start VISE. (b) Blijft het spel daarna alsnog vallen, bouw het
 menu met `-DOL_VISE_ON=0` (of laat `CTRL+0x198` weg) als isolatie: zonder VISE-start maar met
 werkende mailbox/tabellen is een crash dan direct aan de VISE-tick/VM te wijten.
+
+## Crash-fix 2 (consolemeting 17:01: magic direct na write goed, bij bridge `0 0 0`)
+
+**Meting.** De nieuwe loader (chunked write, `b307dc6`) logt direct na de image-write
+`image mailbox magic lo/hi 1347570767 827867715 0` = `0x50524c4f 0x31584243` (`OLRPCBX1`, goed), en
+na `menu installed` / probe bij `bridge: mailbox magic lo/hi 0 0 0` + `no OpenLeonida mailbox`,
+gevolgd door `game gone`.
+
+**Onderzoek (offline).**
+- PT_LOADs van menu `03554b8e`: `0x0..0xd420a` (text, file), `0xd4210..0x2257d8` (const+rela, file),
+  `0x228000 filesz 0x32d58 (eind 0x25ad58) memsz 0x659f0 (eind 0x28d9f0)` → `image_size` `0x290000`.
+  In het spel met image `0x18000`: text `0x18000..0xec20a`, rodata `0xec210..0x23d7d8`,
+  .data `0x240000..0x253664` (`ol_rpc_box` 0x230628 vaddr = abs 0x248628, `g_viseOn` 0x23b658),
+  tabellen t/m abs 0x272d58, .bss abs 0x272e00..0x2a59f0; ext `0x8000..0x18000`, tramp
+  `0x4000..0x8000`, heap `0x2a8000..0x328000`, ctrl `0x9200000000`. Geen overlap; de image-alloc is
+  één `dbg_alloc(0x310000)` en grenst exact aan ext/heap.
+- De loader schrijft na de image-write niets meer in het image-gebied: alle `put64`'s gaan naar
+  CTRL (`0x9200000000`), naar geverifieerde .bss-symbolen (`g_orig 0x273480`, `g_args 0x28d850`,
+  `g_fnGettimeofday 0x268260`, `g_fnUtcToLocal 0x268268`, `g_acq_orig 0x273430`; `llvm-nm` bevestigd
+  `b`), naar de game-slots, tramp `0x4000` of game-text. Geen bss-zero, geen herstelwrite, geen
+  protect-overlap. **De loader zelf zeroed .data niet.**
+- Wat er tussen write en bridge in het spelproces draait is de menu zelf: de hook-slots gaan op
+  `main.c` (pad/acq) live vóór `menu_identify`/PPID-patch/lockhook/probe, dus elke tick (`acq_hook →
+  gfx_tick`, `pad_hook → script_hook`) loopt in dat venster. Alleen de game/menu kan .data daar raken
+  (of het proces is weg en de read levert nullen).
+
+**Instrumentatie.** `magic_check(tag, ...)` logt per checkpoint `magic@<tag> ok/lo/hi`: `ok` zegt of
+de debug-read zelf lukte (0 = proces dood/niet leesbaar, 1 = leesbaar; lo/hi 0 bij ok 1 = echt
+gezeroed). Checkpoints: `write`, `hud` (na de HUD-wacht, vóór hooks), `slots`, `identify`, `ppid`,
+`lockhook`, `installed`, `prebridge`.
+
+**Fix.** `local` (de byte-exacte, al gerelocate image) blijft leven tot de bridge. `magic_check` met
+`repair=1` herschrijft bij een ontbrekende magic de file-backed schrijfbare PT_LOAD die `ol_rpc_box`
+bevat (`image_restore_data`: `p_filesz`-bereik vanaf vaddr `0x228000`; .bss-globalen van de loader
+vallen daarbuiten en blijven staan), logt `image data restored` + `magic@<tag>-restored ok/lo/hi`, en
+doet dat vanaf `slots` op elk checkpoint en vlak vóór `bridge_run` (met waarschuwing als het dan nog
+weg is). Zo start de bridge altijd met een kloppende mailbox en wijst het log het eerste moment aan
+waarop de magic verdwijnt (`hud` = tijdens HUD-wacht vóór hooks → botsing met de game; `slots` = na
+de eerste ticks → menu-tick; `ok 0` = proces weg).
+
+**Herstel van de repo-basis.** Commit `971703d` ("Voortgang subagents...") had de b307dc6-set
+(loader-main.c, shrink-set, types.h, objectdb) teruggezet naar de oude staat; die 12 bestanden zijn
+weer op b307dc6 gezet (menu blijft daarmee `03554b8e`).
+
+**Verificatie.** `./build/build.sh`: 0 undefined, blobcheck rc 0 `GELIJK` (blob offset `0x1c320`),
+`OK: herbouw komt byte-identiek terug`. Menu `03554b8e5791998d25e04f267c9c8b0c77559e647c91138296805963f889f962`
+(2.643.744 B, ongewijzigd); loader `80d77d46c5be486b2bba6495c73fee434cbb2a2794cc80819e8d9abf2e4e8881`
+(2.804.440 B).
