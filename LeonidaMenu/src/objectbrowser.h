@@ -11,13 +11,18 @@ typedef struct {
     uint16_t first, count;
 } ObjectBrowserCategory;
 
-typedef struct {
+/* Compact: hashes + 32-bit offsets into one packed name blob (was 56 B/entry, now 12 B). */
+typedef struct __attribute__((packed)) {
     uint64_t hash;
-    char name[41]; /* v0.6 field can occupy all 40 bytes. */
+    uint32_t name_off;
 } ObjectBrowserModel;
 
 extern const ObjectBrowserCategory kObjectBrowserCategories[];
 extern const ObjectBrowserModel kObjectBrowserModels[];
+extern const char kObjectBrowserModelNames[];
+static inline const char *objectbrowser_model_name(int index) {
+    return kObjectBrowserModelNames + kObjectBrowserModels[index].name_off;
+}
 extern const int kObjectBrowserCategoryCount, kObjectBrowserModelCount;
 
 int objectbrowser_page(int page);

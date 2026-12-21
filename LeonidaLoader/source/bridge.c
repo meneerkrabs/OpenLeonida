@@ -26,7 +26,8 @@ static int safe_path(const char *root, const char *path, char *out, size_t cap)
 		const char *q = p + 1;
 		while (*q && *q != '/') ++q;
 		size_t len = (size_t)(q - p) - 1;
-		if (!len || (len == 2 && p[1] == '.' && p[2] == '.')) return 0;
+		if (!len) { if (!*q) break; return 0; }	/* trailing slash toegestaan */
+		if (len == 2 && p[1] == '.' && p[2] == '.') return 0;
 		if (n + 1 + len + 1 >= cap) return 0;
 		out[n++] = '/';
 		memcpy(out + n, p + 1, len);
