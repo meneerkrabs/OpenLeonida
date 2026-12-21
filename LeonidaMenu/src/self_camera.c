@@ -23,9 +23,8 @@
  *            player was already in first person when the row went on, the row leaves it on.
  *   0x12b9a  0x6f1d160 (hash 0x6BA55EF6A2A154F5) {} 0 slots, out 3 lanes; lane 0 & 1 is
  *            the first-person bit
- *   0x12bbb  saved word < 0 -> save the mode bit (first observation; 0x119344 starts at 0,
- *            so the very first enable does not save a pre-existing first-person mode -
- *            that v0.6 quirk is kept)
+ *   0x12bbb  saved word < 0 -> save the mode bit (0x119344 is -1 in .data).
+ *            The port also tracks whether we actually issued the mode change.
  *   0x12bda  mode bit set -> nothing to do
  *   0x12bee  in vehicle -> nothing to do ("on foot" only)
  *   0x12bf0  0x6f1c8b0 (tsv: IS_GAMEPLAY_CAM_RENDERING) {} 0 slots, out; bit 0 must be set
@@ -43,7 +42,8 @@
 #define H_VEHICLE_PED_IS_IN 0x6eeeb50u /* tsv: GET_VEHICLE_PED_IS_IN(Entity, BOOL); v0.6 0x12b3a */
 
 static uint32_t s_frame;
-static int s_saved;        /* v0.6 0x119344: the mode bit as found; -1 = restore already done */
+static int s_applied;
+static int s_saved = -1;        /* v0.6 0x119344: the mode bit as found; -1 = restore already done */
 static int s_inVehicle;    /* v0.6 0x153630: 1 = the player ped sits in a vehicle */
 
 /* 0-slot read through the dispatcher; args stays a real buffer (fx_native may deref it). */
@@ -71,11 +71,12 @@ static uint64_t ped3(uintptr_t handler, FxEntity ped, uint64_t a2)
 void self_camera_tick(void)
 {
 	++s_frame;
+	if (!g_selfFirstPerson && s_saved < 0) return;
 	FxEntity ped;
 	if (!fx_player(&ped)) return;
 
-	/* 0x12ae0..0x12b67: the vehicle probe, every 3rd tick. */
-	if (s_frame % 3 == 0)
+	/* Refresh on the first apply too: idle frames intentionally skip the vehicle probe. */
+	if (s_frame % 3 == 0 || (s_saved < 0 && s_frame % 10 == 3))
 		s_inVehicle = ped3(H_VEHICLE_PED_IS_IN, ped, 0) != 0;
 
 	/* 0x12b76..0x12b7e: the applier phase. */
@@ -83,7 +84,8 @@ void self_camera_tick(void)
 
 	if (!g_selfFirstPerson) {
 		/* 0x12c18..0x12c2b: restore only a mode the row itself took over. */
-		if (s_saved == 0) cam_mode(0);
+		if (s_applied && s_saved == 0) cam_mode(0);
+		s_applied = 0;
 		s_saved = -1;
 		return;
 	}
@@ -97,13 +99,15 @@ void self_camera_tick(void)
 	if (s_inVehicle) return;
 	if (!(read0(H_CAM_RENDERING) & 1u)) return;
 	cam_mode(1);
+	s_applied = 1;
 }
 
 #ifdef SELF_CAMERA_TEST
 void self_camera_reset(void)
 {
 	s_frame = 0;
-	s_saved = 0; /* v0.6 .bss: 0x119344 starts at 0, not at -1 */
+	s_saved = -1;
+	s_applied = 0;
 	s_inVehicle = 0;
 }
 #endif

@@ -51,7 +51,7 @@ const MenuItem kSelf[10] __attribute__((section(".table.kSelf"), used)) = {
     {.type = 2, .label = "God mode", .value = &g_selfGod}, /* effect: connected; v0.6 0x167753.c @ 0x67753; test_god_mode_applies_and_undoes */
     {.type = 0, .action = 43, .arg = 1, .label = "Full heal"}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9a78; test_full_heal; health only, raw recovery calls not ported */
     {.type = 0, .action = 43, .arg = 5, .label = "Refill armour"}, /* effect: connected; v0.6 leonida06-menu.elf @ 0xabbd; test_refill_armour */
-    {.type = 2, .label = "First person (on foot)", .value = &g_selfFirstPerson}, /* effect: needs a console run; ported in self_camera.c from v0.6 leonida06-menu.elf @ 0x12b91/0x12c2b, getter 0x6f1d160 and setter 0x6f189b0 still unconfirmed; test_self_camera */
+    {.type = 2, .label = "First person (on foot)", .value = &g_selfFirstPerson}, /* effect: needs a console camera restore check; self_camera.c starts with saved mode -1 (v0.6 0x119344) and restores only an applied switch; test_self_camera */
     {.type = 6, .label = "Menus"},
     {.type = 1, .page = OL_SELF_HEALTH_PAGE, .label = "Health & body"},
     {.type = 1, .page = OL_SELF_MOVE_PAGE, .label = "Movement"},

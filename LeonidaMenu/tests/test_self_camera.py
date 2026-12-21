@@ -5,10 +5,13 @@ fun_frame % 10 == 3 phase, vehicle probe % 3 == 0) with the saved word 0x119344 
 toggle word 0x153634 (= g_selfFirstPerson). Handler addresses are the runtime values
 (v0.6 image offset + 0x400000)."""
 import ctypes as C
+import os
 import pathlib
 import subprocess
 import tempfile
 import unittest
+
+from self_input import MENU, pad_input
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
@@ -25,7 +28,7 @@ STUB = r"""
 #include "fx.h"
 #include "self_menu.h"
 
-int32_t g_selfFirstPerson;
+void first_person(void) { select_row(84, 3, 1); }
 
 static FxEntity s_ped = {11, 22};
 
@@ -63,10 +66,10 @@ int fx_player(FxEntity* out) { *out = s_ped; return 1; }
 
 def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
-    stub.write_text(STUB)
+    stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'camera.so'
     p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
-                        '-shared', '-fPIC', '-DSELF_CAMERA_TEST',
+                        '-shared', '-fPIC', '-DSELF_CAMERA_TEST', '-D__attribute__(x)=', *MENU,
                         str(SRC / 'self_camera.c'), str(stub), '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)
     if p.returncode:
@@ -149,42 +152,55 @@ class Camera(unittest.TestCase):
     def test_cam_not_rendering_waits(self):
         C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 1
         self.tick(3)
-        self.assertNotIn(SET_MODE, self.recorded())  # 0x12c09
+        self.assertEqual(self.calls_of(SET_MODE), [])  # 0x12c09
 
     def test_disable_restores_zero_once(self):
-        C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 1
-        self.tick(3)  # the saved word 0x119344 recorded the found mode 0
-        C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 0
-        self.clear_calls()
-        self.tick()  # not the applier phase: no restore yet
-        self.assertEqual(self.recorded(), [])
-        while not self.calls_of(SET_MODE):
-            self.tick()
-        self.assertEqual(self.calls_of(SET_MODE), [(SET_MODE, [0, 0, 0, 0], 1)])  # 0x12c21
-        # the saved word is now -1: further off ticks must not repeat the restore
-        self.clear_calls()
-        self.tick(30)
-        self.assertEqual(self.calls_of(SET_MODE), [])
-
-    def test_pre_existing_first_person_survives_a_second_cycle(self):
-        # v0.6 quirk pinned: the saved word starts at 0, so the first cycle restores 0
-        # even when the game was already in first person; from the second cycle on the
-        # found mode is saved and the disable leaves it alone.
-        C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 1
-        C.c_uint64.in_dll(self.lib, 'mode_get_result').value = 1
+        C.c_uint64.in_dll(self.lib, 'cam_rendering_result').value = 1
+        self.lib.first_person()
         self.tick(3)
-        C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 0
-        while not self.calls_of(SET_MODE):
-            self.tick()
+        self.assertEqual(self.calls_of(SET_MODE), [(SET_MODE, [1, 0, 0, 0], 1)])
+        self.lib.first_person()
+        self.clear_calls()
+        self.tick(9)  # before frame 13
+        self.assertEqual(self.calls_of(SET_MODE), [])
+        self.tick()
         self.assertEqual(self.calls_of(SET_MODE), [(SET_MODE, [0, 0, 0, 0], 1)])
-        # second cycle: the mode bit is saved as 1, so the disable sends nothing
-        C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 1
-        self.clear_calls()
-        self.tick(3)
-        C.c_int.in_dll(self.lib, 'g_selfFirstPerson').value = 0
         self.clear_calls()
         self.tick(30)
+        self.assertEqual(self.recorded(), [])
+
+    def test_first_apply_after_idle_checks_current_vehicle(self):
+        self.tick(12)
+        self.clear_calls()
+        C.c_uint64.in_dll(self.lib, 'vehicle_result').value = 5
+        C.c_uint64.in_dll(self.lib, 'cam_rendering_result').value = 1
+        self.lib.first_person()
+        self.tick()  # frame 13: no periodic vehicle probe
+        self.assertEqual(len(self.calls_of(VEH_PED_IS_IN)), 1)
         self.assertEqual(self.calls_of(SET_MODE), [])
+        self.lib.first_person()
+        self.tick(10)
+        self.assertEqual(self.calls_of(SET_MODE), [])  # never engaged, nothing to restore
+
+    def test_idle_never_resets_camera(self):
+        self.tick(30)
+        self.assertEqual(self.recorded(), [])
+
+    def test_pre_existing_first_person_survives_both_cycles(self):
+        path = os.environ.get('LEONIDA06_MENU_ELF')
+        if path:
+            from v06_evidence import elf_bytes
+            saved = elf_bytes(pathlib.Path(path).read_bytes(), 0x119344, 4)
+            self.assertEqual(int.from_bytes(saved, 'little', signed=True), -1)
+        C.c_uint64.in_dll(self.lib, 'mode_get_result').value = 1
+        for _ in range(2):
+            self.lib.first_person()
+            self.tick(10)
+            self.assertEqual(len(self.calls_of(GET_MODE)), 1)
+            self.lib.first_person()
+            self.tick(10)
+            self.assertEqual(self.calls_of(SET_MODE), [])
+            self.clear_calls()
 
 
 if __name__ == '__main__':

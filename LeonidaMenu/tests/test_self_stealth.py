@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import unittest
 
+from self_input import MENU, pad_input
+
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
 
@@ -37,9 +39,8 @@ STUB = r"""
 #include "fx.h"
 #include "self_menu.h"
 
-int32_t g_selfUndetectable;
-int32_t g_selfInvisible;
-int32_t g_selfIgnore;
+void undetectable(void) { select_row(88, 1, 1); }
+int player_reads;
 
 static FxEntity s_ped = {11, 22};
 
@@ -75,7 +76,7 @@ uint64_t fx_xy(float x, float y)
     uint64_t a = fx_float(x), b = fx_float(y);
     return a | (b << 32);
 }
-int fx_player(FxEntity* out) { *out = s_ped; return 1; }
+int fx_player(FxEntity* out) { ++player_reads; *out = s_ped; return 1; }
 int fx_valid(FxEntity e) { return e.slot[0] != 0 || e.slot[1] != 0; }
 int fx_coords(FxEntity e, FxVec3* out)
 {
@@ -99,10 +100,10 @@ int fx_nearby_peds(float radius, FxEntity* out, int max)
 
 def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
-    stub.write_text(STUB)
+    stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'stealth.so'
     p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
-                        '-shared', '-fPIC', '-DSELF_STEALTH_TEST',
+                        '-shared', '-fPIC', '-DSELF_STEALTH_TEST', '-D__attribute__(x)=', *MENU,
                         str(SRC / 'self_stealth.c'), str(stub), '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)
     if p.returncode:
@@ -145,6 +146,7 @@ class Stealth(unittest.TestCase):
 
     def setUp(self):
         self.lib.self_stealth_reset()
+        C.c_int.in_dll(self.lib, 'player_reads').value = 0
         C.c_int.in_dll(self.lib, 'calls').value = 0
         C.c_uint64.in_dll(self.lib, 'wanted_level').value = 0
         C.c_uint64.in_dll(self.lib, 'flag57_value').value = 0
@@ -161,10 +163,11 @@ class Stealth(unittest.TestCase):
 
     def test_off_does_nothing(self):
         self.tick(40)
+        self.assertEqual(C.c_int.in_dll(self.lib, 'player_reads').value, 0)
         self.assertEqual(self.recorded(), [])
 
     def test_arm_sends_flag_get_ignore_once_and_ignore_player(self):
-        C.c_int.in_dll(self.lib, 'g_selfUndetectable').value = 1
+        self.lib.undetectable()
         self.tick()
         rec = self.recorded()
         # 0x2c520: GET_PED_CONFIG_FLAG {ped, 57}, 3 slots
@@ -204,9 +207,9 @@ class Stealth(unittest.TestCase):
         self.assertEqual(self.calls_of(FLAG_SET), [])  # 0x2c479: nothing to restore
 
     def test_release_restores_flag_and_ignores(self):
-        C.c_int.in_dll(self.lib, 'g_selfUndetectable').value = 1
+        self.lib.undetectable()
         self.tick(7)
-        C.c_int.in_dll(self.lib, 'g_selfUndetectable').value = 0
+        self.lib.undetectable()
         C.c_int.in_dll(self.lib, 'calls').value = 0
         self.tick(40)
         rec = self.calls_of(FLAG_SET)

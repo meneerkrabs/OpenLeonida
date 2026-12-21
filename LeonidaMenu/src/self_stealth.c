@@ -116,6 +116,7 @@ void self_stealth_tick(void)
 
 	if (active && !s_latch) s_latch = 1; /* 0x2c368 */
 	else if (!active && s_latch) s_latch = 0; /* 0x2c35f */
+	if (!active && !s_owned && !s_rosterCount) return; /* no release or roster flush pending */
 
 	FxEntity ped = {{0, 0}};
 	int have_ped = fx_player(&ped);
