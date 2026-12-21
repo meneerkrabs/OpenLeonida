@@ -1,7 +1,7 @@
 /* Offline, source-level C11 declarations, not a Windows binary ABI.
  * Adapted from 0x000NULL/vicehook c787bd1 sdk/inc/{main,types}.h (MIT).
  * Copyright (c) 2026 Ethan Aldrich. See LICENSE.vicehook and docs/VODKA-API.md.
- * Only the subset marked "Loopback" there is linked by host.c.
+ * Only the subset marked "Loopback" there is implemented by this fixture.
  */
 #ifndef VICEWAVE_VICEHOOK_H
 #define VICEWAVE_VICEHOOK_H

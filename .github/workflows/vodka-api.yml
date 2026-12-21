@@ -10,6 +10,8 @@ on:
       - 'tests/vodka_api/**'
       - 'LeonidaMenu/src/native_call.c'
       - 'LeonidaMenu/src/natives.h'
+      - 'tools/romp/sdk-native-table/data/native_table.tsv'
+      - 'tools/romp/sdk-integratie/include/ol_action_native.h'
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -31,3 +33,14 @@ jobs:
         env:
           CC: clang
         run: sh tests/vodka_api/run.sh -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+
+  thread-sanitizer:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check worker handoffs with TSan
+        env:
+          CC: clang
+          TSAN_OPTIONS: halt_on_error=1
+        run: sh tests/vodka_api/run.sh -O1 -g -fsanitize=thread
