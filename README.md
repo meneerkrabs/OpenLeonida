@@ -1,34 +1,54 @@
-# OpenLeonida
+# Vicewave
 
-An attempt to bring the full OpenLeonida mod world to the **PlayStation 5**: a grafted build with its own loader, its own in-game menu and its own scripting layer, running on the console itself inside a jailbroken GTA VI.
+**A mod platform that lives inside GTA VI on the PlayStation 5.**
 
-This is not a PC port of a UI. It replaces the whole chain you "just get" on PC: injection into the running game, memory management in the console allocator, a 2.6 MB menu ELF running on the PS5, a file-based RPC bridge to the outside world, and an embedded Luau VM that can run mods as bytecode. All without a PC loader, without an emulator, without the cloud: the console does it on its own.
+Vicewave drops a full in-game menu, a native-call layer and an embedded Luau script VM into a running, jailbroken PS5 copy of GTA VI. No PC loader, no emulator, no streaming, no cloud: the console loads the code, the console runs the scripts, and the console talks to the outside world through its own file bridge.
 
-Based on [bizkut/OpenLeonidaLoader](https://github.com/bizkut/OpenLeonidaLoader) at `b546503`, with extensive local changes. The original Leonida loader is by AlexZero.
+The name is the idea: *Vice* for the city, *wave* for the signal that keeps the mod layer alive inside the game process.
 
-## What it is meant to be
+## Why this is different
 
-- **A complete game menu on the console.** The v0.6 menu with all its pages, teleports, vehicle and world functions and its native table, working on the PS5 as it does on PC.
-- **Support for VODKA native mods.** Mods that exist as a native table plus scripts (like the well-known PC mods) must be able to run on the console: the natives call real game handlers through the menu, and the scripts run in their own Luau VM with bytecode (`.luauc`), read from the console storage.
-- **A bridge to tooling.** A file RPC (bridge) and an MCP server (`openleonida-mcp`) through which external tools, AI assistants included, can drive the console menu, read state and take measurements.
-- **Honest evidence.** Every claim about the console has to be provable with a measurement or a log line; host tests are useful, but they do not count as console evidence.
+Most "console mods" are PC tools with a console in the loop. Vicewave is the opposite:
 
-## The parts
+- **In-process, not remote.** A loader injected with ps5debug allocates the menu image plus a 512 KiB heap inside the game process, writes a 2.6 MB freestanding ELF, places hook slots directly on the game's pad and script hooks, and keeps a watchdog on the tick. On the console, the menu *is* the game's script hook.
+- **A real script runtime on the PS5.** An embedded Luau VM with its own bytecode loader, sandbox and libc arena executes `.luauc` scripts read from `/data/leonida/scripts/`. Mods are not compiled into the menu; they are data the console loads at runtime.
+- **Natives that really call the game.** The native table maps names and hashes to the PS5 handler addresses, so menu actions and scripts invoke the same game functions the game's own scripts call.
+- **A file RPC and an MCP bridge.** The loader hosts a mailbox plus a file-based relay; an MCP server exposes menu status, native calls, file service and measurements to external tools — including AI agents that drive and verify the console programmatically.
+- **Measured, not assumed.** Every claim about the console is backed by a log line or a measurement taken on the device. A host test proves the code is sound, never that the console works.
 
-| Part | What it does |
+## How it fits together
+
+| Layer | What it does |
 |---|---|
-| `LeonidaLoader` | Runs inside the game process via ps5debug. Allocates the menu image plus heap, writes the bytes, places hook slots (pad, acq, lock) and starts the bridge. Watches the tick (watchdog), restores slots and hosts the file service. |
-| `LeonidaMenu` | The in-game menu (C, about 2.6 MB ELF): pages, widgets, texts, the native table, and the VISE glue with script manager and Luau host. |
-| `tools/romp` | The VISE integration: bytecode loader, script manager, Luau host, plugin SDK, libc arena, menu link, and the build and test scripts. |
-| `mcp` | `openleonida-mcp`: the stdio MCP server with the menu and measurement tools. |
-| `tools/` and `docs/` | Small tooling for inspecting console files and native tables, plus measurement plans and test reports. |
+| `LeonidaLoader` | Runs in the game process via ps5debug. Allocates image + heap, writes the ELF, installs hook slots (pad, acquisition, lock), supervises the tick, restores slots, hosts the file service and the bridge. |
+| `LeonidaMenu` | The in-game menu: pages, widgets, teleports, world and vehicle functions, the native table, and the VISE glue with script manager and Luau host. |
+| `tools/romp` | The VISE integration: bytecode loader and script manager, Luau host, plugin SDK, libc arena, menu link, build and test scripts. |
+| `mcp` | The stdio MCP server: menu status, state, native calls, file service tools. |
+| `tools/` + `docs/` | Console file inspection, native-table tooling, measurement plans and test reports. |
 
-The portable ship core and the cruise ship mod are developed separately in [CruiseShip](https://github.com/meneerkrabs/CruiseShip). The measurement environment lives in [PS5-TestLab](https://github.com/meneerkrabs/PS5-TestLab).
+The portable ship core and the cruise ship mod live in [CruiseShip](https://github.com/meneerkrabs/CruiseShip); the measurement environment in [PS5-TestLab](https://github.com/meneerkrabs/PS5-TestLab).
 
-## Where we are now
+## Where it stands
 
-On a jailbroken PS5 the chain has been measured **alive**: loader starts, menu installs, the game keeps running, the mailbox bridge answers, the tick keeps going (thousands of ticks), and `native_call` measurements through the bridge return valid values (`PLAYER_PED_ID`, `GET_ENTITY_COORDS`). Menu status, the fs service (teleports, scripts) and the VISE start are proven on the console.
+On a jailbroken PS5 the chain is measured **alive**:
 
-The last failure being investigated now: loading the first Luau script in the embedded VM brings the game down; the code path is proven up to script manager init (`vise ticks/code 0 0x23 0`) and the crash sits in the bytecode load path. Once that is solved, the scripting side is the last missing link for VODKA native mods.
+- loader starts, the menu installs, the game keeps running;
+- the mailbox bridge answers, the tick runs by the thousands;
+- `native_call` through the bridge returns valid values (`PLAYER_PED_ID`, `GET_ENTITY_COORDS`);
+- menu status, the file service (teleports, scripts) and the VISE start are proven on the console.
 
-No release or proven fully working mod: this is a research and development snapshot. Binaries, dumps, private configuration, databases, personal test data and external SDKs are deliberately absent. Network addresses in the source are examples. Do not use this snapshot as an automatic installation source.
+The open failure is in front of us, not hidden: loading the first Luau script in the embedded VM takes the game down after `script_manager_init` succeeds — the crash is being narrowed down with stage codes published into the control page (`vise ticks/code`).
+
+Honest status: a research and development build. No release, no fully working mod yet. Binaries, dumps, private configuration, databases, personal test data and external SDKs are deliberately absent; network addresses in the source are examples.
+
+## The rules we build by
+
+- **The console is the instrument.** A change counts when a console log or measurement says so.
+- **Stage codes on every risky path.** The loader logs the last stage the menu reached, so a crash names its own location instead of being guessed.
+- **Explicit initialisation.** The menu has no C runtime startup: nothing may depend on static constructors, and the build checks for them.
+- **Deterministic builds.** Fixed `SOURCE_DATE_EPOCH`, pinned `MENU_SHA`/`LOADER_SHA`, blobcheck on every rebuild.
+- **CI for everything that can run without the console.** Host tests, sanitizers, a randomized input test, native-table validation and the cross-build all run on GitHub Actions.
+
+## Provenance
+
+Based on [bizkut/OpenLeonidaLoader](https://github.com/bizkut/OpenLeonidaLoader) at `b546503`; the original Leonida loader is by AlexZero. Vicewave carries extensive local changes: the bridge, the VISE/Luau integration, the native-table tooling, the build chain and the measurement workflow.
