@@ -1,4 +1,4 @@
-# BUILD: kleiner menu-image; image + 1 MiB Luau/libc-heap in één dbg_alloc
+# BUILD: kleiner menu-image; image + 512 KiB Luau/libc-heap in één dbg_alloc
 
 ## Probleem (gemeten)
 
@@ -6,6 +6,11 @@ De vorige menu-ELF had `image_size` `0x330000` (3.342.336 B). Samen met de 1 MiB
 (`LIBC_HEAP_SIZE = 0x100000`) is dat `0x430000` (4,39 MB), boven het plafond van ~4 MB dat de verse
 game aan debug-allocs geeft (de oude werkende loader zat op ~2,7 MB totaal). Doel: `image_size`
 ≤ `0x2a0000`, liefst ~`0x280000`, zodat `image_size + 1 MiB` binnen 4 MB past.
+
+Vervolgmeting op de console: de gemergede image+heap-alloc van `0x390000` (`image_size` `0x290000` +
+1 MiB heap) faalde met `IMAGE 0x0 ... alloc failed`; `0x330000` en `0x290000` lukten eerder wel.
+Daarom is de heap verlaagd naar 512 KiB (`LIBC_HEAP_SIZE = 0x80000`): `image_size + heap =
+0x310000` (3.211.264 B), onder het bewezen werkende `0x330000`.
 
 De grootste posten in de oude ELF: `.bss` 601.024 B (waarvan 3×64 KiB XML-werkbuffers, 64 KiB
 script-bytecodebuffer, 64 KiB libc-noodpoot, 48 KiB maploc-blips, 32 KiB savedloc-buffers),
@@ -28,9 +33,11 @@ script-bytecodebuffer, 64 KiB libc-noodpoot, 48 KiB maploc-blips, 32 KiB savedlo
    - `maploc.c`: `blips[4096]` (48 KiB) → arena;
    - `menu-link/src-vise/vise_glue.c`: `s_fs.bytes[64 KiB]` → arena;
    - `libc/src/ol_freestanding_luau_libc.c`: statische noodpoot `OL_LIBC_ARENA_SIZE` 64 KiB → 16 KiB
-     (de loader levert 1 MiB en roept `ol_libc_set_arena()` vóór de eerste Luau-alloc).
-   Samen **−393.168 B** `.bss` (601.024 → 207.856 B). De arena (1 MiB) is ruim genoeg: hostmeting
-   Luau VM + scripts piek ≈ 388 KiB; alle lazy buffers samen ≈ 344 KiB; totaal ≈ 732 KiB < 1 MiB.
+     (de loader levert 512 KiB en roept `ol_libc_set_arena()` vóór de eerste Luau-alloc).
+   Samen **−393.168 B** `.bss` (601.024 → 207.856 B). De arena is nu 512 KiB (`0x80000`): de
+   grootste gemeten VM-piek uit de hosttests is 388.160 B (379 KiB; oudere hosttest 420.880 B),
+   dus 136.128 B marge. De lazy buffers samen ≈ 344 KiB passen er niet allemaal tegelijk bij
+   (VM + alle buffers ≈ 732 KiB > 512 KiB); ze worden per module bij gebruik gealloceerd.
 3. **Luau-VM lean** (`luau/VM/src/linit.cpp`, `build/build.sh`):
    `luaL_openlibs` opent alleen nog `base`, `table`, `string`, `math`, `os`, `buffer`.
    Geschrapt: `coroutine`, `debug`, `utf8`, `bit32`, `vector`. (`os` blijft: de bindings
@@ -62,7 +69,7 @@ gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `
 | laatste PT_LOAD einde (`vaddr+memsz`) | `0x32d9c0` | `0x28d9f0` |
 | **image_size** | **`0x330000`** (3.342.336 B) | **`0x290000`** (2.686.976 B) |
 
-`image_size + 1 MiB heap = 0x390000` (3.735.552 B) < `0x400000` (4 MiB): 0x70000 marge.
+`image_size + 512 KiB heap = 0x310000` (3.211.264 B) < `0x330000` (3.342.336 B, bewezen werkend eerder): 0x20000 marge.
 
 ## Build en uitkomst
 
@@ -72,16 +79,16 @@ gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `
 | Artefact | Grootte | sha256 |
 |---|---:|---|
 | `LeonidaMenu.elf` | 2.643.744 B | `865b3c6f925d3a872e391b1d8f4030963f4fd7ca58f8f56dc3a61a5c4d7f6763` |
-| `LeonidaLoader.elf` | 2.804.328 B | `5902bfac0080d2218b80cd60543f21458b28349b5fb3d3b6b522de6f4bf566d8` |
+| `LeonidaLoader.elf` | 2.804.328 B | `4fa7732a8413fee51bea09752987bcf3db1b6ff49ac8b80191d4390323e43a6e` |
 
 - Memory: 0 undefined symbolen (`llvm-nm -u`), entry `0x872b0` (`menu_entry`).
 - PT_LOADs: `0x0..0xd41ca` (text), `0xd41d0..0x2257d8` (const+rela), `0x228000..0x28d9f0`
   (data + bss), image_size `0x290000`.
 - Blobcontrole: rc 0 `GELIJK`, menublob op offset `0x1c140`, 2.643.744 B, sha `865b3c6f…`.
-- Loader: 3 gewone `dbg_alloc` (tramp `0x4000`, ext `0x10000`, image+heap `0x390000`) +
+- Loader: 3 gewone `dbg_alloc` (tramp `0x4000`, ext `0x10000`, image+heap `0x310000`) +
   1 `dbg_alloc_hinted` voor de ctrl-page (`0x4000` op `0x9200000000`) = 4 allocaties.
-  image = basis, heap = basis + `image_size` (`0x290000`, 16 KiB uitgelijnd);
-  `dbg_protect` over image+heap (`0x390000`) en over de ctrl-page (`0x4000`). De eerdere
+  image = basis, heap = basis + `image_size` (`0x290000`, 16 KiB uitgelijnd), heap `0x80000`;
+  `dbg_protect` over image+heap (`0x310000`) en over de ctrl-page (`0x4000`). De eerdere
   gecombineerde ctrl+heap hinted-alloc van `0x104000` faalde op de console (`alloc failed`);
   de losse hinted ctrl-alloc werkte eerder wel.
 - Hosttests: `bash scripts/run_all_host.sh` rc 0 — `PASS 22 host test commands` (normal + san),
@@ -92,14 +99,17 @@ gezet: loader met 1 MiB heap in de image-allocatie en `OL_CTRL_HEAP`-velden in `
 
 ## Open punten
 
-- Geen consolecontact: de combinatie image+heap in één gewone `dbg_alloc` van `0x390000`
-  (image `0x290000`, heap `0x100000` op basis + `0x290000`) en ctrl apart via
-  `dbg_alloc_hinted` (`0x4000` op `0x9200000000`) is nog niet op de PS5 gemeten. Faalt de
-  image+heap-alloc, dan blijft dat een losse loader-meting (log `heap 0x0` / `alloc failed`, rc 3);
-  de image is nu ruim onder het 4 MB-plafond.
-- De lazy XML/scriptbuffers leven in de 1 MiB loader-arena en worden niet vrijgegeven (max ~732 KiB
-  piek gemeten/berekend); bij scripts boven ~64 KiB bytecode of veel gelijktijdige community-acties
-  kan de arena voller worden. `s_fs.bytes` is één 64 KiB-blok, gelijk aan de oude `SCRIPT_BYTES_MAX`.
+- Geen consolecontact: de combinatie image+heap in één gewone `dbg_alloc` van `0x310000`
+  (image `0x290000`, heap `0x80000` op basis + `0x290000`) en ctrl apart via
+  `dbg_alloc_hinted` (`0x4000` op `0x9200000000`) is nog niet op de PS5 gemeten. De eerdere
+  gemergede `0x390000` faalde (`IMAGE 0x0 ... alloc failed`); `0x330000` en `0x290000` werkten
+  eerder wel, en `0x310000` ligt daaronder. Faalt de image+heap-alloc toch, dan blijft dat een
+  losse loader-meting (log `heap 0x0` / `alloc failed`, rc 3).
+- De lazy XML/scriptbuffers leven in de 512 KiB loader-arena en worden niet vrijgegeven. De
+  VM-piek (388.160 B) past ruim, maar VM + alle lazy buffers samen ≈ 732 KiB overschrijdt 512 KiB:
+  bij scripts boven ~64 KiB bytecode of veel gelijktijdige community-acties kan de arena vollopen
+  (malloc geeft dan NULL en de actie doet niets). `s_fs.bytes` is één 64 KiB-blok, gelijk aan de
+  oude `SCRIPT_BYTES_MAX`.
 - `-Os` voor de Luau-VM kan de script-tick iets langzamer maken dan `-O2`; de hosttests en
   fixture-timings zijn gehaald.
 - `ol_libc_set_arena()` moet vóór de eerste menu-malloc lopen (`vise_start` in `ol_vise_tick`, na de

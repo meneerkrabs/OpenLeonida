@@ -100,11 +100,11 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
-/* Luau/libc-heap: 1 MiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+/* Luau/libc-heap: 512 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
  * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
  * apart via dbg_alloc_hinted op CTRL_ADDR; die combinatie werkte eerder al. Pointer en grootte gaan
  * naar het CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). */
-#define LIBC_HEAP_SIZE (1u * 1024u * 1024u)
+#define LIBC_HEAP_SIZE (512u * 1024u) /* 0x80000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
@@ -769,7 +769,7 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
-	/* Image en Luau/libc-heap (1 MiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
+	/* Image en Luau/libc-heap (512 KiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
 	 * image_size. De ctrl-page gaat daarna via dbg_alloc_hinted op CTRL_ADDR (4 allocaties totaal). */
 	uint64_t tramp = 0, ext = 0, image = 0;
 	for (int i = 0; i < 3; ++i) {
