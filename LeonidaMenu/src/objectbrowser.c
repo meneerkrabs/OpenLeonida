@@ -44,7 +44,7 @@ int objectbrowser_item(int page, int row, MenuItem *item)
         if (row >= cat->count) return 0;
         int index = cat->first + row;
         *item = (MenuItem){.type = 0, .action = OBJECTBROWSER_SPAWN, .arg = index,
-                           .label = objectbrowser_model_name(index)};
+                           .label = kObjectBrowserModels[index].name};
     }
     return 1;
 }
