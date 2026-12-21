@@ -82,6 +82,35 @@ const MenuItem kExample[] = {
             self.assertIn("arg=6", items[0].binding)
 
 
+class SelfW01(unittest.TestCase):
+    def test_self_routes_cleanup_and_refusals(self):
+        # Also exercise blocked controls without counting a refusal or fallback as a port.
+        cases = {
+            "self_menu": ["SelfMenu.test_runtime_routes_self_rows_and_ticks"],
+            "self_camera": ["Camera.test_disable_restores_zero_once", "Camera.test_idle_never_resets_camera",
+                            "Camera.test_pre_existing_first_person_survives_both_cycles",
+                            "Camera.test_first_apply_after_idle_checks_current_vehicle"],
+            "self_focus": ["SelfFocus.test_reference_operands", "SelfFocus.test_menu_meter_ratio_and_undo",
+                           "SelfFocus.test_component_filters", "SelfFocus.test_undo_belongs_to_ped_and_component",
+                           "SelfFocus.test_focus_on_any_model_stays_inert"],
+            "self_move": ["SelfMove.test_menu_speed_wrap_blocked_ray_and_idle"],
+            "self_swim": ["Swim.test_free_swim_step_probe_and_place", "Swim.test_blocked_hit_rejects_the_step"],
+            "self_stealth": ["Stealth.test_off_does_nothing", "Stealth.test_release_restores_flag_and_ignores"],
+            "self_stance": ["Stance.test_menu_crouch_to_action_and_off", "Stance.test_menu_refresh_and_player_change",
+                            "Stance.test_menu_never_releases_an_unowned_controller"],
+            "abilities_more": ["Abilities.test_superman_sequence"],
+            "loose_rows": ["LooseRows.test_flight_gate"],
+            "self_noclip": ["Noclip.test_superman_fallback_is_on_foot_only",
+                            "Noclip.test_superman_reanchors_after_character_swap",
+                            "Noclip.test_superman_off_does_not_restore_on_replacement"],
+        }
+        targets = [dict(module=m, case=c) for m, selectors in cases.items() for c in selectors]
+        failures = asyncio.run(parity.run_hosts(targets))
+        for module, error in failures.items():
+            with self.subTest(module=module):
+                self.fail(error)
+
+
 class MenuRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

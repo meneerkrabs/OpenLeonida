@@ -47,6 +47,42 @@ privépaden, meetgegevens of interne batchnotities in de fixture.
   in `menu_consumables.c`. Iedere actie krijgt haar eigen test, inclusief argument.
   De drie instellingen en vier navigatierijen zijn geen spawnacties.
 
+## W01 Self na de startinventaris
+
+**7 van 9 geport op de host; 160 en 163 geblokkeerd.** Refs 159 en 175
+zijn toegevoegd aan de geporteerde rijen (hele CSV bij deze stap: 69 geport,
+200 geblokkeerd, 0 open). Geen van deze wijzigingen levert PS5-bewijs.
+
+`python3 tests/test_v06_parity.py SelfW01 -v` draait de aanvullende controles
+ook los van de inventaris. Ze gebruiken `self_menu_item()` met de echte tabel,
+`change()` uit `pad.c` en de effectticks. De host vervangt de spelgrens en de
+UI-feedback; hij simuleert niet de hele pad-hook. De integratietest controleert
+de aanroepplekken in de bron. De tests voor de twee blokkades tellen niet als
+port. De volledige pariteitsrun voert deze selectie ook uit.
+
+Met `LEONIDA06_MENU_ELF` ingesteld toetst dezelfde selectie ook de acht
+focusoperanden en het beginwoord van de camera aan de externe v0.6-menu-ELF.
+Alleen dispatcheroperanden krijgen de adrescorrectie. De sprong op `0xa66d`
+slaat de nul op `0xa50e` over: bij een gevonden component is de deler `+0x54`.
+De losse `test_self_effects.py` kan de externe slottabel via `V06_SHAPES` lezen.
+Geen van beide bestanden hoort in git of op de CI-runner.
+
+### PS5-meetstappen (nog niet uitgevoerd)
+
+Leg per ref de build en spelversie, hashes, beginstand, actie, onafhankelijke
+meting en herstel vast volgens het [plan](V06-TESTDRIVEN-PLAN.md#definition-of-done-per-feature-row).
+Meet in vrij spel; een menubevestiging is geen effectmeting.
+
+| Ref | Voor, actief en na uitschakelen |
+| --- | --- |
+| 158 | Start afzonderlijk in eerste en derde persoon. Controleer het camerabeeld te voet, in de auto en na uitzetten; herstel alleen de overgenomen modus. |
+| 159 | Begin met een deels gevulde meter. Log meter, maximum en deler tijdens verbruik en na uitzetten. Herhaal met een personagewissel: geen herstel van het oude niveau op het nieuwe personage. |
+| 160 | Niet activeren. Bewijs eerst de modelzoeker en omkeerbare eigendom van de bits op `+0xb9`; vergelijk daarna beide modellen en het herstel per bit. |
+| 161–162, 164 | Meet rennen en zwemmen apart over gelijke intervallen per snelheid, met vrije en geblokkeerde route. Herhaal na uitzetten zonder extra verplaatsing. |
+| 163 | Eerst pose en Jetpack in één vluchtpad koppelen. De geteste No clip-variant is geen posebewijs. Meet daarna pose, hoogteverschil met R1/L1 en L3, botsingen en herstel na wissel en uitzetten. |
+| 167 | Vergelijk detectie en achtervolging op dezelfde route met dezelfde NPC's, ook na uitzetten. De aparte wanted-reset is niet aangesloten. |
+| 175 | Vergelijk Off → Crouch → Action mode → Off in beeld en via de controllerstatus. Herhaal bij instappen, wisselen en een al gehurkt personage. Verander geen andere eigenaar. |
+
 ## Wat de tests bewijzen
 
 [`test_v06_parity.py`](../tests/test_v06_parity.py) maakt een aparte unittest
