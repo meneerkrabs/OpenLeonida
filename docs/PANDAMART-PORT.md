@@ -1,0 +1,118 @@
+# PandaMart v7 on PS5: port the shop rules, not the DLL
+
+**Partly feasible.** Start with a text catalogue and a test balance. Vicewave's script loader
+accepts `.luauc`, not Windows DLLs. The PS5 table lacks one required ground query, and checkout
+relies on game-specific inventory structures.[1][5] This offline review compares PandaMart `v7`
+(`e1732d8`) with Vicewave `4a8a9a2`. It does not establish console compatibility.
+
+## Workspace and platform split
+
+`cargo metadata --offline --no-deps --format-version 1`: 21 root members, 527 `.rs` files,
+430,480 physical lines (tests and comments included, counted once by directory).[1] Including
+`larp-launcher` (11,630 lines, separate), all 542 Rust files matched `source.zip` ignoring CRLF.[2]
+
+| Directory / role | Package and approximate Rust lines |
+| --- | --- |
+| `apps/` | `larp` 105,962; `phonemod` 804; `phonemod-setup` 168 |
+| DLL adapters in `crates/` | `phonemod-loader` 1,462; `phonemod-hle` 3,523; `phonemod-gpu` 471 |
+| Resolver and shared utilities | `modsig` 1,877; `larp-core` 878; `larp-i18n` 1,157 |
+| Runtime | `larp-loader` 6,908; `larp-pe` 601; `larp-game` 9,354; `larp-hle` 50,764 |
+| Rendering | `larp-gpu` 164,619; `larp-shader` 68,599; `larp-pipeline` 301; `larp-ultrawide` 2,553 |
+| Formats and tooling | `larp-formats` 9,558; `larp-deflate` 134; `larp-opus` 271; `larp-tracy` 516 |
+
+`cargo build --locked --release -p phonemod` builds the `cdylib` shipped as `phonemod-v7.dll`.[2]
+`apps/phonemod/src/lib.rs` includes the shop, business and save modules from `apps/larp/src` by path.
+The three adapters replace `larp_loader`, `larp_hle` and `larp_gpu`.[1] Unlike `linux/` (Wine/Proton),
+`pengvin/Cargo.toml` reuses the four mod packages for `libphonemod.so`. Its `pengvin_mod_entry` offers
+start/tick/stop, key, pad and overlay callbacks. It still needs title resolution and shop hooks;
+Linux gameplay is unverified.[1][2][6]
+
+## VODKA boundary
+
+- **Loading:** `apps/larp/src/mods.rs` calls `LoadLibraryW` before title startup. VODKA passes
+  no API table for hooks, memory, natives, input or saves. `DllMain` calls `front::attach`, which
+  creates a Win32 mutex and starts a worker that waits for the title. The seven XInput proxy
+  exports are unused in `mods/`.[1][6]
+- **Tick:** normally a detour runs the shop after `PLAYER_PED_ID`. Standalone ViceHook instead
+  supplies `scriptRegister`/`scriptWait` for updates and `nativeInit`/`nativeCall` for the player
+  handle only (`vicehook.rs`). `phonemod-loader` implements `detour_found` and `patch` using
+  `VirtualProtect`; `shop::lend_costs` replaces the live cost table.[1]
+- **Input and display:** `phonemod-hle` wraps GameInput pad and keyboard reads, filters them
+  while the phone owns focus and draws via a Win32/GDI window or a D3D12 barrier hook.
+  `visephone.rs` optionally uses `vise_core_get_gameui_api` (Game UI v1 C ABI) for phone apps,
+  pictures and events. This is neither a Luau script nor VISE plugin registration.[1][6]
+- **Files:** environment and optional `phonemod.ini` set paths and switches; `pandamart.ini`
+  holds prices and `catalog/` holds pictures. `modsave.rs` uses XGameSave load and commit events
+  to match cash snapshots to separate `phonemod-saves/state-<container>.txt` files.[1][4][6]
+
+## Native coverage is not call compatibility
+
+`crates/modsig/src/table.rs` has 519 entries: 439 distinct `native(...)` IDs and 80 other
+entries (59 masked signatures, 21 pinned to build `1794606036`). Two extra `Scope::Native`
+IDs are search anchors only.[5] `front.rs` refuses to start the mod if `modaddr.rs` cannot
+resolve all 11 `CORE` groups: 66 IDs **plus 28 other entries**, nine for `lot_layout` alone.[1][6]
+
+Join the fourth `native(...)` argument as a `u64` (three literals have 15 hex digits) to `natives.hash`
+in `gta6_natives.db` and column two of [native_handlers.tsv](../tools/game/native_handlers.tsv), never by name or Xbox address.[5]
+
+| Declared IDs | SQLite rows | SQLite with address | PS5 TSV | Linked VISE `kEntries` |
+| --- | ---: | ---: | ---: | ---: |
+| All 439 | 439 | 433 | 433 | 2 |
+| Required 66 | 66 | 65 | 65 | 1 |
+| Other 373 | 373 | 368 | 368 | 1 |
+
+All IDs exist in SQLite. These six lack both a database address and a TSV handler:
+
+| Hash | PandaMart name | Group |
+| --- | --- | --- |
+| `0x9CE61954D5D63565` | `GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD` | **entry (required)** |
+| `0xEB31C3C7A18DFDD6` | `GET_FRAME_TIME` | cruise_reads |
+| `0x030EFF3E882056A7` | `GET_FRAME_COUNT` | cruisedeck |
+| `0x582C0998B0981713` | `GET_GAME_TIMER` | cruisedeck |
+| `0xD3CF049D2B06083D` | `_CREATE_INTERACTION_PROMPT_WITH_PARAMS` | hud |
+| `0x27059BE8B91651C9` | `IS_THREAD_ACTIVE` | rooms |
+
+`modsig` resolves IDs against the title; `modaddr` maps legacy keys to handlers. `shop::call`
+uses an `extern "win64"` handler with 32 input cells and four results. `shopentry.rs:736`
+passes nine cells to `SET_ENTITY_COORDS`.[1] The [Vicewave backend](../tools/romp/sdk-integratie/include/ps5_vise_backend_openleonida.h)
+accepts at most eight inputs and returns four cells. Only two of its [three linked entries](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c)
+overlap: `PLAYER_PED_ID` (required) and `SET_ENTITY_COORDS_NO_OFFSET` (a different operation).
+
+## Work packages and acceptance tests
+
+1. **Host reference (tested).** Rust 1.100.0 on macOS (`rustc --test --edition=2024`): all 16
+   upstream `shopconfig.rs` tests passed, including bad input, duplicates and INI round trips.[4]
+   The harness used `larp-core/src/given.rs`, `shopmoney.rs:150-160`, `shopdealer.rs:14-92`,
+   both dealer tables and all 147 `vehicles.tsv` rows, not production file I/O.[1][4]
+2. **Next PR: price lookup.** Keep `std` parsing on the host. Emit bounded ID/price records and
+   compare a Rust `no_std` lookup to `shopconfig::parse` for absent, free, clamped and reset prices.
+   Pass caller-owned buffers and error codes through `extern "C"`. No allocation or game calls.
+3. **Menu link.** Repeat `tools/rust-probe/run.sh --menu` from `70a604f`. Both
+   `x86_64-unknown-none` and `x86_64-unknown-freebsd` linked an integer function only.[3]
+   Prefer the former (System V ELF), PIC, no red zone, `panic=abort`. Check unresolved symbols,
+   stack and image size. Only add `alloc` with a capped allocator and measured arena headroom.
+4. **Text shop.** Keep hooks in C. Replace DLL startup and workers with init/update/stop on
+   [the script tick](ARCHITECTURE.md), reading [pad buttons](../LeonidaMenu/src/pad.h). Test purchase,
+   insufficient funds, cancellation and focus release. Use the loader's asynchronous
+   [`ol_fs_read` and `ol_fs_write`](../LeonidaMenu/src/fs_client.h) for config and later private state.
+   Handle a busy mailbox and short reads; verify round trips without touching story saves.
+5. **Game integration.** Replace the all-or-nothing `CORE` check with per-feature requirements.
+   Wrap `invoke_native` in typed C calls, starting with a read-only `PLAYER_PED_ID` test.
+   A handler address proves neither layout nor behavior. Verify handles, vectors, output buffers
+   and effects per feature. Reject oversized calls. No raw writes, PC patches or Xbox offsets.
+   Defer ground placement, real payments, slot matching and phone rendering until independently
+   verified. Before reuse, check `NOTICE.txt` for MIT files, GPL-3.0-or-later code and asset rights.[2]
+
+## Sources
+
+[1] https://github.com/Leering/PandaMart/tree/e1732d800af3121e5af4ab465db593e51a57f15c — PandaMart v7: source tree
+
+[2] https://github.com/Leering/PandaMart/releases/tag/v7 — PandaMart v7: release and build assets
+
+[3] https://github.com/meneerkrabs/Vicewave/blob/70a604ff6def0c13466815fe4626d742bc64ad43/docs/RUST-FEASIBILITY.md — Vicewave: freestanding Rust link probe
+
+[4] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shopconfig.rs — Price parser and upstream tests
+
+[5] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/crates/modsig/src/table.rs — Resolver entries
+
+[6] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/phonemod/src/front.rs — Windows and PengVIn startup
