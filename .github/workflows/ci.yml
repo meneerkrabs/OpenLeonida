@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential cmake clang libclang-rt-dev libc++-dev libc++abi-dev python3-pytest
+      - name: Offline Python tests (no external measurement files)
+        run: |
+          /usr/bin/python3 -m pytest -q LeonidaLoader/status tools/test_deployment_hold.py \
+            LeonidaMenu/tests/test_menu_geometry.py tools/romp/sdk-deck-plugin/tools \
+            mcp/test_{build_geometry,scene_preview,scene_build_layers,scene_layer_export,route_comparison,photo_presets}.py \
+            tools/cruise_evidence/{hull,drift,flatdeck/runtime} \
+            tools/cruise_evidence/floor/test_loslaat_analyse.py::Synthetisch \
+            tools/cruise_evidence/terminal250/test_route_check.py::Basis \
+            --deselect tools/cruise_evidence/drift/test_quality.py::T::test_flatpair205_is_not_a_passing_drift_trial \
+            --deselect tools/cruise_evidence/flatdeck/runtime/test_flatdeck_runtime.py::Replay
+      - name: VISE and Luau host suites (normal and sanitizers)
+        run: |
+          # VM.mk links via the C driver; Linux needs libm explicitly.
+          printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang "$@" --start-no-unused-arguments -lm --end-no-unused-arguments' > "$RUNNER_TEMP/clang"
+          chmod +x "$RUNNER_TEMP/clang"
+          PATH="$RUNNER_TEMP:$PATH" CC=clang CXX=clang++ bash tools/romp/vise-luau/scripts/run_all_host.sh
+
+  cross-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SOURCE_DATE_EPOCH: '1797857020'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install SDK and LLVM, build and verify both hashes
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y patchelf libffi8 libdigest-sha-perl
+          source .github/scripts/vise-toolchain.sh
+          bash tools/romp/vise-luau/build/build.sh
+          mkdir artifacts
+          cp "$WORK/LeonidaMenu/LeonidaMenu.elf" "$WORK/LeonidaLoader/LeonidaLoader.elf" artifacts/
+          python3 tools/check_loader_blob.py --menu artifacts/LeonidaMenu.elf \
+            --loader artifacts/LeonidaLoader.elf | tee artifacts/blobcheck.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OpenLeonida
+          path: artifacts/
+          if-no-files-found: error
