@@ -26,7 +26,9 @@ bottle libedit libedit 4d9a605075987c2f832b9caa24b1a5b56dee88ae662cb6a4efee375fc
 
 # Relocate only the host tools, not the output ELF files.
 export LD_LIBRARY_PATH="$PWD/llvm22/lib:$PWD/llvm23/lib:$PWD/lld22/lib:$PWD/lld23/lib:$PWD/z3/lib:$PWD/libedit/lib"
-patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 llvm{22,23}/bin/{clang,llvm-config,llvm-ar,llvm-nm} lld{22,23}/bin/lld
+tools=(llvm{22,23}/bin/{clang,llvm-config,llvm-ar,llvm-nm} lld{22,23}/bin/lld)
+chmod u+w "${tools[@]}"
+patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 "${tools[@]}"
 ln -s "$PWD/lld23/bin/ld.lld" llvm22/bin/ld.lld
 ln -s "$PWD/lld23/bin/ld.lld" llvm23/bin/ld.lld
 export LLVM_BIN="$PWD/llvm22/bin" LLVM_AR="$PWD/llvm22/bin/llvm-ar" LLVM_CXX_INC="$PWD/llvm22/include/c++/v1"
