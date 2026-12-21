@@ -101,13 +101,14 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
-/* Luau/libc-heap: 2 MiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+/* Luau/libc-heap: 1 MiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
  * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
  * daarna via dbg_alloc_hinted naar CTRL_ADDR (4 allocaties totaal). Pointer+grootte in het CTRL-page
  * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). 512 KiB bleek te krap: Luau met
  * openlibs+bindings gebruikt ~430 KiB, plus de 64 KiB fs-leesbuffer en menu-buffers liep de arena
- * tijdens luaL_sandboxthread vol (OOM-terugval in prepare). */
-#define LIBC_HEAP_SIZE (2u * 1024u * 1024u) /* 0x200000 */
+ * tijdens luaL_sandboxthread vol (OOM-terugval in prepare). 2 MiB liet dbg_alloc zelf falen
+ * (image+heap ~4,8 MiB); 1 MiB past wel en geeft ruime marge. */
+#define LIBC_HEAP_SIZE (1u * 1024u * 1024u) /* 0x100000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
