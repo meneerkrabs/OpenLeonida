@@ -23,10 +23,10 @@ De script-manager laadt uitsluitend voorgecompileerde bytecode (.luauc, eerste b
 | Adapter | 273 |
 | Deck | 20.592 |
 | SDK-integratie | 33.868 |
-| Bindings en uitbreiding | 43 + 103 |
+| Bindings en uitbreiding | 43 + 103 + 249 |
 | Manager | 324 in 23 gevallen |
 
-De overige tabelrijen na glue draaien normaal en met ASan/UBSan. De Luau-bibliotheken zelf zijn zonder sanitizers gebouwd. Beide varianten vonden 81 unieke namen. Ook runtime, tabelstubs, generator en rookproeven slaagden. De originele ViceCam mist modules en de Web Swing-template bevat een syntaxfout. Alleen de aangepaste voorbeelden bereiken ticks.
+De overige tabelrijen na glue draaien normaal en met ASan/UBSan. De Luau-bibliotheken zelf zijn zonder sanitizers gebouwd. Beide varianten vonden 254 namen (251 VISE + 3 hostuitbreidingen). Ook runtime, tabelstubs, generator en rookproeven slaagden. De originele ViceCam mist modules en de Web Swing-template bevat een syntaxfout. Alleen de aangepaste voorbeelden bereiken ticks.
 
 De SDK-controle werkt de TSV-hash in de bouwkopie bij als alle volgende regels identiek zijn. Het origineel blijft ongewijzigd.
 

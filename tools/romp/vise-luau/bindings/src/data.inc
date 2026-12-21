@@ -204,3 +204,108 @@ static int events_emit(lua_State *L)
     lua_pushnumber(L, delivered);
     return 1;
 }
+
+/* De exports blijven gesorteerd, ook wanneer een callback zichzelf vervangt. */
+static unsigned export_slot(const vise_lua_bindings_t *s, const char *name)
+{
+    unsigned i = 0;
+    while (i < s->export_count && strcmp(s->exports[i].name, name) < 0)
+        ++i;
+    return i;
+}
+
+static int export_found(const vise_lua_bindings_t *s, unsigned i, const char *name)
+{
+    return i < s->export_count && !strcmp(s->exports[i].name, name);
+}
+
+static int exports_provide(lua_State *L)
+{
+    vise_lua_bindings_t *s = binding(L);
+    const char *name = checked_name(L);
+    luaL_checktype(L, 2, LUA_TFUNCTION);
+    unsigned i = export_slot(s, name);
+    int replace = export_found(s, i, name);
+    if (!replace && s->export_count == COUNT(s->exports))
+        luaL_errorL(L, "vise.exports.provide: limit of 64 names per script reached");
+    int ref = lua_ref(L, 2);
+    vise_lua_export_t *entry = &s->exports[i];
+    if (replace)
+        lua_unref(L, entry->ref);
+    else {
+        memmove(entry + 1, entry, (s->export_count - i) * sizeof *entry);
+        ++s->export_count;
+        strcpy(entry->name, name);
+    }
+    entry->ref = ref;
+    return 0;
+}
+
+static int exports_revoke(lua_State *L)
+{
+    vise_lua_bindings_t *s = binding(L);
+    const char *name = checked_name(L);
+    unsigned i = export_slot(s, name);
+    int found = export_found(s, i, name);
+    if (found) {
+        vise_lua_export_t *entry = &s->exports[i];
+        lua_unref(L, entry->ref);
+        --s->export_count;
+        memmove(entry, entry + 1, (s->export_count - i) * sizeof *entry);
+    }
+    lua_pushboolean(L, found);
+    return 1;
+}
+
+static int exports_has(lua_State *L)
+{
+    vise_lua_bindings_t *s = binding(L);
+    const char *name = checked_name(L);
+    lua_pushboolean(L, export_found(s, export_slot(s, name), name));
+    return 1;
+}
+
+static int exports_list(lua_State *L)
+{
+    vise_lua_bindings_t *s = binding(L);
+    lua_createtable(L, (int)s->export_count, 0);
+    for (unsigned i = 0; i < s->export_count; ++i) {
+        lua_pushstring(L, s->exports[i].name);
+        lua_rawseti(L, -2, (int)i + 1);
+    }
+    return 1;
+}
+
+static int exports_call(lua_State *L)
+{
+    vise_lua_bindings_t *s = binding(L);
+    const char *name = checked_name(L);
+    unsigned i = export_slot(s, name);
+    if (!export_found(s, i, name))
+        luaL_errorL(L, "vise.exports.call: no script provides '%s'", name);
+    if (s->export_depth >= 8)
+        luaL_errorL(L, "vise.exports.call('%s'): call depth limit of 8 reached", name);
+    int base = lua_gettop(L);
+    if (base - 1 > 16)
+        luaL_errorL(L, "vise.exports.call: at most 16 arguments");
+    luaL_checkstack(L, base, "export arguments");
+    lua_getref(L, s->exports[i].ref);
+    unsigned nodes = 0;
+    for (int j = 2; j <= base; ++j)
+        copy_data(L, j, 0, &nodes);
+
+    /* Herstel de diepte vóór het doorgeven van de oorspronkelijke Luau-fout. */
+    ++s->export_depth;
+    int status = lua_pcall(L, base - 1, LUA_MULTRET, 0);
+    --s->export_depth;
+    if (status != LUA_OK)
+        lua_error(L);
+    int results = lua_gettop(L) - base;
+    if (results > 16)
+        luaL_errorL(L, "vise.exports.call('%s') failed: it returned more than 16 values", name);
+    luaL_checkstack(L, results, "export results");
+    nodes = 0;
+    for (int j = 1; j <= results; ++j)
+        copy_data(L, base + j, 0, &nodes);
+    return results;
+}

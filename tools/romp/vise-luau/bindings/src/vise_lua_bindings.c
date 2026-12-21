@@ -24,6 +24,7 @@ static int capable(lua_State *L, const char *name)
 #include "hashes.inc"
 #include "runtime.inc"
 #include "data.inc"
+#include "metrics.inc"
 
 static int ui_stub(lua_State *L) { (void)capable(L, "ui"); return unavailable(L); }
 static int audio_stub(lua_State *L) { (void)capable(L, "audio"); return unavailable(L); }
@@ -201,9 +202,7 @@ static uint64_t integer_text(lua_State *L, int idx, int signed_arg, int target)
     uint64_t value = 0;
     for (size_t i = 0; i < n; ++i) {
         char c = s[i];
-        unsigned d = c >= '0' && c <= '9' ? c - '0' :
-                     c >= 'a' && c <= 'f' ? c - 'a' + 10 :
-                     c >= 'A' && c <= 'F' ? c - 'A' + 10 : 16;
+        unsigned d = hex_digit(c);
         if (d >= base || value > (UINT64_MAX - d) / base)
             luaL_argerror(L, idx, "invalid integer or hash");
         value = value * base + d;
@@ -214,6 +213,8 @@ static uint64_t integer_text(lua_State *L, int idx, int signed_arg, int target)
         luaL_argerror(L, idx, "i64 out of range");
     return negative ? 0 - value : value;
 }
+
+#include "backends.inc"
 
 static uint32_t float_bits(lua_State *L, int idx)
 {
@@ -402,6 +403,7 @@ vise_status_t vise_lua_bindings_init(vise_lua_bindings_t *state, const vise_lua_
         .host = cfg->host, .pad = cfg->pad ? *cfg->pad : (vise_lua_pad_ops_t){0},
         .hot = cfg->hot ? *cfg->hot : (vise_lua_hot_ops_t){0},
         .input = cfg->input ? *cfg->input : (vise_lua_input_ops_t){0},
+        .memory = cfg->memory ? *cfg->memory : (vise_lua_memory_ops_t){0},
         .now_us = cfg->now_us, .clock_ctx = cfg->clock_ctx
     };
     return VISE_OK;
@@ -439,10 +441,16 @@ vise_status_t vise_lua_bindings_register(lua_State *L, vise_lua_bindings_t *stat
     bind_fn(L, state, "joaat_lit", joaat_lit);
     bind_fn(L, state, "mm3_64", mm3_64);
     bind_fn(L, state, "log", log_message);
+    bind_fn(L, state, "version", version);
+    bind_fn(L, state, "platform", platform);
+    bind_fn(L, state, "stats", stats);
+    bind_fn(L, state, "wait", wait_stub);
     lua_newtable(L);
     bind_fn(L, state, "available", native_available);
     bind_fn(L, state, "handle_valid", handle_valid);
     bind_fn(L, state, "call", native_call);
+    bind_fn(L, state, "resolve", native_resolve);
+    bind_fn(L, state, "interface_call", natives_stub);
     finish_table(L, "native");
     lua_newtable(L);
     bind_fn(L, state, "pad_axis", pad_axis);
@@ -465,12 +473,157 @@ vise_status_t vise_lua_bindings_register(lua_State *L, vise_lua_bindings_t *stat
     bind_fn(L, state, "status", camera_status);
     finish_table(L, "camera");
     lua_newtable(L);
+    static const char *const gameui_names[] = {
+        "cancel", "game_atlas", "group", "group_close", "group_poll", "hud", "hud_poll",
+        "mission_flag", "notice", "page", "page_close", "page_poll", "page_update",
+        "phone_contact_add", "phone_contact_poll", "phone_contact_remove", "picture_bind",
+        "picture_load", "picture_release", "picture_rgba", "prompt", "prompt_hide",
+        "prompt_pressed", "save_get", "save_set", "text_clear", "text_key", "text_key_release",
+        "text_override", "text_set", "texture_set", "texture_set_release",
+    };
+    for (size_t i = 0; i < COUNT(gameui_names); ++i)
+        bind_fn(L, state, gameui_names[i], gameui_stub);
     bind_fn(L, state, "available", gameui_available);
     bind_fn(L, state, "status", gameui_status);
+    bind_fn(L, state, "generation", gameui_generation);
     lua_newtable(L);
+    static const char *const gameui_map_names[] = {
+        "row_add", "row_remove", "sprite_add", "sprite_remove", "sprite_swap", "style_add",
+        "style_remove",
+    };
+    for (size_t i = 0; i < COUNT(gameui_map_names); ++i)
+        bind_fn(L, state, gameui_map_names[i], gameui_stub);
+    finish_table(L, "map");
+    lua_newtable(L);
+    bind_fn(L, state, "row_add", gameui_stub);
+    bind_fn(L, state, "row_remove", gameui_stub);
+    finish_table(L, "pause");
+    lua_newtable(L);
+    static const char *const gameui_phone_names[] = {
+        "app_add", "app_lock", "app_poll", "app_remove", "call_end", "call_show", "call_state",
+        "call_update", "contact_add", "contact_choose", "contact_clear", "contact_poll",
+        "contact_remove", "feed_post", "home_apps", "home_status", "label_rows", "label_show",
+        "label_watch", "message_send", "messages", "open_app", "overlay_set", "picture_set",
+        "reminder_add", "reminders", "screen_rect", "screen_state", "select_poll", "select_watch",
+        "selected_app", "set_screen_rect", "unlocked_apps", "wallpaper_set",
+    };
+    for (size_t i = 0; i < COUNT(gameui_phone_names); ++i)
+        bind_fn(L, state, gameui_phone_names[i], gameui_stub);
     bind_fn(L, state, "is_open", phone_is_open);
     finish_table(L, "phone");
+    lua_newtable(L);
+    bind_fn(L, state, "station_add", gameui_stub);
+    bind_fn(L, state, "station_remove", gameui_stub);
+    bind_fn(L, state, "tile_set", gameui_stub);
+    finish_table(L, "radio");
+    lua_newtable(L);
+    static const char *const gameui_settings_names[] = {
+        "row_add", "row_remove", "section_add", "section_remove",
+    };
+    for (size_t i = 0; i < COUNT(gameui_settings_names); ++i)
+        bind_fn(L, state, gameui_settings_names[i], gameui_stub);
+    finish_table(L, "settings");
     finish_table(L, "gameui");
+    lua_newtable(L);
+    static const char *const anim_names[] = {
+        "dict_exists", "has_dict_loaded", "is_playing", "list_custom", "play", "release_dict",
+        "request_dict", "stop",
+    };
+    for (size_t i = 0; i < COUNT(anim_names); ++i)
+        bind_fn(L, state, anim_names[i], anim_stub);
+    bind_fn(L, state, "hash", anim_hash);
+    lua_newtable(L);
+    static const char *const anim_graph_names[] = {
+        "get_bool", "get_float", "get_hash", "get_int", "has", "info", "list", "request_transition",
+        "send_signal", "set_bool", "set_float", "set_hash", "set_int", "trigger_event",
+    };
+    for (size_t i = 0; i < COUNT(anim_graph_names); ++i)
+        bind_fn(L, state, anim_graph_names[i], anim_stub);
+    finish_table(L, "graph");
+    lua_newtable(L);
+    static const char *const anim_pose_names[] = {
+        "clear", "clear_all", "is_available", "set",
+    };
+    for (size_t i = 0; i < COUNT(anim_pose_names); ++i)
+        bind_fn(L, state, anim_pose_names[i], anim_stub);
+    finish_table(L, "pose");
+    finish_table(L, "anim");
+    lua_newtable(L);
+    static const char *const story_names[] = {
+        "flow_active_count", "flow_active_node", "flow_is_running", "flow_pass_node",
+        "flow_refresh", "flow_status", "is_mission_active", "list_missions", "run_flow",
+    };
+    for (size_t i = 0; i < COUNT(story_names); ++i)
+        bind_fn(L, state, story_names[i], natives_stub);
+    finish_table(L, "story");
+    lua_newtable(L);
+    static const char *const wardrobe_names[] = {
+        "add", "count", "get", "has",
+    };
+    for (size_t i = 0; i < COUNT(wardrobe_names); ++i)
+        bind_fn(L, state, wardrobe_names[i], natives_stub);
+    finish_table(L, "wardrobe");
+    lua_newtable(L);
+    bind_fn(L, state, "clear", subtitle_stub);
+    bind_fn(L, state, "show", subtitle_stub);
+    finish_table(L, "subtitle");
+    lua_newtable(L);
+    bind_fn(L, state, "now_ms", perf_now_ms);
+    bind_fn(L, state, "reset", perf_reset);
+    bind_fn(L, state, "stats", perf_stats);
+    finish_table(L, "perf");
+    lua_newtable(L);
+    bind_fn(L, state, "provide", exports_provide);
+    bind_fn(L, state, "revoke", exports_revoke);
+    bind_fn(L, state, "has", exports_has);
+    bind_fn(L, state, "list", exports_list);
+    bind_fn(L, state, "call", exports_call);
+    finish_table(L, "exports");
+    lua_newtable(L);
+    bind_fn(L, state, "read", memory_read);
+    bind_fn(L, state, "read_string", memory_read_string);
+    finish_table(L, "memory");
+    lua_newtable(L);
+    bind_fn(L, state, "sync", menu_stub);
+    bind_fn(L, state, "poll_cmd", menu_poll_cmd);
+    finish_table(L, "menu");
+    lua_newtable(L);
+    bind_fn(L, state, "is_available", weapon_absent);
+    bind_fn(L, state, "catalog", weapon_catalog);
+    bind_fn(L, state, "ammo_catalog", ammo_catalog);
+    bind_fn(L, state, "find", weapon_lookup);
+    bind_fn(L, state, "default_ammo", weapon_lookup);
+    finish_table(L, "weapon");
+    lua_newtable(L);
+    bind_fn(L, state, "list", vehicle_addons_list);
+    bind_fn(L, state, "has", vehicle_addons_has);
+    finish_table(L, "vehicle_addons");
+    lua_newtable(L);
+    bind_fn(L, state, "is_available", item_absent);
+    bind_fn(L, state, "is_registered", item_absent);
+    bind_fn(L, state, "list_registered", item_list);
+    bind_fn(L, state, "register_wheel_item", item_register);
+    finish_table(L, "item");
+    lua_newtable(L);
+    bind_fn(L, state, "is_available", shop_absent);
+    bind_fn(L, state, "observed_count", shop_count);
+    bind_fn(L, state, "observed_collections", shop_collections);
+    bind_fn(L, state, "add_item", shop_change);
+    bind_fn(L, state, "remove_item", shop_change);
+    bind_fn(L, state, "clear", shop_change);
+    finish_table(L, "shop");
+    lua_newtable(L);
+    bind_fn(L, state, "available", spawn_absent);
+    bind_fn(L, state, "is_enabled", spawn_absent);
+    bind_fn(L, state, "stats", spawn_stats);
+    bind_fn(L, state, "remove", spawn_remove);
+    bind_fn(L, state, "clear", spawn_clear);
+    bind_fn(L, state, "set_enabled", spawn_change);
+    bind_fn(L, state, "add_rule", spawn_change);
+    bind_fn(L, state, "on_spawn", spawn_on_spawn);
+    bind_fn(L, state, "on_ped", spawn_change);
+    bind_fn(L, state, "on_vehicle", spawn_change);
+    finish_table(L, "spawn");
     lua_newtable(L);
     bind_fn(L, state, "after", timer_after);
     bind_fn(L, state, "every", timer_every);
@@ -491,6 +644,9 @@ vise_status_t vise_lua_bindings_register(lua_State *L, vise_lua_bindings_t *stat
     finish_table(L, "storage");
     lua_newtable(L);
     bind_fn(L, state, "clock", time_clock);
+    bind_fn(L, state, "now", time_now);
+    bind_fn(L, state, "date", time_date);
+    bind_fn(L, state, "diff", time_diff);
     finish_table(L, "time");
     static const char *const ui_names[] = {
         "on_menu", "on_hud", "window", "text",

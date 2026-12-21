@@ -149,6 +149,8 @@ void vise_lua_bindings_unload(lua_State *L, vise_lua_bindings_t *s, const char *
         if (lua_pcall(L, 1, 0, 0) != LUA_OK)
             report_callback_error(L, s->host);
     }
+    while (s->export_count)
+        lua_unref(L, s->exports[--s->export_count].ref);
 }
 
 static int schedule(lua_State *L, int repeat)
@@ -206,7 +208,19 @@ void vise_lua_bindings_tick(lua_State *L, vise_lua_bindings_t *s, double dt)
 {
     if (!(dt > 0 && dt <= DBL_MAX))
         dt = 0;
+    if (!s->started && s->now_us)
+        s->first_tick_us = s->now_us(s->clock_ctx);
     s->started = 1;
+    ++s->total_ticks;
+    s->last_tick_us = dt > DBL_MAX / 1e6 ? DBL_MAX : dt * 1e6;
+    if (s->last_tick_us > s->max_tick_us)
+        s->max_tick_us = s->last_tick_us;
+    ++s->perf.ticks;
+    s->perf.last_ms = s->last_tick_us / 1000;
+    s->perf.avg_ms += (s->perf.last_ms - s->perf.avg_ms) / (double)s->perf.ticks;
+    if (s->perf.last_ms > s->perf.max_ms)
+        s->perf.max_ms = s->perf.last_ms;
+
     int keyboard = s->input.key_down && host_capable(s->host, "keyboard");
     for (unsigned i = 0; i < COUNT(s->key_state); ++i)
         if (s->key_state[i])

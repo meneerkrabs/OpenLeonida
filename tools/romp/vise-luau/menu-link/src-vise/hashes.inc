@@ -4,10 +4,8 @@ static unsigned lower_ascii(unsigned c)
     return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
 }
 
-static int jenkins(lua_State *L, int literal)
+static uint32_t jenkins_hash(const unsigned char *s, size_t n, int literal)
 {
-    size_t n;
-    const unsigned char *s = (const unsigned char *)luaL_checklstring(L, 1, &n);
     uint32_t h = 0;
     for (size_t i = 0; i < n; ++i) {
         h += literal ? s[i] : lower_ascii(s[i]);
@@ -17,7 +15,14 @@ static int jenkins(lua_State *L, int literal)
     h += h << 3;
     h ^= h >> 11;
     h += h << 15;
-    lua_pushnumber(L, h);
+    return h;
+}
+
+static int jenkins(lua_State *L, int literal)
+{
+    size_t n;
+    const unsigned char *s = (const unsigned char *)luaL_checklstring(L, 1, &n);
+    lua_pushnumber(L, jenkins_hash(s, n, literal));
     return 1;
 }
 
@@ -70,5 +75,51 @@ static int mm3_64(lua_State *L)
     b ^= n;
     a = (a ^ n) + b;
     push_hex(L, finalize64(a) + finalize64(b + a));
+    return 1;
+}
+
+static unsigned hex_digit(char c)
+{
+    return c >= '0' && c <= '9' ? c - '0' :
+           c >= 'a' && c <= 'f' ? c - 'a' + 10 :
+           c >= 'A' && c <= 'F' ? c - 'A' + 10 : 16;
+}
+
+static int anim_hash(lua_State *L)
+{
+    if (lua_type(L, 1) == LUA_TNUMBER) {
+        double x = lua_tonumber(L, 1);
+        if (!(x >= 0 && x <= UINT32_MAX && (uint32_t)x == x))
+            luaL_argerror(L, 1, "anim hash must be a uint32");
+        lua_pushnumber(L, x);
+        return 1;
+    }
+    size_t n;
+    luaL_checktype(L, 1, LUA_TSTRING);
+    const char *s = lua_tolstring(L, 1, &n);
+    while (n && (*s == ' ' || *s == '\t')) {
+        ++s;
+        --n;
+    }
+    while (n && (s[n-1] == ' ' || s[n-1] == '\t'))
+        --n;
+    if (!n)
+        luaL_argerror(L, 1, "anim hash string is empty");
+    if (n >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
+        if (n < 3 || n > 10)
+            luaL_argerror(L, 1, "invalid anim hash");
+        uint32_t hash = 0;
+        for (size_t i = 2; i < n; ++i) {
+            unsigned d = hex_digit(s[i]);
+            if (d >= 16)
+                luaL_argerror(L, 1, "invalid anim hash");
+            hash = (hash << 4) | d;
+        }
+        lua_pushnumber(L, hash);
+    } else {
+        if (memchr(s, 0, n))
+            luaL_argerror(L, 1, "invalid anim hash");
+        lua_pushnumber(L, jenkins_hash((const unsigned char *)s, n, 0));
+    }
     return 1;
 }

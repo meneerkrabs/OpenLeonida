@@ -56,7 +56,7 @@ for mode in normal san; do
     clang $flags $opts -c tests/host_fixture.c -o "$out/fixture.o"
     clang++ $opts "$out"/{manager,bindings,host,fixture,embed}.o build/vm/VM/src/*.o -o "$out/fixture"
     run "$out/fixture"
-    for test in test_luau_host table_stub_test extended smoke manager_test members; do
+    for test in test_luau_host table_stub_test extended smoke api_test manager_test members; do
         src=bindings/tests/$test.c
         if test "$test" = manager_test; then src=loader/tests/test.c; fi
         clang $flags $opts -c "$src" -o "$out/$test.o"
@@ -66,7 +66,7 @@ for mode in normal san; do
             run "../$out/$test" > "../$out/names.log"
             count=$(grep '^vise\.' "../$out/names.log" | sort -u | wc -l)
             echo "Registered names $count"
-            test "$count" -eq 81
+            test "$count" -eq 254
         else
             run "../$out/$test"
         fi
