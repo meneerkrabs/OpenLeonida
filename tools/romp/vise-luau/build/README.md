@@ -37,9 +37,9 @@ Deze map bevat alles wat de scratchbouw eerder buiten de repo liet. `build.sh` b
 | Artefact | Grootte | sha256 |
 |---|---:|---|
 | `LeonidaMenu.elf` | 2.906.144 B | `be95120cd0d67aefe02ffbd1e1ba29b131b0d27c5c099271164d4b8a38c9dd2b` |
-| `LeonidaLoader.elf` | 3.066.472 B | `3bbe8ef3ab1a60476ca374422fdf27d7e30057717fe3e3914ff01449375d62c2` |
+| `LeonidaLoader.elf` | 3.066.512 B | `48f97c48b9a119b24cf9f9671a3adc9d879b52386be86106b6c8ab12e840d16b` |
 
-Menu: 0 undefined symbolen (`llvm-nm -u`), 6494 `R_X86_64_RELATIVE`, entry `0000000000093080` (`menu_entry`). Blobcontrole: rc 0 `GELIJK`, menu-blob op offset `0x1c120`. image_size (hoogste PT_LOAD p_vaddr+p_memsz, 16 KiB afgerond): `0x330000` (3.342.336 B), was `0x520000` met de 2 MiB `.bss`-arena; zie `../BUILD.md`. `build.sh` eindigt met exit 1 als een van de hashes afwijkt.
+Menu: 0 undefined symbolen (`llvm-nm -u`), 6494 `R_X86_64_RELATIVE`, entry `0000000000093080` (`menu_entry`). Blobcontrole: rc 0 `GELIJK`, menu-blob op offset `0x1c180`. image_size (hoogste PT_LOAD p_vaddr+p_memsz, 16 KiB afgerond): `0x330000` (3.342.336 B), was `0x520000` met de 2 MiB `.bss`-arena; zie `../BUILD.md`. `build.sh` eindigt met exit 1 als een van de hashes afwijkt.
 
 De menu-ELF bevat `ol_build_stamp = "OLM " __DATE__ " " __TIME__` (`LeonidaMenu/src/globals.c`) en de loader logt `__DATE__`/`__TIME__` (`LeonidaLoader/source/main.c`). `build.sh` zet daarom per stap `SOURCE_DATE_EPOCH`: menu `1797857020` (2026-12-21 12:43:40 UTC) en loader `1797857026` (12:43:46 UTC), de stempels van de 8b2a888-bouw. De loader-link krijgt bovendien `-Wl,--build-id=0x6de7b0b8ad1f1df3a3f7fdd66858ca0a` (lld geeft anders elke link een willekeurige uuid-noot). Met een andere klok of build-id is de grootte gelijk maar wijkt de sha af. Met deze vaste waarden komen beide ELF's byte-identiek terug (gecontroleerd op deze Mac).
 
