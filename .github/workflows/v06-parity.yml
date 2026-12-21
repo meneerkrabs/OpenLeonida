@@ -1,0 +1,49 @@
+name: v0.6 menu parity
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/v06-parity.yml'
+      - 'LeonidaMenu/src/**'
+      - 'LeonidaMenu/tests/**'
+      - 'tests/data/v06_rows.csv'
+      - 'tests/test_v06_parity.py'
+      - 'tests/v06_parity.py'
+      - 'docs/V06-PARITY-CI.md'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check menu rows and run host cases
+        env:
+          V06_REPORT: ${{ runner.temp }}/v06-parity.md
+        run: python3 tests/test_v06_parity.py -v
+      - name: Summarize inventory
+        if: always()
+        run: |
+          report="$RUNNER_TEMP/v06-parity.md"
+          if [[ ! -s "$report" ]]; then
+            printf '## v0.6 menu parity: FAIL\nNo report produced. Check the test log.\n' > "$report"
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: v06-parity
+          path: ${{ runner.temp }}/v06-parity.md
+          if-no-files-found: error
+          retention-days: 14

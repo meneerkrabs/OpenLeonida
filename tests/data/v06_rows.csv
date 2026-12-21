@@ -1,0 +1,270 @@
+ref,file,table,label,binding,marker,status,reason,module,handler,case
+1,menu_spooner.c,kSpoonerRoot,Saved maps (XML),type=0 action=SPOONER_MENU_ACTION_UNAVAILABLE arg=186,needs,blocked,mapindex lister,,,
+2,menu_spooner.c,kSpoonerRoot,Saved vehicles (XML),type=0 action=SPOONER_MENU_ACTION_UNAVAILABLE arg=187,needs,blocked,vehicle XML,,,
+3,menu_spooner.c,kSpoonerSpawn,Peds & animals,type=0 action=SPOONER_MENU_ACTION_UNAVAILABLE arg=74,needs,blocked,generated category/provider records,,,
+4,menu_spooner.c,kSpoonerSpawn,Type ped / animal name,type=0 action=SPOONER_MENU_ACTION_TYPE_NAME arg=33,needs,blocked,BLOCKED_PED_CREATE,,,
+5,menu_spooner.c,kSpoonerRemove,Delete spawned animals,type=0 action=SPOONER_MENU_ACTION_DELETE arg=5,needs,blocked,real animal producer,,,
+6,menu_spooner.c,kSpoonerRemove,Remove leftover map icons (50 m),type=0 action=SPOONER_MENU_ACTION_MAP_ICONS arg=12,needs,blocked,ownership/protection rules,,,
+7,menu_spooner.c,kSpoonerRemove,Delete everything spawned,type=0 action=SPOONER_MENU_ACTION_DELETE arg=13,needs,blocked,ped and vehicle ownership tracking,,,
+8,menu_spooner.c,kSpoonerExtras,Drop stash bag,type=0 action=SPOONER_MENU_ACTION_DROP_STASH arg=3,needs,blocked,BLOCKED_BAG_CONSUMER,,,
+9,menu_spooner.c,kSpoonerExtras,Spawn animal,type=0 action=SPOONER_MENU_ACTION_SPAWN_ANIMAL arg=4,needs,blocked,BLOCKED_PED_CREATE,,,
+11,menu_weapon.c,kWeaponMenu,Crosshair style,type=4 value=(int32_t*)&g_weapon.crosshairStyle max=10 names=kCrosshairStyle,needs,blocked,widget lookup,,,
+12,menu_weapon.c,kWeaponInventory,Give all weapons,type=0 action=41 arg=3,needs,blocked,queued grant consumer,,,
+13,menu_weapon.c,kWeaponInventory,Put moved weapons back,type=0 action=41 arg=5,needs,blocked,list of moved handles,,,
+14,menu_weapon.c,kWeaponInventory,Remove all weapons (reset owned),type=0 action=41 arg=4,needs,blocked,owned-set mutation,,,
+15,menu_weapon.c,kWeaponInventory,Reset owned weapons,type=0 action=41 arg=7,needs,blocked,source of the original owned set,,,
+16,menu_weapon.c,kWeaponInventory,Carry every gun,type=2 value=(int32_t*)&g_weapon.carryEveryGun,needs,blocked,carry-slot update,,,
+17,menu_weapon.c,kWeaponInventory,Next carried gun,type=0 action=41 arg=6,needs,blocked,inventory scan stride,,,
+18,menu_weapon.c,kWeaponInventory,Save loadout,type=0 action=58 arg=774,needs,blocked,in-memory owned bitset,,,
+19,menu_weapon.c,kWeaponInventory,Restore loadout,type=0 action=58 arg=775,needs,blocked,script context and completion signalling,,,
+20,menu_weapon.c,kWeaponAimbot,Aimbot (hold L2),type=2 value=(int32_t*)&g_weapon.aimbotHold,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_aim_write_lanes
+21,menu_weapon.c,kWeaponAimbot,Silent aim,type=2 value=(int32_t*)&g_weapon.silentAim,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_projectile_lanes
+22,menu_weapon.c,kWeaponAimbot,Silent aim mode,type=4 value=(int32_t*)&g_weapon.silentAimMode max=1 names=kSilentAimMode,needs,ported,,weapon_aimbot2,knockdown_tick,Aimbot2.test_knockdown_lock_and_force_lanes
+23,menu_weapon.c,kWeaponAimbot,Aim at,type=4 value=(int32_t*)&g_weapon.aimAt max=1 names=kAimAt,needs,blocked,bone identifiers and position-query ABI,,,
+24,menu_weapon.c,kWeaponAimbot,Target animals,type=2 value=(int32_t*)&g_weapon.targetAnimals,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_animal_gate
+25,menu_weapon.c,kWeaponAimbot,Target police,type=2 value=(int32_t*)&g_weapon.targetPolice,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_police_gate
+26,menu_weapon.c,kWeaponAimbot,Target people in vehicles,type=2 value=(int32_t*)&g_weapon.targetVehicleOccupants,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_occupant_gate
+27,menu_weapon.c,kWeaponAimbot,No recoil,type=2 value=(int32_t*)&g_weapon.noRecoil,needs,blocked,write and undo map for recoil,,,
+28,menu_weapon.c,kWeaponAimbot,No sway,type=2 value=(int32_t*)&g_weapon.noSway,needs,blocked,separate sway fields and the undo path,,,
+29,menu_weapon.c,kWeaponBullets,No explosion effects,type=2 value=(int32_t*)&g_weapon.noExplosionFx,needs,ported,,bullets_paint,bp_expl_tick,BulletsPaint.test_explosion_effects_zero_and_restore
+30,menu_weapon.c,kWeaponBullets,No explosion camera shake,type=2 value=(int32_t*)&g_weapon.noExplosionShake,needs,ported,,bullets_paint,bp_expl_tick,BulletsPaint.test_explosion_shake_uses_field_0x70
+31,menu_weapon.c,kWeaponBullets,Fire ammo (hit point burns),type=2 value=(int32_t*)&g_weapon.fireAmmo,needs,ported,,bullets_paint,bp_fire_ammo_entity,BulletsPaint.test_fire_ammo_entity_ignite
+32,menu_weapon.c,kWeaponBullets,Bullet type,type=4 value=(int32_t*)&g_weapon.bulletType max=5 names=kBulletType,needs,ported,,bullets_paint,bp_bullet_type,BulletsPaint.test_bullet_type_projectile
+33,menu_weapon.c,kWeaponFunGuns,Shoot vehicles,type=2 value=(int32_t*)&g_weapon.shootVehicles,needs,blocked,"model selection, streaming and spawn completion",,,
+34,menu_weapon.c,kWeaponFunGuns,Gravity gun (hold R2),type=2 value=(int32_t*)&g_weapon.gravityGun,needs,blocked,acquisition versus hold/release,,,
+35,menu_weapon.c,kWeaponFunGuns,Black hole,type=2 value=(int32_t*)&g_weapon.blackHole,needs,blocked,"field lifetime, target enumeration and force call",,,
+36,menu_weapon.c,kWeaponFunGuns,Black hole strength,type=3 value=(int32_t*)&g_weapon.blackHoleStrength min=1 max=10 step=1,needs,blocked,force scaling and bounds,,,
+37,menu_weapon.c,kWeaponFunGuns,Shoot peds,type=4 value=(int32_t*)&g_weapon.shootPeds max=9 names=kShootPeds,needs,blocked,choice-to-model table,,,
+38,menu_weapon.c,kWeaponFunGuns,Shoot anywhere,type=2 value=(int32_t*)&g_weapon.shootAnywhere,needs,blocked,distinguish ground hits from projected endpoints,,,
+39,menu_weapon.c,kWeaponFunGuns,Launch power,type=3 value=(int32_t*)&g_weapon.launchPower min=1 max=20 step=1,needs,blocked,slider-to-release impulse conversion,,,
+40,menu_weapon.c,kWeaponFunGuns,Grab reach (m),type=3 value=(int32_t*)&g_weapon.grabReach min=20 max=300 step=10,needs,blocked,acquisition versus holding distance,,,
+41,menu_weapon.c,kWeaponFunGuns,Pull in / out (L1 / R1),type=2 value=(int32_t*)&g_weapon.pullInOut,needs,blocked,game input suppression and distance clamps,,,
+42,menu_weapon.c,kWeaponFunGuns,Super punch,type=2 value=(int32_t*)&g_weapon.superPunch,needs,blocked,melee event gate,,,
+43,menu_weapon.c,kWeaponFunGuns,Punch power,type=3 value=(int32_t*)&g_weapon.punchPower min=1 max=10 step=1,needs,blocked,scaling and clamps,,,
+44,menu_weapon.c,kWeaponFunGuns,Explosive punch,type=2 value=(int32_t*)&g_weapon.explosivePunch,needs,blocked,"damage event, position and explosion args",,,
+45,menu_weapon.c,kWeaponFunGuns,One hit kill (melee),type=2 value=(int32_t*)&g_weapon.oneHitMelee,needs,blocked,kill target,,,
+46,menu_weapon.c,kWeaponGunModes,Tenfold bullets,type=2 value=(int32_t*)&g_weapon.tenfoldBullets,needs,ported,,weapon_gunmodes,gm_tenfold_fire,GunModes.test_row0_tenfold_fires_nine_projectiles
+47,menu_weapon.c,kWeaponGunModes,Guided rocket,type=2 value=(int32_t*)&g_weapon.guidedRocket,needs,ported,,weapon_gunmodes,gm_guided_spawn,GunModes.test_row1_guided_spawn_and_timer
+48,menu_weapon.c,kWeaponGunModes,Gun mode,type=4 value=(int32_t*)&g_weapon.gunMode max=13 names=kGunMode,needs,ported,,weapon_gunmodes,gm_mode_arm,GunModes.test_row2_arm_fresh_and_held
+49,menu_weapon.c,kWeaponGunModes,Objects: prop # (0 random),type=3 value=(int32_t*)&g_weapon.propIndex max=49 step=1,needs,ported,,weapon_gunmodes,gm_prop_index,GunModes.test_row3_prop_selection_bounds
+50,menu_weapon.c,kWeaponGunModes,Triggerbot (aim),type=2 value=(int32_t*)&g_weapon.triggerbot,needs,ported,,weapon_gunmodes,gm_triggerbot_fire,GunModes.test_row4_triggerbot_gate_and_pack
+51,menu_weapon.c,kWeaponGunModes,Aim snap,type=2 value=(int32_t*)&g_weapon.aimSnap,needs,ported,,weapon_gunmodes,gm_snap_write,GunModes.test_row5_snap_writes_heading_and_pitch_on_the_edge
+52,menu_weapon.c,kWeaponGunModes,Laser sight (L2),type=2 value=(int32_t*)&g_weapon.laserSight,needs,ported,,weapon_gunmodes,gm_laser_tick,GunModes.test_row6_laser_only_with_latch_and_word
+53,menu_weapon.c,kWeaponGunModes,Laser colour,type=4 value=(int32_t*)&g_weapon.laserColour max=7 names=kLaserColour,needs,ported,,weapon_gunmodes,gm_laser_palette,GunModes.test_row7_palette_bounds_and_colour_names
+54,menu_weapon.c,kWeaponGunModes,Impact FX,type=4 value=(int32_t*)&g_weapon.impactFx max=11 names=kImpactFx,needs,ported,,weapon_gunmodes,gm_impact_fx,GunModes.test_row8_impact_lifecycle_ready_and_request
+55,menu_weapon.c,kWeaponGunModes,Flamethrower (R2),type=2 value=(int32_t*)&g_weapon.flamethrower,needs,ported,,weapon_gunmodes,gm_flame_tick,GunModes.test_row9_flame_r2_gate_and_native
+56,menu_weapon.c,kWeaponGunModes,Firework muzzle,type=2 value=(int32_t*)&g_weapon.fireworkMuzzle,needs,ported,,weapon_gunmodes,gm_firework_muzzle,GunModes.test_row10_firework_muzzle_uses_entry_one_at_the_muzzle
+57,menu_teleport_rest.c,kTeleportRestVehicles,Launch vehicle up,type=0 action=55 arg=6,needs,blocked,proven action-55/6 consumer,,,
+58,menu_tp_move.c,kTpMove,Reveal map (fog of war),type=0 action=55 arg=8,needs,ported,,spooner_more,spooner_more_reveal_tick,SpoonerMore.test_host_worker
+60,menu_patches.c,kPatches,FPS,type=4 value=&g_patchesFps max=3 names=kPatchesFps,needs,blocked,loader to publish OL_PATCHES_FPS_MAGIC_OFFSET,,,
+61,menu_patches.c,kPatches,Resolution (restart),type=4 value=&g_patchesResolution max=2 names=kPatchesResolution,needs,blocked,loader startup caller of patches_resolution_boot,,,
+62,menu_patches.c,kPatches,PS5 Pro preset (restart),type=4 value=&g_patchesProPreset max=2 names=kPatchesProPreset,needs,blocked,verified build/version gate,,,
+63,menu_patches.c,kPatches,Ultrawide (restart),type=4 value=&g_patchesUltrawide max=2 names=kPatchesUltrawide,needs,blocked,persisted boot bits 18/19,,,
+64,menu_patches.c,kPatches,Skip intro logos (restart),type=2 value=&g_patchesSkipLogos,needs,blocked,boot bit 20 consumed,,,
+65,menu_patches.c,kPatches,Weather fix,type=4 value=&g_patchesWeatherFix max=2 names=kPatchesWeather,needs,blocked,exclusive Weather/Classic/Off loader transition,,,
+66,menu_patches.c,kPatches,No Bloom,type=2 value=&g_patchesNoBloom,needs,blocked,verified VP_nobloom loader install/readback,,,
+67,menu_patches.c,kPatches,Freecam (R3 + Left),type=2 value=&g_patchesFreecam,needs,blocked,confirmed VP_freecam loader capability,,,
+68,menu_patches.c,kPatches,Lucia replaced by,type=4 value=&g_patchesLucia max=2 names=kPatchesLucia,needs,blocked,mutually exclusive VP_mandy / VP_vicky loader state,,,
+69,menu_patches.c,kPatches,"No clothing (restart, Down + R3)",type=2 value=&g_patchesNoClothing,needs,blocked,loader consumption of persisted boot bit 21,,,
+70,menu_patches.c,kPatches,Close game fix,type=2 value=&g_patchesCloseGameFix,needs,blocked,original-byte/readback validation of VP_closefix,,,
+71,menu_patches.c,kPatchesOverlay,FPS,type=2 value=&g_patchesOverlayFps,needs,blocked,independent render counter,,,
+72,menu_patches.c,kPatchesOverlay,Frame time (ms),type=2 value=&g_patchesOverlayFrameTime,needs,blocked,measured render interval,,,
+73,menu_patches.c,kPatchesOverlay,CPU temperature,type=2 value=&g_patchesOverlayCpu,needs,blocked,identified CPU sensor,,,
+74,menu_patches.c,kPatchesOverlay,GPU temperature,type=2 value=&g_patchesOverlayGpu,needs,blocked,independently identified GPU sensor,,,
+75,menu_patches.c,kPatchesOverlay,Fan speed,type=2 value=&g_patchesOverlayFan,needs,blocked,verified fan metric,,,
+76,menu_patches.c,kPatchesMission,Chapter 1,type=1 page=107 arg=1,needs,blocked,resolved names and status reads,,,
+77,menu_patches.c,kPatchesMission,Chapter 2,type=1 page=107 arg=2,needs,blocked,resolved names and status reads,,,
+78,menu_patches.c,kPatchesMission,Chapter 3,type=1 page=107 arg=3,needs,blocked,resolved names and status reads,,,
+79,menu_patches.c,kPatchesMission,Chapter 4,type=1 page=107 arg=4,needs,blocked,resolved names and status reads,,,
+80,menu_patches.c,kPatchesMission,Chapter 5,type=1 page=107 arg=5,needs,blocked,resolved names and status reads,,,
+81,menu_patches.c,kPatchesMission,Other missions,type=1 page=107,needs,blocked,resolved names and status reads,,,
+82,menu_patches.c,kPatchesMission,Replayed,type=5 text=none,needs,blocked,confirmed replayed-mission identity,,,
+83,menu_patches.c,kPatchesMission,Restore,type=0 action=72 arg=2,needs,blocked,validated replay transaction/restore preconditions,,,
+85,menu_vehsub.c,kVehsubPaint,"Paint types (pearl, flake)",type=1 page=41 arg=114,needs,blocked,generic Styles route exposes the same pearl/flake tokens,,,
+86,menu_vehsub.c,kVehsubPaint,Respray colours (by name),type=1 page=41 arg=115,needs,blocked,category/token comparison,,,
+87,menu_vehsub.c,kVehsubPaint,Wraps & liveries (gold),type=1 page=41 arg=84,needs,blocked,verified livery item replacement,,,
+88,menu_vehsub.c,kVehsubPaint,"Body trim (gold, carbon)",type=1 page=41 arg=116,needs,blocked,category hash and gold/carbon tokens,,,
+89,menu_vehsub.c,kVehsubExtras,Drift mode (low tyre grip),type=2 value=&g_vehsubDrift,partial,ported,,fun_vehicle,drift_tick,FunVehicle.test_fun_vehicle_rows
+90,menu_vehsub.c,kVehsubExtras,Car weapons (hold R3),type=4 value=&g_vehsubCarWeapons max=5 names=kVehsubCarWeapons,partial,ported,,fun_vehicle,weapons_tick,FunVehicle.test_fun_vehicle_rows
+91,menu_vehsub.c,kVehsubExtras,Hydraulics (L1 + stick),type=2 value=&g_vehsubHydraulics,partial,ported,,fun_vehicle,hydraulics_tick,FunVehicle.test_fun_vehicle_rows
+92,menu_vehsub.c,kVehsubExtras,Collision bomb,type=2 value=&g_vehsubCollisionBomb,partial,ported,,fun_vehicle,bomb_tick,FunVehicle.test_fun_vehicle_rows
+93,menu_vehsub.c,kVehsubExtras,"Trick (in a car, X runs it)",type=4 action=58 arg=513 value=&g_vehsubTrick max=6 names=kVehsubTrick,partial,ported,,fun_vehicle,trick_tick,FunVehicle.test_fun_vehicle_rows
+94,menu_vehsub.c,kVehsubExtras,Auto-drive to waypoint (driver),type=2 value=&g_vehsubAutoDrive,partial,ported,,fun_vehicle,drive_tick,FunVehicle.test_fun_vehicle_rows
+95,menu_vehsub.c,kVehsubExtras,R1 stunt (hold R1),type=4 value=&g_vehsubStunt max=4 names=kVehsubStunt,partial,ported,,fun_vehicle,stunt_tick,FunVehicle.test_fun_vehicle_rows
+96,menu_vehsub.c,kVehsubExtras,Spin,type=2 value=&g_vehsubSpin,partial,ported,,fun_vehicle,spin_tick,FunVehicle.test_fun_vehicle_rows
+97,menu_vehsub.c,kVehsubExtras,Carry nearest car,type=4 value=&g_vehsubCarry max=3 names=kVehsubCarry,partial,ported,,fun_vehicle,carry_tick,FunVehicle.test_fun_vehicle_rows
+98,menu_vehsub.c,kVehsubExtras,Last car: come to me,type=0 action=58 arg=534,partial,ported,,fun_vehicle,lastcar_tick,FunVehicle.test_fun_vehicle_rows
+99,menu_vehsub.c,kVehsubSpawnOptions,Aircraft spawn in the air,type=2 value=&g_vehsubAircraftAir,needs,blocked,aircraft class predicate,,,
+100,menu_vehsub.c,kVehsubSpawnOptions,Random style,type=2 value=&g_vehsubRandomStyle,needs,blocked,style timer target and eligible token pool,,,
+101,menu_vehsub.c,kVehsubSpawnOptions,Spawn customized,type=2 value=&g_vehsubSpawnCustom,needs,blocked,"timer consumer, category order and exclusion of XML restores",,,
+102,menu_vehsub.c,kVehsubFunny,Disguise,type=4 value=&g_vehsubDisguise max=11 names=kVehsubDisguise,needs,blocked,exact 12-index mapping,,,
+103,menu_vehsub.c,kVehsubFunny,Height (m),type=3 flags=2 value=&g_vehsubHeight min=-100 max=300 step=10,needs,blocked,argument units and reattachment,,,
+104,menu_vehsub.c,kVehsubFunny,Disguise my car,type=2 value=&g_vehsubDisguiseOn,needs,blocked,attach/release state machine,,,
+106,menu_fun.c,kFunChaos,Chaos mode,type=2 value=(int32_t*)&g_funChaosMode,needs,ported,,chaos_more,chaos_scheduler,Chaos.test_chaos_event_pick_interval_and_restore
+107,menu_fun.c,kFunChaos,Chaos every (s),type=3 value=(int32_t*)&g_funChaosEvery min=5 max=120 step=5,needs,ported,,chaos_more,chaos_scheduler,Chaos.test_chaos_interval_short_every_is_150_frames
+108,menu_fun.c,kFunChaos,Ped chaos,type=4 value=(int32_t*)&g_funPedChaos max=3 names=kFunPedChaos,needs,ported,,chaos_more,ped_pass,Chaos.test_ped_chaos_pass_only_on_30_frame_boundary_and_within_60m
+109,menu_fun.c,kFunChaos,Arm nearby peds,type=0 action=45 arg=1,needs,blocked,action 45/1 consumer,,,
+110,menu_fun.c,kFunChaos,Massacre,type=2 value=(int32_t*)&g_funMassacre,needs,ported,,chaos_more,massacre_blast,Chaos.test_massacre_saves_weather_and_blasts_a_ped_on_odd_beats
+111,menu_fun.c,kFunChaos,Waypoint blasts,type=4 value=(int32_t*)&g_funWaypointBlasts max=2 names=kFunWaypointBlasts,needs,ported,,chaos_more,waypoint_blast,Chaos.test_waypoint_blast_probes_ground_then_explodes
+112,menu_fun.c,kFunChaos,Lightning strike (aim),type=0 action=45 arg=2,needs,ported,,chaos_more,aim_strike,Chaos.test_aim_strike_miss_fails_and_hit_blasts
+113,menu_fun.c,kFunChaos,Lightning storm,type=2 value=(int32_t*)&g_funLightningStorm,needs,ported,,fun_storm,fun_storm_tick,Storm.test_strike_lane_shape
+114,menu_fun.c,kFunChaos,Zombie mode,type=2 value=(int32_t*)&g_funZombieMode,needs,blocked,ped create machine,,,
+115,menu_fun.c,kFunChaos,Zombies,type=3 value=(int32_t*)&g_funZombieCount min=1 max=24 step=1,needs,blocked,zombie lifecycle,,,
+116,menu_fun.c,kFunNearby,Strip nearest ped (30 m),type=0 action=52 arg=8,needs,blocked,resolve the nearest eligible ped,,,
+117,menu_fun.c,kFunNearby,Strip nearby peds,type=0 action=52 arg=11,needs,blocked,enumerate eligible peds and remove outfits,,,
+118,menu_fun.c,kFunNearby,Strip everyone (loop),type=2 value=(int32_t*)&g_funStripLoop,needs,blocked,bounded outfit update cycle,,,
+119,menu_fun.c,kFunInsanity,Pinball mode,type=2 value=(int32_t*)&g_funPinballMode,needs,blocked,hit source,,,
+120,menu_fun.c,kFunInsanity,Blood & gore,type=4 value=(int32_t*)&g_funBloodGore max=2 names=kFunBloodGore,needs,blocked,owned decal roster,,,
+121,menu_fun.c,kFunWorld,No gravity (nearby),type=2 value=(int32_t*)&g_funNoGravity,needs,blocked,identity-checked per-entity gravity snapshots,,,
+122,menu_fun.c,kFunWorld,Meteor shower,type=2 value=(int32_t*)&g_funMeteorShower,connected,ported,,spawn_moving,spawn_moving_meteor,SpawnMovingTest.test_meteor_uses_first_model_and_keeps_the_position
+123,menu_fun.c,kFunWorld,Money rain,type=2 value=(int32_t*)&g_funMoneyRain,connected,ported,,spawn_moving,spawn_moving_money,SpawnMovingTest.test_money_rain_position_and_model
+124,menu_fun.c,kFunWorld,Black hole,type=2 value=(int32_t*)&g_funBlackHole,needs,blocked,entity eligibility and force dispatch,,,
+125,menu_fun.c,kFunWorld,Black hole strength,type=3 value=(int32_t*)&g_funBlackHoleStrength min=1 max=10 step=1,needs,blocked,verified base/step formula,,,
+126,menu_fun.c,kFunWorld,Black hole follows aim,type=2 value=(int32_t*)&g_funBlackHoleAim,needs,blocked,"camera ray, miss fallback and smoothing",,,
+127,menu_fun.c,kFunAlien,Fly UFO,type=2 value=(int32_t*)&g_funFlyUfo,needs,blocked,spawn and flight state machine,,,
+128,menu_consumables.c,kConsFood,Hors d'Oeuvres,type=0 action=61,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Bam's Buns,type=0 action=61 arg=1,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Granola Bar,type=0 action=61 arg=2,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Candybox Milk Chocolate,type=0 action=61 arg=3,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Meteorite Bar,type=0 action=61 arg=4,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Angel-Os,type=0 action=61 arg=5,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Muesli,type=0 action=61 arg=6,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Bocadillos Chips,type=0 action=61 arg=7,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Flaming O's Chili Chips,type=0 action=61 arg=8,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Maize Balls,type=0 action=61 arg=9,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Phat Chips,type=0 action=61 arg=10,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Quads Chips,type=0 action=61 arg=11,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Belial Hot Sauce (inventory),type=0 action=61 arg=12,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Glazed Donut,type=0 action=61 arg=13,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Empanada,type=0 action=61 arg=14,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Fuel Tank Protein Bar,type=0 action=61 arg=15,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Throb Protein Bar,type=0 action=61 arg=16,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Apple,type=0 action=61 arg=17,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Hot Dog,type=0 action=61 arg=18,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Mac and Cheese,type=0 action=61 arg=19,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Cheese Pasta,type=0 action=61 arg=20,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsFood,Sandwich,type=0 action=61 arg=21,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Barracho Beer,type=0 action=61 arg=22,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Dreich Pilsner,type=0 action=61 arg=23,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Lavazas Beer,type=0 action=61 arg=24,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Logger Beer,type=0 action=61 arg=25,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Patriot Beer,type=0 action=61 arg=26,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Pindayho Beer,type=0 action=61 arg=27,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Pisswasser Pilsner,type=0 action=61 arg=28,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Stronzo Beer,type=0 action=61 arg=29,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Pisswasser Can,type=0 action=61 arg=30,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Pisswasser 6-Pack,type=0 action=61 arg=31,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Patriot 6-Pack,type=0 action=61 arg=32,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Logger 6-Pack,type=0 action=61 arg=33,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Barracho 6-Pack,type=0 action=61 arg=34,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Lavazas 6-Pack,type=0 action=61 arg=35,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Pindayho 6-Pack,type=0 action=61 arg=36,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Protein Shake,type=0 action=61 arg=37,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Champagne,type=0 action=61 arg=38,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,La Nuit Etoilee Champagne,type=0 action=61 arg=39,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Coffee (Mug),type=0 action=61 arg=40,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Coffee (Low),type=0 action=61 arg=41,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Coffee (Low 2),type=0 action=61 arg=42,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Coffee (Mid),type=0 action=61 arg=43,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Coffee (High),type=0 action=61 arg=44,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Coffee Grounds,type=0 action=61 arg=45,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Sprunk Fuel Soda,type=0 action=61 arg=46,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Smoothie,type=0 action=61 arg=47,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Blitz Berry Smoothie,type=0 action=61 arg=48,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Blitz Green Smoothie,type=0 action=61 arg=49,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Soda Bottle,type=0 action=61 arg=50,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,eCola Soda,type=0 action=61 arg=51,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Sprunk Soda,type=0 action=61 arg=52,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Mr Enigma Soda,type=0 action=61 arg=53,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Fizzazz Soda,type=0 action=61 arg=54,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,CBD Soda,type=0 action=61 arg=55,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Raine Water,type=0 action=61 arg=56,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Macbeth Whiskey,type=0 action=61 arg=57,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsDrinks,Red: Crimson Harlot,type=0 action=61 arg=58,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,First Aid Kit,type=0 action=61 arg=59,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Trauma Kit,type=0 action=61 arg=60,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Adrenaline,type=0 action=61 arg=61,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Zombix,type=0 action=61 arg=62,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Energy Bar,type=0 action=61 arg=63,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Vitality Manifestick,type=0 action=61 arg=64,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Pure Manifestick,type=0 action=61 arg=65,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsMedical,Body Armor,type=0 action=61 arg=66,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Ammo Pack,type=0 action=61 arg=67,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Explosives Pack,type=0 action=61 arg=68,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Cigarettes,type=0 action=61 arg=69,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Macizo Cigar,type=0 action=61 arg=70,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Driip Vape,type=0 action=61 arg=71,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Joint,type=0 action=61 arg=72,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Coke Baggie,type=0 action=61 arg=73,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Pet Snacks x10 (inventory),type=0 action=61 arg=74,needs,blocked,consumable spawn path in game code,,,
+128,menu_consumables.c,kConsOther,Veterinary Pills,type=0 action=61 arg=75,needs,blocked,consumable spawn path in game code,,,
+129,menu_playermodel.c,kPmOptions,Favorite current model,type=0 action=52 arg=40,needs,blocked,round-trip-safe outfits.cfg writer,,,
+130,menu_playermodel.c,kPmOptions,Lock outfit,type=2 value=&g_pmLockOutfit,needs,blocked,wardrobe snapshot/reapply engine,,,
+131,menu_playermodel.c,kPmOptions,"Keep look, allow accessories",type=2 value=&g_pmKeepLook,needs,blocked,validated accessory mask,,,
+132,menu_playermodel.c,kPmOptions,Keep weapons on model change,type=2 value=&g_pmKeepWeapons,needs,blocked,weapon capture and restore ordering,,,
+133,menu_playermodel.c,kPmOptions,Animal attack (R2),type=2 value=&g_pmAnimalAttack,needs,blocked,animal-only R2 gate,,,
+134,menu_playermodel.c,kPmOptions,Use Lucia's animations,type=2 value=&g_pmLuciaAnims,needs,blocked,verified animation-set resolver/write,,,
+135,menu_playermodel.c,kPmOptions,Use Jason's animations,type=2 value=&g_pmJasonAnims,needs,blocked,verified animation-set resolver/write,,,
+136,menu_playermodel.c,kPmPresets,Save current outfit here,type=0 action=52 arg=1,needs,blocked,appearance snapshot field layout,,,
+137,menu_playermodel.c,kPmPresets,"Load (model, then outfit)",type=0 action=52 arg=2,needs,blocked,model completion detection,,,
+138,menu_playermodel.c,kPmPresets,Naked (take off all clothes),type=0 action=52 arg=4,needs,blocked,one-way wardrobe clear call,,,
+139,menu_playermodel.c,kPmPresets,Random outfit,type=0 action=52 arg=6,needs,blocked,wardrobe registry traversal,,,
+140,menu_playermodel.c,kPmPresets,Remove tattoos,type=0 action=52 arg=14,needs,blocked,verified tattoo item lookup,,,
+141,menu_playermodel.c,kPmPresets,Undo last change,type=0 action=52 arg=5,needs,blocked,pre-change slot-20 snapshot,,,
+142,menu_playermodel.c,kPmPresets,Random outfit for nearest ped,type=0 action=52 arg=7,needs,blocked,wardrobe apply ABI,,,
+143,menu_playermodel.c,kPmPresets,Remove tattoos of nearest ped,type=0 action=52 arg=13,needs,blocked,tattoo remove ABI,,,
+144,menu_playermodel.c,kPmJason,Load this slot on Jason,type=0 action=52 arg=20,needs,blocked,slot load state machine and target-ped selection,,,
+145,menu_playermodel.c,kPmLucia,Load this slot on Lucia,type=0 action=52 arg=21,needs,blocked,slot load state machine and target-ped selection,,,
+146,menu_playermodel.c,kPmSoftSwap,Lucia plays as this model,type=2 value=&g_pmLuciaPlays,needs,blocked,soft-swap lifecycle,,,
+147,menu_playermodel.c,kPmSoftSwap,Jason plays as this model,type=2 value=&g_pmJasonPlays,needs,blocked,soft-swap lifecycle,,,
+148,menu_playermodel.c,kPmSoftSwap,Keep the model's walk & voice,type=2 value=&g_pmKeepWalkVoice,needs,blocked,model-info copy lifetime,,,
+149,menu_viceonline.c,kViceOnline,Use console name,type=0 action=57 arg=4,needs,blocked,call from viceonline_menu.c case 4,,,
+150,menu_viceonline.c,kViceOnlineOptions,Host the world,type=2 value=&g_voHostWorld,needs,blocked,role transition plus authority,,,
+151,menu_viceonline.c,kViceOnlineOptions,Sync area (peds + traffic),type=2 value=&g_voSyncArea,needs,blocked,encode/decode and lifecycle for mirrored peds and vehicles,,,
+152,menu_viceonline.c,kViceOnlineOptions,Shared world up to (m),type=3 value=&g_voSharedRadius min=100 max=1000 step=50,needs,blocked,radius consumer and out-of-range retirement,,,
+153,menu_viceonline.c,kViceOnlineOptions,Friendly fire,type=2 value=&g_voFriendlyFire,needs,blocked,verified damage event/ownership gate,,,
+154,menu_viceonline.c,kViceOnlineOptions,Show name tag,type=2 value=&g_voNameTag,needs,blocked,world-to-screen head projection,,,
+155,menu_viceonline.c,kViceOnlineOptions,Status bar (top of the screen),type=2 value=&g_voStatusBar,needs,blocked,status/ping colour consumer,,,
+156,menu_viceonline.c,kViceOnlineOptions,Debug overlay,type=2 value=&g_voDebugOverlay,needs,blocked,packet age/ghost-error/RTT fields,,,
+157,menu_viceonline.c,kViceOnlineOptions,Sync engine (set by the session),type=2 value=&g_voSyncEngine,needs,blocked,ownership of the session-controlled value,,,
+158,menu_self.c,kSelf,First person (on foot),type=2 value=&g_selfFirstPerson,needs,ported,,self_camera,self_camera_tick,Camera.test_phase_3_applies_third_to_first
+159,menu_self.c,kSelfHealth,Infinite focus,type=2 value=&g_selfInfFocus,needs,blocked,console run,,,
+160,menu_self.c,kSelfHealth,Focus on any model,type=2 value=&g_selfFocusAny,needs,blocked,menu-internal object lookup,,,
+161,menu_self.c,kSelfMove,Super run,type=2 value=&g_selfSuperRun,needs,ported,,self_move,self_move_tick,SelfMove.test_happy_path_pins_every_address_lane_and_constant
+162,menu_self.c,kSelfMove,Run speed,type=4 value=&g_selfRunSpeed max=3 names=kSelfRunSpeed,needs,ported,,self_move,self_move_tick,SelfMove.test_run_speed_scale_and_dt_choice
+163,menu_self.c,kSelfAbilities,"Superman (R1 up, L1 down, L3 fast)",type=2 value=&g_selfSuperman,needs,blocked,pose id word,,,
+164,menu_self.c,kSelfAbilities,Fast swim,type=4 value=&g_selfFastSwim max=3 names=kSelfFastSwim,needs,ported,,self_swim,self_swim_tick,Swim.test_free_swim_step_probe_and_place
+165,menu_self.c,kSelfAbilities,Ghost rider,type=2 value=&g_selfGhostRider,needs,blocked,vehicle check,,,
+166,menu_self.c,kSelfAbilities,"Hulk: god, jump, punch",type=2 value=&g_selfHulk,needs,blocked,punch consumers,,,
+167,menu_self.c,kSelfStealth,Undetectable (NPCs and police can't see you),type=2 value=&g_selfUndetectable,needs,ported,,self_stealth,self_stealth_tick,Stealth.test_arm_sends_flag_get_ignore_once_and_ignore_player
+168,menu_self.c,kSelfPossess,Forcefield,type=4 value=&g_selfForcefield max=3 names=kSelfForcefield,needs,blocked,target filters and separate Push/Destroy branches,,,
+169,menu_self.c,kSelfPossess,Possess radius (m),type=3 value=&g_selfPossessRadius min=10 max=500 step=10,needs,ported,,self_possess,possess_radius,SelfPossess.test_slider_clamps_to_the_v06_bounds_10_and_500
+170,menu_self.c,kSelfPossess,Possess nearest ped,type=0 action=50 arg=1,needs,ported,,self_possess,possess_nearest,SelfPossess.test_dead_nearest_is_skipped_and_alive_is_possessed
+171,menu_self.c,kSelfPossess,Return to my character,type=0 action=50 arg=2,needs,ported,,self_possess,possess_return,SelfPossess.test_return_swaps_back_to_the_original_and_clears_the_latch
+172,menu_self.c,kSelfPossess,Hold Square to possess,type=2 value=&g_selfHoldSquare,needs,blocked,game-side Square hold threshold,,,
+173,menu_self.c,kSelfPossess,Clone yourself,type=0 action=50 arg=3,needs,blocked,clone creation ABI,,,
+174,menu_self.c,kSelfPossess,Delete clones,type=0 action=50 arg=4,needs,blocked,cleanup limited to still-valid handles,,,
+175,menu_self.c,kSelfLook,Stance,type=4 value=&g_selfStance max=2 names=kSelfStance,needs,blocked,byte write primitive,,,
+176,menu_self.c,kSelfFlight,Walk on,type=4 value=&g_selfWalkOn max=2 names=kSelfWalkOn,needs,ported,,self_air,self_air_surface_tick,Air.test_surface_mode_entry_and_per_tick
+177,menu_self.c,kSelfFlight,Magic carpet (air + board),type=2 value=&g_selfMagicCarpet,needs,blocked,board model/attach/detach lifecycle,,,
+178,menu_self.c,kSelfFlight,Jetpack (Superman keys),type=2 value=&g_selfJetpack,needs,ported,,self_air,self_air_jetpack_tick,Air.test_jetpack_flight_call_sequence
+179,menu_self.c,kSelfFlight,"Smash (lift, then slam)",type=0 action=58 arg=260,needs,blocked,exact lift/slam velocity constants,,,
+180,menu_self.c,kSelfFlight,Psychokinesis (cars float round me),type=2 value=&g_selfPsychokinesis,needs,ported,,self_air,self_air_psychokinesis_tick,Air.test_pk_float_loop_calls
+181,menu_self.c,kSelfFlight,Throw the floating cars,type=0 action=58 arg=265,needs,ported,,self_air,self_air_throw_request,Air.test_throw_request_sets_the_flag_only
+182,menu_self.c,kSelfFlight,Sink in water (infinite breath),type=2 value=&g_selfSinkWater,needs,ported,,self_air,self_air_sink_tick,Air.test_sink_clear_water_places_one_step_down
+183,menu_bodyguard.c,kBodyguard,Type weapon name for guards,type=0 action=53 arg=6,needs,ported,,bodyguard_more,guard_weapon_text,BodyguardMore.test_type_weapon_for_guards
+184,menu_bodyguard.c,kBodyguardAnimations,Type animation (dict clip),type=0 action=53 arg=3,needs,ported,,bodyguard_more,typed_request,BodyguardMore.test_type_animation
+185,menu_bodyguard.c,kBodyguardAnimations,Type facial animation (dict clip),type=0 action=53 arg=4,needs,ported,,bodyguard_more,face_request,BodyguardMore.test_type_facial_animation
+186,menu_bodyguard.c,kBodyguardConvoy,Add nearest empty car,type=0 action=74 arg=1,needs,ported,,bodyguard_more,convoy_nearest,BodyguardMore.test_add_nearest_empty_car
+187,menu_bodyguard.c,kBodyguardConvoy,Add my car (I take another),type=0 action=74 arg=2,needs,ported,,bodyguard_more,convoy_mine,BodyguardMore.test_add_my_car_and_full_convoy
+188,menu_bodyguard.c,kBodyguardConvoy,Remove convoy cars,type=0 action=74 arg=3,needs,ported,,bodyguard_more,convoy_remove,BodyguardMore.test_remove_convoy_cars
+189,menu_bodyguard.c,kBodyguardAttackers,Spawn attackers,type=0 action=58 arg=2049,needs,ported,,bodyguard_attack2,ba2_attacker_setup,Attack2.test_spawn_attackers_job
+190,menu_bodyguard.c,kBodyguardAttackers,Vehicle attackers,type=4 action=58 arg=2058 value=&g_bodyguard.vehicle_attackers max=1 names=kVehicleAttackers,needs,blocked,group-8 vehicle/driver pairing,,,
+191,menu_bodyguard.c,kBodyguardAttackers,Clone of me as,type=4 action=58 arg=2051 value=&g_bodyguard.clone_as max=2 names=kCloneAs,needs,blocked,clone model/appearance transfer,,,
+192,menu_bodyguard.c,kBodyguardAttackers,Passengers in my car,type=0 action=58 arg=2059,needs,ported,,bodyguard_attack2,bodyguard_attack2_action,Attack2.test_passengers
+193,menu_bodyguard.c,kBodyguardAttackers,Sentry here,type=0 action=58 arg=2060,needs,ported,,bodyguard_attack2,post_create,Attack2.test_sentry
+194,menu_bodyguard.c,kBodyguardOtherPeds,Pet,type=4 action=58 arg=2061 value=&g_bodyguard.pet max=2 names=kPet,needs,ported,,bodyguard_more,pet_setup,BodyguardMore.test_pet_spawn_per_choice
+195,menu_bodyguard.c,kBodyguardOtherPeds,Chauffeur to waypoint,type=4 action=58 arg=2062 value=&g_bodyguard.chauffeur max=2 names=kChauffeur,needs,blocked,"console verification of ped start, seats and drive",,,
+196,menu_bodyguard.c,kBodyguardOtherPeds,Dismiss chauffeur,type=0 action=58 arg=2063,needs,ported,,bodyguard_more,bodyguard_more_action,BodyguardMore.test_dismiss_and_delete
+197,menu_bodyguard.c,kBodyguardPlayerActions,Become nearest animal,type=0 action=58 arg=2065,needs,ported,,bodyguard_more,become_animal,BodyguardMore.test_become_nearest_animal
+198,menu_bodyguard.c,kBodyguardPlayerActions,"Tennis swing (+racket, saved)",type=0 action=58 arg=2067,needs,ported,,bodyguard_more,tennis,BodyguardMore.test_tennis_swing

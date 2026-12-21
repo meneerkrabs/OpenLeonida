@@ -1,0 +1,132 @@
+"""One v0.6 contract per menu row, plus regression tests for the gate itself."""
+import asyncio
+import csv
+import os
+import re
+import unittest
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if __package__:
+    from . import v06_parity as parity
+else:
+    import v06_parity as parity
+
+
+FIXTURE = Path(__file__).parent / "data" / "v06_rows.csv"
+with FIXTURE.open(encoding="utf-8", newline="") as f:
+    ROWS = list(csv.DictReader(f))
+
+
+class GateTests(unittest.TestCase):
+    def test_report_includes_zero_counts_and_failures(self):
+        report = parity.summary([dict(status="blocked", table="kDemo")], False)
+        self.assertIn("FAIL", report)
+        self.assertIn("| 0 | 1 | 0 | 1 |", report)
+
+    def test_missing_host_case_is_red(self):
+        broken = [{"module": "self_camera", "case": "Camera.test_nonexistent_example"}]
+        self.assertIn("self_camera", asyncio.run(parity.run_hosts(broken)))
+
+    def test_handler_is_required_even_with_a_passing_host_suite(self):
+        item = parity.Item("kExample", "Switch", "type=2", "needs", "needs confirmation")
+        row = dict(table=item.table, label=item.label, binding=item.binding, status="ported",
+                   marker=item.marker, reason="", module="foo", handler="tick", case="Foo.test_tick")
+        parity.check_row(row, [item], {"foo": {"tick"}})
+        with self.assertRaisesRegex(AssertionError, "no definition"):
+            parity.check_row(row, [item], {"foo": {"other"}})
+
+    def test_bad_inventory_or_source_is_red(self):
+        item = parity.Item("kExample", "Launch", "type=0 action=55 arg=6", "needs",
+                           "/* effect: needs a producer */")
+        row = dict(table=item.table, label=item.label, binding=item.binding,
+                   marker=item.marker, status="blocked", reason="a producer",
+                   module="", handler="", case="")
+        parity.check_row(row, [item], {})
+        for change in (dict(label="Gone"), dict(table="Wrong"), dict(binding="type=0"),
+                       dict(reason=""), dict(reason="something else"), dict(status="open"),
+                       dict(status="ported"), dict(marker="connected")):
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                parity.check_row({**row, **change}, [item], {})
+        with self.assertRaises(AssertionError):
+            parity.check_row(row, [item, item], {})
+
+    def test_prototypes_and_comments_are_not_handlers(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "module.c"
+            path.write_text("void prototype(void); /* int fake(void) { return 1; } */\n"
+                            "static int live(void) { return 1; }\n", encoding="utf-8")
+            self.assertEqual(parity.functions(path), {"live"})
+
+    def test_only_active_initializers_and_their_own_annotations_count(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "menu_sample.c"
+            path.write_text('''
+#include "tables.h"
+/* effect: needs ... is not itself a row. */
+const MenuItem kExample[] = {
+    /* effect: needs a producer */
+    {0, 0, 55, 0, 6, "Launch"},
+#if 0
+    {.type = 0, .label = "Disabled"},
+#endif
+    /* {.type = 0, .label = "Commented"}, */
+    {.type = 2, .label = "Switch"}, /* effect: open missing consumer */
+};
+''', encoding="utf-8")
+            items = parity.read_table(path)
+            self.assertEqual([(i.table, i.label, i.marker) for i in items], [
+                ("kExample", "Launch", "needs"), ("kExample", "Switch", "open")])
+            self.assertIn("action=55", items[0].binding)
+            self.assertIn("arg=6", items[0].binding)
+
+
+class MenuRows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sources = {r["file"] for r in ROWS}
+        cls.tables = {}
+        for path in (parity.SRC / "tables").glob("menu_*.c"):
+            if path.name in sources or re.search(r"effect:\s*(needs|open)\b|v06-parity", path.read_text()):
+                cls.tables[path.name] = parity.read_table(path)
+        cls.failures = asyncio.run(parity.run_hosts(ROWS))
+        cls.definitions = {m: parity.functions(parity.SRC / f"{m}.c")
+                           for m in {r["module"] for r in ROWS if r["module"]}}
+
+    def test_inventory_is_complete(self):
+        refs = Counter(int(r["ref"]) for r in ROWS)
+        # Four old scanner hits were introductory comments, not MenuItems.
+        baseline = set(range(1, 199)) - {10, 59, 84, 105}
+        self.assertEqual({n for n in refs if n <= 198}, baseline)
+        self.assertEqual({n: count for n, count in refs.items() if count > 1}, {128: 76})
+        keys = {(r["file"], r["table"], r["label"]) for r in ROWS}
+        self.assertEqual(len(keys), len(ROWS), "duplicate fixture key")
+        marked = {(file, i.table, i.label) for file, items in self.tables.items() for i in items
+                  if i.marker in {"needs", "partial", "open"} or "v06-parity" in i.note}
+        self.assertFalse(marked - keys, f"untracked menu rows: {sorted(marked - keys)}")
+
+
+def row_test(row):
+    def test(self):
+        parity.check_row(row, self.tables[row["file"]], self.definitions)
+        if row["module"] in self.failures:
+            self.fail(f"host suite {row['module']} failed:\n{self.failures[row['module']]}")
+    return test
+
+
+for entry in ROWS:
+    name = "test_{ref}_{table}_{label}".format(**entry)
+    method = re.sub(r"\W+", "_", name)
+    if hasattr(MenuRows, method):
+        raise ValueError(f"duplicate test name: {method}")
+    setattr(MenuRows, method, row_test(entry))
+
+
+if __name__ == "__main__":
+    result = unittest.main(exit=False).result
+    if os.environ.get("V06_REPORT"):
+        report = parity.summary(ROWS, result.wasSuccessful())
+        Path(os.environ["V06_REPORT"]).write_text(report, encoding="utf-8")
+        print(report)
+    raise SystemExit(not result.wasSuccessful())
