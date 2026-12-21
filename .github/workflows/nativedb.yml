@@ -1,0 +1,42 @@
+name: Native DB
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/nativedb.yml'
+      - 'tools/check_nativedb.py'
+      - 'tools/game/native_handlers.tsv'
+      - 'tools/romp/sdk-native-table/**'
+      - 'tools/romp/sdk-*/data/native_table.tsv'
+      - 'tools/romp/sdk-*/tools/gen_native_table.py'
+      - 'tools/romp/sdk-*/src/ol_native_table_data.c'
+      - 'tools/romp/sdk-*/tests/generator_test.py'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch pinned native indexes
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 --max-time 45 -o gta6_natives.json \
+            https://gta6.gg/wp-content/uploads/gta6gg-natives/index-20261129-0653901f-r2.json
+          curl -fsSL --retry 3 --max-time 45 -o natives.1.0.2.1.json \
+            https://raw.githubusercontent.com/letilav0/VISE/f0e28445c64387e5fc266a31fc62cb4092ddb3ea/profiles/natives.1.0.2.1.json
+      - name: Verify offline DB snapshot, regenerate and diff tables
+        run: python3 tools/check_nativedb.py "$RUNNER_TEMP"
+      - name: Test SDK generators
+        run: |
+          python3 tools/romp/sdk-integratie/tests/generator_test.py
+          python3 tools/romp/sdk-plugin2/tests/generator_test.py
