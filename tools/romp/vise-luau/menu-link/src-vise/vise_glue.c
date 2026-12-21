@@ -336,5 +336,7 @@ void ol_vise_tick(void)
 	s_last_ms = now;
 	if (dt > 1.0) dt = 1.0; /* na laadscherm of pauze geen sprong */
 	ps5_vise_host_run_ticks(&s_host, dt);
+	{ unsigned st = 0; unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
+	  if (c) { if (ol_vise_manager_status(&st) == VISE_OK) { uint32_t v = (uint32_t)st; __builtin_memcpy(c + 0x1a0, &v, 4); } } }
 	scripts_fs_tick();
 }
