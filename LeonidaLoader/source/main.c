@@ -100,11 +100,6 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
-/* Luau/libc-heap: 1 MiB via dbg_alloc_hinted, met als hint de pagina direct na de ctrl-page
- * (0x9200004000); de gewone dbg_alloc faalt op de console na drie successen. Pointer en grootte
- * gaan naar het CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). */
-#define LIBC_HEAP_SIZE (1u * 1024u * 1024u)
-#define LIBC_HEAP_HINT (CTRL_ADDR + CTRL_PAGE_SIZE)
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
@@ -398,14 +393,9 @@ struct control_init {
 	uint64_t hud;           /* +0x100 find_hud() */
 	uint32_t pad_status;    /* +0x108 written by the menu at run time */
 	uint32_t visual_magic;  /* +0x10c LEONIDA_VISUAL_MAGIC once the visual_sites pages are writable */
-	uint8_t pad110[0x70];    /* +0x110..0x17f: tramp-teller, mark, watchdogs (main.c/bridge.c) */
-	uint64_t libc_heap;      /* +0x180 Luau/libc-heap (in de image-allocatie), voor ol_libc_set_arena */
-	uint64_t libc_heap_size; /* +0x188 grootte in bytes */
-	uint8_t pad190[0x90];    /* +0x190..0x20f */
+	uint8_t pad110[0x110];
 };
 _Static_assert(sizeof(struct control_init) == 0x220, "control block");
-_Static_assert(offsetof(struct control_init, libc_heap) == 0x180, "libc_heap offset");
-_Static_assert(offsetof(struct control_init, libc_heap_size) == 0x188, "libc_heap_size offset");
 
 static void put64(uint64_t addr, uint64_t v)
 {
@@ -769,9 +759,6 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
-	/* CMD_PROC_ALLOC faalt op de console na drie successen (tramp, ext, image). De Luau/libc-heap
-	 * (1 MiB) en de ctrl-page gaan daarom via dbg_alloc_hinted: ctrl op CTRL_ADDR, de heap met als
-	 * hint de pagina direct na de ctrl-page (0x9200004000); die hint is verder vrij in de repo. */
 	uint64_t tramp = 0, ext = 0, image = 0;
 	for (int i = 0; i < 3; ++i) {
 		uint64_t a = dbg_alloc(PID, 0x4000);
@@ -786,22 +773,16 @@ int main(void)
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext) { image = a; break; }
 	}
 	uint64_t ctrl = dbg_alloc_hinted(PID, CTRL_ADDR, CTRL_PAGE_SIZE);
-	uint64_t libc_heap = dbg_alloc_hinted(PID, LIBC_HEAP_HINT, LIBC_HEAP_SIZE);
 
-	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx ctrl 0x%lx", image, tramp, ext, libc_heap, ctrl);
+	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx ctrl 0x%lx", image, tramp, ext, ctrl);
 	LOG(msg);
-	if (!image || !tramp || !ext || !libc_heap) {
+	if (!image || !tramp || !ext) {
 		LOG("alloc failed");
 		return 3;
 	}
 	if (ctrl != CTRL_ADDR) {
 		LOG("control page did not land at 0x9200000000 - cannot continue");
 		return 4;
-	}
-	if (libc_heap < 0x4000 || (libc_heap & 0x3fff) ||
-	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + LIBC_HEAP_SIZE > CTRL_ADDR)) {
-		LOG("heap allocation invalid - not patching");
-		return 5;
 	}
 	if (tramp > 0x7f000000) { /* the hooked call site must reach it with a rel32 */
 		LOG("trampoline out of rel32 reach");
@@ -812,7 +793,6 @@ int main(void)
 		return 5;
 	}
 	(void)dbg_protect(PID, image, image_size);
-	(void)dbg_protect(PID, libc_heap, LIBC_HEAP_SIZE);
 	(void)dbg_protect(PID, tramp, 0x4000);
 
 	/* Unlock the eboot text pages holding the menu's post-effect toggle sites (visual_sites.h), one
@@ -866,8 +846,6 @@ int main(void)
 	cb.usleep = fn_usleep;
 	cb.image = image;
 	cb.image_size = image_size;
-	cb.libc_heap = libc_heap;
-	cb.libc_heap_size = LIBC_HEAP_SIZE;
 	cb.orig_pad_cb = rd64(GAME_PAD_CALLBACK_SLOT);
 	cb.orig_acquire = GAME_ONACQUIRE_ORIG;
 	cb.hud = hud;
