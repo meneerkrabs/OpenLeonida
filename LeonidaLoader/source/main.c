@@ -101,14 +101,14 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
-/* Luau/libc-heap: 1 MiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+/* Luau/libc-heap: 512 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
  * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
  * daarna via dbg_alloc_hinted naar CTRL_ADDR (4 allocaties totaal). Pointer+grootte in het CTRL-page
- * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). 512 KiB bleek te krap: Luau met
- * openlibs+bindings gebruikt ~430 KiB, plus de 64 KiB fs-leesbuffer en menu-buffers liep de arena
- * tijdens luaL_sandboxthread vol (OOM-terugval in prepare). 2 MiB liet dbg_alloc zelf falen
- * (image+heap ~4,8 MiB); 1 MiB past wel en geeft ruime marge. */
-#define LIBC_HEAP_SIZE (1u * 1024u * 1024u) /* 0x100000 */
+ * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). De debug-arena levert alleen lage
+ * VA onder de game-image (max ~0x318000 samen: 0x310000 past, 0x320000+ en een tweede groot blok
+ * weigeren); daarom blijft dit één blok van 512 KiB en geeft de menu-glue de 64 KiB fs-leesbuffer
+ * vrij vóór de Luau-load, zodat openlibs/bindings/sandbox binnen de arena passen. */
+#define LIBC_HEAP_SIZE (512u * 1024u) /* 0x80000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
@@ -934,10 +934,9 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
-	/* Image en Luau/libc-heap als aparte dbg_alloc-blokken: één blok van image_size + heap
-	 * (3,7-4,8 MiB) weigerde de debugserver (IMAGE 0x0, alloc failed), terwijl 0x310000 eerder
-	 * nog paste. De ctrl-page gaat via dbg_alloc_hinted op CTRL_ADDR (5 allocaties totaal). */
-	uint64_t tramp = 0, ext = 0, image = 0, heap = 0;
+	/* Image en Luau/libc-heap (512 KiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
+	 * image_size. De ctrl-page gaat daarna via dbg_alloc_hinted op CTRL_ADDR (4 allocaties totaal). */
+	uint64_t tramp = 0, ext = 0, image = 0;
 	for (int i = 0; i < 3; ++i) {
 		uint64_t a = dbg_alloc(PID, 0x4000);
 		if (a >= 0x4000 && !(a & 0xfff)) { tramp = a; break; }
@@ -947,27 +946,15 @@ int main(void)
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp) { ext = a; break; }
 	}
 	for (int i = 0; i < 3; ++i) {
-		uint64_t a = dbg_alloc(PID, image_size);
+		uint64_t a = dbg_alloc(PID, (uint64_t)image_size + LIBC_HEAP_SIZE);
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext) { image = a; break; }
 	}
-	/* Heap in een eigen hinted dbg_alloc op een vrije hoge VA-plek: plain dbg_alloc (de arena)
-	 * weigerde 1 MiB en raakte daarna uit de pas (garbage-replies), terwijl de image-alloc van
-	 * 2,6 MiB wel slaagde. Hinted omzeilt de arena en werkt aantoonbaar voor de ctrl-page. */
-	uint32_t libc_heap_size = 0;
-	for (int i = 0; i < 3; ++i) {
-		uint64_t a = dbg_alloc_hinted(PID, CTRL_ADDR + 0x1000000ull, LIBC_HEAP_SIZE);
-		int ok = a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext && a != image &&
-		         !(image && a < image + image_size && a + LIBC_HEAP_SIZE > image) &&
-		         !(a < CTRL_ADDR + CTRL_PAGE_SIZE && a + LIBC_HEAP_SIZE > CTRL_ADDR);
-		LOG3("heap hinted hi/lo/ok", (uint32_t)(a >> 32), (uint32_t)a, (uint32_t)ok);
-		if (ok) { heap = a; libc_heap_size = LIBC_HEAP_SIZE; break; }
-	}
 	uint64_t ctrl = dbg_alloc_hinted(PID, CTRL_ADDR, CTRL_PAGE_SIZE);
-	uint64_t libc_heap = heap;
+	uint64_t libc_heap = image ? image + image_size : 0;
 
-	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx size 0x%x ctrl 0x%lx", image, tramp, ext, libc_heap, libc_heap_size, ctrl);
+	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx ctrl 0x%lx", image, tramp, ext, libc_heap, ctrl);
 	LOG(msg);
-	if (!image || !tramp || !ext || !ctrl || !heap) {
+	if (!image || !tramp || !ext || !ctrl) {
 		LOG("alloc failed");
 		return 3;
 	}
@@ -975,8 +962,8 @@ int main(void)
 		LOG("control page did not land at 0x9200000000 - cannot continue");
 		return 4;
 	}
-	if ((libc_heap & 0xfff) ||
-	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + libc_heap_size > CTRL_ADDR)) {
+	if (libc_heap != image + image_size || (libc_heap & 0x3fff) ||
+	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + LIBC_HEAP_SIZE > CTRL_ADDR)) {
 		LOG("heap allocation invalid - not patching");
 		return 5;
 	}
@@ -988,8 +975,7 @@ int main(void)
 		LOG("trampoline allocation invalid - not patching");
 		return 5;
 	}
-	if (!dbg_protect_range(PID, image, image_size)) LOG("warn: image protect failed");
-	(void)dbg_protect_range(PID, libc_heap, libc_heap_size);
+	if (!dbg_protect_range(PID, image, image_size + LIBC_HEAP_SIZE)) LOG("warn: image protect failed");
 	(void)dbg_protect_range(PID, ctrl, CTRL_PAGE_SIZE);
 	(void)dbg_protect_range(PID, tramp, 0x4000);
 
@@ -1057,7 +1043,7 @@ int main(void)
 	cb.image = image;
 	cb.image_size = image_size;
 	cb.libc_heap = libc_heap;
-	cb.libc_heap_size = libc_heap_size;
+	cb.libc_heap_size = LIBC_HEAP_SIZE;
 	cb.orig_pad_cb = rd64(GAME_PAD_CALLBACK_SLOT);
 	cb.orig_acquire = GAME_ONACQUIRE_ORIG;
 	cb.hud = hud;
