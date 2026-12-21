@@ -331,6 +331,10 @@ static bool ol_bc_complete(const unsigned char *data, size_t size)
 static int prepare(lua_State *L) {
     script *s = owner(L);
     VISE_DBG(0x37);
+    /* De arena is 512 KiB en de menu deelt hem met Luau: houd de GC-drempel dicht bij de live
+     * data (standaard 2x laat de heap tot ~2x groeien en dan loopt de arena vol vóór GC). */
+    lua_gc(L, LUA_GCSETGOAL, 110);
+    lua_gc(L, LUA_GCSETSTEPMUL, 400);
     luaL_openlibs(L);
     VISE_DBG(0x47);
     if (vise_lua_bindings_register(L, &s->bindings) != VISE_OK) {
@@ -375,6 +379,9 @@ static int boot(lua_State *L) {
 static int step(lua_State *L) {
     script *s = owner(L);
     vise_lua_bindings_tick(L, &s->bindings, s->dt);
+    /* Kleine incrementele GC-stap per tick: scripts die per tick strings maken (tostring/log)
+     * mogen de 512 KiB-arena niet vullen vóór de GC-drempel bereikt is. */
+    lua_gc(L, LUA_GCSTEP, 8);
     return 0;
 }
 static void VISE_CALL dispatch(void *ud, double dt) {
