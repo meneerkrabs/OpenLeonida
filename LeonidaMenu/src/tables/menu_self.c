@@ -71,8 +71,8 @@ const MenuItem kSelfHealth[17] __attribute__((section(".table.kSelfHealth"), use
     {.type = 0, .action = 50, .arg = 5, .label = "Suicide"}, /* effect: connected; v0.6 0x12c0fe.c @ 0x2ccb2; test_suicide_drops_god_mode_first */
     {.type = 6, .label = "Stamina"},
     {.type = 2, .label = "Infinite stamina", .value = &g_selfInfStamina}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9b71; test_infinite_stamina */
-    {.type = 2, .label = "Infinite focus", .value = &g_selfInfFocus}, /* effect: needs only a console run; fully transcribed from v0.6 leonida06-menu.elf @ 0x9fbe..0xa654 in self_focus.c (meter read 0x7087590 3 slots, write 0x7087cb0 4 slots, component glue 0xb0cc70/0x9c56f0); test_self_focus */
-    {.type = 2, .label = "Focus on any model", .value = &g_selfFocusAny}, /* effect: needs the v0.6 menu-internal object lookup (menu 0x67a0e) and game-memory writes (component +0xb9 bits 1/2) on top of the proven apply natives 0x70826a0/0x70b7d150 (v0.6 leonida06-menu.elf @ 0x9b7b..0x9fb9, constants pinned in self_focus.c); test_self_focus */
+    {.type = 2, .label = "Infinite focus", .value = &g_selfInfFocus}, /* effect: needs a console meter readback on/off and after a character swap; self_focus.c uses direct 0xaccc70/0x9856f0 and component +0x54 as divisor; test_self_focus */
+    {.type = 2, .label = "Focus on any model", .value = &g_selfFocusAny}, /* effect: needs the menu-internal object lookup (v0.6 0x67a0e) and reversible ownership of +0xb9; apply/types 0x70826a0/0x707d150 verified but disabled; test_self_focus */
     {.type = 6, .label = "Body"},
     {.type = 0, .action = 43, .arg = 2, .label = "Clean player"}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9fe7; test_clean_player_and_clear_blood */
     {.type = 2, .label = "Lock sweat", .value = &g_selfLockSweat}, /* effect: connected; v0.6 leonida06-menu.elf @ 0xa0b7; test_sweat_lock */

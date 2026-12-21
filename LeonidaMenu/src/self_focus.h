@@ -12,13 +12,9 @@
  *      selector through its OWN code at menu 0x67a0e (an entity-list walk over
  *      menu 0x5f096 with the tag check 0xF6A70676 at +0x264 and a map lookup at
  *      menu 0x5bae8). The port cannot call menu-internal v0.6 code.
- *   2. the game-memory writes: the block sets and clears bits in the component
- *      objects it finds (byte at component +0xb9: |= 1 for lists 14 and 15, skip
- *      16, at 0x9e1c..0x9e26; &= ~2 after the apply call at 0x9c71..0x9c7a).
- *      fx.h only offers reads (fx_read32/fx_read64), no writes.
- * The proven natives of that block are pinned as OL_FOCUS_ANY_* below and
- * checked by tests/test_self_focus.py; the row stays "effect: needs ..." in
- * tables/menu_self.c with exactly these two gaps. */
+ *   2. reversible ownership of the bits at component +0xb9 across model changes.
+ *      fx_write8 exists; the correct target and undo are not established.
+ * The apply and types operands are pinned in self_focus.c and test_self_focus.py. */
 
 /* Once per script tick, before self_move_tick() (the v0.6 tick order). */
 void self_focus_tick(void);

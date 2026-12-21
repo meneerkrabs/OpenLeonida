@@ -228,7 +228,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case
 156,menu_viceonline.c,kViceOnlineOptions,Debug overlay,type=2 value=&g_voDebugOverlay,needs,blocked,packet age/ghost-error/RTT fields,,,
 157,menu_viceonline.c,kViceOnlineOptions,Sync engine (set by the session),type=2 value=&g_voSyncEngine,needs,blocked,ownership of the session-controlled value,,,
 158,menu_self.c,kSelf,First person (on foot),type=2 value=&g_selfFirstPerson,needs,ported,,self_camera,self_camera_tick,Camera.test_phase_3_applies_third_to_first
-159,menu_self.c,kSelfHealth,Infinite focus,type=2 value=&g_selfInfFocus,needs,blocked,console run,,,
+159,menu_self.c,kSelfHealth,Infinite focus,type=2 value=&g_selfInfFocus,needs,ported,,self_focus,self_focus_tick,SelfFocus.test_menu_meter_ratio_and_undo
 160,menu_self.c,kSelfHealth,Focus on any model,type=2 value=&g_selfFocusAny,needs,blocked,menu-internal object lookup,,,
 161,menu_self.c,kSelfMove,Super run,type=2 value=&g_selfSuperRun,needs,ported,,self_move,self_move_tick,SelfMove.test_happy_path_pins_every_address_lane_and_constant
 162,menu_self.c,kSelfMove,Run speed,type=4 value=&g_selfRunSpeed max=3 names=kSelfRunSpeed,needs,ported,,self_move,self_move_tick,SelfMove.test_run_speed_scale_and_dt_choice
