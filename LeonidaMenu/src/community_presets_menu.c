@@ -5,7 +5,6 @@
 #include "globals.h"
 #include "pad.h"
 #include "rpc_box.h"
-extern void *malloc(unsigned long);
 
 #define MAX_FILES 200u
 #define FILENAME_CAP 256u
@@ -43,8 +42,7 @@ static bool waiting;
 static unsigned refusals, used, total, requested;
 _Static_assert(COMMUNITY_GARAGE_XML_MAX == COMMUNITY_OUTFIT_XML_MAX, "shared XML cap");
 _Static_assert(COMMUNITY_GARAGE_LABEL_CAP == COMMUNITY_OUTFIT_LABEL_CAP, "shared label cap");
-static char *xml;
-static char *xml_buf(void) { if (!xml) xml = (char *)malloc(COMMUNITY_OUTFIT_XML_MAX); return xml; }
+static char xml[COMMUNITY_OUTFIT_XML_MAX];
 static char path[sizeof "/data/leonida/xml/outfits/" + FILENAME_CAP];
 
 static Browser* for_page(int page)
@@ -151,7 +149,7 @@ static bool summarize(Browser* b)
 {
 	if (b->page == COMMUNITY_GARAGE_MENU_PAGE) {
 		CommunityGarage preset;
-		if (!community_garage_parse(xml_buf(), used, &preset)) return false;
+		if (!community_garage_parse(xml, used, &preset)) return false;
 		append(b->name, preset.name);
 		append(b->author, preset.author);
 		b->model = preset.model;
@@ -160,7 +158,7 @@ static bool summarize(Browser* b)
 		return true;
 	}
 	CommunityOutfit preset;
-	if (!community_outfit_parse(xml_buf(), used, &preset)) return false;
+	if (!community_outfit_parse(xml, used, &preset)) return false;
 	append(b->name, preset.name);
 	append(b->author, preset.author);
 	b->model = preset.model;
@@ -175,14 +173,14 @@ static void read_done(const OlFsResult* r, void* user)
 	Browser* b = user;
 	waiting = false;
 	if (!r->ok) { finish(b, READ_FAILED); return; }
-	if (!xml_buf() || r->total > COMMUNITY_OUTFIT_XML_MAX) { finish(b, TOO_LARGE); return; }
+	if (r->total > sizeof xml) { finish(b, TOO_LARGE); return; }
 	if ((used && total != r->total) || used > r->total || r->len > requested ||
 	    r->len > r->total - used || (r->len ? !r->data : used != r->total)) {
 		finish(b, READ_FAILED);
 		return;
 	}
 	total = r->total;
-	for (unsigned i = 0; i < r->len; ++i) xml_buf()[used + i] = (char)r->data[i];
+	for (unsigned i = 0; i < r->len; ++i) xml[used + i] = (char)r->data[i];
 	used += r->len;
 	if (used == total) finish(b, summarize(b) ? LOADED : UNSUPPORTED);
 }

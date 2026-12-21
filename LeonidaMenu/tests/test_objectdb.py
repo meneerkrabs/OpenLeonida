@@ -38,13 +38,8 @@ class ObjectDBTest(unittest.TestCase):
         self.assertEqual(sum(c[2] for c in GEN.category_ranges(self.cats, self.kept)), len(self.kept))
 
     def test_emitted_hashes_are_unique_and_in_both_sources(self):
-        text = OUT.read_text()
-        matches = re.findall(r'\{UINT64_C\(0x([0-9a-f]{16})\), ([0-9]+)\}', text)
-        blob_match = re.search(r'const char kObjectBrowserModelNames\[\] =\n((?:    "[^"]*"[;\n])+)', text)
-        assert blob_match is not None
-        blob_c = ''.join(re.findall(r'"([^"]*)"', blob_match.group(1)))
-        names_blob = blob_c.encode('ascii').replace(b'\\0', b'\0')
-        emitted = [(int(h, 16), names_blob[int(off):].split(b'\0', 1)[0].decode('ascii')) for h, off in matches]
+        matches = re.findall(r'\{UINT64_C\(0x([0-9a-f]{16})\), "([a-z0-9_]+)"\}', OUT.read_text())
+        emitted = [(int(h, 16), n) for h, n in matches]
         self.assertEqual(emitted, [(h, n) for h, n, _ in self.kept])
         source = set(struct.iter_unpack('<Q40s', self.blob[3360:]))
         self.assertEqual(len(emitted), len({h for h, _ in emitted}))
