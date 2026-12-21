@@ -135,7 +135,7 @@ const MenuItem kSelfPossess[9] __attribute__((section(".table.kSelfPossess"), us
 /* v0.6 p111: body, look and sound. */
 const MenuItem kSelfLook[9] __attribute__((section(".table.kSelfLook"), used)) = {
     {.type = 2, .label = "Flash invisibility", .value = &g_selfFlashInvis}, /* effect: connected; v0.6 0x13e60e.c @ 0x40910/0x40a2b; test_flash_invisibility; periodic, not triggered by hits */
-    {.type = 4, .label = "Stance", .value = &g_selfStance, .min = 0, .max = 2, .names = kSelfStance}, /* effect: needs a callable ABI for 0x411500/0x2b2b600 (fragments in shapes.json) and a byte write primitive (fx_write8 is missing); the Crouch path is behind -DLR_CROUCH_CALLABLE in loose_rows.c; Action mode already runs */
+    {.type = 4, .label = "Stance", .value = &g_selfStance, .min = 0, .max = 2, .names = kSelfStance}, /* effect: needs a console crouch/action-mode readback on foot, on vehicle entry and after a character swap; self_effects.c latches self_stance.c with controller ownership; test_self_stance */
     {.type = 2, .label = "Thin body (squeeze through gaps)", .value = &g_selfThinBody}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9c1bf; test_thin_body_mute_pain_action_mode */
     {.type = 2, .label = "Mute pain sounds", .value = &g_selfMutePain}, /* effect: connected; v0.6 leonida06-menu.elf @ 0x9c1e5; test_thin_body_mute_pain_action_mode */
     {.type = 4, .label = "Noise (?)", .value = &g_selfNoise, .min = 0, .max = 4, .names = kSelfNoise}, /* effect: connected; v0.6 0x19c2f1.c @ 0x9c30b/0x9c330; test_noise */

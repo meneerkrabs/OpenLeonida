@@ -17,8 +17,7 @@ static const LrRowInfo kRows[LR_ROW_COUNT] = {
 	{LR_HULK, LR_BUILT, "Abilities", "Hulk: god, jump, punch",
 	 "Super punch / Explosive punch consumers (0x3a439/0x3b4bb, kWeaponFunGuns) are not ported, so the punch half is inert"},
 	{LR_STANCE, LR_INERT, "Body, look, sound", "Stance",
-	 "0x411500 / 0x2b2b600 are fragments in shapes.json (callable ABI unproven); built behind -DLR_CROUCH_CALLABLE, "
-	 "no byte write primitive (32-bit read-modify-write at +0x488 stands in for the byte at +0x48a)"},
+	 "legacy lr_crouch remains disabled; the menu uses self_stance.c with fx_write8 and an owned controller"},
 	{LR_PINBALL, LR_PARTIAL, "kFunInsanity", "Pinball mode",
 	 "hit source (0x13831f, FUN_0016af25 position, 0x1689ee queries) and the ped-object check 0x69adc are not ported"},
 	{LR_BLOOD, LR_PARTIAL, "kFunInsanity", "Blood & gore",

@@ -171,16 +171,21 @@ class SelfMenu(unittest.TestCase):
         self.assertEqual(len(rows), 78)
         self.assertEqual(len({r.split('|')[1] for r in rows}), 8)
 
-    def test_integration_notes_carry_the_real_hook_lines(self):
-        notes = (HERE.parent / 'INTEGRATION.md').read_text()
-        for hook in (
-            'if (self_menu_page(page)) return self_menu_item(page, index, item, label);',
-            'case OL_SELF_PAGE:',
-            'return self_menu_count(page);',
-            'if (!self_menu_action(item->action, item->arg)) sound_hash(0x45021b6f);',
-            'return self_menu_title(page);',
-        ):
-            self.assertIn(hook, notes)
+    def test_runtime_routes_self_rows_and_ticks(self):
+        # Check the compiled sources rather than an external INTEGRATION.md snapshot.
+        routes = {
+            'items.c': ['if (self_menu_page(page)) return self_menu_item(page, index, item, label);'],
+            'pad.c': ['case OL_SELF_PAGE:', 'return self_menu_count(page);',
+                      'if (!self_effects_request(g_page, item->action, item->arg)) sound_hash(0x45021b6f);'],
+            'gfx_tick.c': ['return self_menu_title(page);'],
+            'hooks.c': ['self_focus_tick();', 'self_move_tick();', 'self_swim_tick();',
+                        'self_camera_tick();', 'self_stealth_tick();'],
+            'teleport.c': ['self_effects_tick();'],
+        }
+        for name, hooks in routes.items():
+            code = re.sub(r'/\*.*?\*/|//[^\n]*', '', (SRC / name).read_text(), flags=re.S)
+            for hook in hooks:
+                self.assertIn(hook, code, name + ': ' + hook)
 
 
 if __name__ == '__main__':

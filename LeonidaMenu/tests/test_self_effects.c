@@ -25,6 +25,16 @@ void fx_host_reset(void);
 static int failures, checks;
 #define CHECK(cond) do { ++checks; if (!(cond)) { ++failures; printf("FAIL %s:%d %s\n", __func__, __LINE__, #cond); } } while (0)
 
+/* The full controller path is driven by test_self_stance.py. Here the
+ * resolver sees no component, so not even a single write is allowed. */
+uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n)
+{
+	CHECK(fn == 0xaccc70 && n == 1 && args[0]);
+	return 0;
+}
+void fx_write8(uintptr_t addr, uint8_t value) { (void)addr; (void)value; CHECK(0); }
+void fx_write32(uintptr_t addr, uint32_t value) { (void)addr; (void)value; CHECK(0); }
+
 /* every (handler, slots) pair any test produced; printed at the end for the evidence check */
 static uint64_t seen_handler[128];
 static int seen_slots[128], seen_count;
@@ -575,7 +585,7 @@ static void test_thin_body_mute_pain_action_mode(void)
 	c = nth(0x704cdc0, 0);
 	CHECK(c && c->slots == 4 && c->args[2] == 0 && c->args[3] == 0xffffffffu);
 	fresh();
-	g_selfStance = 1; /* Crouch is not ported: must not call the action-mode native */
+	g_selfStance = 1; /* Crouch must not call the action-mode native */
 	ticks(2);
 	CHECK(count(0x704cdc0) == 0);
 	fresh();
@@ -820,7 +830,7 @@ static void test_unresolved_rows_never_call_the_game(void)
 	};
 	fresh();
 	g_selfFirstPerson = g_selfInfFocus = g_selfFocusAny = g_selfSuperRun = g_selfNoClip = 1;
-	g_selfThroughWalls = g_selfSuperman = g_selfFastSwim = g_selfGhostRider = g_selfStance = 1;
+	g_selfThroughWalls = g_selfSuperman = g_selfFastSwim = g_selfGhostRider = 1;
 	g_selfHulk = g_selfUndetectable = g_selfForcefield = g_selfHoldSquare = 1;
 	g_selfWalkOn = g_selfMagicCarpet = g_selfJetpack = g_selfPsychokinesis = g_selfSinkWater = 1;
 	ticks(35);
@@ -829,7 +839,7 @@ static void test_unresolved_rows_never_call_the_game(void)
 		CHECK(self_effects_action(rows[i][0], (uint8_t)rows[i][1], rows[i][2]) == 0);
 	CHECK(fx_host_count == 0);
 	g_selfFirstPerson = g_selfInfFocus = g_selfFocusAny = g_selfSuperRun = g_selfNoClip = 0;
-	g_selfThroughWalls = g_selfSuperman = g_selfFastSwim = g_selfGhostRider = g_selfStance = 0;
+	g_selfThroughWalls = g_selfSuperman = g_selfFastSwim = g_selfGhostRider = 0;
 	g_selfHulk = g_selfUndetectable = g_selfForcefield = g_selfHoldSquare = 0;
 	g_selfWalkOn = g_selfMagicCarpet = g_selfJetpack = g_selfPsychokinesis = g_selfSinkWater = 0;
 }

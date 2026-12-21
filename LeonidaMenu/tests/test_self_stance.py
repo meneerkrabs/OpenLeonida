@@ -21,6 +21,7 @@ SRC = HERE.parent / 'src'
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import v06_evidence as ev  # noqa: E402
+from self_input import MENU, pad_input
 
 EBOOT = pathlib.Path.home() / '.local/share/gta6-ship/out/game/eboot.elf'
 
@@ -52,7 +53,7 @@ int cell_count;
 
 uint64_t resolve_result, controller_result;
 int setter_flag_seen = -1, setter_calls, handle_align_ok = 1, handle_valid_seen;
-uint64_t handle_seen[2];
+uint64_t handle_seen[2], setter_ped[8];
 uint64_t after_set_addr, after_set_val; int after_set_enabled;   /* what the setter does to memory */
 uint64_t on_w8_addr, on_w8_set_addr, on_w8_set_val; int on_w8_enabled; /* memory change when the link byte is written */
 int unexpected_calls;
@@ -84,7 +85,13 @@ void sc_put(uint64_t addr, uint64_t val) { cell(addr, 1)->val = val; }
 uint64_t sc_get(uint64_t addr) { Cell* c = cell(addr, 0); return c ? c->val : 0xfeedfacefeedfaceull; }
 void sc_after_setter(uint64_t addr, uint64_t val) { after_set_addr = addr; after_set_val = val; after_set_enabled = 1; }
 void sc_on_link_write(uint64_t watch, uint64_t addr, uint64_t val) { on_w8_addr = watch; on_w8_set_addr = addr; on_w8_set_val = val; on_w8_enabled = 1; }
-void sc_run(uint64_t s0, uint64_t s1, int mode) { FxEntity e = {{s0, s1}}; self_stance_crouch(e, mode); }
+void sc_run(uint64_t s0, uint64_t s1, int mode)
+{
+    FxEntity e = {{s0, s1}};
+    /* Low-level release tests start with ownership; menu tests acquire it via the latch. */
+    SelfCrouchOwner owner = {controller_result, (uint32_t)sc_get(resolve_result + 0x9c)};
+    self_stance_crouch(e, mode, &owner);
+}
 
 int fx_valid(FxEntity e) { return (e.slot[0] | e.slot[1]) != 0; }
 uint64_t fx_read64(uintptr_t a) { uint64_t v = sc_get(a); log_ev(K_R64, a, 0, 0); return v; }
@@ -109,6 +116,7 @@ uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n)
 	log_ev(K_CALL, fn, n, v);
 	if (fn == 0x411500u) return controller_result;
 	if (fn == 0x2b2b600u) {
+		if (setter_calls < 8) setter_ped[setter_calls] = handle_seen[0];
 		++setter_calls;
 		setter_flag_seen = *(const uint8_t*)(uintptr_t)args[2];
 		if (after_set_enabled) sc_put(after_set_addr, after_set_val);
@@ -117,12 +125,22 @@ uint64_t fx_call(uintptr_t fn, const uint64_t* args, int n)
 	++unexpected_calls;
 	return 0;
 }
-/* the rest of fx.h is not used by self_stance.c; defined so a stray use fails the link of nothing */
-void fx_native(uintptr_t h, const uint64_t* a, int s, uint64_t o[4]) { (void)h; (void)a; (void)s; (void)o; ++unexpected_calls; }
+/* Only the game boundary is scripted: table, pad, stance latches and setter are real. */
+int in_vehicle, action_mode;
+uint64_t player_id;
+void sc_next(void) { select_row(111, 1, 1); }
+void fx_native(uintptr_t h, const uint64_t* a, int s, uint64_t o[4])
+{
+    if (o) memset(o, 0, 4 * sizeof(*o));
+    if (h == 0x6eeeb50 && s == 3 && o) o[0] = in_vehicle;
+    else if (h == 0x70480b0 && s == 2 && o) o[0] = action_mode;
+    else if (h == 0x704cdc0 && s == 4) action_mode = a[2];
+    else ++unexpected_calls;
+}
 uint64_t fx_float(float v) { (void)v; return 0; }
 uint64_t fx_xy(float x, float y) { (void)x; (void)y; return 0; }
 FxVec3 fx_vec3(const uint64_t o[4]) { (void)o; FxVec3 v = {0, 0, 0}; return v; }
-int fx_player(FxEntity* o) { (void)o; return 0; }
+int fx_player(FxEntity* o) { *o = (FxEntity){{player_id, 22}}; return player_id != 0; }
 int fx_coords(FxEntity e, FxVec3* o) { (void)e; (void)o; return 0; }
 int fx_nearby_peds(float r, FxEntity* o, int m) { (void)r; (void)o; (void)m; return 0; }
 int fx_nearby_vehicles(float r, FxEntity* o, int m) { (void)r; (void)o; (void)m; return 0; }
@@ -144,9 +162,10 @@ class Stance(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
         stub = pathlib.Path(cls.tmp.name) / 'stub.c'
-        stub.write_text(STUB)
+        stub.write_text(pad_input() + STUB)
         lib = pathlib.Path(cls.tmp.name) / 'stance.so'
         p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
+                            '-D__attribute__(x)=', '-DSELF_EFFECTS_TEST', *MENU, str(SRC / 'self_effects.c'),
                             str(SRC / 'self_stance.c'), str(stub), '-o', str(lib)],
                            capture_output=True, text=True, timeout=60)
         if p.returncode:
@@ -162,7 +181,80 @@ class Stance(unittest.TestCase):
         cls.source = (SRC / 'self_stance.c').read_text()
 
     def setUp(self):
+        self.reset_world()
+
+    def reset_world(self):
         self.lib.sc_reset()
+        self.lib.self_effects_reset()
+        C.c_uint64.in_dll(self.lib, 'player_id').value = 11
+        for name in ('g_selfStance', 'in_vehicle', 'action_mode'):
+            self.var(name).value = 0
+
+    def test_menu_crouch_to_action_and_off(self):
+        self.world()
+        tick = self.lib.self_effects_tick
+        self.lib.sc_next()  # Off -> Crouch
+        self.var('in_vehicle').value = 1
+        tick()
+        self.assertEqual(self.var('ev_count').value, 0)
+        self.var('in_vehicle').value = 0
+        self.lib.sc_after_setter(CTL + STATE, 1)
+        tick()
+        self.assertEqual(self.var('setter_flag_seen').value, 1)
+        self.assertEqual(self.lib.sc_get(CTL + STATE), 1)
+        self.assertEqual(self.lib.sc_get(LNK + DIRTY), 1)
+        self.assertEqual(self.lib.sc_get(CTL + FLAGS), 0x1234)
+        tick()
+        self.assertEqual(self.var('setter_calls').value, 1)
+        self.lib.sc_next()  # Crouch -> Action mode
+        self.lib.sc_after_setter(CTL + STATE, 0)
+        tick()
+        self.assertEqual(self.var('setter_flag_seen').value, 0)
+        self.assertEqual(self.lib.sc_get(CTL + STATE), 0)
+        self.assertEqual(self.var('action_mode').value, 1)
+        self.lib.sc_next()  # Action mode -> Off
+        tick()
+        tick()
+        self.assertEqual(self.var('setter_calls').value, 2)
+        self.assertEqual(self.var('action_mode').value, 0)
+        self.assertEqual(self.var('unexpected_calls').value, 0)
+
+    def test_menu_never_releases_an_unowned_controller(self):
+        for case in ('missing', 'already-on', 'replacement', 'recycled'):
+            with self.subTest(case=case):
+                self.reset_world()
+                self.world(state=int(case == 'already-on'))
+                if case == 'missing':
+                    C.c_uint64.in_dll(self.lib, 'controller_result').value = 0
+                self.lib.sc_next()
+                self.lib.self_effects_tick()
+                count = int(case in ('replacement', 'recycled'))
+                self.assertEqual(self.var('setter_calls').value, count)
+                self.world(state=1, ctl=CTL + 0x10000 if case == 'replacement' else CTL,
+                           handle=HANDLE + 1 if case == 'recycled' else HANDLE)
+                self.var('in_vehicle').value = 1
+                self.lib.self_effects_tick()
+                self.assertEqual(self.var('setter_calls').value, count)
+                self.assertEqual(self.lib.sc_get(LNK + DIRTY), 0)
+
+    def test_menu_refresh_and_player_change(self):
+        self.world()
+        tick = self.lib.self_effects_tick
+        self.lib.sc_next()
+        for _ in range(29):
+            tick()
+        self.assertEqual(self.var('setter_calls').value, 1)
+        tick()
+        self.assertEqual(self.var('setter_calls').value, 2)
+        C.c_uint64.in_dll(self.lib, 'player_id').value = 33
+        tick()
+        self.assertEqual(self.var('setter_calls').value, 4)  # old off, new on
+        self.assertEqual(list((C.c_uint64 * 8).in_dll(self.lib, 'setter_ped'))[:4], [11, 11, 11, 33])
+        self.var('in_vehicle').value = 1
+        tick()
+        tick()
+        self.assertEqual(self.var('setter_calls').value, 5)
+        self.assertEqual(self.var('setter_flag_seen').value, 0)
 
     # ---- fixture helpers ----
     def var(self, name, ctype=C.c_int):

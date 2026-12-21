@@ -244,7 +244,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case
 172,menu_self.c,kSelfPossess,Hold Square to possess,type=2 value=&g_selfHoldSquare,needs,blocked,game-side Square hold threshold,,,
 173,menu_self.c,kSelfPossess,Clone yourself,type=0 action=50 arg=3,needs,blocked,clone creation ABI,,,
 174,menu_self.c,kSelfPossess,Delete clones,type=0 action=50 arg=4,needs,blocked,cleanup limited to still-valid handles,,,
-175,menu_self.c,kSelfLook,Stance,type=4 value=&g_selfStance max=2 names=kSelfStance,needs,blocked,byte write primitive,,,
+175,menu_self.c,kSelfLook,Stance,type=4 value=&g_selfStance max=2 names=kSelfStance,needs,ported,,self_stance,self_stance_crouch,Stance.test_menu_crouch_to_action_and_off
 176,menu_self.c,kSelfFlight,Walk on,type=4 value=&g_selfWalkOn max=2 names=kSelfWalkOn,needs,ported,,self_air,self_air_surface_tick,Air.test_surface_mode_entry_and_per_tick
 177,menu_self.c,kSelfFlight,Magic carpet (air + board),type=2 value=&g_selfMagicCarpet,needs,blocked,board model/attach/detach lifecycle,,,
 178,menu_self.c,kSelfFlight,Jetpack (Superman keys),type=2 value=&g_selfJetpack,needs,ported,,self_air,self_air_jetpack_tick,Air.test_jetpack_flight_call_sequence

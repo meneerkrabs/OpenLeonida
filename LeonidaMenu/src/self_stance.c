@@ -63,7 +63,7 @@ static int usable(uintptr_t p)
 	return !(p & 7u) && p >= UINT64_C(0x10000) && p < UINT64_C(0x800000000000);
 }
 
-void self_stance_crouch(FxEntity ped, int mode)
+void self_stance_crouch(FxEntity ped, int mode, SelfCrouchOwner* owner)
 {
 	const uint32_t on = mode != 0; /* .text 0x9c25a..0x9c261: testl %ebx, %ebx; setne %sil */
 	_Alignas(16) const FxEntity handle = ped; /* FUN_0015bae8 takes rdi = the ADDRESS of the two handle slots (.text 0x5bae8) */
@@ -73,6 +73,12 @@ void self_stance_crouch(FxEntity ped, int mode)
 	uint8_t flag;
 	uint32_t entry;
 
+	/* latch_run records intent even when the lookup fails. A release must
+	 * not uncrouch a foreign controller or a ped that was already crouching. */
+	SelfCrouchOwner previous = *owner;
+	if (mode != 2) *owner = (SelfCrouchOwner){0};
+	if (!on && !previous.controller) return;
+
 	/* FUN_0019c202, .text 0x9c20a..0x9c21f */
 	object = fx_valid(ped) ? (uintptr_t)fx_call(A_ENTITY_FROM_HANDLE, handle_ptr, 1) : 0;
 	controller = 0;
@@ -81,6 +87,10 @@ void self_stance_crouch(FxEntity ped, int mode)
 		controller = (uintptr_t)fx_call(A_CONTROLLER, lookup, 1);
 	}
 	if (!usable(controller)) return; /* 0x9c225..0x9c253 */
+	if (controller != previous.controller || lookup[0] != previous.handle) {
+		if (!on) return;
+		*owner = (SelfCrouchOwner){0};
+	}
 	if (on && fx_read32(controller + K_CTL_STATE) != 0) return; /* 0x9c249..0x9c253 */
 
 	/* FUN_0008ce49 (.text 0x8ce49..0x8cee6), the tail call of 0x9c26b */
@@ -99,5 +109,6 @@ void self_stance_crouch(FxEntity ped, int mode)
 	call[0] = entry; /* edi: the 32-bit entry index */
 	call[2] = (uintptr_t)&flag; /* rdx: the address of the byte */
 	fx_call(A_CROUCH_SET, call, 3); /* 0x8cecd..0x8ced2 */
+	if (on) *owner = (SelfCrouchOwner){controller, (uint32_t)lookup[0]};
 	if (fx_read32(controller + K_CTL_STATE) != on) fx_write32(controller + K_CTL_FLAGS, 0); /* 0x8ced4..0x8ceda */
 }

@@ -29,6 +29,7 @@
  * 30 fps values (word == 0). */
 #include "self_effects.h"
 #include "self_menu.h"
+#include "self_stance.h"
 
 /* ---- handlers (runtime). "tsv:" = named in native_handlers.tsv with these parameters. ---- */
 #define H_VEHICLE_PED_IS_IN 0x6eeeb50u /* tsv: GET_VEHICLE_PED_IS_IN(Entity ped, BOOL includeLast) -> Entity; 3 slots, v0.6 0xa2da */
@@ -97,7 +98,7 @@ static uint32_t s_pending; /* atomic single-slot mailbox: page:8, action:8, arg:
 
 static Latch s_god;
 static uint64_t s_godSaved, s_godDamageable; /* v0.6 0x14e9c4 / 0x14e9c8 */
-static Latch s_noRagdoll, s_infHealth, s_breath, s_ignore, s_freeze, s_seatbelt, s_thin, s_mute, s_actionMode;
+static Latch s_noRagdoll, s_infHealth, s_breath, s_ignore, s_freeze, s_seatbelt, s_thin, s_mute, s_crouch, s_actionMode;
 static Latch s_invisible, s_flash, s_sweat, s_burn;
 static int s_burnLit; /* only extinguish a fire started by this row */
 static uint32_t s_freezeAge;
@@ -114,6 +115,7 @@ static uint32_t s_suicideTicks;
 static uint32_t s_vehFrame;
 static int s_onFoot;
 static int s_actionModeOwned;
+static SelfCrouchOwner s_crouchOwner;
 static FxEntity s_wetPed;
 
 
@@ -509,6 +511,11 @@ static void mute_cb(FxEntity ped, int mode)
 {
 	ped3(H_MUTE_PAIN, ped, mode != 0);
 }
+static void crouch_cb(FxEntity ped, int mode)
+{
+	self_stance_crouch(ped, mode, &s_crouchOwner);
+}
+
 static void action_mode_cb(FxEntity ped, int mode)
 {
 	if (mode == 0) {
@@ -813,7 +820,9 @@ void self_effects_tick(void)
 	latch_run(g_selfSeatbelt != 0, &s_seatbelt, ped, seatbelt_cb, s_frame % 30 == 0); /* v0.6 0x3fc60 */
 	latch_run(g_selfThinBody != 0, &s_thin, ped, thin_cb, 1);                          /* v0.6 0x3fc75 */
 	latch_run(g_selfMutePain != 0, &s_mute, ped, mute_cb, s_frame % 30 == 0);          /* v0.6 0x3fc95 */
-	/* v0.6 0x3fce6: Stance 2 = "Action mode", on foot only. Stance 1 (Crouch) is unresolved. */
+	/* v0.6 0x3fcb4/0x3fce6: independent on-foot latches, refreshed every 30 frames. */
+	if (g_selfStance == 1 || s_crouch.on)
+		latch_run(g_selfStance == 1 && on_foot(ped), &s_crouch, ped, crouch_cb, s_frame % 30 == 0);
 	if (g_selfStance == 2 || s_actionMode.on)
 		latch_run(g_selfStance == 2 && on_foot(ped), &s_actionMode, ped, action_mode_cb, s_frame % 30 == 0);
 	freeze_tick(ped);
@@ -828,7 +837,8 @@ void self_effects_reset(void)
 {
 	static const Latch off;
 	s_god = s_noRagdoll = s_infHealth = s_breath = s_ignore = s_freeze = s_seatbelt = s_thin = s_mute = off;
-	s_actionMode = s_invisible = s_flash = s_sweat = s_burn = off;
+	s_crouchOwner = (SelfCrouchOwner){0};
+	s_crouch = s_actionMode = s_invisible = s_flash = s_sweat = s_burn = off;
 	s_burnLit = 0;
 	s_frame = s_freezeAge = s_jumpBoost = s_jumpWindow = s_suicideTicks = s_vehFrame = 0;
 	s_godSaved = s_godDamageable = s_seatbeltFlag = 0;
