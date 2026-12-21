@@ -2,8 +2,11 @@
  * Levert de 65 onopgeloste imports van de VM plus calloc/strncmp/strcpy/strrchr/strstr/bcmp.
  * Doel: x86-64 (PS5). Alleen stddef/stdint/stdarg/limits; geen libc-headers.
  *
- * Configuratie (compile-time):  -DOL_LIBC_ARENA_SIZE=<bytes> (standaard 2 MiB, statisch in .bss)
+ * Configuratie (compile-time):  -DOL_LIBC_ARENA_SIZE=<bytes> (noodpoot, standaard 64 KiB, statisch in .bss)
  *   -DOL_LIBC_NO_MEM  : laat memset/memcpy/memcmp weg (het menu levert ze in runtime.c)
+ * Arena: de loader alloceert de Luau/libc-heap in het spelproces (eigen dbg_alloc) en zet pointer+grootte in het
+ * CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE, zie LeonidaMenu/src/types.h). vise_glue geeft ze door via
+ * ol_libc_set_arena() vóór de eerste alloc; zonder geldige injectie (hosttests) geldt de statische noodpoot.
  * Runtime-injectie: ol_libc_set_log_sink(), ol_libc_set_clock_ms().
  * Math: berekend in 80-bit long double (x87) en afgerond naar double; maximale fout, zie MATH_NOTES hieronder.
  * Geen errno, geen locale (C-locale, ASCII), geen draden.
@@ -22,7 +25,7 @@
 #include "ol_rename.h"
 #endif
 #ifndef OL_LIBC_ARENA_SIZE
-#define OL_LIBC_ARENA_SIZE (2u * 1024u * 1024u)
+#define OL_LIBC_ARENA_SIZE (64u * 1024u)                /* statische noodpoot */
 #endif
 #define OLX __attribute__((visibility("default")))
 
@@ -87,21 +90,46 @@ int toupper(int c) { return islower(c) ? c - 32 : c; }
 void abort(void) { for (;;) __asm__ volatile("ud2"); }
 
 /* --------------------------------------------------------------- malloc
- * Eerste-pasvorm over een statische arena. Blok = 16-byte header {size, used} + payload (16-uitgelijnd).
- * Aaneengesloten vrije blokken worden bij alloc/free samengevoegd. Geen thread-safety. */
+ * Eerste-pasvorm over één arena. Blok = 16-byte header {size, used} + payload (16-uitgelijnd).
+ * Aaneengesloten vrije blokken worden bij alloc/free samengevoegd. Geen thread-safety.
+ * De arena zelf is niet statisch: de loader alloceert de heap als eigen dbg_alloc in het spelproces en
+ * publiceert pointer+grootte in het CTRL-page; vise_glue roept ol_libc_set_arena() aan vóór de eerste
+ * Luau-allocatie. Zonder injectie (hosttests) geldt de kleine statische noodpoot, zodat de menu-image
+ * geen 2 MiB .bss meer draagt. */
 typedef struct blk { size_t size; size_t used; } blk;   /* size = payload-bytes (veelvoud van 16) */
-static unsigned char g_arena[OL_LIBC_ARENA_SIZE] __attribute__((aligned(16)));
+#ifndef OL_LIBC_ARENA_MIN
+#define OL_LIBC_ARENA_MIN (64u * 1024u)
+#endif
+#ifndef OL_LIBC_ARENA_MAX
+#define OL_LIBC_ARENA_MAX (64u * 1024u * 1024u)
+#endif
+static unsigned char g_fallback[OL_LIBC_ARENA_SIZE] __attribute__((aligned(16)));
+static unsigned char *g_arena;
+static size_t g_arena_size;
 static int g_arena_init;
 static size_t g_peak, g_cur;
 #define HDR sizeof(blk)
-static blk *nextb(blk *b) { unsigned char *n = (unsigned char *)b + HDR + b->size; return n >= g_arena + sizeof g_arena ? NULL : (blk *)n; }
-static void arena_init(void) { blk *b = (blk *)g_arena; b->size = sizeof g_arena - HDR; b->used = 0; g_arena_init = 1; }
+static blk *nextb(blk *b) { unsigned char *n = (unsigned char *)b + HDR + b->size; return n >= g_arena + g_arena_size ? NULL : (blk *)n; }
+static void arena_init(void) { if (!g_arena) { g_arena = g_fallback; g_arena_size = sizeof g_fallback; } blk *b = (blk *)g_arena; b->size = g_arena_size - HDR; b->used = 0; g_arena_init = 1; }
 static void merge(blk *b) { blk *n; while (!b->used && (n = nextb(b)) && !n->used) b->size += HDR + n->size; }
+/* Injectie vanuit de menu (vise_glue): pointer en grootte uit het CTRL-page. Ongeldige waarden (null, niet
+ * 16-uitgelijnd, te klein of absurd groot) laten de noodpoot staan. Na de eerste allocatie ligt de keuze vast;
+ * geeft 1 terug als de arena is overgenomen. */
+int ol_libc_set_arena(void *p, size_t n)
+{
+    if (g_arena_init) return 0;
+    if (p && ((uintptr_t)p & 15)) return 0;
+    if (n < OL_LIBC_ARENA_MIN || n > OL_LIBC_ARENA_MAX) return 0;
+    n &= ~(size_t)15;
+    if (!p) return 0;
+    g_arena = (unsigned char *)p; g_arena_size = n;
+    return 1;
+}
 void *malloc(size_t n)
 {
     if (!g_arena_init) arena_init();
     if (!n) n = 1;
-    if (n > sizeof g_arena) return NULL;
+    if (n > g_arena_size) return NULL;
     n = (n + 15) & ~(size_t)15;
     for (blk *b = (blk *)g_arena; b; b = nextb(b)) {
         if (b->used) continue;
@@ -147,7 +175,7 @@ void *realloc(void *p, size_t n)
     return q;
 }
 /* diagnostiek: bytes in gebruik / piek / arena-grootte */
-size_t ol_libc_arena_stats(size_t *cur, size_t *peak) { if (cur) *cur = g_cur; if (peak) *peak = g_peak; return sizeof g_arena; }
+size_t ol_libc_arena_stats(size_t *cur, size_t *peak) { if (cur) *cur = g_cur; if (peak) *peak = g_peak; return g_arena ? g_arena_size : sizeof g_fallback; }
 
 /* --------------------------------------------------------- setjmp/longjmp
  * buf (>= 64 bytes): rbx rbp r12 r13 r14 r15 rsp(na return) rip.  Alleen x86-64 SysV. */

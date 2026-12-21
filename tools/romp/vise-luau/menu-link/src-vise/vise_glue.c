@@ -1,6 +1,7 @@
 /* VISE-runtime op de menu-tick: ps5_vise_host + ps5_vise_backend_openleonida + plugin, statisch gelinkt. */
 #include "vise/vise_glue.h"
 #include "globals.h"
+#include "types.h"
 #include "natives.h"
 #include "fx.h"
 #include "ps5_vise_host.h"
@@ -28,6 +29,7 @@ static int s_ready, s_clock_ok;
 static vise_script_manager *s_mgr;
 static uint32_t tick_clock_ms(void);
 extern void ol_libc_set_clock_ms(uint64_t (*)(void *), void *);
+extern int ol_libc_set_arena(void *, size_t);
 static uint64_t libc_clock_ms(void *ud) { (void)ud; return tick_clock_ms(); }
 
 /* Scriptbron op de console: alleen voorgecompileerde bytecode (.luauc, eerste byte 14),
@@ -287,6 +289,15 @@ static int vise_start(void)
 	deck_plugin_configure(&cfg);
 	s_ready = 1;
 	ol_libc_set_clock_ms(libc_clock_ms, NULL);
+	{ /* Luau/libc-heap: door de loader als eigen dbg_alloc gealloceerd en in het CTRL-page gepubliceerd (types.h OL_CTRL_HEAP). */
+		const unsigned char *ctl = ctrl_base();
+		if (ctl) {
+			uint64_t hp = 0, hs = 0;
+			__builtin_memcpy(&hp, ctl + OL_CTRL_HEAP, sizeof hp);
+			__builtin_memcpy(&hs, ctl + OL_CTRL_HEAP_SIZE, sizeof hs);
+			ol_libc_set_arena((void *)(uintptr_t)hp, (size_t)hs);
+		}
+	}
 	vise_script_config sc = vise_script_manager_defaults();
 	sc.host = ps5_vise_host_api(&s_host); sc.file = script_provider; sc.now_us = script_now_us; sc.memory_limit = 1024 * 1024; sc.max_scripts = 4;
 	if (vise_script_manager_init(&s_mgr, &sc)) {

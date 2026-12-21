@@ -1,6 +1,6 @@
 # Luau-libc-shim en menu-link (VISE=1)
 
-- `../libc/src/ol_freestanding_luau_libc.c`: 65 libc-symbolen (+calloc, strncmp, strcpy, strrchr, strstr, bcmp) voor de VM-only Luau. Arena standaard 2 MiB (`-DOL_LIBC_ARENA_SIZE`), `-DOL_LIBC_NO_MEM` hergebruikt memset/memcpy/memcmp uit runtime.c. Injectie: `ol_libc_set_log_sink`, `ol_libc_set_clock_ms`.
+- `../libc/src/ol_freestanding_luau_libc.c`: 65 libc-symbolen (+calloc, strncmp, strcpy, strrchr, strstr, bcmp) voor de VM-only Luau. Arena: geen 2 MiB `.bss` meer; de loader alloceert de Luau/libc-heap als eigen dbg_alloc (4 MiB) en publiceert pointer (+0x180) en grootte (+0x188) in het CTRL-page; `vise_glue.c` geeft ze via `ol_libc_set_arena()` vóór de eerste alloc. Zonder injectie (hosttests) geldt een statische noodpoot van 64 KiB (`-DOL_LIBC_ARENA_SIZE`, overschrijfbaar). `-DOL_LIBC_NO_MEM` hergebruikt memset/memcpy/memcmp uit runtime.c. Injectie: `ol_libc_set_log_sink`, `ol_libc_set_clock_ms`, `ol_libc_set_arena`.
 - Hosttest: `libc/tests/run.sh` (x86-64 via Rosetta; plain, ASan+UBSan, -O2): 40 cases, 356 checks.
 - Math: gemeten max. 3 ulp (tan), overig <= 2 ulp, tegen systeem-libm; berekend in x87 long double. sin/cos boven 1e9: alleen grove reductie.
 - Menulink: `Makefile.vise-luau` (VISE-regels), `src-vise/` (glue, bindings, script-manager), uitkomst in `logs/resultaten.txt` (8b2a888-cijfers; oude b9bafc7-cijfers staan daar als historisch).

@@ -113,12 +113,12 @@ echo "[5/6] menu-ELF en loader bouwen"
 
 echo "[6/6] blobcontrole en verificatie"
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=bde43a1977496925f23b3044699c3fa210beb1bf460f1eb7dc8df8e241a16109
-LOADER_SHA=ac7543cd4128f9c176f89a3bd1e8c6de06c261be9b16a8196fb14fbf4b3eceba
+MENU_SHA=be95120cd0d67aefe02ffbd1e1ba29b131b0d27c5c099271164d4b8a38c9dd2b
+LOADER_SHA=80189bcf486caf57567ecb3bc30c9ed9a7472f6a19f1da6a67c6767a5a51b1c8
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"
 echo "loader: $(wc -c < "$WORK/LeonidaLoader/LeonidaLoader.elf" | tr -d ' ') bytes sha256 $loader_sha"
-[ "$menu_sha" = "$MENU_SHA" ] || { echo "menu-sha wijkt af van 8b2a888 (verwacht $MENU_SHA)" >&2; exit 1; }
-[ "$loader_sha" = "$LOADER_SHA" ] || { echo "loader-sha wijkt af van 8b2a888 (verwacht $LOADER_SHA)" >&2; exit 1; }
+[ "$menu_sha" = "$MENU_SHA" ] || { echo "menu-sha wijkt af (verwacht $MENU_SHA)" >&2; exit 1; }
+[ "$loader_sha" = "$LOADER_SHA" ] || { echo "loader-sha wijkt af (verwacht $LOADER_SHA)" >&2; exit 1; }
 echo "OK: herbouw komt byte-identiek terug"

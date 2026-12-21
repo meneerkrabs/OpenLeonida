@@ -32,14 +32,14 @@ Deze map bevat alles wat de scratchbouw eerder buiten de repo liet. `build.sh` b
 5. `make -j8 PADTICK=1 TICKDIV=10 VISE=1 PS5SDK=...` in `LeonidaMenu`; daarna `make -j8 NOPATCH=1 LOCKHOOK=1 MENU_ELF=... LEONIDA_SRC=...` in `LeonidaLoader`.
 6. `python3 tools/check_loader_blob.py --loader ... --menu ...`, daarna controle op grootte en sha256.
 
-## Verwachte uitkomst (8b2a888)
+## Verwachte uitkomst (huidige main; 00e9981 + Luau-heap via loader)
 
 | Artefact | Grootte | sha256 |
 |---|---:|---|
-| `LeonidaMenu.elf` | 2.906.072 B | `bde43a1977496925f23b3044699c3fa210beb1bf460f1eb7dc8df8e241a16109` |
-| `LeonidaLoader.elf` | 3.066.472 B | `ac7543cd4128f9c176f89a3bd1e8c6de06c261be9b16a8196fb14fbf4b3eceba` |
+| `LeonidaMenu.elf` | 2.906.144 B | `be95120cd0d67aefe02ffbd1e1ba29b131b0d27c5c099271164d4b8a38c9dd2b` |
+| `LeonidaLoader.elf` | 3.066.472 B | `80189bcf486caf57567ecb3bc30c9ed9a7472f6a19f1da6a67c6767a5a51b1c8` |
 
-Menu: 0 undefined symbolen (`llvm-nm -u`), 6494 `R_X86_64_RELATIVE`, entry `0x933b0` (`menu_entry`). Blobcontrole: rc 0 `GELIJK`, menu-blob op offset `0x1c100`. `build.sh` eindigt met exit 1 als een van de hashes afwijkt.
+Menu: 0 undefined symbolen (`llvm-nm -u`), 6494 `R_X86_64_RELATIVE`, entry `0000000000093080` (`menu_entry`). Blobcontrole: rc 0 `GELIJK`, menu-blob op offset `0x1c120`. image_size (hoogste PT_LOAD p_vaddr+p_memsz, 16 KiB afgerond): `0x330000` (3.342.336 B), was `0x520000` met de 2 MiB `.bss`-arena; zie `../BUILD.md`. `build.sh` eindigt met exit 1 als een van de hashes afwijkt.
 
 De menu-ELF bevat `ol_build_stamp = "OLM " __DATE__ " " __TIME__` (`LeonidaMenu/src/globals.c`) en de loader logt `__DATE__`/`__TIME__` (`LeonidaLoader/source/main.c`). `build.sh` zet daarom per stap `SOURCE_DATE_EPOCH`: menu `1797857020` (2026-12-21 12:43:40 UTC) en loader `1797857026` (12:43:46 UTC), de stempels van de 8b2a888-bouw. De loader-link krijgt bovendien `-Wl,--build-id=0x6de7b0b8ad1f1df3a3f7fdd66858ca0a` (lld geeft anders elke link een willekeurige uuid-noot). Met een andere klok of build-id is de grootte gelijk maar wijkt de sha af. Met deze vaste waarden komen beide ELF's byte-identiek terug (gecontroleerd op deze Mac).
 
