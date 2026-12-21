@@ -1,0 +1,13 @@
+component	assumption	how_verified	status
+LeonidaLoader	Image size rounds PT_LOAD memory ends to 16 KiB	LeonidaLoader/source/main.c: image_size; compare llvm-readelf -lW with IMAGE log	verified
+LeonidaLoader	Loader requests a shared 1 MiB arena at ee280ba, not the earlier 512 KiB	LeonidaLoader/source/main.c: LIBC_HEAP_SIZE at ee280ba	verified
+LeonidaMenu	menu_entry has no CRT constructor dispatch	LeonidaMenu/Makefile, menu.ld and src/runtime.c: entry and startup path	verified
+LeonidaMenu	The measured load path fits the PS5 tick stack	Recheck .su frames (luau_load 1224 B, install 8768 B, path ~15.9 KB) against console stack headroom	unknown
+VISE glue / Luau host	No overlapping ticks or worker-thread access on PS5	Trace thread ID and entry depth during startup and reload	unknown
+VISE glue / Luau host	SizeClassConfig is checked and explicitly initialized if needed before lua_newstate	menu-link/src-vise/vise_script_manager.c: install; confirm 0xE1 on cold boot	verified
+Script manager	The menu configures a 1 MiB per-VM memory_limit instead of the 4 MiB default	menu-link/src-vise/vise_glue.c: vise_start; vise_script_manager.c: vise_script_manager_defaults	verified
+Script manager	The offline host fixture passes in normal and sanitizer modes	bash scripts/run_all_host.sh: HOST FIXTURE PASS checks=136 logs=123 in both modes	verified
+libc arena	Allocator requires serialized access; no internal locking	libc/src/ol_freestanding_luau_libc.c: shared arena and counters	verified
+libc arena	Shared capacity covers simultaneous VM and menu peaks on PS5	Record vise arena cur/peak/size through load and reload, including failures	unknown
+Build	Build checks the menu blob and both ELF hashes with fixed timestamps	build/build.sh: SOURCE_DATE_EPOCH overrides, MENU_SHA and LOADER_SHA comparisons	verified
+Native DB	Pinned generator and snapshot checks passed at 5642f68	GitHub Actions run 50879896020: regenerate succeeded	verified
