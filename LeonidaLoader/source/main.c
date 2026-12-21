@@ -34,6 +34,7 @@
 #include <unistd.h>
 
 #include "menu_syms.h" /* MENU_SYM_* offsets of the embedded menu image (generated from its symtab) */
+#include "rpc_box.h"     /* OL_RPC_MAGIC: readback van de mailbox na het schrijven van de image */
 #include "bridge.h"
 #include "tick_watch.h"
 #include "lock_owner.h"
@@ -100,6 +101,11 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
+/* Luau/libc-heap: 512 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+ * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
+ * apart via dbg_alloc_hinted op CTRL_ADDR; die combinatie werkte eerder al. Pointer en grootte gaan
+ * naar het CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). */
+#define LIBC_HEAP_SIZE (512u * 1024u) /* 0x80000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */
@@ -256,13 +262,93 @@ static void probe_menu(uint64_t image)
 }
 
 // 0x9630
-static void dbg_write(int pid, uint64_t addr, const void *buf, int len)
+/* false when the write did not complete: the debug server's final status is checked, so a refused or
+ * truncated image write cannot silently continue into hook installation. */
+static bool dbg_write(int pid, uint64_t addr, const void *buf, int len)
 {
 	struct cmd_proc_rw_packet wp = {pid, addr, len};
-	if (!send_cmd(CMD_PROC_WRITE, &wp, sizeof(wp))) return;
-	if (!recv_status_ok()) return;
-	if (!send_all(buf, len)) return;
-	dbg_status();
+	if (!send_cmd(CMD_PROC_WRITE, &wp, sizeof(wp))) return false;
+	if (!recv_status_ok()) return false;
+	if (!send_all(buf, len)) return false;
+	return dbg_status() == 0;
+}
+
+/* The debug server's large proc-writes are not always reliable (the alloc replies already aren't): write the
+ * menu image in bounded chunks and check every chunk, so a dropped tail cannot leave .data/.bss zeroed while
+ * the .text hooks appear to work. */
+static bool dbg_write_image(int pid, uint64_t addr, const uint8_t *buf, uint32_t len)
+{
+	const uint32_t chunk = 0x10000u;
+	for (uint32_t off = 0; off < len; off += chunk) {
+		uint32_t n = len - off < chunk ? len - off : chunk;
+		if (!dbg_write(pid, addr + off, buf + off, (int)n)) {
+			LOG3("warn: dbg_write chunk failed off/len/total", off, n, len);
+			return false;
+		}
+	}
+	return true;
+}
+
+/* De schrijfbare, file-backed PT_LOAD van de menu-image (de een die ol_rpc_box bevat: .data plus de .table-secties
+ * erna). De globale variabelen die de loader zelf zet (g_args, g_orig, ...) staan in .bss, buiten p_filesz, dus dit
+ * bereik herschrijven maakt die niet ongedaan.
+ *
+ * Herstel is protect -> write -> readback: het spel of de menu-runtime kan de imagepagina's na de installatie
+ * read-only hebben gezet, waardoor de debug-server de write weigert. Daarom eerst de pagina's van dit segment
+ * opnieuw RWX (dbg_protect, prot 7), dan in blokken schrijven, dan de mailbox-magic teruglezen; alleen als die er
+ * echt staat (OL_RPC_MAGIC) is het herstel geslaagd. */
+/* PS5 kernel pages are 16 KiB; CMD_PROC_PROTECT (sys_proc_cmd mprotect) requires address and length
+ * aligned to it. The working visual-page protects are exactly 0x4000; a 4 KiB-rounded length (0x33000)
+ * is refused with CMD_ERROR. */
+#define PS5_PAGE_SIZE 0x4000u
+
+static bool dbg_protect(int pid, uint64_t addr, uint32_t len);
+static bool dbg_protect_range(int pid, uint64_t addr, uint32_t len);
+
+static bool image_restore_data(uint64_t image, const uint8_t *local, const Elf64_Ehdr *eh, const Elf64_Phdr *ph)
+{
+	for (uint64_t i = 0; i < eh->e_phnum; ++i) {
+		if (ph[i].p_type != PT_LOAD) continue;
+		if (MENU_SYM_ol_rpc_box >= ph[i].p_vaddr && MENU_SYM_ol_rpc_box < ph[i].p_vaddr + ph[i].p_filesz) {
+			uint64_t at = image + ph[i].p_vaddr;
+			uint32_t len = (uint32_t)ph[i].p_filesz;
+			if (!dbg_protect_range(PID, at, len)) {
+				LOG("warn: image restore protect failed");
+				return false;
+			}
+			if (!dbg_write_image(PID, at, local + ph[i].p_vaddr, len)) {
+				LOG("warn: image restore write failed");
+				return false;
+			}
+			uint64_t m = 0;
+			int ok = dbg_read(PID, image + MENU_SYM_ol_rpc_box, &m, sizeof m) ? 1 : 0;
+			LOG3("image restore readback ok/lo/hi", (uint32_t)ok, (uint32_t)m, (uint32_t)(m >> 32));
+			return ok && m == OL_RPC_MAGIC;
+		}
+	}
+	LOG("warn: image restore segment not found");
+	return false;
+}
+
+/* Checkpoint-readback van de mailbox-magic. "ok" zegt of de debug-read zelf lukte, zodat een dood spelproces
+ * (ok 0) te onderscheiden is van een gezeroede mailbox in een levend proces (ok 1, lo/hi 0). Met repair wordt een
+ * ontbrekende magic eerst uit de byte-exacte lokale image hersteld en teruggelezen. 1 als de mailbox er staat. */
+static int magic_check(const char *tag, uint64_t image, const uint8_t *local, const Elf64_Ehdr *eh, const Elf64_Phdr *ph, int repair)
+{
+	uint64_t m = 0;
+	int ok = dbg_read(PID, image + MENU_SYM_ol_rpc_box, &m, sizeof m) ? 1 : 0;
+	char label[80];
+	snprintf(label, sizeof label, "magic@%s ok/lo/hi", tag);
+	LOG3(label, (uint32_t)ok, (uint32_t)m, (uint32_t)(m >> 32));
+	if (ok && m != OL_RPC_MAGIC && repair) {
+		bool done = image_restore_data(image, local, eh, ph);
+		LOG(done ? "image data restored" : "warn: image data restore failed");
+		m = 0;
+		ok = dbg_read(PID, image + MENU_SYM_ol_rpc_box, &m, sizeof m) ? 1 : 0;
+		snprintf(label, sizeof label, "magic@%s-restored ok/lo/hi", tag);
+		LOG3(label, (uint32_t)ok, (uint32_t)m, (uint32_t)(m >> 32));
+	}
+	return ok && m == OL_RPC_MAGIC;
 }
 
 // 0x9520
@@ -275,6 +361,23 @@ static bool dbg_protect(int pid, uint64_t addr, uint32_t len)
 	uint32_t status;
 	if (!recv_all(&status, sizeof(status))) return false;
 	return status == CMD_SUCCESS;
+}
+
+/* Align the range outwards to the 16 KiB PS5 page and send one page per CMD_PROC_PROTECT, so a
+ * non-16 KiB-multiple length (e.g. the 0x33000 datasegment) cannot make the whole protect fail.
+ * A refused page is logged with its offset, size and aligned total. */
+static bool dbg_protect_range(int pid, uint64_t addr, uint32_t len)
+{
+	uint64_t start = addr & ~(uint64_t)(PS5_PAGE_SIZE - 1);
+	uint64_t end = ((uint64_t)addr + len + PS5_PAGE_SIZE - 1) & ~(uint64_t)(PS5_PAGE_SIZE - 1);
+	for (uint64_t at = start; at < end; at += PS5_PAGE_SIZE) {
+		if (!dbg_protect(pid, at, PS5_PAGE_SIZE)) {
+			LOG3("warn: dbg_protect page failed off/len/total", (uint32_t)(at - start), PS5_PAGE_SIZE,
+			     (uint32_t)(end - start));
+			return false;
+		}
+	}
+	return true;
 }
 
 // 0x93d0
@@ -393,9 +496,14 @@ struct control_init {
 	uint64_t hud;           /* +0x100 find_hud() */
 	uint32_t pad_status;    /* +0x108 written by the menu at run time */
 	uint32_t visual_magic;  /* +0x10c LEONIDA_VISUAL_MAGIC once the visual_sites pages are writable */
-	uint8_t pad110[0x110];
+	uint8_t pad110[0x70];    /* +0x110..0x17f: tramp-teller, mark, watchdogs (main.c/bridge.c) */
+	uint64_t libc_heap;      /* +0x180 Luau/libc-heap (in de image-allocatie), voor ol_libc_set_arena */
+	uint64_t libc_heap_size; /* +0x188 grootte in bytes */
+	uint8_t pad190[0x90];    /* +0x190..0x20f */
 };
 _Static_assert(sizeof(struct control_init) == 0x220, "control block");
+_Static_assert(offsetof(struct control_init, libc_heap) == 0x180, "libc_heap offset");
+_Static_assert(offsetof(struct control_init, libc_heap_size) == 0x188, "libc_heap_size offset");
 
 static void put64(uint64_t addr, uint64_t v)
 {
@@ -584,6 +692,9 @@ static bool vo_bridge_wr(void *ctx, uint64_t off, const void *buf, uint32_t len)
 {
 	return kernel_proc_copyin(PID, buf, (intptr_t)(*(uint64_t *)ctx + off), len) == 0;
 }
+#define CTRL_VISE_GO 0x198u        /* na bevestigde mailbox: menu mag de VISE-VM starten (types.h OL_CTRL_VISE_GO) */
+#define CTRL_VISE_GO_MAGIC 0x56495345u /* "VISE" */
+
 static int bridge_run(uint64_t image)
 {
 	static struct ol_bridge br;
@@ -607,7 +718,16 @@ static int bridge_run(uint64_t image)
 	{
 		int rr = ol_bridge_reset(&br);
 		if (rr == 1) LOG("bridge: mailbox normalised");
-		else if (rr < 0) LOG(rr == -2 ? "bridge: no OpenLeonida mailbox at the menu image" : "bridge: mailbox unreadable at start");
+		else if (rr < 0) {
+			uint64_t m = 0;
+			dbg_read(PID, box, &m, sizeof m);
+			LOG3("bridge: mailbox magic lo/hi", (uint32_t)m, (uint32_t)(m >> 32), 0);
+			LOG(rr == -2 ? "bridge: no OpenLeonida mailbox at the menu image" : "bridge: mailbox unreadable at start");
+		}
+		if (rr >= 0) {
+			uint32_t go = CTRL_VISE_GO_MAGIC;
+			dbg_write(PID, CTRL_ADDR + CTRL_VISE_GO, &go, sizeof go);
+		}
 	}
 	memset(&g_tw, 0, sizeof g_tw);
 	snprintf(msg, sizeof(msg), "bridge: mailbox 0x%lx, holding %s", box, LEO_LOCK);
@@ -759,6 +879,8 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
+	/* Image en Luau/libc-heap (512 KiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
+	 * image_size. De ctrl-page gaat daarna via dbg_alloc_hinted op CTRL_ADDR (4 allocaties totaal). */
 	uint64_t tramp = 0, ext = 0, image = 0;
 	for (int i = 0; i < 3; ++i) {
 		uint64_t a = dbg_alloc(PID, 0x4000);
@@ -769,20 +891,26 @@ int main(void)
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp) { ext = a; break; }
 	}
 	for (int i = 0; i < 3; ++i) {
-		uint64_t a = dbg_alloc(PID, image_size);
+		uint64_t a = dbg_alloc(PID, (uint64_t)image_size + LIBC_HEAP_SIZE);
 		if (a >= 0x4000 && !(a & 0xfff) && a != tramp && a != ext) { image = a; break; }
 	}
 	uint64_t ctrl = dbg_alloc_hinted(PID, CTRL_ADDR, CTRL_PAGE_SIZE);
+	uint64_t libc_heap = image ? image + image_size : 0;
 
-	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx ctrl 0x%lx", image, tramp, ext, ctrl);
+	snprintf(msg, sizeof(msg), "IMAGE 0x%lx T 0x%lx ext 0x%lx heap 0x%lx ctrl 0x%lx", image, tramp, ext, libc_heap, ctrl);
 	LOG(msg);
-	if (!image || !tramp || !ext) {
+	if (!image || !tramp || !ext || !ctrl) {
 		LOG("alloc failed");
 		return 3;
 	}
 	if (ctrl != CTRL_ADDR) {
 		LOG("control page did not land at 0x9200000000 - cannot continue");
 		return 4;
+	}
+	if (libc_heap != image + image_size || (libc_heap & 0x3fff) ||
+	    (libc_heap < CTRL_ADDR + CTRL_PAGE_SIZE && libc_heap + LIBC_HEAP_SIZE > CTRL_ADDR)) {
+		LOG("heap allocation invalid - not patching");
+		return 5;
 	}
 	if (tramp > 0x7f000000) { /* the hooked call site must reach it with a rel32 */
 		LOG("trampoline out of rel32 reach");
@@ -792,8 +920,9 @@ int main(void)
 		LOG("trampoline allocation invalid - not patching");
 		return 5;
 	}
-	(void)dbg_protect(PID, image, image_size);
-	(void)dbg_protect(PID, tramp, 0x4000);
+	if (!dbg_protect_range(PID, image, image_size + LIBC_HEAP_SIZE)) LOG("warn: image protect failed");
+	(void)dbg_protect_range(PID, ctrl, CTRL_PAGE_SIZE);
+	(void)dbg_protect_range(PID, tramp, 0x4000);
 
 	/* Unlock the eboot text pages holding the menu's post-effect toggle sites (visual_sites.h), one
 	   16 KiB protect per distinct page.  The menu writes them only when visual_magic below is set. */
@@ -821,8 +950,19 @@ int main(void)
 			if (ELF64_R_TYPE(r->r_info) == R_X86_64_RELATIVE) *(uint64_t *)(local + r->r_offset) = image + r->r_addend;
 		}
 	}
-	dbg_write(PID, image, local, image_size);
-	free(local);
+	if (!dbg_write_image(PID, image, local, image_size)) {
+		free(local);
+		LOG("image write failed");
+		return 3;
+	}
+	/* local blijft leven: magic_check() herstelt hieruit het datasegment als het spel het vóór de bridge wiste. */
+	{
+		uint64_t m = 0;
+		dbg_read(PID, image + MENU_SYM_ol_rpc_box, &m, sizeof m);
+		LOG3("image mailbox magic lo/hi", (uint32_t)m, (uint32_t)(m >> 32), 0);
+		if (m != OL_RPC_MAGIC) LOG("warn: mailbox magic missing after image write");
+	}
+	(void)magic_check("write", image, local, eh, ph, 0);
 
 	put64(CTRL_ADDR + 0x800, ext);
 
@@ -838,6 +978,7 @@ int main(void)
 	}
 	snprintf(msg, sizeof(msg), "hud 0x%lx", hud);
 	LOG(msg);
+	(void)magic_check("hud", image, local, eh, ph, 0);
 
 	struct control_init cb;
 	memset(&cb, 0, sizeof(cb));
@@ -846,6 +987,8 @@ int main(void)
 	cb.usleep = fn_usleep;
 	cb.image = image;
 	cb.image_size = image_size;
+	cb.libc_heap = libc_heap;
+	cb.libc_heap_size = LIBC_HEAP_SIZE;
 	cb.orig_pad_cb = rd64(GAME_PAD_CALLBACK_SLOT);
 	cb.orig_acquire = GAME_ONACQUIRE_ORIG;
 	cb.hud = hud;
@@ -867,7 +1010,9 @@ int main(void)
 	put64(GAME_ONACQUIRE_SLOT, image + MENU_SYM_acq_hook);
 	/* Lees terug in plaats van aan te nemen: het spel zet zijn slots soms zelf terug. */
 	LOG(hook_slots_ok(image, 1) ? "hook slots staan" : "warn: hook slots niet bevestigd");
+	(void)magic_check("slots", image, local, eh, ph, 1);
 	menu_identify(image);
+	(void)magic_check("identify", image, local, eh, ph, 1);
 
 	/* Hook 3: elke `call GAME_NATIVE_LOCK` in PLAYER_PED_ID.  Eén site bleek niet genoeg: de
 	 * trampoline werd nooit uitgevoerd (teller bleef 0) terwijl de patch er wel stond, dus het
@@ -921,6 +1066,7 @@ int main(void)
 		tramp_sites_patched = (uint32_t)sites;
 #endif
 	}
+	(void)magic_check("ppid", image, local, eh, ph, 1);
 
 #ifdef OL_SITE_STUB
 	/* v0.6-vorm: de stub staat op de call-site zelf, geen aparte trampoline.
@@ -948,7 +1094,7 @@ int main(void)
 			memcpy(out + 2, &to_hook, sizeof(to_hook));
 			int32_t to_lock = (int32_t)(GAME_NATIVE_LOCK - (at + 12));
 			memcpy(out + 8, &to_lock, sizeof(to_lock));
-			dbg_protect(PID, at & ~(uint64_t)0xfff, 0x2000);
+			if (!dbg_protect_range(PID, at, 0x2000)) LOG("warn: site stub protect failed");
 			dbg_write(PID, at, out, sizeof(out));
 			{
 				uint32_t chk[4] = {0};
@@ -991,7 +1137,7 @@ int main(void)
 			put64(tramp + 0x40, image + MENU_SYM_script_hook);
 			uint8_t entry[14] = {0xff, 0x25, 0x00, 0x00, 0x00, 0x00};
 			memcpy(entry + 6, &tramp, sizeof(tramp));
-			dbg_protect(PID, GAME_NATIVE_LOCK & ~(uint64_t)0xfff, 0x2000);
+			if (!dbg_protect_range(PID, GAME_NATIVE_LOCK, 0x2000)) LOG("warn: lock hook protect failed");
 			dbg_write(PID, GAME_NATIVE_LOCK, entry, sizeof(entry));
 			LOG("lock hook geplaatst");
 		} else {
@@ -999,8 +1145,11 @@ int main(void)
 		}
 	}
 #endif
+	(void)magic_check("lockhook", image, local, eh, ph, 1);
 	LOG("menu installed: L3 + Square");
+	(void)magic_check("installed", image, local, eh, ph, 1);
 	probe_menu(image);
+	if (!magic_check("prebridge", image, local, eh, ph, 1)) LOG("warn: mailbox nog steeds weg vlak voor bridge");
 #ifdef OL_SELF_TELEPORT
 	/* Zelftest: zet na twintig seconden een teleport naar het dek klaar, zodat de
 	 * teleportroute te meten is zonder het bestandskanaal. */

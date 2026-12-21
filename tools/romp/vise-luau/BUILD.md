@@ -224,3 +224,29 @@ Zo wijst het consolelog de stap aan die faalt (protectstatus, write-blok/offset 
 **Verificatie.** `./build/build.sh`: menu `03554b8e...` (ongewijzigd), loader
 `360916b406ba1848274cd97d8abbe59c1bec499d3396acc170c62136b74e9f3d` (2.804.440 B), blobcheck
 rc 0 `GELIJK`; daarna `OK: herbouw komt byte-identiek terug`.
+
+## Protect-fix 21-12 (image restore protect failed)
+
+**Oorzaak.** `image_restore_data()` rondde het datasegment (vaddr `0x228000..0x25ad58`, `p_filesz`
+`0x32d58`) af op 4 KiB (`page = at & ~0xfff`, `plen = 0x33000`) en gaf dat in één keer aan
+`dbg_protect()` → `CMD_PROC_PROTECT` (`{pid, address, length, prot=7}`). De PS5-pagina is 16 KiB;
+de server (`sys_proc_cmd` mprotect) eist een 16 KiB-uitgelijnd adres en lengte. `0x33000` is geen
+16 KiB-veelvoud → `CMD_ERROR` → `warn: image restore protect failed`. Alle werkende protects zijn
+wél 16 KiB-uitgelijnd: visual pages `0x4000`, ctrl `0x4000`, tramp `0x4000`, image+heap `0x310000`
+(16 KiB-veelvoud). De eerste image-protect (r.921) loopt nu via dezelfde helper en logt
+`warn: image protect failed` bij weigering; de twee hook-page-protects (`0x2000` op 4 KiB-afronding)
+gaan ook via de helper.
+
+**Fix.** `dbg_protect_range(pid, addr, len)` lijnt het bereik naar buiten uit op `PS5_PAGE_SIZE`
+(`0x4000`) en stuurt één `CMD_PROC_PROTECT` per 16 KiB-pagina, met `prot 7` (zelfde als de werkende
+protects). Een geweigerde pagina logt `warn: dbg_protect page failed off/len/total`
+(offset t.o.v. start, `16384`, totaal). Gebruikt in `image_restore_data()` (datasegment), de
+image+heap/ctrl/tramp-protects en de site-stub/lock-hook-protects.
+
+**Repo-basis.** Commit `dc27990` ("Voortgang subagents...") had de 5100342-set weer teruggedraaid
+(main.c zonder datasegment-herstel, menu-shrink); die set is hersteld en de protect-fix zit bovenop.
+
+**Verificatie.** `./build/build.sh` (met `LEONIDA_ROOT` = bronkopie met fix): menu `03554b8e...`
+(2.643.744 B, ongewijzigd), loader `39bef98498ba1c52a63b69940f3d04094661a7de050256cbdb78783a9bdbabfe`
+(2.804.480 B), 0 undefined in de menu-ELF, blobcheck rc 0 `GELIJK` (blob offset `0x1c480`), daarna
+`OK: herbouw komt byte-identiek terug`.
