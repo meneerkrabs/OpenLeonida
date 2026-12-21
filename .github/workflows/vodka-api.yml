@@ -1,0 +1,33 @@
+name: VODKA API
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - '.github/workflows/vodka-api.yml'
+      - 'compat/vodka/**'
+      - 'docs/VODKA-API.md'
+      - 'tests/vodka_api/**'
+      - 'LeonidaMenu/src/native_call.c'
+      - 'LeonidaMenu/src/natives.h'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  loopback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check signature and coverage matrix
+        run: python3 tests/vodka_api/check_api.py
+      - name: Run cooperative mod against menu adapter
+        run: sh tests/vodka_api/run.sh
+      - name: Run with ASan and UBSan
+        env:
+          CC: clang
+        run: sh tests/vodka_api/run.sh -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
