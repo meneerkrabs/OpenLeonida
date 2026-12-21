@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Always run the x86-64 binary, including on Apple Silicon with Rosetta.
+set -euo pipefail
+cd "$(dirname "$0")"
+case $(uname -s) in
+    Darwin) host=x86_64-apple-darwin ;;
+    Linux)  host=x86_64-unknown-linux-gnu ;;
+    *) echo "Use cargo test on this host" >&2; exit 2 ;;
+esac
+cargo test --locked --offline --target "$host"

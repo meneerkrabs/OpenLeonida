@@ -78,20 +78,49 @@ passes nine cells to `SET_ENTITY_COORDS`.[1] The [Vicewave backend](../tools/rom
 accepts at most eight inputs and returns four cells. Only two of its [three linked entries](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c)
 overlap: `PLAYER_PED_ID` (required) and `SET_ENTITY_COORDS_NO_OFFSET` (a different operation).
 
+## Progress: offline shop core
+
+[`compat/pandamart`](../compat/pandamart) is a dependency-free `no_std` library. It ports
+all 999 settings and the 16 `shopconfig.rs` tests from v7 [4]. The tests regenerate the
+shipped INI from the tables and compare it with an independent fixture. Five more tests
+cover TSV validation, price lookup, parse limits and test purchases.
+
+```sh
+cd compat/pandamart                    # rustup reads rust-toolchain.toml (1.100.0)
+# On Apple Silicon install Rosetta and run: rustup target add x86_64-apple-darwin
+./test.sh                              # x86-64 Linux or macOS
+./build.sh                             # x86_64-unknown-none release rlib, not a menu link
+printf 'price cat\nbuy cat\nbuy dog\nsell cat\n' | cargo run --locked --offline --example shop
+```
+
+`Catalog::parse` borrows model names from a TSV (up to 147 unique vehicles); `bundled()`
+uses the v7 list. The 171 dealer orders come from `shopdealerstock.rs` and
+`shopdealerluxury.rs`. `Config::parse` resets fixed arrays before each INI, streams faults
+and skips numbers longer than 512 bytes after stripping separators and currency signs.
+`Config::price` distinguishes unknown keys from zero. Without a title price, models fall
+back to `unsold_vehicle`, except for the two yachts. `default` clears an override.
+
+`Shop::execute` accepts `price`, `buy` and `sell` followed by a dollar key, model or
+`dealer_` ID. The host example starts with $3,000. It tracks one order per key and refunds
+the purchase price. Only the example and tests use `std`. Nothing connects to the phone,
+game, console or save files. The v7 release notice [2] covers the imported shop sources,
+TSV and INI under [MIT](../compat/pandamart/LICENSE-PandaMart-MIT.txt); see also the
+[dealer data credits](../compat/pandamart/WARDROBE-NOTICE.txt).
+
 ## Work packages and acceptance tests
 
 1. **Host reference (tested).** Rust 1.100.0 on macOS (`rustc --test --edition=2024`): all 16
    upstream `shopconfig.rs` tests passed, including bad input, duplicates and INI round trips.[4]
    The harness used `larp-core/src/given.rs`, `shopmoney.rs:150-160`, `shopdealer.rs:14-92`,
    both dealer tables and all 147 `vehicles.tsv` rows, not production file I/O.[1][4]
-2. **Next PR: price lookup.** Keep `std` parsing on the host. Emit bounded ID/price records and
-   compare a Rust `no_std` lookup to `shopconfig::parse` for absent, free, clamped and reset prices.
-   Pass caller-owned buffers and error codes through `extern "C"`. No allocation or game calls.
+2. **Price lookup (offline).** Parsing and lookup now run in the same `no_std` core above.
+   A future menu adapter needs a bounded `extern "C"` interface with caller-owned buffers
+   and error codes. Measure parser stack use before running it on a script thread.
 3. **Menu link.** Repeat `tools/rust-probe/run.sh --menu` from `70a604f`. Both
    `x86_64-unknown-none` and `x86_64-unknown-freebsd` linked an integer function only.[3]
    Prefer the former (System V ELF), PIC, no red zone, `panic=abort`. Check unresolved symbols,
    stack and image size. Only add `alloc` with a capped allocator and measured arena headroom.
-4. **Text shop.** Keep hooks in C. Replace DLL startup and workers with init/update/stop on
+4. **Menu integration for the text shop.** Keep hooks in C. Replace DLL startup and workers with init/update/stop on
    [the script tick](ARCHITECTURE.md), reading [pad buttons](../LeonidaMenu/src/pad.h). Test purchase,
    insufficient funds, cancellation and focus release. Use the loader's asynchronous
    [`ol_fs_read` and `ol_fs_write`](../LeonidaMenu/src/fs_client.h) for config and later private state.
