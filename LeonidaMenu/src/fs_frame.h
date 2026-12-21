@@ -85,8 +85,14 @@ static inline int ol_ff_get_int(const char* h, const char* key, long* out)
 {
 	unsigned n; const char* v = ol_ff_find(h, ol_ff_len(h), key, &n);
 	if (!v || !n) return 0;
-	long r = 0;
-	for (unsigned i = 0; i < n; ++i) { if (v[i] < '0' || v[i] > '9') return 0; r = r * 10 + (v[i] - '0'); }
+	/* Lengths and offsets cross the menu boundary as unsigned 32-bit fields.
+	 * Reject before multiplying: a wrapped total must not validate a file prefix. */
+	uint32_t r = 0;
+	for (unsigned i = 0; i < n; ++i) {
+		unsigned digit = (unsigned)(v[i] - '0');
+		if (digit > 9 || r > (UINT32_MAX - digit) / 10u) return 0;
+		r = r * 10u + digit;
+	}
 	*out = r; return 1;
 }
 static inline int ol_ff_get_bool(const char* h, const char* key, int* out)

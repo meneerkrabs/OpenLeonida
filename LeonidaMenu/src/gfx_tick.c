@@ -1,4 +1,5 @@
 #include "community_favorites_menu.h"
+#include "mdsl_runtime.h"
 #include "community_presets_menu.h"
 #include "gfx.h"
 #include "bodyguard_model_picker.h"
@@ -218,6 +219,9 @@ static inline __attribute__((always_inline)) const char* tick_label(const char* 
 // Inlined into gfx_tick at 0xf56c-0xfb48.
 static const char* tick_title(int page)
 {
+#ifdef OL_MDSL
+	if (mdsl_page(page)) return mdsl_title(page);
+#endif
 	if (objectbrowser_page(page)) return objectbrowser_title(page);
 
 	if (spooner_browser_page(page)) return spooner_browser_title(page);

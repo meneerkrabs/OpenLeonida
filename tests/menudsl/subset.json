@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "version": "approved-subset",
+  "pages": [
+    {"name": "Main Menu", "rows": [
+      {"key": "Teleport Menu", "when": "always", "action": {"op": "submenu", "args": ["Teleport Menu"]}}
+    ]},
+    {"name": "Teleport Menu", "rows": [
+      {"key": "Teleport to waypoint", "when": "always", "action": {"op": "teleport", "args": [0]}},
+      {"key": "Teleport to objective", "when": "always", "action": {"op": "teleport", "args": [1]}}
+    ]}
+  ]
+}

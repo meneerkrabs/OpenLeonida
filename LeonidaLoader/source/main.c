@@ -791,7 +791,8 @@ static int bridge_run(uint64_t image)
 			 * zo staat de laatst bereikte code in de log als het spel kort daarna valt. */
 			static uint32_t fast_vt, fast_vc, fast_cur, fast_peak, fast_size;
 			static unsigned fast_seen;
-			uint32_t pair[6] = {0, 0, 0, 0, 0, 0};
+			static uint32_t mdsl_load, mdsl_event;
+			uint32_t pair[9] = {0};
 			if (dbg_read(PID, CTRL_ADDR + 0x1a0u, pair, sizeof pair)) {
 				if (!fast_seen || pair[0] != fast_vt || pair[1] != fast_vc) {
 					LOG3("vise ticks/code", pair[0], pair[1], 0);
@@ -800,6 +801,14 @@ static int bridge_run(uint64_t image)
 				if (!fast_seen || pair[2] != fast_cur || pair[3] != fast_peak || pair[4] != fast_size) {
 					LOG3("vise arena cur/peak/size", pair[2], pair[3], pair[4]);
 					fast_cur = pair[2]; fast_peak = pair[3]; fast_size = pair[4];
+				}
+				if (pair[5] && pair[5] != mdsl_load) {
+					LOG3("mdsl code/rows/source", pair[5], pair[6], pair[7]);
+					mdsl_load = pair[5];
+				}
+				if (pair[8] != mdsl_event) {
+					LOG3("mdsl seq/code/op", pair[8] >> 16, (pair[8] >> 8) & 255, pair[8] & 255);
+					mdsl_event = pair[8];
 				}
 				fast_seen = 1;
 			}

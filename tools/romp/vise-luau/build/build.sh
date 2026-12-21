@@ -105,6 +105,10 @@ mkdir -p "$WORK/LeonidaMenu/src/vise"
 cp "$VISE_ROOT/menu-link/src-vise/"* "$WORK/LeonidaMenu/src/vise/"
 cp "$VISE_ROOT/libc/src/ol_freestanding_luau_libc.c" "$WORK/LeonidaMenu/src/"
 
+# Only this integration build opts in. Generate from the same reviewed source as the host gate.
+python3 -B "$LEONIDA_ROOT/tools/menudsl/generate.py" --out "$WORK/mdsl" \
+    --embed "$WORK/LeonidaMenu/src/mdsl_embedded.h"
+
 echo "[5/6] menu-ELF en loader bouwen"
 # Menu en loader krijgen elk hun eigen __TIME__ uit de 8b2a888-bouw: menu 12:43:40, loader 12:43:46 (UTC-rendering via SOURCE_DATE_EPOCH).
 ( cd "$WORK/LeonidaMenu" && SOURCE_DATE_EPOCH=${MENU_SOURCE_DATE_EPOCH:-1797857020} make -j8 PADTICK=1 TICKDIV=10 VISE=1 PS5SDK="$PS5_PAYLOAD_SDK" )
@@ -113,9 +117,19 @@ echo "[5/6] menu-ELF en loader bouwen"
 
 echo "[6/6] startupcontrole, blobcontrole en verificatie"
 python3 "$HERE/check_no_ctors.py" "$WORK/LeonidaMenu/LeonidaMenu.elf" "$WORK/LeonidaLoader/LeonidaLoader.elf"
+python3 - "$WORK" <<'PY'
+from pathlib import Path
+import sys
+work = Path(sys.argv[1])
+blob = (work / "mdsl/menu.bin").read_bytes()
+image = (work / "LeonidaMenu/LeonidaMenu.elf").read_bytes()
+if image.count(blob) != 1 or b"/data/leonida/menu/menu.bin\x00" not in image:
+    raise SystemExit("MDSL: missing or duplicate fallback, or missing file-service path")
+print(f"MDSL: {len(blob)} bytes embedded, file-service path present")
+PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=833aaae727fd0f5bc51ce01d9bc1d4f790c10bf1625c3b3a3dd935a0232a7d1b
-LOADER_SHA=0e1b342a7fd3e90e0f29dc41fcb4a6498c1124819bb44cb0c19567132175cd78
+MENU_SHA=ee1f85db72b1f8a62f9ba19c3d04f1438a9d724ac384afc051807826c3a34b41
+LOADER_SHA=71380c114dcd45e7b902ffbf826609dd16dc3cb836b1ed27c38b63a4f796bb19
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"
