@@ -103,9 +103,10 @@ void ol_vise_dbg_store(unsigned code)
 	s_dbg_code = code;
 	unsigned char *c = (unsigned char *)(uintptr_t)ctrl_base();
 	if (c) { uint32_t d = code; __builtin_memcpy(c + 0x1a4, &d, 4); }
-	/* Laadpadcodes (0x30-0x4f): korte wachttijd, zodat de loader met zijn snelle poll (elke
-	 * bridgeronde, ~50 ms) elke tussenstap in de log ziet vóór een crash het spel wegneemt. */
-	if (code >= 0x30 && code <= 0x4f) {
+	/* Laadpadcodes (0x30-0x4f) en size-class-controle (0xE0-0xE2): korte wachttijd, zodat de
+	 * loader met zijn snelle poll (elke bridgeronde, ~50 ms) elke tussenstap in de log ziet vóór
+	 * een crash het spel wegneemt. */
+	if ((code >= 0x30 && code <= 0x4f) || (code >= 0xE0 && code <= 0xE2)) {
 		volatile unsigned long spin = 180000000ul;
 		while (spin) spin--;
 	}

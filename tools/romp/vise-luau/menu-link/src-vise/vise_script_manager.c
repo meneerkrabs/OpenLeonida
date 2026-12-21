@@ -18,9 +18,16 @@
  *   0x47 na luaL_openlibs           0x48 na bindings register  0x49 na luaL_sandbox
  *   0x3a load_bytecode argumenten geweigerd                0x3b max_scripts geweigerd
  *   0x3c install: leeg/te groot/allocatie mislukt          0x3d lua_newstate mislukt
- *   0x3e bytecode onvolledig of luau_load faalde */
+ *   0x3e bytecode onvolledig of luau_load faalde
+ *   0xE0 SizeClassConfig was leeg/onzin vóór init          0xE1 SizeClassConfig geldig na init
+ *   0xE2 SizeClassConfig nog steeds ongeldig na init */
 void (*ol_vise_dbg_hook)(unsigned code);
 #define VISE_DBG(c) do { if (ol_vise_dbg_hook) ol_vise_dbg_hook(c); } while (0)
+/* Luau's size-class-tabel wordt normaal door een C++-statische constructor gevuld; het menu
+ * draait die niet (freestanding, geen .init_array-aanroep), dus initialiseren we hem expliciet
+ * vóór de eerste lua_newstate. */
+extern void luaM_init_sizeclass_config(void);
+extern int luaM_sizeclass_config_ready(void);
 
 typedef struct script script;
 struct vise_script_manager {
@@ -391,6 +398,11 @@ static size_t find(const vise_script_manager *m, const char *name) {
 }
 static bool install(vise_script_manager *m, size_t i, const vise_script_file *f) {
     VISE_DBG(0x36);
+    if (!luaM_sizeclass_config_ready()) {
+        VISE_DBG(0xE0);
+        luaM_init_sizeclass_config();
+    }
+    VISE_DBG(luaM_sizeclass_config_ready() ? 0xE1 : 0xE2);
     script *old = i < m->count ? m->slots[i] : NULL;
     script *s = calloc(1, sizeof *s);
     if (!s) {

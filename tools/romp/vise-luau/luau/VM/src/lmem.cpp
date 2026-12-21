@@ -158,8 +158,9 @@ struct SizeClassConfig
     int8_t classForSize[kMaxSmallSize + 1];
     int classCount = 0;
 
-    SizeClassConfig()
+    void init()
     {
+        classCount = 0;
         memset(sizeOfClass, 0, sizeof(sizeOfClass));
         memset(classForSize, -1, sizeof(classForSize));
 
@@ -193,9 +194,29 @@ struct SizeClassConfig
             if (classForSize[size] < 0)
                 classForSize[size] = classForSize[size + 1];
     }
+
+    SizeClassConfig()
+    {
+        init();
+    }
 };
 
-const SizeClassConfig kSizeClassConfig;
+SizeClassConfig kSizeClassConfig;
+
+/* Het menu is een freestanding shared object dat geen C++-statische constructors draait (geen
+ * .init_array/.ctors-aanroep vanuit menu_entry). kSizeClassConfig bleef daardoor nul, wat
+ * lua_newstate meteen liet vallen (sizeclass() gaf 0 waar -1 of een echte klasse hoorde).
+ * Deze twee C-functies laten de menu-code de tabel expliciet initialiseren en controleren. */
+extern "C" void luaM_init_sizeclass_config()
+{
+    kSizeClassConfig.init();
+}
+
+extern "C" int luaM_sizeclass_config_ready()
+{
+    return kSizeClassConfig.classCount > 0 && kSizeClassConfig.sizeOfClass[0] == 8 &&
+           kSizeClassConfig.classForSize[kMaxSmallSize] > 0;
+}
 
 // size class for a block of size sz; returns -1 for size=0 because empty allocations take no space
 #define sizeclass(sz) (size_t((sz) - 1) < kMaxSmallSizeUsed ? kSizeClassConfig.classForSize[sz] : -1)
