@@ -33,7 +33,6 @@ Most "console mods" are PC tools with a console in the loop. Vicewave is the opp
 | `mcp` | The stdio MCP server: menu status, state, native calls, file service tools. |
 | `tools/` + `docs/` | Console file inspection, native-table tooling, measurement plans and test reports. |
 
-The portable ship core and the cruise ship mod live in [CruiseShip](https://github.com/meneerkrabs/CruiseShip); the measurement environment in [PS5-TestLab](https://github.com/meneerkrabs/PS5-TestLab).
 
 ## Where it stands
 
