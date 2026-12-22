@@ -54,12 +54,12 @@
  *    same action/arg pair); this port swaps back to the latched original with the
  *    proven CHANGE_PLAYER_PED call and clears the latch only on its bool success.
  *
- * 5. Hold Square to possess (toggle, v0.6 word 0x1510dc .bss): INERT here. The word
+ * 5. Hold Square to possess (toggle, v0.6 word 0x1510dc .bss): use the existing nearest-ped action. The word
  *    is read once in the ELF at 0x2d6da, gating the possession prompt path inside
  *    FUN_0012c0fe; the surrounding hold timer (0x151838 versus the frame counter,
  *    the 0xf0 = 240 window at 0x2d68d/0x2d693) is menu-internal prompt state. The
  *    game-side Square hold threshold the worklist asks for is not identified, so
- *    the row stays a stored toggle with no game calls.
+ *    the port uses its own release-gated threshold below.
  *
  * 6. Clone yourself (action 50, arg 3): INERT here. No proven clone creation ABI:
  *    CLONE_PED (tsv 0x7056230) has no call site anywhere in the v0.6 .text (the
@@ -147,6 +147,16 @@ static int possess_nearest(void)
 	return 0;
 }
 
+/* Row 5. Local policy, not the prompt timeout: one attempt after 30 uninterrupted
+ * script samples. Require release even after an interrupted chord. */
+void self_possess_hold_tick(uint32_t buttons, int blocked)
+{
+    static unsigned samples;
+    if (!(buttons & 0x8000u)) samples = 0;
+    else if (!g_selfHoldSquare || blocked || (buttons & 2u)) samples = 30;
+    else if (samples < 30 && ++samples == 30) (void)possess_nearest();
+}
+
 /* Row 4, action 50/2. */
 static int possess_return(void)
 {
@@ -161,7 +171,7 @@ int self_possess_action(int32_t page, uint8_t action, int32_t arg)
 	if (page != OL_SELF_POSSESS_PAGE || (uint32_t)action != V06_ACTION) return 0;
 	if (arg == V06_ARG_POSSESS) return possess_nearest();
 	if (arg == V06_ARG_RETURN) return possess_return();
-	/* Rows 1, 5, 6 and 7 stay inert on purpose; see the blocker notes above. */
+	/* Rows 1, 6 and 7 stay inert. Row 5 uses the script tick. */
 	return 0;
 }
 

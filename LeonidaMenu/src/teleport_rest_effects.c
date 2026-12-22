@@ -24,18 +24,44 @@ int teleport_rest_nearest_matches(int32_t filter, uint64_t model)
     return 0;
 }
 
+/* Local analogue of vehx boost (0x6ca6f / 0x6cab7), not an assertion
+ * about the unknown 55/6 scalar. Only the occupied vehicle, no last car. */
+#define TR_CAR 0x6eeeb50u /* v0.6 0x197a5 */
+#define TR_SPEED 0x6f64340u /* v0.6 0x6ca61 */
+#define TR_VELOCITY 0x6f61490u /* v0.6 0x6caac */
+static int launch(void)
+{
+    FxEntity ped;
+    if (!fx_player(&ped)) return 0;
+    uint64_t args[] = {ped.slot[0], ped.slot[1], 0, 0}, out[4] = {0};
+    fx_native(TR_CAR, args, 3, out);
+    if (!(out[0] | out[1]) || (out[0] == ped.slot[0] && out[1] == ped.slot[1]) ||
+        !fx_entity_from_handle(out)) return 0;
+    args[0] = out[0]; args[1] = out[1];
+    fx_native(TR_SPEED, args, 3, out);
+    FxVec3 speed = fx_vec3(out);
+    if (!__builtin_isfinite(speed.x) || !__builtin_isfinite(speed.y) || !(speed.z < 15.f) ||
+        !__builtin_isfinite(speed.z)) return 0;
+    args[2] = fx_xy(speed.x, speed.y);
+    args[3] = fx_float(15.f);
+    fx_native(TR_VELOCITY, args, 4, 0);
+    return 1;
+}
+
 /* FUN_001ab7a9 case 0x36 (0xab958/0xab95b) only publishes arg at 0x146b90.
  * The identified consumer at 0x6ad0 reads and clears it, 0x6b33 logs it, and 0x7c9e can requeue it.
  * Arg 8 (Reveal map) is transcribed in spooner_more.c: 0x1104 cells of 0x30 per tick over
- * 0x6d15a90, exactly as v0.6 .text 0x88ad/0x77f3 do it. Arg 6 still has no verified operation. */
+ * 0x6d15a90, exactly as v0.6 .text 0x88ad/0x77f3 do it. Arg 6 uses the bounded velocity path above. */
 int teleport_rest_effects_action(int32_t page, uint8_t action, int32_t arg)
 {
     if (action == 55 && page == 45 && arg == 8) {
         spooner_more_reveal_begin();
         return 1;
     }
-    if (action == 55 && page == TELEPORT_REST_VEHICLES_PAGE && arg == 6)
+    if (action == 55 && page == TELEPORT_REST_VEHICLES_PAGE && arg == 6) {
+        if (launch()) { fx_sound_ok(); return 1; }
         fx_sound_fail();
+    }
     return 0;
 }
 

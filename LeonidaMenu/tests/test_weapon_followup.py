@@ -1,6 +1,7 @@
 """Host-side ordered game-call traces, including ordinary game calls through fx_call."""
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -17,6 +18,10 @@ class WeaponFollowupTests(unittest.TestCase):
             subprocess.run(cc + ['-Dfx_native=fx_record_native', '-c', str(HERE / 'fx_host_stub.c'),
                                  '-o', str(stub)], check=True)
             subprocess.run(cc + [str(HERE / 'test_weapon_followup.c'), str(SRC / 'weapon_ballistics.c'),
-                                 str(SRC / 'weapon_gameplay.c'), str(SRC / 'tables/weapon_list.c'), str(stub), '-o', str(exe)], check=True)
+                                 str(SRC / 'weapon_gameplay.c'), str(SRC / 'tables/weapon_list.c'), str(stub),
+                                 str(SRC / 'weapon_funguns.c'), str(SRC / 'weapon_funguns2.c'),
+                                 str(SRC / 'abilities_more.c'), str(SRC / 'loose_rows.c'),
+                                 '-ffunction-sections', '-Wl,-dead_strip' if sys.platform == 'darwin' else '-Wl,--gc-sections',
+                                 '-lm', '-o', str(exe)], check=True)
             ran = subprocess.run([str(exe)], text=True, capture_output=True, timeout=10)
             self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)

@@ -18,6 +18,7 @@ ROOT = HERE.parent.parent
 ROWS = json.loads((HERE / 'data' / 'viceonline_v06_rows.json').read_text())
 V06_TO_PORT = {67: 143, 31: 144}
 MODULE = [SRC / 'viceonline_menu.c', SRC / 'vo_wire.c', SRC / 'tables' / 'menu_viceonline.c']
+HOST_MODULES = MODULE + [SRC / 'loose_rows.c', SRC / 'weapon_inventory2.c']
 CLANG = Path('/opt/homebrew/opt/llvm@23/bin/clang')
 
 LAYOUT, REC, EV = 0x1A48014C, 0x178, 0x40
@@ -131,7 +132,7 @@ class Menu:
 def build(tmp, extra=()):
     lib = Path(tmp) / 'viceonline.so'
     run = subprocess.run(['cc', '-shared', '-fPIC', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
-                          '-I', str(SRC), *map(str, MODULE), str(HERE / 'test_viceonline_menu.c'),
+                          '-I', str(SRC), *map(str, HOST_MODULES), str(HERE / 'test_viceonline_menu.c'),
                           str(HERE / 'vo_net_mem.c'), str(HERE / 'fx_host_stub.c'), *extra, '-o', str(lib)],
                          capture_output=True, text=True, timeout=60)
     if run.returncode:
@@ -290,6 +291,24 @@ class ViceOnline(unittest.TestCase):
         m.lib.viceonline_set_osk_blocked(0)
         self.assertEqual(m.lib.viceonline_effects_action(143, 57, 100), 1)
         self.assertEqual(m.i32('osk_host_opens').value, 1)
+
+    def test_explicit_console_name(self):
+        m = self.menu()
+        m.lib.viceonline_set_nick(b'Previous')
+        m.i32('vo_test_user').value = 1
+        m.tick()
+        self.assertEqual(m.i32('vo_test_probes').value, 0)
+        self.assertEqual(m.lib.viceonline_menu_enqueue(143, 57, 4), 1)
+        self.assertEqual(m.i32('vo_test_probes').value, 0)
+        m.lib.viceonline_menu_tick()
+        self.assertEqual(m.text('g_voTextNick'), 'AB')
+        self.assertEqual(m.i32('vo_test_probes').value, 1)
+        for mode in (2, 3):
+            m.i32('vo_test_user').value = mode
+            self.assertEqual(m.lib.viceonline_effects_action(143, 57, 4), 0)
+            m.tick()
+            self.assertEqual(m.text('g_voTextNick'), 'AB')
+        self.assertEqual(m.i32('vo_test_probes').value, 3)
 
     def test_unavailable_console_name_does_not_clear_nickname(self):
         m = self.menu()
@@ -854,7 +873,7 @@ class ViceOnline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             lib = Path(tmp) / 'none.so'
             run = subprocess.run(['cc', '-shared', '-fPIC', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
-                                  '-I', str(SRC), *map(str, MODULE), str(SRC / 'vo_net_none.c'), str(HERE / 'test_viceonline_menu.c'),
+                                  '-I', str(SRC), *map(str, HOST_MODULES), str(SRC / 'vo_net_none.c'), str(HERE / 'test_viceonline_menu.c'),
                                   str(HERE / 'fx_host_stub.c'), '-o', str(lib)], capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stderr)
             m = ctypes.CDLL(str(lib))
@@ -867,7 +886,7 @@ class ViceOnline(unittest.TestCase):
     @unittest.skipUnless(CLANG.exists(), 'target compiler not installed')
     def test_freestanding_target_build_needs_no_libc(self):
         allowed = {'fx_native', 'fx_float', 'fx_xy', 'fx_vec3', 'fx_player', 'fx_coords', 'fx_sound_ok', 'fx_sound_fail',
-                   'fx_read64', 'fx_read32',
+                   'fx_read64', 'fx_read32', 'lr_console_command4', 'lr_console_probe', 'lr_console_name_effective',
                    'ol_osk_open', 'ol_osk_poll', 'vo_net_open', 'vo_net_send', 'vo_net_recv', 'vo_net_close', 'vo_net_peer_nick'}
         with tempfile.TemporaryDirectory() as tmp:
             undefined = set()

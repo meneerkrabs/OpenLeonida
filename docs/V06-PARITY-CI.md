@@ -6,24 +6,84 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 164 geport op de host, 105 geblokkeerd, 0 open
+## Actuele werkvoorraad: 183 geport op de host, 86 geblokkeerd, 0 open
 
 De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
 identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
 de C-annotatie. Een ontbrekende consument is niet hetzelfde als een ontbrekend
 native-adres. Een veilige weigering telt niet als port.
 
-| Primaire blokkade | Na #24 (`1caf0a9`) | Nu | Nieuwe hostports (ref) |
+| Primaire blokkade | Na #48 (`28d8bd8`) | Nu | Nieuwe hostports (ref) |
 | --- | ---: | ---: | --- |
 | `native_missing` | 0 | 0 | Geen rij wacht alleen op een adres. |
-| `handler_missing` | 41 | 32 | 1–2, 11, 18, 119–120, 124, 127, 165 |
-| `behavior_unknown` | 55 | 46 | 16, 27–28, 85–88, 125–126 |
+| `handler_missing` | 32 | 28 | 12, 57, 149, 166 |
+| `behavior_unknown` | 46 | 31 | 17, 19, 34–36, 39–45, 99, 121, 172 |
 | `ui_model_search` | 1 | 1 | — |
 | `pose_data` | 1 | 1 | — |
-| `other` | 32 | 25 | 3, 76–81 |
-| **Geblokkeerd** | **130** | **105** | **25** |
+| `other` | 25 | 25 | — |
+| **Geblokkeerd** | **105** | **86** | **19** |
 
-### Wat de 25 nieuwe hostports doen
+### Ronde 2: wat de host bewijst
+
+De telling betreft de klassieke v0.6-rijen, **niet** een extra machtiging voor
+v0.7.1-MDSL of de afzonderlijke portgen-definitie. De nieuwe schakelaars staan
+standaard uit; een opdracht vereist een expliciete actie. Onderstaande beperkingen
+zijn bewust: geen claim dat de volledige oorspronkelijke functie is gereconstrueerd.
+
+| Ref | Consument, bewijs en begrenzing |
+| --- | --- |
+| 12, 19 | `weapon_loadout_tick`: één wachtrij, maximaal acht tabelrijen en één transactie per vier ticks (0x3896f–0x38c10). Alleen gewone grants, index `< 0x40` of `0x49`. Het menu controleert eigenaar, model, inventory, ontvangstbewijs en daarna bezit. Geen dubbele gift bij vertraging. Herstel voegt ontbrekende opgeslagen wapens toe; het verwijdert geen extra's. Bij weigering stopt de rij; eerdere geslaagde giften worden niet teruggedraaid. |
+| 17 | `weapon_loadout_tick`: begrensde lijst op `+0x3b8`, aantal op `+0x3b4`, eigenaar en bezit opnieuw controleren, volgende geschikte hash kiezen met terugloop. `0x717d7e0` (5 slots) en `0x717ebc0` (8); geen wijziging van de dropvlag. |
+| 34, 39–41 | `weapon_gameplay_tick` en `weapon_gravity_filter`: R2-flank, cameratreffer binnen bereik, vasthouden en één impuls bij loslaten. Elke tick opnieuw handle, object en ID toetsen. L1/R1 worden alleen voor het spel gemaskeerd tijdens een actieve greep met afstandsregeling. Bij wisseling, menu of verdwenen doel geen worp. |
+| 35–36 | `fx2_hole_tick`: één veld voor twee menu's. Fun heeft voorrang, bij overdracht opnieuw verankeren met de sterkte van Weapons. De proef meet één trekbeweging, geen dubbele kracht. |
+| 42–45, 166 | `weapon_gameplay_tick`: te voet, zelfde ped-doel en identiteit, verse gezondheidsdaling, schadevlag voor de lokale speler, meleewapen en maximaal 4,5 m. De proef onderscheidt impuls, explosie en expliciete kill. Geen voertuigscan. `self_powers_tick` bedient de vijf Hulk-woorden en laat andermans instellingen staan. Het is geen bewijs dat een schadevlag in het spel nooit achterblijft. |
+| 57 | `teleport_rest_menu_tick` → actie 55/6. Alleen het huidige voertuig; behoud XY en verhoog Z-snelheid tot 15 als die lager is. Lokale keuze naar `vehx` (`0x6f64340`/`0x6f61490`), niet de onbekende oorspronkelijke scalar. Geen voertuig of ongeldige snelheid: geen setter. |
+| 99 | `vehsub_spawn_height`: klassebyte `+0xd`, `(flags & 5) == 4` en instappen vereist. Z +400 i.p.v. Z −0,9 voor een geïndexeerd vliegtuig. Niet voor XML, een los model of de UFO. |
+| 121 | `fx2_nearby_gravity`: maximaal 16 peds en 16 voertuigen, geen eigen ped/auto of losse objecten. Controle van handle, object, ID en fysica-adressen vóór herstel. Bij Off of buiten bereik alleen de eigen vlag en nog geforceerde scalar terugzetten. |
+| 149 | `viceonline_menu_tick`: uitsluitend opdracht 57/4 buiten een sessie, via de bestaande lokale gebruikersfunctie `0x478880`. Filteren, speler opnieuw controleren en pas dan de bijnaam overnemen. Geen automatische probe, geen netwerkverzoek. Een ongeldige naam vervangt niets. |
+| 172 | `self_possess_hold_tick`: één poging via de bestaande wissel na 30 aaneengesloten scriptmonsters. Na menu, toetsenbord of L3-combinatie eerst loslaten. Dit is lokaal beleid, niet het v0.6-promptvenster. |
+
+`Rest.test_native_pairs` controleert nu 57 constanten voor 42 unieke paren,
+waarvan 19 constanten voor 16 paren in deze ronde. `tools/v06_port.py:candidates`
+accepteert 6.647 unieke, uitgelijnde koppelingen uit de 6.649 adressen van de
+6.831 hashes. Het controleert niet de argumenten. In de lokale referentie-ELF
+gaven de volgende modules samen **98 geannoteerde instructies, 0 afwijkingen**:
+
+```sh
+for f in abilities_more.h loose_rows.h weapon_funguns.c weapon_funguns2.c \
+         weapon_loadout.c inventory_more.c fun_extra2.h self_possess.c \
+         self_powers.c teleport_rest_effects.c; do
+  python3 tools/v06_port.py --elf "$REFERENCE_ELF" --verify "LeonidaMenu/src/$f"
+done
+```
+
+Alleen dispatcheroperanden krijgen `+0x400000`. `weapon_gameplay.c` heeft geen
+rechtstreeks herkenbare `v0.6 0x…`-annotaties; de host controleert daar de
+werkelijke aanroepvolgorde en slots, niet een denkbeeldige extra ELF-match.
+De grant op `0x3d14bf0` is een gewone gamefunctie, geen dispatcheradres.
+
+### Inventaris per gebied
+
+De bronbuildkolom telt overeenkomende actieve C-initializers. `—` betekent
+niet op de console gemeten; dit is geen telling van mislukte effecten.
+
+| C-tabelbestand | v0.6-werkvoorraad | Rijen in de bronbuild | Hostports | Geblokkeerd | Spelwerking gemeten |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `menu_spooner.c` | 9 | 9 | 3 | 6 | — |
+| `menu_weapon.c` | 46 | 46 | 39 | 7 | — |
+| `menu_teleport_rest.c` | 1 | 1 | 1 | 0 | — |
+| `menu_tp_move.c` | 1 | 1 | 1 | 0 | — |
+| `menu_patches.c` | 24 | 24 | 6 | 18 | — |
+| `menu_vehsub.c` | 20 | 20 | 15 | 5 | — |
+| `menu_fun.c` | 22 | 22 | 16 | 6 | — |
+| `menu_consumables.c` | 76 | 76 | 70 | 6 | — |
+| `menu_playermodel.c` | 20 | 20 | 0 | 20 | — |
+| `menu_viceonline.c` | 9 | 9 | 1 | 8 | — |
+| `menu_self.c` | 25 | 25 | 18 | 7 | — |
+| `menu_bodyguard.c` | 16 | 16 | 13 | 3 | — |
+| **Totaal** | **269** | **269** | **183** | **86** | — |
+
+### Historisch: de 25 toevoegingen van #48 (139 → 164)
 
 **13 navigatierijen zijn alleen-lezen.** De port geldt voor het openen van de
 lijst, niet voor het toepassen van een item. Er zijn geen nieuwe MCP-opdrachten,
@@ -57,20 +117,43 @@ nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
 
 ### Definitief geblokkeerd voor deze ronde (`final-blocked`)
 
-Deze beslissing verandert het CSV-schema niet: de 105 regels blijven `blocked`,
-ook als een losse helper of testdubbel bestaat. Heropen pas bij bewijs voor de
-volgende stap. De exacte voorwaarden per rij staan bij `reason` in de CSV.
+Alle 86 resterende rijen blijven `blocked`, ook waar een helper, een
+kandidaatnaam of een hostdubbel bestaat. `reason` in de CSV verwijst naar de
+specifieke C-annotatie. Hieronder staan de beslissingen na vergelijking met de
+[native-tabel](native-table-status.md), de menu-ELF en de lokale consumenten.
+De adressen hieronder zijn **zoekresultaten, geen toestemming voor een aanroep**.
 Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 
-| Groep | Overgebleven refs | Vereist vóór activering |
+| Groep | Overgebleven refs | Bevinding en ontbrekend bewijs |
 | --- | --- | --- |
-| Handler | 4–5, 8–9, 190 | Ped-/voertuigproducent, eigendom en afbouw of de taswachtrij. De host-only ped-job, inclusief weigering van ongeldige groepen en de grens bij verwijderen, is geen werkende productieprovider. |
-| Handler | 12, 57, 101, 104, 109, 114, 116–118, 128 (zes sixpacks) | Volledige grant-, voertuig-, NPC- of draagopdracht met voltooiing. Alleen een aanvraag of inventarisgift is niet genoeg. |
-| Handler | 130, 138–139, 144–145, 149, 154–156, 166, 174, 177 | Garderobe- en slotsysteem, sessiegegevens, projectie of specifieke kracht-/opruimconsument. |
-| Gedrag | 6–7, 13–15, 17, 19, 23, 33–45 | Eigendom en herstel bij wissen, wapenwissel en teruggave; selectie, invoer en gebeurtenissen voor wapeneffecten. |
-| Gedrag | 99–100, 102–103, 115, 121, 131–137, 140–143, 146–148, 168, 172–173, 179, 191 | Voertuig- en pedidentiteit, zwaartekracht/afbouw, modelovergangen, kleding, invoer of kloongedrag. |
+| Handler | 4, 9, 114 | `_CREATE_PED_WITH_FLAGS` (`0x705e460`) is geen bewezen vervanger voor de meerdelige ped-job (`0x2ec0430`/`0x1d07e80` met extra argumenten). Geen productieprovider voor invoer, dieren of zombies met een geldige voltooiing. |
+| Handler | 5, 174 | `DELETE_PED` (`0x7033b20`) kent de eigenaar niet. Zonder eigen dieren- of kloonlijst met generatiecontrole kan een andere ped worden verwijderd. |
+| Handler | 8 | `CREATE_PICKUP` (`0x7019370`) levert geen bewijs voor een stashtas, de inhoud, de opdrachtgever of het antwoord van de taswachtrij. |
+| Handler | 101 | `SET_VEHICLE_MOD_KIT` (`0x7196de0`) vervangt niet de tokenpool van `0x63de9`, de 117 categorieën in vaste volgorde en de uitsluiting van XML-herstel. |
+| Handler | 104, 177 | Aanhechten/losmaken (`0x6f63bb0`/`0x6f5b310`) is bruikbaar bij de UFO, niet voldoende voor laden, aanhechtingspunt, vrijgave en afbouw van vermomming of vliegplank. |
+| Handler | 109 | De vier slots van `0x717a0b0` horen bij de context van `bodyguard_more.c`. `0x71860f0` bewijst evenmin de opties, peduitsluitingen en voltooiing voor actie 45/1. Geen algemene NPC-gift. |
+| Handler | 116–118, 138 | `_REMOVE_OUTFIT_KIT_FROM_PED` (`0x6fac210`) vereist een bekende kit, geen bewezen complete garderobewis. Ook geen selectie en herstel voor dichtstbijzijnde, nabije of doorlopend bijgewerkte peds. |
+| Handler | 128 (zes sixpacks) | `0x6f68e40` leest een draagstatus, maar creëert geen gekoppeld object. De zes giften missen de tweede stap (`0x14cc2`/`0x14cfc`); zie hieronder. |
+| Handler | 130, 139, 144–145 | Uitlezen (`0x6faeaa0`) of variant maken (`0x7059cb0`) levert geen herstelbare garderobe, geldige random-selectie of bevestigde doelwissel naar Jason/Lucia op. |
+| Handler | 154 | Hoofdpositie/projectie (`0x703d7c0`/`0x6f87400`) zonder bewezen uitparameters, zichtbaarheid en tekstbeheer is geen naamlabel. `g_voTagOn` publiceert alleen de aanvraag. |
+| Handler | 155–156 | `session_overlay.c` levert kleur en formattering, geen blijvende HUD-laag met aan/uitbeheer. Netwerktijd (`0x7021ba0`) is noch pakketleeftijd noch ghost-fout. |
+| Handler | 190 | `_CREATE_VEHICLE_FROM_SETUP_ASYNC` (`0x7198bf0`) en taak `0x712b5b0` bewijzen geen groep-8-paar van auto en bestuurder met compensatie bij een bezette stoel of mislukte spawn. |
+| Gedrag | 6–7 | `REMOVE_BLIP` (`0x7113d60`) of `DELETE_ENTITY` (`0x6f5b2c0`) selecteert niet veilig eigen objecten, peds en voertuigen. Geen brede verwijdering op afstand alleen. |
+| Gedrag | 13–15 | De lijst van 17 heeft geen oude transformaties of oorspronkelijke bezitsset. `0x718c220` wist per categorie en bewijst geen omkeerbare reset. |
+| Gedrag | 23 | Botindex en wereldpositie (`0x703c5b0`/`0x6f6f5e0`) zijn geen twee gevalideerde botsleutels. De fractietabel op `0xd4af0` is geen skeletbewijs. |
+| Gedrag | 33, 37–38 | Geen betrouwbare modelkeuze, streaming en voltooide ped-/voertuigspawn bij een schot. De cameraray maakt een geprojecteerd eindpunt niet tot een geldige grondtreffer. |
+| Gedrag | 100, 102–103 | `spawn_nearby` kent de timers, niet de geldige stijltokens. Voor vermomming ontbreken de twaalf modelindices, hoogte-eenheid en opnieuw aanhechten. |
+| Gedrag | 115, 173, 191 | Geen beheer van de zombielijst. De kloonkandidaten `0x7038160`/`0x7056230` zijn asynchroon; geen bewezen voltooiing of overname van uiterlijk en relatie. |
+| Gedrag | 131–135 | Geen accessoiremasker, volgorde voor wapenherstel bij modelwissel, diergebonden R2-filter of gecontroleerd herstel van animatiesets. Ref 19 weigert juist een ander model. |
+| Gedrag | 136–137, 140–143 | Ontbrekende slotindeling, eerder uiterlijk en bevestiging van een modelwissel. `CLEAR_PED_DECORATIONS` (`0x7063680`) selecteert niet uitsluitend tatoeages en is geen outfit-ABI. |
+| Gedrag | 146–148 | Geen stabiele levensduur of terugdraaiing van de gekopieerde modelgegevens, gang en stem van beide protagonisten. |
+| Gedrag | 168, 179 | De impuls van 42 bewijst noch Push/Destroy-doelfilters noch de afzonderlijke lift- en slamwaarden. Geen destructieve standaard. |
 | UI en pose | 160, 163 | Eerst de modelzoeker met omkeerbaar bitbeheer, respectievelijk pose-ID en gedeelde Jetpack-besturing. |
-| Overig | 60–75, 82–83, 129, 150–153, 157, 195 | Boot- en loaderbewijs, echte render-/sensormeting, replaybackup, veilige opslag, sessieautoriteit of chauffeurproef. Geen fictieve metingen en geen save- of netwerkwijzigingen. |
+| Overig | 60–70 | `patches_extra2` en de keuzewoorden zijn niet de loader. Bootbits, buildcontrole, exclusieve patchkeuze en teruglezing van oorspronkelijke bytes ontbreken per CSV-rij. Geen loaderwijziging. |
+| Overig | 71–75 | `GET_FRAME_COUNT` en `GET_FRAME_TIME` hebben geen gekoppeld PS5-adres. Een pad- of scriptcounter is geen onafhankelijke renderklok. Temperatuurnamen betreffen het weer, geen CPU/GPU of ventilator. |
+| Overig | 82–83, 129 | Een missienaam bewijst geen gespeelde missie of herstelbare replaybackup. `playermodel_more` kan een buffer schrijven, maar bewaart niet bewezen alle bestaande `outfits.cfg`-velden. Geen savewijziging. |
+| Overig | 150–153, 157 | Geen bewezen rolwisseling, levenscyclus en afstandsbeheer van gespiegelde peds/auto's, schade-eigendom of onderhandelde sessiestatus. Geen fictieve online toestand. |
+| Overig | 195 | `0x7133f10` is een rijtaak, niet het bewijs dat de chauffeur op de juiste plek start, instapt en naar het waypoint rijdt. De vereiste consoleproef valt buiten deze ronde. |
 
 ### Ref 128 — Inventory, niet Ground
 

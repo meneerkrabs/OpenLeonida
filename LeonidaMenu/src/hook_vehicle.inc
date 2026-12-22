@@ -1,5 +1,6 @@
 #include "runtime.h"
 #include "scan.h"
+#include "vehsub_effects.h"
 #include "offsets.h"
 
 // inlined into script_hook @ 0x2365-0x4830
@@ -256,7 +257,8 @@ static inline __attribute__((always_inline)) void veh_retire_last(Entity ped)
 static void veh_spawn_tick(void)
 {
 	static struct {
-		int phase, no_seat;
+		int phase, no_seat, indexed;
+		uint8_t flags;
 		int from_xml; /* this spawn comes from the XML garage slots: keep the previous car, apply its parts */
 		uint64_t model;
 		int timer;
@@ -294,7 +296,7 @@ static void veh_spawn_tick(void)
 		   through a volatile pointer or LTO folds it to its zero initialiser. */
 		volatile uint64_t* request = &g_vsReq;
 		uint64_t model = *request;
-		state.no_seat = 0;
+		state.no_seat = state.indexed = state.flags = 0;
 		state.from_xml = 0;
 		state.distance = (float)g_vsDist;
 		if ((uint32_t)g_vsIdx < 327) {
@@ -302,6 +304,8 @@ static void veh_spawn_tick(void)
 			model = (uint64_t)row->u_00 | ((uint64_t)row->u_04 << 32);
 			uint8_t flags = (uint8_t)(row->u_0c >> 8);
 			state.no_seat = flags & 1;
+			state.flags = flags;
+			state.indexed = !g_funFlyUfo; /* no XML, raw model or UFO requests */
 			if (flags & 0x16) state.distance = 14.0f;
 		}
 		g_vsIdx = -1;
@@ -346,7 +350,7 @@ static void veh_spawn_tick(void)
 					*(uint32_t*)(request + 0x1c) = UINT32_MAX;
 					*(float*)(request + 0x20) = state.x;
 					*(float*)(request + 0x24) = state.y;
-					*(float*)(request + 0x28) = pos.z - 0.9f;
+					*(float*)(request + 0x28) = vehsub_spawn_height(pos.z, state.flags, state.indexed);
 					float ax = __builtin_fabsf(dx), ay = __builtin_fabsf(dy);
 					float hi = ax > ay ? ax : ay, lo = ax < ay ? ax : ay, angle = 0;
 					if (hi != 0) {

@@ -3,9 +3,9 @@
 **Start with Self, Spooner and Inventory.** First reconcile the import (W00), then ship one observable behavior at a time. The 18 work packages below cover the 198 records in the v0.6 worklist, not the whole game or every item in the menu. A port is not a working effect.
 
 For the current public CI inventory use [v0.6 parity](V06-PARITY-CI.md):
-269 concrete rows, 164 host ports and 105 blocked (was 139/130 after #24).
-The 25 additions split into 13 read-only navigation rows (1–3, 76–81, 85–88)
-and 12 effect/state consumers (11, 16, 18, 27–28, 119–120, 124–127, 165).
+269 concrete rows, 183 host ports and 86 blocked (was 164/105 after #48).
+The 19 additions cover inventory, gravity and melee, launch, aircraft spawn
+height, nearby gravity, local nickname selection, Hulk and hold-to-possess.
 The CI document lists all remaining refs and their evidence gates. A safe refusal,
 host-only capability or unsupported operation is still blocked. No PS5 validation.
 The 198-record package and gate tables below are the original planning snapshot;
@@ -64,7 +64,7 @@ Each `stem` names **both** `LeonidaMenu/src/<stem>.c` and `LeonidaMenu/tests/tes
 | W04 | `loose_rows`, `xhair_style`, `weapon_aimbot2`: distinguish bone/occupant selection, recoil and sway; retain original HUD fields. | Select style → aim → lose target → release → Game/None. Check independent resets after a weapon change. | Compare reticle visibility, chosen target, camera direction and recoil/sway separately against the off run. |
 | W05 | `bullets_paint`, `weapon_gunmodes`, `gunmode_ptfx`: pin hit vs miss, mode bounds, asset readiness and cadence. | Switch modes during a pending load; release input. No stale shot, laser or particle tick. | Record shot count, hit position, laser colour, shake and effect lifetime by mode. Verify silence after release. |
 | W06 | `weapon_funguns`, `weapon_funguns2`: bound reach, hold time and impulse; reject duplicate melee events. | Acquire → hold → adjust → release or lose target. A miss or recycled handle must not receive force. | Compare target ID, travel distance and release time at slider endpoints; check exactly one response per hit. |
-| W07 | `teleport_rest_effects.c` + `test_teleport_rest.py`, `spooner_more`, `fun_vehicle`: separate 55/6 from 55/8; pin input edges and local axes. | Route both pages, handle no vehicle, advance reveal ticks; switch car mid-effect and release input. | Compare vertical displacement vs revealed cells, vehicle motion, attachment and grip after switch-off. |
+| W07 | `teleport_rest_effects.c` + `test_teleport_rest_menu.py`, `spooner_more`, `fun_vehicle`: separate 55/6 from 55/8; pin input edges and local axes. | Route both pages, handle no vehicle, advance reveal ticks; switch car mid-effect and release input. | Compare vertical displacement vs revealed cells, vehicle motion, attachment and grip after switch-off. |
 | W08 | `bullets_paint`, `paint_overlay`, `nearby_more`: validate category tokens, undo order, aircraft predicates and height units. | Navigate page 41 → apply/undo → spawn → change disguise → switch car. Exclude XML restores from random styles. | Read back paint/trim, spawn altitude and prop height. Old car must retain neither prop nor unintended style. |
 | W09 | `chaos_more`, `fun_storm`, `fun_extra2`: test deterministic intervals, protected targets, population cap and decal ownership. | Enable → change interval/count → lose target → off. Drain pending jobs and restore only owned state. | Timestamp events, count owned entities and decals, and compare weather and affected fields after off. |
 | W10 | `nearby_more`, `fun_world2`, `fun_extra2`, `spawn_moving`: test radius boundaries, cache eviction and aim misses. | Enter/leave radius, cycle gravity/force, expire falling objects, abandon a failed UFO spawn. | Compare eligible vs excluded targets, gravity after exit, spawn cadence and remaining objects after shutdown. |

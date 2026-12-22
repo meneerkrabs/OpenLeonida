@@ -246,8 +246,8 @@ wrong-version and invalid-price records, followed by a clean save and reopen. It
 pad samples at the filter boundary; it does not run console hooks or render a screen.
 
 The offline build gates the mapped image below `0x300000`. With the 576 KiB heap the
-measured total is `0x388000`, below the earlier failed `0x390000` allocation but above the
-standalone build's `0x344000`. This does not establish console headroom. The
+second v0.6 host batch maps `0x2fc000` (`0x38c000` including heap), below the earlier
+failed `0x390000` allocation but above the standalone build's `0x354000` including heap. This does not establish console headroom. The
 [PS5 retest of `28d8bd8`](PANDAMART-CONSOLE.md#retest-on-28d8bd8-loader-allocation-failed-before-menu-startup)
 failed at loader allocation in three fresh sessions, before the VM ran. The earlier
 working pair had the same rounded allocation size. The owned-quote fix below still

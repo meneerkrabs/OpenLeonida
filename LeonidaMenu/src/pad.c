@@ -22,6 +22,7 @@
 #include "fun_effects.h"
 #include "fun_extra.h"
 #include "weapon_menu.h"
+#include "weapon_gameplay.h"
 #include "bodyguard_menu.h"
 #include "bodyguard_effects.h"
 #include "bodyguard_extra.h"
@@ -812,6 +813,7 @@ int pad_hook(int handle, uint32_t* pad)
 	const uint32_t hotkey_buttons = settings_hotkeys_pad(buttons,
 		g_open || g_ui_active || savedloc_osk_busy() || (buttons & 0x8002) == 0x8002);
 	*pad &= ~hotkey_buttons;
+	*pad = weapon_gravity_filter(*pad, g_open || g_ui_active || savedloc_osk_busy());
 	if (!g_open || g_ui_active) ol_delete_cancel(&deletion);
 	bool search_release = debug_search_release(buttons, g_open && !g_ui_active && g_debugSearchPage);
 	if (!g_open) (void)debug_search_take(-1, 0, 0);

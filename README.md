@@ -174,8 +174,8 @@ not Vicewave releases. The two lists cover different work. Don't add them up.
   counts working effects. The [porting tool](docs/PORTING-PIPELINE.md) records
   separate decisions; the console doesn't load its alternatives.
 - **v0.6:** The [worklist](tests/data/v06_rows.csv) tracks 269 entries.
-  Developers have ported 164 for host testing. **105 remain blocked**:
-  32 lack a complete handler, 46 have unknown behavior and the rest have
+  Developers have ported 183 for host testing. **86 remain blocked**:
+  28 lack a complete handler, 31 have unknown behavior and the rest have
   [other blockers](docs/V06-PARITY-CI.md). A host port isn't a PS5 test.
 
 ## What you can check without a PS5

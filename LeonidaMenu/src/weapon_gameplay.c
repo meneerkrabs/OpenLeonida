@@ -4,6 +4,8 @@
 #include "weapon_menu.h"
 #include "fx.h"
 #include "pad.h"
+#include "weapon_funguns2.h"
+#include "abilities_more.h"
 #include "weapon_effects.h"
 
 #define W_SHOOTING  0x70392e0u /* TSV 1326, 2 slots {ped0,ped1}, result bit 0: v0.6 .text 0x19183..0x191b3 */
@@ -42,8 +44,7 @@ static float distance2(FxVec3 a, FxVec3 b)
     return x*x + y*y + z*z;
 }
 
-/* 1: hit, 0: completed miss, -1: failed or pending. */
-static int camera_trace(FxEntity ped, FxVec3* point, FxVec3* direction, FxEntity* target)
+static int camera(FxVec3* origin, FxVec3* forward)
 {
     uint64_t out[4];
     fx_native(W_CAMERA_ORIGIN, 0, 0, out);
@@ -53,7 +54,19 @@ static int camera_trace(FxEntity ped, FxVec3* point, FxVec3* direction, FxEntity
     dir.y = lane_float(fx_read32(W_CAMERA_FORWARD + 4));
     dir.z = lane_float(fx_read32(W_CAMERA_FORWARD + 8));
     float norm = distance2(dir, (FxVec3){0,0,0});
-    if (!(norm > 0.0f && norm < 4.0f)) return -1;
+    *origin = cam;
+    *forward = dir;
+    return norm > 0.0f && norm < 4.0f && __builtin_isfinite(cam.x) &&
+           __builtin_isfinite(cam.y) && __builtin_isfinite(cam.z);
+}
+
+/* 1: hit, 0: completed miss, -1: failed or pending. */
+static int camera_trace(FxEntity ped, FxVec3* point, FxVec3* direction, FxEntity* target, FxVec3* origin)
+{
+    uint64_t out[4];
+    FxVec3 cam, dir;
+    if (!camera(&cam, &dir)) return -1;
+    if (origin) *origin = cam;
     /* v0.6 .text 0x19129..0x19181 and 0x1925e: start at cam + 0.5*dir, end at cam + 300*dir.
      * Ignore the player, with the original trace mask 0x1f and flags 0. */
     const FxVec3 end = {cam.x + 300.0f*dir.x, cam.y + 300.0f*dir.y, cam.z + 300.0f*dir.z};
@@ -75,7 +88,7 @@ static int camera_trace(FxEntity ped, FxVec3* point, FxVec3* direction, FxEntity
 
 int weapon_gameplay_camera_hit(FxEntity ped, FxVec3* point)
 {
-    return camera_trace(ped, point, 0, 0) == 1;
+    return camera_trace(ped, point, 0, 0, 0) == 1;
 }
 
 /* v0.6 v06-disasm.txt .text 0x191ba..0x1924d; 0x15c18a.c queries the held hash (TSV 1833). */
@@ -110,19 +123,30 @@ static void rapid_shot(FxEntity ped, FxVec3 origin, FxVec3 target, FxVec3 dir,
     fx_native(0x6fc89d0u, args, 12, 0);
 }
 
-static void one_shot(FxEntity ped, FxEntity target)
+static uintptr_t resolve_other(FxEntity ped, FxEntity target)
 {
-    if (!fx_valid(target) || (target.slot[0] == ped.slot[0] && target.slot[1] == ped.slot[1])) return;
+    if (!fx_valid(target) || (target.slot[0] == ped.slot[0] && target.slot[1] == ped.slot[1])) return 0;
     /* v0.6 v06-disasm.txt .text 0x19443..0x19524; 0x15c049.c (+0x0..0x55) guards the ped class. */
     _Alignas(16) const FxEntity handle = target;
     const uint64_t resolve[] = {(uintptr_t)&handle};
     const uintptr_t obj = fx_call(0xaccc70u, resolve, 1);
-    if (!obj || (fx_read32(obj + 0x30) & 0xffu) != 3u) return;
+    return obj >= 0x10000 && obj < 0x800000000000ull && !(obj & 7) ? obj : 0;
+}
+
+static int eligible_ped(uintptr_t obj)
+{
+    if (!obj || (fx_read32(obj + 0x30) & 0xffu) != 3u) return 0;
     const uint64_t model[] = {fx_read32(obj + 0x9c)};
-    if (!fx_call(0x4226d0u, model, 1)) return;
+    if (!fx_call(0x4226d0u, model, 1)) return 0;
     const uint64_t link = fx_read64(obj + 0x38);
     if ((link & 7u) || link - 0x800000000000ull <= 0xffff80000000ffffull ||
-        !fx_call(0x897140u, model, 1)) return;
+        !fx_call(0x897140u, model, 1)) return 0;
+    return 1;
+}
+
+static void one_shot(FxEntity ped, FxEntity target)
+{
+    if (!eligible_ped(resolve_other(ped, target))) return;
     const uint64_t args[7] = {target.slot[0], target.slot[1], 0, ped.slot[0], ped.slot[1], 0, 0};
     fx_native(0x6f5e690u, args, 7, 0); /* TSV 3019, .text 0x1951f..0x19524 */
 }
@@ -190,6 +214,135 @@ static void night_tick(int want, int other_owner)
     }
 }
 
+static struct {
+    FxEntity owner, target;
+    uintptr_t obj;
+    uint32_t id;
+    float distance;
+    int type, pressed;
+} grab;
+
+/* Only this bit is shared with the pad thread, never the transient handle. */
+static int suppress_shoulders;
+uint32_t weapon_gravity_filter(uint32_t buttons, int blocked)
+{
+    return funguns2_pad_suppress(buttons, __atomic_load_n(&suppress_shoulders, __ATOMIC_ACQUIRE),
+                                 1, buttons, blocked, 0);
+}
+
+static FunGunsVec vec(FxVec3 v) { return (FunGunsVec){v.x,v.y,v.z}; }
+
+/* One acquisition per R2 edge. Never re-use a pointer to read the next
+ * frame: resolve both lanes again and compare the record and generation. */
+static void gravity(FxEntity ped)
+{
+    int held = funguns2_held(g_weapon.gravityGun, 0, g_padButtons, 0);
+    int acquire = funguns2_pressed(grab.pressed, held);
+    grab.pressed = held;
+    uintptr_t prior = grab.obj;
+    grab.obj = 0;
+    if (!acquire && (!prior || ped.slot[0] != grab.owner.slot[0] || ped.slot[1] != grab.owner.slot[1])) return;
+    if (!funguns2_ped_on_foot(ped)) return;
+    FxVec3 origin, dir, point;
+    if (acquire) {
+        if (camera_trace(ped, &point, &dir, &grab.target, &origin) != 1) return;
+        int reach = g_weapon.grabReach;
+        float dist = __builtin_sqrtf(distance2(origin, point));
+        if (reach < 20 || reach > 300 || !(dist > 0 && dist <= reach)) return;
+        grab.distance = dist;
+        grab.owner = ped;
+    } else if (!camera(&origin, &dir)) return;
+    float norm = distance2(dir, (FxVec3){0});
+    if (!(norm > 0.9f && norm < 1.1f)) return;
+    uintptr_t obj = resolve_other(ped, grab.target);
+    if (!obj) return;
+    uint32_t id = fx_read32(obj + 0x9c);
+    int type = fx_read32(obj + 0x30) & 255;
+    if (!acquire && (prior != obj || id != grab.id || type != grab.type)) return;
+    if (type == 2) {
+        const uint64_t a[] = {id};
+        if (!fx_call(0x422430u, a, 1)) return; /* FUN_00165cc8 */
+    } else if (!eligible_ped(obj)) return;
+    FxVec3 pos;
+    if (!fx_coords(grab.target, &pos) || !(distance2(origin, pos) <= 300.f * 300.f)) return;
+    FunGunsVec velocity;
+    if (held) {
+        grab.distance = funguns_hold_distance(grab.distance, g_weapon.pullInOut ? g_padButtons : 0, type);
+        if (!funguns2_hold_velocity(vec(origin), vec(dir), grab.distance, vec(pos), &velocity)) return;
+        grab.id = id;
+        grab.type = type;
+        grab.obj = obj;
+    } else {
+        int power = g_weapon.launchPower;
+        if (power < 1 || power > 20) return;
+        funguns_release_impulse(vec(dir), power, &velocity);
+    }
+    funguns_force_apply(grab.target, funguns_release_activate(type), velocity.x, velocity.y, velocity.z);
+}
+
+/* Ped branch of .text 0x3b31f..0x3b5e2. Unlike the permissive car
+ * scan, require an uninterrupted melee target, fresh HP loss AND local
+ * damage attribution. No implicit kill on Super punch, no proof writes. */
+static struct {
+    FxEntity owner, target;
+    uintptr_t obj;
+    uint32_t generation;
+    int health, pushes;
+    FunGunsVec direction;
+} punch;
+
+static int same_handle(FxEntity a, FxEntity b)
+{
+    return a.slot[0] == b.slot[0] && a.slot[1] == b.slot[1];
+}
+
+static void melee(FxEntity ped)
+{
+    if (!funguns2_ped_on_foot(ped)) { punch.target = (FxEntity){0}; return; }
+    /* The old helper name is misleading: 0x7046ca0 returns the melee target. */
+    FxEntity t = funguns_last_attacker(ped);
+    uintptr_t obj = resolve_other(ped, t);
+    if (!eligible_ped(obj)) { punch.target = (FxEntity){0}; return; }
+    uint32_t generation = fx_read32(obj + 0x9c);
+    uint64_t out[4] = {0};
+    fx_native(AM_N_HEALTH, t.slot, 2, out);
+    int hp = (int32_t)out[0], previous = punch.health;
+    punch.health = hp;
+    if (!same_handle(t, punch.target) || !same_handle(ped, punch.owner) ||
+        punch.obj != obj || punch.generation != generation) {
+        punch.obj = obj;
+        punch.generation = generation;
+        punch.owner = ped;
+        punch.target = t;
+        punch.pushes = 0;
+        return;
+    }
+    if (!g_weapon.superPunch) punch.pushes = 0;
+    if (punch.pushes) {
+        FunGunsVec v;
+        int wake;
+        funguns_melee_impulse_b(punch.direction, g_weapon.punchPower, &v, &wake);
+        funguns_force_apply(t, wake, v.x, v.y, v.z);
+        --punch.pushes;
+        return;
+    }
+    if (hp <= 0 || hp >= previous || !funguns_damaged_by(t, ped) || !am_weapon_is_melee(ped)) return;
+    FxVec3 me, pos;
+    if (!fx_coords(ped, &me) || !fx_coords(t, &pos) || !(distance2(me, pos) <= AM_PUNCH_RADIUS2)) return;
+    if (g_weapon.oneHitMelee) funguns_kill_call(t, ped);
+    if (g_weapon.explosivePunch) {
+        uint64_t args[9];
+        lr_explosion_args(ped.slot, (float[]){pos.x,pos.y,pos.z}, args);
+        fx_native(LR_H_EXPLOSION, args, 9, 0);
+    }
+    if (g_weapon.superPunch) {
+        float xy[2];
+        funguns2_damage_dir(pos.x, pos.y, me.x, me.y, xy);
+        punch.direction = (FunGunsVec){xy[0],xy[1],0};
+        punch.pushes = AM_PUNCH_PHASES_PED;
+    }
+}
+
 int weapon_gameplay_tick(uint32_t frame, int blocked, int night_blocked)
 {
     const unsigned type = (unsigned)g_weapon.explosiveBullets;
@@ -200,12 +353,22 @@ int weapon_gameplay_tick(uint32_t frame, int blocked, int night_blocked)
     const int impact_query = explosive || g_weapon.oneShotKill || g_weapon.teleportGun;
     int aim = 0, shooting = 0;
     FxEntity ped;
-    if (blocked || (!impact_query && !rapid_input && !aim_query && slow != 2) || !fx_player(&ped)) {
+    if (blocked || !g_weapon.gravityGun) grab.obj = grab.pressed = 0;
+    int grab_input = g_weapon.gravityGun && ((g_padButtons & 0x200u) || grab.pressed);
+    int punching = g_weapon.superPunch || g_weapon.explosivePunch || g_weapon.oneHitMelee;
+    if (!punching) punch.target = (FxEntity){0};
+    if (blocked || (!punching && !grab_input && !impact_query && !rapid_input && !aim_query && slow != 2) || !fx_player(&ped)) {
+        grab.obj = grab.pressed = 0;
+        punch.target = (FxEntity){0};
+        __atomic_store_n(&suppress_shoulders, 0, __ATOMIC_RELEASE);
         night_tick(0, night_blocked);
         had_shot = was_shooting = 0;
         return 0;
     }
     uint64_t out[4];
+    if (grab_input) gravity(ped);
+    __atomic_store_n(&suppress_shoulders, grab.obj && g_weapon.pullInOut, __ATOMIC_RELEASE);
+    if (punching) melee(ped);
     if (aim_query) {
         const uint64_t arg[1] = {0};
         fx_native(W_AIMING, arg, 1, out);
@@ -227,7 +390,7 @@ int weapon_gameplay_tick(uint32_t frame, int blocked, int night_blocked)
     if (blast || kill || teleport || rapid) {
         FxVec3 impact, direction;
         FxEntity target;
-        const int hit = camera_trace(ped, &impact, &direction, &target);
+        const int hit = camera_trace(ped, &impact, &direction, &target, 0);
         if (hit == 1) {
             if (blast) explosives(origin, ped, impact, type, frame);
             if (kill) one_shot(ped, target);

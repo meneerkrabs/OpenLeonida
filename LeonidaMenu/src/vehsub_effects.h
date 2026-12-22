@@ -9,6 +9,8 @@
  * PS5, stubs in the host test), the same split as consumables_game.c. */
 #include <stdint.h>
 
+float vehsub_spawn_height(float z, unsigned flags, int indexed);
+
 /* Result of the last command, for the host test and the status channel. */
 enum {
 	VEHSUB_FX_IDLE = 0,

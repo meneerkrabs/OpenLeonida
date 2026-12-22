@@ -15,7 +15,7 @@ static const MenuItem kTeleportRestVehicles[] __attribute__((section(".table.kTe
     {.type = 3, .label = "Nearest: not closer than (m)", .value = &g_tpNearestMin, .max = 500, .step = 5},
     {.type = 4, .action = 10, .label = "Last used vehicle", .value = &g_tpSeat, .max = 1, .names = kSeats},
     {.type = 1, .page = 16, .label = "Personal vehicles"},
-    /* effect: needs a proven action-55/6 consumer and game call or write. */
+    /* effect: needs a console run; teleport_rest_menu_tick: occupied vehicle only, local Z target via vehx velocity calls */
     {.type = 0, .action = 55, .arg = 6, .label = "Launch vehicle up"},
 };
 

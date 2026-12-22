@@ -27,10 +27,10 @@ class GateTests(unittest.TestCase):
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 164, "blocked": 105})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 183, "blocked": 86})
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
-            "native_missing": 0, "handler_missing": 32, "behavior_unknown": 46,
+            "native_missing": 0, "handler_missing": 28, "behavior_unknown": 31,
             "ui_model_search": 1, "pose_data": 1, "other": 25,
         })
         for row in ROWS:
@@ -152,13 +152,48 @@ class SelfW01(unittest.TestCase):
 
 class Rest(unittest.TestCase):
     def test_native_pairs(self):
-        # Only the handling entry of weapon_aimbot2, the ownership read of
-        # inventory_more and the pull path in fun_extra2 are enabled here.
+        # These are exact handler/hash identities, not signature or console proof.
+        # Direct functions (e.g. inventory transactions) aren't dispatcher entries.
         tools = parity.SRC.parents[1] / "tools"
         candidates = runpy.run_path(str(tools / "v06_port.py"))["candidates"]
         registry = candidates(tools / "game/native_handlers.tsv",
                               tools / "romp/sdk-native-table/data/native_table.tsv")
         expected = {
+            "weapon_loadout.c": {
+                "WL_HELD": "0x465FE2ABC5781BB4",
+                "WL_EQUIP": "0xAB6883F352096D4D",
+            },
+            "teleport_rest_effects.c": {
+                "TR_CAR": "0xE5D157829F6B52FE",
+                "TR_SPEED": "0x95BE623A0D24F67E",
+                "TR_VELOCITY": "0x91692E90E3664484",
+            },
+            "weapon_funguns.c": {
+                "H_ACTIVATE_PHYSICS": "0x0F1DF8CF8EFCEE52",
+                "H_SET_VELOCITY": "0x91692E90E3664484",
+                "H_DAMAGED_BY": "0xEEBC537984918413",
+                "H_LAST_ATTACKER": "0xED6802C6E75C1611",
+                "H_KILL_CALL": "0x742054EA53D89812",
+            },
+            "weapon_funguns2.c": {
+                "H_VEHICLE": "0xE5D157829F6B52FE",
+            },
+            "abilities_more.h": {
+                "AM_N_HEALTH": "0x158C3F087DC97878",
+                "AM_N_WEAPON_ID": "0x465FE2ABC5781BB4",
+            },
+            "loose_rows.h": {
+                "LR_H_EXPLOSION": "0x9B2B2FE927B56E85",
+            },
+            "self_possess.c": {
+                "H_CHANGE_PED": "0x0AB768C90340657C",
+                "H_PED_STATE": "0x7B4746AD264EF619",
+            },
+            "weapon_gameplay.c": {
+                "W_CAMERA_ORIGIN": "0x13D4BE90ACAD1FDA",
+                "W_RAY_START": "0x5CE1AA79C886F927",
+                "W_RAY_GET": "0xAEF704E212175383",
+            },
             "xhair_style.c": {
                 "H_HELD_WEAPON": "0x465FE2ABC5781BB4",
             },
@@ -223,16 +258,29 @@ class Rest(unittest.TestCase):
                     address = int(value, 16)
                     self.assertEqual(registry[address][0], key)
                     seen.add(address)
-        self.assertEqual(len(seen), 31)
+        self.assertEqual(len(seen), 42)
 
     def test_script_tick_wiring(self):
         hooks = (parity.SRC / "hooks.c").read_text()
         tick = re.sub(r"/\*.*?\*/", "", hooks, flags=re.S).split("teleport_tick();", 1)[1]
         for call in ("xhair_style_tick((uint32_t)g_scriptFrame);", "fun_pinball_tick();",
-                     "fun_bloodgore_tick();", "fun_ufo_tick();", "self_powers_ghost_tick();",
-                     "weapon_loadout_tick();", "weapon_handling_tick();", "fx2_hole_tick();"):
+                     "fun_bloodgore_tick();", "fun_ufo_tick();", "self_powers_tick();",
+                     "weapon_loadout_tick();", "weapon_handling_tick();", "fx2_hole_tick();",
+                     "fx2_nearby_gravity();"):
             self.assertEqual(tick.count(call), 1, call)
         self.assertLess(tick.index("veh_spawn_tick();"), tick.index("fun_ufo_tick();"))
+
+    def test_second_pass_wiring(self):
+        for file, calls in {
+            "teleport.c": ("teleport_rest_menu_tick();", "viceonline_menu_tick();",
+                           "self_possess_hold_tick(g_padButtons, weaponBlocked);",
+                           "weapon_gameplay_tick((uint32_t)g_scriptFrame, weaponBlocked,"),
+            "pad.c": ("*pad = weapon_gravity_filter(*pad,",),
+            "hook_vehicle.inc": ("vehsub_spawn_height(pos.z, state.flags, state.indexed)",),
+        }.items():
+            text = re.sub(r"/\*.*?\*/", "", (parity.SRC / file).read_text(), flags=re.S)
+            for call in calls:
+                self.assertEqual(text.count(call), 1, call)
 
     def test_cleanup_and_refusals(self):
         cases = {

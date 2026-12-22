@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 import test_viceonline_menu as legacy
-from test_viceonline_menu import Menu, MODULE, HERE, SRC, ROOT
+from test_viceonline_menu import Menu, HOST_MODULES, HERE, SRC, ROOT
 
 sys.path.insert(0, str(ROOT / 'mcp'))
 from vo_relay_server import Relay, CREATE, JOIN, LEAVE, ROSTER, FRAME, KEEP, field, pack, token, unpack
@@ -38,7 +38,7 @@ class Transport(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.lib = Path(cls.tmp.name) / 'base.so'
         cls.copies = 0
-        compile_c(cls.lib, [*MODULE, SRC / 'vo_net_loader.c', LOADER / 'vo_relay.c',
+        compile_c(cls.lib, [*HOST_MODULES, SRC / 'vo_net_loader.c', LOADER / 'vo_relay.c',
                            HERE / 'test_viceonline_menu.c', HERE / 'fx_host_stub.c', HERE / 'vo_bridge_host.c'],
                   ['-shared', '-fPIC', '-DOL_VO_RELAY', '-D__attribute__(x)='])
 

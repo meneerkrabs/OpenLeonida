@@ -22,11 +22,17 @@ PROBE = r'''
 #include <string.h>
 #include "tables.h"
 #include "globals.h"
+#include "fx.h"
 #include "teleport_rest_menu.h"
 
 int32_t g_tpAutoWp, g_tpSeat, g_tpNearestMin, g_tpFwdDist, g_tpUpAlt;
 extern int fx_host_count, fx_host_ok, fx_host_fail;
 void fx_host_reset(void);
+typedef struct { uint64_t handler; int slots; uint64_t args[12]; } FxHostCall;
+extern FxHostCall fx_host_calls[256];
+extern uintptr_t fx_host_rule_handler[16];
+extern uint64_t fx_host_rule_result[16][4];
+extern int fx_host_rules;
 
 static void row(int page, MenuItem m)
 {
@@ -90,7 +96,7 @@ int main(int argc, char **argv)
     assert(!teleport_rest_menu_action(11, 55, 6));
     teleport_rest_menu_tick();
     assert(!fx_host_count && !fx_host_ok && !fx_host_fail);
-    /* 55/6 (Nearest vehicle) heeft nog geen bewezen werking: alleen een fouttoon.
+    /* 55/6 zonder voertuig: alleen een fouttoon.
      * 55/8 (Reveal map) is sinds spooner_more.c een echte actie: hij accepteert de rij en zet de
      * onthulling aan. De cellen zelf gaan naar native 0x6d15a90, per tick 0x30 stuks. */
     assert(teleport_rest_menu_action(TELEPORT_REST_VEHICLES_PAGE, 55, 6));
@@ -100,6 +106,25 @@ int main(int argc, char **argv)
     assert(fx_host_fail == 1);
     assert(!teleport_rest_effects_action(TELEPORT_REST_VEHICLES_PAGE, 55, 6));
     assert(teleport_rest_effects_action(45, 55, 8));
+    fx_host_reset();
+    fx_host_rule_handler[0] = 0x6eeeb50;
+    fx_host_rule_result[0][0] = 55; fx_host_rule_result[0][1] = 66;
+    fx_host_rule_handler[1] = 0x6f64340;
+    fx_host_rule_result[1][0] = fx_xy(3,-4); fx_host_rule_result[1][1] = fx_float(-2);
+    fx_host_rules = 2;
+    assert(teleport_rest_menu_item(159, 5, &m, 0) && m.action == 55 && m.arg == 6);
+    assert(teleport_rest_menu_action(159, m.action, m.arg));
+    assert(teleport_rest_menu_action(159, m.action, m.arg)); /* coalesce */
+    assert(fx_host_count == 0);
+    teleport_rest_menu_tick();
+    assert(fx_host_calls[0].handler == 0x6eeeb50 && fx_host_calls[0].slots == 3 && !fx_host_calls[0].args[2]);
+    assert(fx_host_calls[1].handler == 0x6f64340 && fx_host_calls[1].slots == 3 && !fx_host_calls[1].args[2]);
+    FxHostCall c = fx_host_calls[2];
+    assert(c.handler == 0x6f61490 && c.slots == 4 && c.args[0] == 55 && c.args[1] == 66);
+    assert(c.args[2] == fx_xy(3,-4) && c.args[3] == fx_float(15) && fx_host_ok == 1);
+    fx_host_reset();
+    teleport_rest_menu_tick();
+    for (int i=0; i<fx_host_count; ++i) assert(fx_host_calls[i].handler != 0x6f61490);
     return 0;
 }
 '''

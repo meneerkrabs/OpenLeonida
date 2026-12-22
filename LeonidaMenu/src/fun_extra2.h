@@ -121,6 +121,7 @@ typedef struct Fx2Hole {
 float fx2_bh_step(int32_t strength);
 /* 0x13831f.c:879-896: first activation: initial pull point from camera direction. */
 void fx2_hole_tick(void);
+void fx2_nearby_gravity(void);
 void fx2_bh_off(Fx2Hole* h);   /* 0x13831f.c:880-884: toggle off clears the 800 byte block */
 void fx2_bh_init(Fx2Hole* h, const float player[3], const float cam_dir[3]);
 /* 0x13831f.c:913-946: smoothing of the pull point towards the aim. hit/hit_pos from the ray (hit = 0: miss, 80 m).
