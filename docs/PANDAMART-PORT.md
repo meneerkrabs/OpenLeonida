@@ -171,8 +171,9 @@ trusted, single-VM fixture registers the [C adapter](../compat/pandamart/menu/sh
    [pad focus](../LeonidaMenu/src/pad.h) and status display. Verify input isolation, unload
    and recovery from interrupted [file-service](../LeonidaMenu/src/fs_client.h) writes.
    The host flag does not mask game input; a truncating write is not crash-atomic.
-5. **Game integration.** Replace the all-or-nothing `CORE` check with per-feature requirements.
-   Wrap `invoke_native` in typed C calls, starting with a read-only `PLAYER_PED_ID` test.
+5. **Game integration.** [WP5a](PANDAMART-WP5.md) maps v7 services and tests a typed,
+   read-only `PLAYER_PED_ID` wrapper over `invoke_native` on the host. Keep per-feature
+   requirements instead of the all-or-nothing `CORE` check.
    A handler address proves neither layout nor behavior. Verify handles, vectors, output buffers
    and effects per feature. Reject oversized calls. No raw writes, PC patches or Xbox offsets.
    Defer ground placement, real payments, slot matching and phone rendering until independently
