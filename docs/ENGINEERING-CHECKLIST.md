@@ -41,6 +41,29 @@ the statement in that row. Source and host checks do not prove PS5 behavior.
   cause by itself. See the
   [code map](../tools/romp/vise-luau/menu-link/src-vise/vise_script_manager.c) and
   [glue](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c).
+- [ ] **Script output.** In `/data/leonida_loader.log`, start at the new `loader build`
+  line. With only [example.luauc](../tools/romp/vise-luau/tests/scripts/example.luauc)
+  on a clean start, expect increasing `vise ticks/code <ticks> 37 0` **and** these
+  lines in order (other loader messages may appear between them):
+
+  ```text
+  vise log 1 deck-plugin loaded
+  vise log 2 1
+  vise log 3 2
+  vise log 4 3
+  ```
+
+  The first number is the shared host-log sequence (uint32, wrapping through zero),
+  not the tick count. The plugin banner alone does not prove a script ran. The last
+  field is the script's own counter here; other scripts and host diagnostics can
+  shift the sequence. A gap means incomplete evidence, not necessarily a missed tick.
+  The [CTRL ring](../LeonidaMenu/src/vise_log.h) uses `+0x1c4` for `VLG1`, `+0x1c8`
+  for the published sequence and `+0x1cc` for the latest write started. At `+0x220` it
+  retains the newest eight messages (one per callback, first 48 bytes). The
+  [loader](../LeonidaLoader/source/vise_log_reader.h) samples every bridge turn
+  (~50 ms), skips overwritten records and renders non-printable or non-ASCII bytes
+  as `?` so script text cannot forge a second log line. Run the
+  [offline E2E](E2E-CI.md) separately; it is not console evidence.
 - [ ] **libc arena.** The
   [allocator](../tools/romp/vise-luau/libc/src/ol_freestanding_luau_libc.c) is not
   thread-safe. Install the loader arena before allocations; only an empty fallback can be

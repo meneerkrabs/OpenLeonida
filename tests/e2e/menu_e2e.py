@@ -137,11 +137,18 @@ class MenuE2E(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.response.exists())
         await self.step('script', 'not loaded')
         await self.step('tick', 'idle')
-        await self.step('script', 'enabled=1 errors=0 ticks=1 log=1')
+        await self.step('script', 'enabled=1 errors=0 code=37 ticks=1')
+        log = self.root / 'leonida_loader.log'
+        self.assertTrue(log.exists(), 'no output from the production VISE host log')
+        self.assertEqual(log.read_text(), 'vise log 1 deck-plugin loaded\n')
         self.assertEqual(await self.receive(), 'open=1 page=0 sel=0 depth=0')
-        await self.step('script', 'enabled=1 errors=0 ticks=2 log=12')
+        await self.step('script', 'enabled=1 errors=0 code=37 ticks=2')
+        self.assertEqual(log.read_text().splitlines()[1:], ['vise log 2 1', 'vise log 3 2'])
         await self.call('menu_state', open=0)
-        await self.step('script', 'enabled=1 errors=0 ticks=3 log=123')
+        await self.step('script', 'enabled=1 errors=0 code=37 ticks=3')
+        await self.step('bridge', 'idle')  # polling twice must not replay old lines
+        self.assertEqual(log.read_text().splitlines(), ['vise log 1 deck-plugin loaded',
+                                                       'vise log 2 1', 'vise log 3 2', 'vise log 4 3'])
 
     async def test_open_switch_and_close(self):
         await self.step('ready', '0')

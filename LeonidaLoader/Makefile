@@ -17,6 +17,8 @@ CFLAGS := -std=gnu17 -O2 -Wall -Ibuild -I"$(LEONIDA_SRC)"
 
 all: LeonidaLoader.elf
 
+LeonidaLoader.elf: source/vise_log_reader.h $(LEONIDA_SRC)/vise_log.h
+
 # MENU_SYM_<name> offsets of the menu symbols the loader patches/hooks.  The original loader has
 # them as constants (0xcc130, 0x10170, ...); they are the menu ELF's symbol values.  Generated here
 # rather than by a helper script so an out-of-tree build (Makefile + source/ + menu.elf only) works.

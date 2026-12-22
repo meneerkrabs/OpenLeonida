@@ -11,6 +11,7 @@
 
 void script_go(void);
 void script_tick(void);
+void script_poll(void);
 void script_status(void);
 void script_stop(void);
 
@@ -65,6 +66,7 @@ int main(void)
     setbuf(stdout, NULL);
     while (fgets(line, sizeof line, stdin)) {
         if (!strcmp(line, "bridge\n")) {
+            script_poll();
             if (ol_bridge_step(&bridge) < 0) return 1;
             mailbox();
         } else if (!strcmp(line, "tick\n")) {
