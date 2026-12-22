@@ -9,11 +9,17 @@ run() {
     "$@"
     total=$((total+1))
 }
+run python3 scripts/shop_catalog.py --check
 sh scripts/compiler.sh
 make -f VM.mk -j8
-for file in tests/scripts/*.luau; do
+for file in tests/scripts/*.luau tests/shop_test.luau; do
     dest=build/vm/$(basename "$file")c
-    build/compiler/luau-compile --binary "$file" > "$dest"
+    # The shop uses fewer Luau allocator size classes without optimization/debug info.
+    if test "$file" = tests/scripts/shop.luau; then
+        build/compiler/luau-compile --binary -O0 -g0 "$file" > "$dest"
+    else
+        build/compiler/luau-compile --binary "$file" > "$dest"
+    fi
     test "$(od -An -tu1 -N1 "$dest" | tr -d ' ')" = 14
 done
 run build/vm/host_test
@@ -59,6 +65,11 @@ for mode in normal san; do
     clang $flags $opts -c tests/host_fixture.c -o "$out/fixture.o"
     clang++ $opts "$out"/{manager,bindings,host,fixture,embed}.o build/vm/VM/src/*.o -o "$out/fixture"
     run "$out/fixture"
+    # Use the menu manager's incremental GC during full-catalogue navigation.
+    clang $flags $opts -c menu-link/src-vise/vise_script_manager.c -o "$out/menu_manager.o"
+    clang $flags $opts -c tests/shop_fixture.c -o "$out/shop_fixture.o"
+    clang++ $opts "$out"/{menu_manager,bindings,host,shop_fixture,embed}.o build/vm/VM/src/*.o -o "$out/shop_fixture"
+    run "$out/shop_fixture"
     for test in test_luau_host table_stub_test extended smoke api_test manager_test members; do
         src=bindings/tests/$test.c
         if test "$test" = manager_test; then src=loader/tests/test.c; fi
