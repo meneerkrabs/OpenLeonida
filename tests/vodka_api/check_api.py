@@ -30,10 +30,17 @@ for _, decl, first, flags, purpose, mapping, ref in rows:
     for flag in counts:
         counts[flag] += flag in flags.split() or flag in mapping.split()
 assert len(seen) == 306, len(seen)
-assert counts == dict(AC=28, VISE=196, PE=265, Loopback=111, Design=2, Missing=193), counts
+assert counts == dict(AC=28, VISE=196, PE=265, Loopback=306, Design=0, Missing=0), counts
 
 # The integration ledger must partition the matrix, including unchanged gaps.
 ledger = doc.split("### SDK gap ledger", 1)[1].split("### ", 1)[0]
+# Freeze the prior partition: totals alone can hide a shift between adapters.
+prior_counts = {
+    "Tick": "10/0/0", "Native": "5/0/0", "Input": "18/0/0", "Menu": "10/0/0",
+    "UI": "47/0/0", "Phone": "14/0/1", "Loader": "6/0/8", "Log": "1/2/0",
+    "Build": "0/0/11", "Gameplay": "0/0/73", "Story": "0/0/8", "Save": "0/0/6",
+    "Graphics": "0/0/51", "Assets": "0/0/15", "Audio": "0/0/13", "Desktop": "0/0/7",
+}
 tracked = set()
 old = [0, 0, 0]
 for line in ledger.splitlines():
@@ -42,13 +49,14 @@ for line in ledger.splitlines():
     key, before, after, use, owner, limits = line.strip("| ").split(" | ")
     key = key.strip("`")
     assert key not in tracked and use and owner and limits, key
+    assert before == prior_counts[key], (key, before)
     tracked.add(key)
     prior = list(map(int, before.split("/")))
     current = [adapters[key, state] for state in ("Loopback", "Design", "Missing")]
     assert after == "/".join(map(str, current)), (key, after, current)
     assert len(prior) == 3 and sum(prior) == sum(current), key
     old = [a + b for a, b in zip(old, prior)]
-assert old == [52, 12, 242] and tracked == {name for name, _ in adapters}, tracked
+assert old == [111, 2, 193] and tracked == {name for name, _ in adapters}, tracked
 before = "/".join(map(str, old))
 after = "/".join(str(counts[k]) for k in ("Loopback", "Design", "Missing"))
 assert f"**{before} → {after}**" in ledger

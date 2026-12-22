@@ -1,6 +1,7 @@
 /* Local position and named-asset providers. No streaming or game access. */
 #include "host.h"
 #include "internal.h"
+#include "world.h"
 #include <math.h>
 #include <string.h>
 
@@ -41,7 +42,12 @@ static Track *track(Entity e)
 
 bool vw_entity_position(Entity e, const Vector3 *pos)
 {
-    if (!vw_idle_driver() || (!e.a && !e.b) || (pos && !finite_pos(*pos))) return false;
+    return vw_idle_driver() && vw_track(e, pos);
+}
+
+bool vw_track(Entity e, const Vector3 *pos)
+{
+    if ((!e.a && !e.b) || (pos && !finite_pos(*pos))) return false;
     Track *t = track(e);
     if (!t && pos) t = track((Entity){0});
     if (!t) return false;
