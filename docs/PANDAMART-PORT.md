@@ -6,6 +6,7 @@ relies on game-specific inventory structures.[1][5] This offline review compares
 (`e1732d8`) with Vicewave `4a8a9a2`. It does not establish console compatibility.
 
 For gameplay beyond quotes and test purchases, see the [v7 behaviour roadmap](PANDAMART-V7-BEHAVIOUR-PORT.md), starting with the cruise ship.
+The [wallet and save-profile core](PANDAMART-WALLET-CORE.md) tests checkout, BuckMe and daily income separately on the host.
 
 ## Workspace and platform split
 
