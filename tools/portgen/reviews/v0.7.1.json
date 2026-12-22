@@ -30,9 +30,6 @@
       "Saved maps (XML)": "v0.6 worklist veto: mapindex lister.",
       "Saved vehicles (XML)": "v0.6 worklist veto: vehicle XML."
     },
-    "Other peds": {
-      "Dismiss chauffeur": "Dismissal is host-only; no live chauffeur creation and ownership contract is available."
-    },
     "Outfit presets": {
       "Load (model, then outfit)": "v0.6 worklist veto: model completion detection.",
       "Naked (take off all clothes)": "v0.6 worklist veto: one-way wardrobe clear call.",
@@ -50,27 +47,16 @@
     "Player Model Menu": {
       "Favorite current model": "v0.6 worklist veto: round-trip-safe outfits.cfg writer."
     },
-    "Player actions": {
-      "Tennis swing (+racket, saved)": "The racket grant and swing still carry a pending console check in menu_bodyguard.c."
-    },
     "Possess, clone, forcefield": {
       "Clone yourself": "v0.6 worklist veto: clone creation ABI.",
-      "Delete clones": "v0.6 worklist veto: cleanup limited to still-valid handles.",
-      "Possess nearest ped": "Missing the Self 50/1 possession consumer, candidate filters and original character handle.",
-      "Return to my character": "Self 50/2 lacks a possession restore path; Player Model reset owns a different context."
+      "Delete clones": "v0.6 worklist veto: cleanup limited to still-valid handles."
     },
     "Remove Entities": {
-      "Delete everything spawned": "v0.6 worklist veto: ped and vehicle ownership tracking.",
-      "Delete spawned animals": "v0.6 worklist veto: real animal producer.",
       "Remove leftover map icons (50 m)": "v0.6 worklist veto: ownership/protection rules."
     },
     "Spawn Entity Into World": {
       "Peds & animals": "v0.6 worklist veto: generated category/provider records.",
       "Type ped / animal name": "The v0.6 worklist blocks ped creation (BLOCKED_PED_CREATE); no reviewed spawn path for this row."
-    },
-    "Spawn and attackers": {
-      "Passengers in my car": "Missing seat enumeration and spawned-ped ownership checks for occupied vehicles.",
-      "Sentry here": "Guard follow is not a stationary sentry task; no sentry lifetime is established."
     },
     "Spooner / Extras": {
       "Drop stash bag": "The v0.6 worklist blocks the stash bag consumer (BLOCKED_BAG_CONSUMER).",
@@ -132,30 +118,8 @@
     }
   },
   "new_action_type": {
-    "Animations Menu": {
-      "Ambient &amp; scenarios (3319)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Animals (4276)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Combat (9311)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Cutscenes &amp; missions (7220)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Dances (1362)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Facial (182)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Gestures &amp; reactions (7972)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Movement (6925)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Other (5661)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Paired (ready)": "The paired-animation list needs a partner and a selected clip; no catalogued pair provider is bound.",
-      "Phone &amp; selfies (2018)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Playing now": "Playing now is a status placeholder, not a live list of active clips.",
-      "Sitting &amp; lying (5127)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Smoking &amp; drinking (4393)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Vehicles (12065)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
-      "Workout (288)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate."
-    },
     "Bodyguard Menu": {
-      "Consumables (guards use them)": "Guard consumables are a status placeholder; player inventory does not route to a selected guard.",
-      "Delete this guard": "Only group deletion exists; no owned roster entry is selected for single-guard deletion.",
-      "Outfit Changer (dress guards)": "The guard outfit page is a placeholder, not a wardrobe provider for the selected guard.",
-      "Outfits per bodyguard": "The guard outfit page is a placeholder, not a wardrobe provider for the selected guard.",
-      "Weapon Editor (guards' guns)": "The guard weapon editor is a placeholder; giving a weapon is not editing a selected loadout."
+      "Delete this guard": "Only group deletion exists; no owned roster entry is selected for single-guard deletion."
     },
     "Hotkeys": {
       "God mode": "settings_hotkeys_pad uses a fixed chord; there is no editable binding on the Hotkeys page.",
@@ -179,9 +143,6 @@
     },
     "Settings": {
       "Delete saved settings": "Settings exposes save and load, not a reset that clears the file and disables load on start."
-    },
-    "Vehicle convoy": {
-      "Spawn convoy car (vehicle list)": "The convoy vehicle picker is a status placeholder. Adding an existing car is not spawning from a list."
     },
     "Weapon Menu": {
       "Give as pickup": "Missing selected weapon, ground placement and pickup ownership contract."

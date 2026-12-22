@@ -131,7 +131,7 @@ static uint32_t encode(int32_t page, uint8_t action, int32_t arg)
         return WINDOW_COMMAND | (uint32_t)g_vehxAllWindows;
     if (arg) return 0;
     switch (action) {
-    case 29: case 31: case 33: case 34: case 35: case 36: case 37: case 39: return action;
+    case 29: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 39: return action;
     default: return 0;
     }
 }
@@ -159,6 +159,7 @@ static int execute(FxEntity car, uint8_t action)
     if (god) slot_call(0x6f63a70, car, 0); /* 0x181cf */
     switch (action) {
     case 31: repair(car); break;
+    case 32: slot_call(0x71a6780, car, fx_float(1.0f)); break; /* engine only, as in repair */
     case 34: slot_call(0x71a6780, car, fx_float(0.0f)); break; /* 0x18bda..0x18bfe */
     case 36: damage(car, 0x85be39be); break; /* 0x18bc0..0x18bd0 */
     case 37: { /* 0x18a7f..0x18ab7, four little-endian uint32 at 0xd45e0. */

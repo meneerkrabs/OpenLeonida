@@ -11,7 +11,7 @@
  * ol_model_spawn_take and only decorates and tracks the result.
  *
  * Not implemented (rows stay requests, see REPORT.md): clone of me, vehicle attackers,
- * passengers, sentry, pet, chauffeur, convoy, formations and the per-frame follow tasks. */
+ * pet, chauffeur, convoy, formations and the per-frame follow tasks. */
 #include "bodyguard_effects.h"
 #include "bodyguard_attack2.h"
 #include "bodyguard_more.h"
@@ -409,7 +409,7 @@ static void kill_guards(void)
 static int job_start(int kind, int model, int count)
 {
 	int room = capacity(kind) - count_kind(kind);
-	if (s_job.left > 0 || s_job.waiting) return 0; /* one job at a time: model_tick creates one ped at a time */
+	if (s_job.left > 0 || s_job.waiting || ba2_busy()) return 0; /* one job at a time: model_tick creates one ped at a time */
 	if (model < 0 || model >= BG_MODEL_COUNT || room <= 0 || count <= 0) return 0;
 	s_job.left = count < room ? count : room;
 	s_job.made = 0;
@@ -446,7 +446,8 @@ int bodyguard_effects_supported(uint8_t action, int32_t arg)
 		return arg == BODYGUARD_PEDS_SPAWN || arg == BODYGUARD_PEDS_DELETE || arg == BODYGUARD_PEDS_KILL ||
 		       arg == BODYGUARD_PEDS_REVIVE || arg == BODYGUARD_PEDS_GIVE_WEAPON;
 	if (action == BODYGUARD_ACTION_EXTRA)
-		return arg == BODYGUARD_PED_SPAWN_ATTACKERS || arg == BODYGUARD_PED_DELETE_ATTACKERS ||
+		return arg == BODYGUARD_PED_PASSENGERS || arg == BODYGUARD_PED_SENTRY ||
+		       arg == BODYGUARD_PED_SPAWN_ATTACKERS || arg == BODYGUARD_PED_DELETE_ATTACKERS ||
 		       arg == BODYGUARD_PED_DELETE_SPAWNED || arg == BODYGUARD_PED_ATTACK_DOGS;
 	return 0;
 }
@@ -521,7 +522,7 @@ int bodyguard_effects_action(int32_t page, uint8_t action, int32_t arg)
 		 * touches the bodyguards, exactly as in v0.6. */
 		case BODYGUARD_PED_PASSENGERS: /* v0.6 group 8 case 0xb: warp the peds into free seats */
 		case BODYGUARD_PED_SENTRY:     /* v0.6 group 8 case 0xc: guard group plus a 60 m sentry task */
-			ok = bodyguard_attack2_action(arg) > 0;
+			ok = !bodyguard_effects_busy() && bodyguard_attack2_action(arg) > 0;
 			if (!ok) fx_sound_fail();
 			return ok;
 		case BODYGUARD_PED_VEHICLE_ATTACKERS: /* inert: the vehicle creator is not in this port */
@@ -530,6 +531,8 @@ int bodyguard_effects_action(int32_t page, uint8_t action, int32_t arg)
 			return 0;
 		default:
 			delete_kind(BG_KIND_ATTACKER);
+			if (arg == BODYGUARD_PED_DELETE_SPAWNED)
+				bodyguard_attack2_delete((1u << BA2_KIND_PASSENGER) | (1u << BA2_KIND_SENTRY));
 			bodyguard_more_delete_spawned(); /* v0.6 mask 0x28/0x7e: pets (kind 3) and chauffeur (kind 5) */
 			break;
 		}

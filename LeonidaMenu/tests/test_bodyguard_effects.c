@@ -154,8 +154,14 @@ static void test_supported_and_pages(void)
 	assert(bodyguard_effects_supported(50, 8) && bodyguard_effects_supported(50, 11));
 	assert(bodyguard_effects_supported(58, 2049) && bodyguard_effects_supported(58, 2050) && bodyguard_effects_supported(58, 2057));
 	assert(bodyguard_effects_supported(58, 2079));
+	for (int arg = 2059; arg <= 2060; ++arg) {
+		assert(bodyguard_effects_supported(58, arg));
+		assert(!bodyguard_effects_post(71, 58, arg));
+		assert(bodyguard_effects_post(70, 58, arg));
+	}
+	fresh();
 	/* everything else stays a request */
-	static const int kNot50[] = {12, 5, 0}, kNot58[] = {2051, 2058, 2059, 2060, 2061, 2062, 2063, 2065, 2066, 2067, 1282, 1283, 1284, 1286, 1287};
+	static const int kNot50[] = {12, 5, 0}, kNot58[] = {2051, 2058, 2061, 2062, 2063, 2065, 2066, 2067, 1282, 1283, 1284, 1286, 1287};
 	for (unsigned i = 0; i < sizeof kNot50 / sizeof *kNot50; ++i) assert(!bodyguard_effects_supported(50, kNot50[i]));
 	for (unsigned i = 0; i < sizeof kNot58 / sizeof *kNot58; ++i) assert(!bodyguard_effects_supported(58, kNot58[i]));
 	for (int arg = 0; arg < 8; ++arg) assert(!bodyguard_effects_supported(53, arg) && !bodyguard_effects_supported(74, arg));

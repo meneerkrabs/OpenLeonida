@@ -115,7 +115,8 @@ class BodyguardEffects(unittest.TestCase):
         value = {name: int(number) for name, number in re.findall(r'#define (BODYGUARD_\w+) (\d+)', header)}
         rows = {(value[a], value[b]) for a, b in re.findall(r'\.action = (\w+), \.arg = (\w+)', table)}
         self.assertEqual(len(rows), 32)  # 33 action rows, 'Stop animation' appears on two pages
-        done = {(50, 6), (50, 7), (50, 8), (50, 9), (50, 11), (58, 2049), (58, 2050), (58, 2057), (58, 2079)}
+        done = {(50, 6), (50, 7), (50, 8), (50, 9), (50, 11), (58, 2049), (58, 2050), (58, 2057),
+                (58, 2059), (58, 2060), (58, 2079)}
         self.assertLessEqual(done, rows)
         source = MODULE.read_text()
         body = source[source.index('int bodyguard_effects_supported'):source.index('int bodyguard_effects_action')]
@@ -139,6 +140,7 @@ class BodyguardEffects(unittest.TestCase):
             'ol_bodyguard_task_room', 'ol_model_spawn_request', 'ol_model_spawn_take',
             # 12-2026: de wapengift, de passagiers/sentry-rijen en de tick van bodyguard_attack2 hangen eraan.
             'bodyguard_attack2_action', 'bodyguard_attack2_equip', 'bodyguard_attack2_tick',
+            'ba2_busy', 'bodyguard_attack2_delete',
             # 12-2026: de pet/chauffeur-veeg van bodyguard_more.c hangt aan dezelfde delete-rij.
             'bodyguard_more_delete_spawned'})
 

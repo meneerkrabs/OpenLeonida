@@ -23,6 +23,8 @@
 #include "viceonline_menu.h"
 #include "xml_slots_effects.h"
 #include "self_effects.h"
+#include "self_possess.h"
+#include "fun_vehicle.h"
 #include "particles_menu.h"
 #include "settings.h"
 #include "savedloc.h"
@@ -81,7 +83,8 @@ static uint8_t bytes[MD_MAX_BYTES + 1];
  * owner is linked, so a recorded spawn must be observable through its API. */
 int32_t g_tpReq, g_tmReq, g_wxReq, g_nfReq, g_tpAutoWp;
 int32_t g_stackPage[8], g_stackSel[8], g_page, g_sel, g_depth, g_rev;
-int32_t g_vWash, g_vsDelete;
+int32_t g_vWash, g_vsDelete, g_vsIdx = -1;
+uintptr_t g_vsReq;
 int32_t g_statsPoints = -1, g_maxVisible = 18;
 const WeatherRow kWeather[14] = {[9] = {.hash = 12345}};
 static int guards, ipl, interior;
@@ -151,7 +154,9 @@ static int received(const char *adapter, int page, int action, int arg)
     assert(page == source && action == current.action && arg == current.arg);
     assert(!strcmp(adapter, page == 61 ? "chaos_more_action" : page == 63 ? "fun_extra_action" :
                    page == 45 ? "teleport_rest_menu_action" : page == 186 ? "xml_slots_effects_action" :
-                   page == 84 ? "self_effects_request" : page == 133 ? "vehsub_menu_action" :
+                   page == 75 ? "spooner_effects_action" : page == 89 ? "self_possess_action" :
+                   page == 131 && arg == 534 ? "fun_vehicle_action" :
+                   page == 84 ? "self_effects_request" : page == 133 || page == 131 ? "vehsub_menu_action" :
                    page == 143 ? "viceonline_menu_enqueue" : page == 70 ? "bodyguard_effects_post" :
                    page == 65 || page == 136 || page == 137 ? "playermodel_effects_action" : "bodyguard_more_post"));
     ++callbacks;
@@ -174,7 +179,9 @@ bool playermodel_menu_action(int32_t page, uint8_t action, int32_t arg)
     return true;
 }
 UNEXPECTED(int, spooner_browser_action)
-UNEXPECTED(int, spooner_effects_action)
+RECORD(int, spooner_effects_action)
+RECORD(int, self_possess_action)
+RECORD(int, fun_vehicle_action)
 UNEXPECTED(int, spooner_trailer_action)
 static int parts_calls, repairs;
 int vehsub_parts_post(int32_t page, uint8_t action, int32_t arg)
@@ -184,6 +191,11 @@ int vehsub_parts_post(int32_t page, uint8_t action, int32_t arg)
 }
 bool vehx_menu_action(int32_t page, uint8_t action, int32_t arg)
 {
+    if (action == 32) {
+        assert(page == 123 && !arg);
+        ++callbacks;
+        return result;
+    }
     assert(page == 123 && action == 31 && !arg);
     ++repairs;
     return true;
@@ -335,6 +347,8 @@ static void additional_routes(void)
         {535,0,186,51,4}, {535,5,186,51,3}, {541,3,63,45,15}, {554,1,45,55,8},
         {561,0,137,52,3}, {567,1,136,50,2}, {567,11,136,53,1}, {568,0,72,58,2065},
         {579,2,84,43,1}, {584,7,70,58,2049}, {589,3,133,30,1}, {602,0,69,74,2},
+        {560,2,71,58,2063}, {568,2,72,58,2067}, {574,1,75,222,13}, {574,3,75,222,5},
+        {584,5,70,58,2059}, {584,6,70,58,2060}, {601,18,123,32,0},
         {602,1,69,74,1}, {602,3,69,74,3}, {603,0,143,57,103}, {603,1,143,57,106}
     };
     int parent = g_page;
@@ -386,6 +400,52 @@ static void additional_routes(void)
     assert(mdsl_run(608, 12) && weapon_menu_take() == WEAPON_REQ_REFILL_CLIP);
     assert(mdsl_run(608, 13) && weapon_menu_take() == WEAPON_REQ_TYPE_NAME);
     assert(!mdsl_run(608, 6) && !weapon_menu_take()); /* browse-only */
+}
+
+static void reviewed_routes(void)
+{
+    static const struct { int page, row, owner, action, arg; } jobs[] = {
+        {570,4,89,50,1}, {570,6,89,50,2}, {600,4,131,58,533}, {600,12,131,58,534}
+    };
+    int parent = g_page;
+    for (unsigned i = 0; i < sizeof jobs / sizeof *jobs; ++i) {
+        int p = jobs[i].page, r = jobs[i].row;
+        md_row descriptor;
+        assert(md_row_at(mdsl_view(), p - MDSL_BASE, r, &descriptor));
+        source = jobs[i].owner;
+        current = (MenuItem){.label = descriptor.key, .action = jobs[i].action, .arg = jobs[i].arg};
+        callbacks = 0;
+        if (current.arg == 533) {
+            g_vsIdx = 1;
+            assert(!mdsl_run(p, r));
+            g_vsIdx = -1;
+            g_vsReq = 123;
+            assert(!mdsl_run(p, r) && g_vsReq == 123);
+            g_vsReq = 0;
+        }
+        assert(mdsl_run(p, r) && !mdsl_run(p, r) && !callbacks);
+        ++current.arg; /* revalidate on the consuming tick too */
+        assert(!mdsl_tick(ctrl, true) && !callbacks);
+        --current.arg;
+        assert(mdsl_run(p, r) && !callbacks);
+        assert(!mdsl_tick(ctrl, true) && callbacks == 1 && g_page == parent);
+        assert(!mdsl_tick(ctrl, true) && callbacks == 1);
+    }
+    MenuItem item;
+    source = 67;
+    current = (MenuItem){.type = 5, .arg = 6, .label = "Animals (4276)", .text = "v0.6 p70 not ported"};
+    assert(mdsl_item(516, 1, &item) && item.type == 5 && !strcmp(item.text, current.text));
+    assert(!mdsl_run(516, 1) && !mdsl_set(516, 1, 1));
+    current.text = "changed";
+    assert(mdsl_item(516, 1, &item) && item.type == MENU_ITEM_BROWSE);
+    source = 0;
+    const int aliases[] = {8, 6, 10, 11};
+    for (int i = 0; i < 4; ++i) {
+        assert(mdsl_item(599, aliases[i], &item) && item.type == 2 && item.value == kPostFx[i + 5].value);
+        assert(!mdsl_run(599, aliases[i]) && !mdsl_set(599, aliases[i], 2));
+        assert(mdsl_set(599, aliases[i], 1) && *item.value == 1);
+        assert(mdsl_set(599, aliases[i], 0) && !*item.value);
+    }
 }
 
 static void browser_routes(void)
@@ -450,7 +510,7 @@ static void notices(void)
             assert(!mdsl_run(page, j) && !mdsl_step(page, j, 1) && !mdsl_set(page, j, 0));
         }
     }
-    assert(disabled == 20 && browse == 3 && parent == g_page && depth == g_depth);
+    assert(disabled == 103 && browse == 3 && parent == g_page && depth == g_depth);
     assert(strstr(rpc("\"menu_run\"", "{\"page\":608,\"row\":6}"), "row is not runnable"));
     assert(strstr(rpc("\"menu_set\"", "{\"page\":564,\"row\":0,\"value\":1}"), "row has no value"));
 }
@@ -535,6 +595,7 @@ static void dispatch_release(void)
     owner_routes();
     browser_routes();
     additional_routes();
+    reviewed_routes();
     notices();
     assert(!mdsl_item(base, -1, &item) && !mdsl_item(base, 21, &item));
     walk_navigation(9);

@@ -40,7 +40,7 @@ static int same(const char *a, const char *b)
 /* Live source pages may be reordered or change shape. Bind only a unique
  * exact row. Never retain get_item's temporary strings or dispatch by label
  * alone. The extra lookup on activation is intentional (also for MCP). */
-const mdsl_binding *mdsl_resolve(const md_row *row)
+const mdsl_binding *mdsl_resolve(const md_row *row, MenuItem *bound)
 {
     static const mdsl_binding bindings[] = {
 #define MD_ACTION(table, page, key, src, code, arg, adapter) {page, key, src, code, 0, MD_BIND_##adapter, arg, key},
@@ -59,23 +59,33 @@ const mdsl_binding *mdsl_resolve(const md_row *row)
         if (b->adapter == MD_BIND_MORE || b->adapter == MD_BIND_CHAOS) return NULL;
 #endif
         int link = b->adapter == MD_BIND_LINK;
-        int status = b->adapter == MD_BIND_STATUS;
-        unsigned op = link ? MD_OWNER_LINK : status ? MD_OWNER_STATUS :
+        int notice = b->adapter == MD_BIND_NOTICE;
+        int status = notice || b->adapter == MD_BIND_STATUS;
+        int toggle = b->adapter == MD_BIND_TOGGLE;
+        unsigned type = toggle ? 2 : status ? 5 : link;
+        unsigned op = toggle ? MD_TOGGLE : link ? MD_OWNER_LINK : status ? MD_OWNER_STATUS :
                       b->adapter == MD_BIND_BROWSER ? MD_OWNER_BROWSER : MD_OWNER_ACTION;
-        if (row->op != op || (link ? !b->target : status ? b->action != 0 : !b->action)) return NULL;
+        if (row->op != op || (link ? !b->target : type ? b->action != 0 : !b->action)) return NULL;
+        int32_t *value = NULL;
         int count = page_items(b->owner), found = 0;
         if (count < 1 || count > 256) return NULL;
         for (int j = 0; j < count; ++j) {
             MenuItem item;
             char label[256];
             if (!get_item(b->owner, j, &item, label)) return NULL;
-            if (!same(item.label, b->label)) continue;
-            if (found || item.type != (status ? 5 : link) || item.page != b->target ||
-                item.action != b->action || item.arg != b->arg ||
-                (status && item.text != g_settings_status)) return NULL;
+            if (!same(item.label, notice ? b->key : b->anchor)) continue;
+            if (found || item.type != type || item.page != b->target ||
+                item.action != b->action || item.arg != b->arg) return NULL;
+            if (status && (notice ? !same(item.text, b->anchor) : item.text != g_settings_status)) return NULL;
+            if (toggle && (!item.value || (unsigned)*item.value > 1)) return NULL;
+            value = item.value;
             found = 1;
         }
-        return found ? b : NULL;
+        if (!found) return NULL;
+        if (bound && toggle) *bound = (MenuItem){.type = 2, .label = row->key, .value = value};
+        if (bound && status) *bound = (MenuItem){.type = 5, .label = row->key,
+                                                .text = notice ? b->anchor : g_settings_status};
+        return b;
     }
     return NULL;
 }

@@ -39,12 +39,14 @@ class DefinitionTest(unittest.TestCase):
         self.addCleanup(sys.path.remove, str(TOOLS))
         return importlib.import_module("portgen")
 
-    def without_owners(self):
+    def without_owners(self, *, aliases_only=False):
         # Exercise the original fallback adapters and recipes even when this
         # release has a compiled binding. Keep them out of the shipped sidecar.
         portgen = self.load_portgen()
         dest = self.out / "fallback"
-        with patch.dict(portgen.definition.pack.OWNERS, clear=True):
+        owners = portgen.definition.pack.OWNERS
+        retained = {k: v for k, v in owners.items() if aliases_only and v[0] != "toggle"}
+        with patch.dict(owners, retained, clear=True):
             portgen.definition.emit(dest, load(REF), portgen.parity.inventory(ROOT))
         return dest, {pair(r): r for r in load(dest / "definition.json")["rows"]}
 
@@ -59,13 +61,13 @@ class DefinitionTest(unittest.TestCase):
         self.assertEqual([pair(x) for x in load(self.folder / "cases.json")], sorted(expected))
         report = load(self.folder / "coverage.json")
         self.assertEqual(report["rows"], 930)
-        self.assertEqual(report["kinds"]["mdsl"], 788)
-        self.assertEqual(report["mdsl_notices"], {"disabled": 20, "view_only": 3})
-        self.assertEqual(report["mdsl_classified"], 811)
-        self.assertEqual(report["mdsl"]["owner_action"], 90)
+        self.assertEqual(report["kinds"]["mdsl"], 824)
+        self.assertEqual(report["mdsl_notices"], {"disabled": 103, "view_only": 3})
+        self.assertEqual(report["mdsl_classified"], 930)
+        self.assertEqual(report["mdsl"]["owner_action"], 101)
         self.assertEqual(report["mdsl"]["owner_link"], 35)
         self.assertEqual(report["mdsl"]["owner_browser"], 4)
-        self.assertEqual(report["mdsl"]["owner_status"], 1)
+        self.assertEqual(report["mdsl"]["owner_status"], 22)
         self.assertEqual(report["mdsl"]["native_call"], 8)
         self.assertEqual(sum(report["kinds"].values()), 930)
         self.assertEqual(report["unreachable"], [])
@@ -86,7 +88,7 @@ class DefinitionTest(unittest.TestCase):
         definition = self.load_portgen().definition
         notices = {p: r["mdsl_notice"] for p, r in self.rows.items() if "mdsl_notice" in r}
         self.assertEqual(set(notices), set(definition.pack.NOTICES))
-        self.assertEqual(len(notices), 23)
+        self.assertEqual(len(notices), 106)
         for p, (op, reason) in definition.pack.NOTICES.items():
             self.assertEqual(notices[p], dict(op=op, reason=reason, args=[]))
             self.assertIn(self.rows[p]["kind"], ("menu_dispatch", "final-unresolved"))
@@ -130,8 +132,10 @@ class DefinitionTest(unittest.TestCase):
 
     def test_patch_aliases_resolve_only_as_live_toggles(self):
         self.generate()
+        _, fallback = self.without_owners()
         for key in ("No Dark Edges", "No Vignette", "No depth of field", "No lens flare"):
-            row = self.rows["VI-Patches Menu", key]
+            self.assertEqual(self.rows["VI-Patches Menu", key]["action"], {"op": "toggle", "args": []})
+            row = fallback["VI-Patches Menu", key]
             self.assertEqual(row["kind"], "menu_dispatch")
             a = row["action"]
             self.assertEqual((a["source"], a["type"], a["handler"], a["argument"]),
@@ -162,6 +166,7 @@ class DefinitionTest(unittest.TestCase):
             self.assertEqual((a["source"], a["action"], a["argument"], a["allowed_args"]),
                              (97, 44, "selected_variant", args))
         src = ROOT / "LeonidaMenu/src"
+        dest, _ = self.without_owners(aliases_only=True)
         # Compile the real shared tables without linking unrelated menu modules.
         text = (src / "tables/menu_pages.c").read_text()
         tables = self.out / "shared.c"
@@ -172,7 +177,7 @@ class DefinitionTest(unittest.TestCase):
                 f.write(text[text.rindex("\n", 0, start):text.index("\n};", start) + 3] + "\n")
         probe = self.out / "owners"
         subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-D__attribute__(x)=",
-                        "-I", self.folder, "-I", src, Path(__file__).with_name("live_owners.c"), tables,
+                        "-I", dest, "-I", src, Path(__file__).with_name("live_owners.c"), tables,
                         src / "stats_menu.c", src / "tables/menu_stats.c", src / "patches_menu.c",
                         src / "tables/menu_patches.c", src / "patches_effects.c",
                         ROOT / "LeonidaMenu/tests/fx_host_stub.c", "-o", probe], check=True)
@@ -188,7 +193,7 @@ class DefinitionTest(unittest.TestCase):
         bindings["Stats Menu", "Max all"][0][1]["arg"] = "10"
         bindings["Stats Menu", "Max focus"].append(bindings["Stats Menu", "Max focus"][0])
         self.folder.parent.mkdir()
-        with patch.object(actions, "catalog", return_value=catalog):
+        with patch.object(actions, "catalog", return_value=catalog), patch.dict(portgen.definition.pack.OWNERS, clear=True):
             portgen.definition.emit(self.folder, load(REF), portgen.parity.inventory(ROOT))
         rows = {pair(row): row for row in load(self.folder / "definition.json")["rows"]}
         for p in [("VI-Patches Menu", "No Vignette"), ("Stats Menu", "Max health"),
@@ -207,12 +212,10 @@ class DefinitionTest(unittest.TestCase):
             ("Lucia", "Ready outfits"): (140, "pad_enter", 20, 0, 2),
             ("Outfit slot", "Ready outfits"): (187, "pad_enter", 20, 0, 4),
             ("Ped god mode", "Pick nearby peds"): (151, "pad_enter", 153, 0, 0),
-            ("Vehicle / Extras", "Clone last car (model)"): (131, "run_action", 0, 58, 533),
-            ("Vehicle / Extras", "Last car: come to me"): (131, "run_action", 0, 58, 534),
         })
         report = load(self.folder / "coverage.json")
-        self.assertEqual(report["handlers"], {"change": 10, "pad_enter": 4, "run_action": 5})
-        self.assertEqual(report["arguments"], {"fixed": 7, "live_widget": 10, "selected_variant": 2})
+        self.assertEqual(report["handlers"], {"change": 6, "pad_enter": 4, "run_action": 3})
+        self.assertEqual(report["arguments"], {"fixed": 5, "live_widget": 6, "selected_variant": 2})
 
     def test_review_is_release_specific_and_checked_independently_of_cases(self):
         self.generate()
@@ -246,8 +249,7 @@ class DefinitionTest(unittest.TestCase):
         dest, fallback = self.without_owners()
         recipes = {p: r for p, r in fallback.items() if r["kind"] == "run_lua_script"}
         self.assertEqual(len(recipes), 11)
-        self.assertEqual([p for p, r in self.rows.items() if r["kind"] == "run_lua_script"],
-                         [("Vehicle Menu", "Fix engine")])
+        self.assertFalse(any(r["kind"] == "run_lua_script" for r in self.rows.values()))
         self.assertIn(("Vehicle Menu", "Fix engine"), recipes)
         self.assertIn(("Body, look, sound", "Clear blood"), recipes)
         self.assertIn(("Wanted Level Menu", "Clear wanted level"), recipes)
@@ -256,10 +258,7 @@ class DefinitionTest(unittest.TestCase):
             with self.subTest(pair=p):
                 self.assertEqual(row["when"], "scripts_enabled")
                 a = row["action"]
-                if p == ("Vehicle Menu", "Fix engine"):
-                    self.assertEqual(self.rows[p], row)
-                else:
-                    self.assertEqual(self.rows[p]["action"], {"op": "owner_action", "args": []})
+                self.assertEqual(self.rows[p]["action"], {"op": "owner_action", "args": []})
                 code = (dest / a["source"]).read_text()
                 self.assertIn("vise.native.available()", code)
                 self.assertEqual(code.count("vise.native.call("), len(a["calls"]))
@@ -299,7 +298,7 @@ class DefinitionTest(unittest.TestCase):
             bad = subprocess.run(command, capture_output=True)
             self.assertNotEqual(bad.returncode, 0)
         path.write_text(json.dumps(full, ensure_ascii=False, indent=2) + "\n")
-        for name in ("cases.json", "coverage.json", "menu_rows.h", "scripts/fix.luau"):
+        for name in ("cases.json", "coverage.json", "menu_rows.h"):
             with self.subTest(name=name):
                 file = self.folder / name
                 saved = file.read_bytes()
@@ -307,17 +306,26 @@ class DefinitionTest(unittest.TestCase):
                 self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
                 file.write_bytes(saved)
         script = self.folder / "scripts/fix.luau"
+        script.parent.mkdir(exist_ok=True)
         script.write_text("return function() return true end\n")
         self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
         script.with_suffix(".luauc").write_bytes(b"old")
         self.generate()
         self.assertFalse(script.with_suffix(".luauc").exists())
-        self.assertIn("vise.native.call", script.read_text())
+        self.assertFalse(script.exists())
 
     def test_bad_compiler_cannot_publish(self):
-        proc = subprocess.run([*self.cli, "--luau-compile", "/usr/bin/true"], text=True, capture_output=True)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("invalid Luau bytecode", proc.stderr)
+        # No script remains in this release. Force the original recipes through
+        # the same publishing path to keep the bad-compiler gate meaningful.
+        sys.path.insert(0, str(TOOLS))
+        self.addCleanup(sys.path.remove, str(TOOLS))
+        import portgen
+        argv = [*map(str, self.cli[1:]), "--luau-compile", "/usr/bin/true"]
+        with patch.dict(portgen.definition.pack.OWNERS, clear=True), patch.object(sys, "argv", argv), \
+                patch("argparse.ArgumentParser.error", side_effect=ValueError) as error:
+            with self.assertRaises(ValueError):
+                portgen.main()
+            self.assertIn("invalid Luau bytecode", error.call_args.args[0])
         self.assertFalse(self.folder.exists())
 
     def test_per_row_contract_rejects_missing_script_and_wrong_menu_index(self):
@@ -326,14 +334,18 @@ class DefinitionTest(unittest.TestCase):
         definition = portgen.definition
         ref = load(REF)
         pages = definition.mdsl.classify(ref)["pages"]
-        source = self.folder / "scripts/fix.luau"
-        original = source.read_bytes()
-        source.unlink()
-        with self.assertRaises((ValueError, FileNotFoundError)):
-            definition.verify(self.folder, ref, pages)
-        source.write_bytes(original)
-        row = self.rows["Garage slot", "Save current car here"]
-        row["action"]["index"] = 0
+        dest, _ = self.without_owners()
+        with patch.dict(definition.pack.OWNERS, clear=True):
+            previous = definition.mdsl.classify(ref)["pages"]
+            source = dest / "scripts/fix.luau"
+            source.unlink()
+            with self.assertRaises(FileNotFoundError):
+                definition.verify(dest, ref, previous)
+            source.write_text("return function() return true end\n")
+            with self.assertRaisesRegex(ValueError, "script drift"):
+                definition.verify(dest, ref, previous)
+        row = self.rows["Jason", "Ready outfits"]
+        row["action"]["index"] += 1
         rows = list(self.rows.values())
         (self.folder / "definition.json").write_text(json.dumps(dict(schema=1, version=ref["version"], rows=rows)))
         (self.folder / "cases.json").write_text(json.dumps([definition.case(r) for r in rows]))
@@ -353,10 +365,10 @@ class DefinitionTest(unittest.TestCase):
         self.assertEqual(self.rows["Radio Menu", "Volume (%)"]["config"], "radioVolume")
         self.assertEqual(self.rows["Hunger & thirst", "Show bars"]["action"]["requires"], "toggle")
         report = load(self.folder / "coverage.json")
-        self.assertEqual(report["kinds"], {"mdsl": 788, "menu_dispatch": 19, "run_lua_script": 1,
-                                           "final-unresolved": 122, "unresolved": 0})
-        self.assertEqual(report["final-unresolved"], {"blocked": 47, "needs_binding": 25,
-                                                      "new_action_type": 34, "parameterized": 16})
+        self.assertEqual(report["kinds"], {"mdsl": 824, "menu_dispatch": 13,
+                                           "final-unresolved": 93, "unresolved": 0})
+        self.assertEqual(report["final-unresolved"], {"blocked": 39, "needs_binding": 25,
+                                                      "new_action_type": 13, "parameterized": 16})
         self.assertEqual(report["unresolved"], {})
         for row in self.rows.values():
             if row["kind"] == "final-unresolved":

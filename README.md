@@ -150,11 +150,10 @@ The version numbers below refer to **Leonida menus used for comparison**,
 not Vicewave releases. The two lists cover different work. Don't add them up.
 
 - **v0.7.1:** The [menu definition format (MDSL)](docs/MENU-DSL.md) recognizes
-  811 of 930 entries, including 20 disabled with reasons, 3 browse-only rows
-  and one live status. All 101 pages are reachable through the installed menu.
-  The other 119 entries lack MDSL actions. This is not a count of working
-  effects. The [offline tool](docs/PORTING-PIPELINE.md) records separate
-  decisions for all 930 entries. The console doesn't load its alternatives.
+  all 930 entries. Of these, 103 are disabled with reasons, 3 are browse-only
+  and 22 show status text. All 101 pages are reachable through the installed
+  menu. Neither figure counts working effects. The [offline tool](docs/PORTING-PIPELINE.md)
+  records separate decisions; the console doesn't load its alternatives.
 - **v0.6:** The [worklist](tests/data/v06_rows.csv) tracks 269 entries.
   Developers have ported 69 for testing on a computer. **200 remain blocked**.
   A port means someone adapted the code, not that it worked on a PS5.
