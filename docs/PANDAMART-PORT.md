@@ -82,14 +82,14 @@ overlap: `PLAYER_PED_ID` (required) and `SET_ENTITY_COORDS_NO_OFFSET` (a differe
 
 [`compat/pandamart`](../compat/pandamart) is a dependency-free `no_std` library. It ports
 all 999 settings and the 16 `shopconfig.rs` tests from v7 [4]. The tests regenerate the
-shipped INI from the tables and compare it with an independent fixture. Five more tests
+shipped INI from the tables and compare it with an independent fixture. Six more tests
 cover TSV validation, price lookup, parse limits and test purchases.
 
 ```sh
 cd compat/pandamart                    # rustup reads rust-toolchain.toml (1.100.0)
 # On Apple Silicon install Rosetta and run: rustup target add x86_64-apple-darwin
 ./test.sh                              # x86-64 Linux or macOS
-./build.sh                             # x86_64-unknown-none release rlib, not a menu link
+./build.sh                             # freestanding rlib, C ABI staticlib and frame checks
 printf 'price cat\nbuy cat\nbuy dog\nsell cat\n' | cargo run --locked --offline --example shop
 ```
 
@@ -121,35 +121,70 @@ data, compile `build/vm/shop.luauc` (`luau-compile --binary -O0 -g0`) and exerci
 [command tests](../tools/romp/vise-luau/tests/shop_test.luau) and [pad input](../tools/romp/vise-luau/tests/shop_fixture.c)
 through the menu script manager on the host. The fixture visits every page using the
 menu's incremental GC. Regenerate data with `python3 scripts/shop_catalog.py`.
-The host supplies `gamepad` and `pad.is_down`; [menu glue](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c)
-still needs to supply them. Host memory checks do not prove shared arena headroom on PS5.
+Only the standalone chunk's first quote has [console evidence](PANDAMART-CONSOLE.md).
+The following built-in is a separate four-item script. It does **not** give file-loaded
+scripts a pad provider or a PandaMart API.
 
-## WP4a: text shop on the host
+## WP4b: built-in test shop (offline)
 
-Run `./menu/test.sh` from `compat/pandamart` with CMake, Clang and the pinned Rust
-host toolchain. It compiles [shop.luau](../compat/pandamart/menu/shop.luau) to bytecode
-with the bundled compiler, then runs the real VISE bindings and Luau VM. To instrument
-C code, append `-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all`.
+From the repository root, with the pinned Rust toolchain, LLVM, Clang and CMake:
 
-The [host](../compat/pandamart/menu/host.c) supplies `g_padButtons` and a process-local
-transport between the menu's `fs_client.c` / `tick_rpc.c` and the loader's `bridge.c`.
-A fresh directory under `target/` is the loader root and is removed on exit. Only this
-trusted, single-VM fixture registers the [C adapter](../compat/pandamart/menu/shop.c):
+```sh
+compat/pandamart/menu/test.sh
+compat/pandamart/menu/test.sh -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+python3 -B tools/menudsl/generate.py --pandamart --out build/pm
+# With the same SDK, LLVM and unpatched Makefile as the VISE build:
+PANDAMART=1 WORK="$PWD/build/pm-vise" bash tools/romp/vise-luau/build/build.sh
+```
 
-- `vise.on_tick` opens the shop, then polls the mailbox and samples button edges.
-  Up/down select `cat`, `dog`, `bmx` or `dealer_743d4f54`. Left/right select buy/sell.
-  Cross trades after a quote is visible. Circle takes priority and closes the shop.
-  `vise.log` reports changes, e.g. `PandaMart | buy cat $23 | $2977 | owned`.
-- The [Rust host adapter](../compat/pandamart/menu/core.rs) parses the read-only
-  `/data/leonida/pandamart/pandamart.ini` (up to 128 KiB) and runs `Shop::execute`.
-  It restores purchases against $3,000, not a balance read from disk. Private
-  `test-state.bin` in that directory stores `PM01` and four little-endian `u32` values
-  in the order above: zero for absent, otherwise price plus one. Only a missing file
-  starts fresh. Bad state, changed purchase prices or INI faults stop the shop.
-- Busy posts retry on later ticks. Reads resume at the received offset, rejecting stalls,
-  size changes and overflow. A trade becomes visible only after a full write receipt.
-  Closing drops unposted work, not a write already posted. Cancellation, errors and
-  `vise.on_unload` release host focus. Late replies cannot call the old VM.
+The [build](../tools/romp/vise-luau/build/build.sh) checks a separate pair of ELF pins,
+exactly one embedded menu definition and one compiled [shop script](../compat/pandamart/menu/shop.luau),
+then compares the loader's menu blob. An ordinary build keeps all 930 release rows and its
+original binaries. `--pandamart` appends two reviewed rows to **Lua/Luau Plugins Menu**
+(932 rows, 101 pages). Use the matching definition: an authorized 930-row file override
+can omit the shop. No new opcode, script path or handler address is read from the blob.
+
+- **Registration.** The VISE manager installs `@builtin/pandamart` from compiled-in bytes.
+  Only this slot gets the private [adapter](../compat/pandamart/menu/shop.c). A file or CTRL
+  provider cannot claim its name or replace it. Loading is idle. `PandaMart (test)` requests
+  focus; `PandaMart status` immediately below is read-only. Missing VM, disabled scripts or
+  a missing adjacent status row make the action unavailable rather than starting a blind trade.
+- **Controls and display.** The menu must be open on the action, with no competing game UI
+  or keyboard. The pad hook masks the D-pad, Cross and Circle before normal menu handling
+  and game delivery. Short taps survive until the script tick; held presses do not repeat.
+  Losing focus cancels even between ticks. Up/down choose `cat`, `dog`, `bmx` or
+  `dealer_743d4f54`; left/right choose buy/sell. Cross trades only after a quote, Circle
+  takes priority and closes. `vise.log` updates the type-5 text row on changes, e.g.
+  `buy cat $23 | $2977 | owned`. Opening scrolls the quote into view even at six rows.
+- **Bounds.** The [freestanding ABI](../compat/pandamart/menu/core.rs) takes a fixed-address,
+  zeroed, 8-byte aligned 32 KiB workspace from C and a separate read-only INI (128 KiB max).
+  No Rust heap, file pointers retained or VM pointers returned. Errors: invalid state (1),
+  insufficient funds (2), already owned (3), not owned (4), bad arguments (5), invalid INI
+  (6), prices unavailable (7). Rejected INI content invalidates the previous prices.
+  `build.sh` checks x86-64 stack reservations for `pm_load` and `pm_execute` (136 and 1,384
+  bytes respectively, 2 KiB limit per entry, **not** transitive stack depth). Parser rules
+  and order prices are derived at compile time, leaving writer-only metadata out of the ELF.
+- **Persistence.** The script tick reads `/data/leonida/pandamart/pandamart.ini` through the
+  file service. Busy posts retry; stalled or inconsistent reads and invalid INI fail closed.
+  `test-state.bin` in that directory is `PM01` plus four little-endian `u32` words in the
+  order above (zero = absent, otherwise paid dollars + 1). Replay against $3,000, never a
+  saved balance. Missing file means new inventory. A wrong length, version, impossible order
+  or changed paid price resets **in memory** with `inventory reset`. A transport error is
+  not corruption. Only the next explicit trade replaces the file, and the UI commits only
+  after a full receipt. Writes truncate; recovery is validation on open, not atomic rollback.
+  Closing drops unposted work, not a posted write. Late replies cannot call the old VM.
+
+The [WP4a host fixture](../compat/pandamart/menu/host.c) now drives generated MDSL, the
+actual script manager and bindings, Luau VM, `Shop::execute`, `fs_client.c` / `tick_rpc.c`
+and the loader's `bridge.c` under a disposable root. It tests unavailable and foreign scripts,
+modal input, a narrow window, failed I/O and every truncated prefix (0–19 bytes), oversized,
+wrong-version and invalid-price records, followed by a clean save and reopen. It supplies
+pad samples at the filter boundary; it does not run console hooks or render a screen.
+
+The offline build gates the mapped image below `0x300000`. With the 576 KiB heap the
+measured total is `0x388000`, below the earlier failed `0x390000` allocation but above the
+standalone build's `0x344000`. This does not establish console headroom. Check allocation,
+shared VM arena, tick latency, input and actual text rendering separately before WP5 effects.
 
 ## Work packages and acceptance tests
 
@@ -157,20 +192,12 @@ trusted, single-VM fixture registers the [C adapter](../compat/pandamart/menu/sh
    upstream `shopconfig.rs` tests passed, including bad input, duplicates and INI round trips.[4]
    The harness used `larp-core/src/given.rs`, `shopmoney.rs:150-160`, `shopdealer.rs:14-92`,
    both dealer tables and all 147 `vehicles.tsv` rows, not production file I/O.[1][4]
-2. **Price lookup (offline).** Parsing and lookup now run in the same `no_std` core above.
-   A future menu adapter needs a bounded `extern "C"` interface with caller-owned buffers
-   and error codes. Measure parser stack use before running it on a script thread.
-3. **Menu link.** Repeat `tools/rust-probe/run.sh --menu` from `70a604f`. Both
-   `x86_64-unknown-none` and `x86_64-unknown-freebsd` linked an integer function only.[3]
-   Prefer the former (System V ELF), PIC, no red zone, `panic=abort`. Check unresolved symbols,
-   stack and image size. Only add `alloc` with a capped allocator and measured arena headroom.
-4. **Text shop. WP4a tested offline** (above): purchase, refund, insufficient funds, cancel,
-   focus release, busy mailbox, short reads and private file round trips. **WP4b pending:**
-   replace host `std` / heap use with measured bounded storage, link the real core, and
-   register the capability in the script manager. Wire the MDSL entry, [script tick](ARCHITECTURE.md),
-   [pad focus](../LeonidaMenu/src/pad.h) and status display. Verify input isolation, unload
-   and recovery from interrupted [file-service](../LeonidaMenu/src/fs_client.h) writes.
-   The host flag does not mask game input; a truncating write is not crash-atomic.
+2. **Price lookup (offline).** All 999 v7 settings and 171 dealer quotes are checked
+   against the source tables, including the distinction between unpriced and free.
+3. **Menu link (offline).** The integer-only probe [3] is now followed by a full
+   `x86_64-unknown-none` static library link (PIC, no red zone, `panic=abort`).
+4. **Text shop (WP4a + WP4b, offline).** The opt-in build and host gates above cover
+   registration, input ownership, display, checkout, refund, persistence and recovery.
 5. **Game integration.** [WP5a](PANDAMART-WP5.md) maps v7 services and tests a typed,
    read-only `PLAYER_PED_ID` wrapper over `invoke_native` on the host. Keep per-feature
    requirements instead of the all-or-nothing `CORE` check.

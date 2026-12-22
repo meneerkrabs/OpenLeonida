@@ -19,6 +19,14 @@ NATIVES = {CLOCK: ("CLOCK", "SET_CLOCK_TIME", 4), CLEAR: ("MISC", "CLEAR_WEATHER
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 65536
 
+# Extension rows are not imported parity pairs. Start an exact built-in, not
+# a path from the blob; the adjacent text row has no dispatchable opcode.
+PLUGIN_PAGE = "Lua/Luau Plugins Menu"
+PANDAMART = {
+    "PandaMart (test)": ("scripts_enabled", {"op": "run_script", "args": [0]}),
+    "PandaMart status": ("always", {"op": "owner_status", "args": []}),
+}
+
 
 def owner_routes():
     """Share the compiled, reviewed identities. C resolves symbolic constants."""
@@ -176,7 +184,10 @@ def encode(menu, db=None):
             seen.add(key)
             config = intern(row["config"]) if "config" in row else 0xffff
             action, when = row["action"], row["when"]
-            if action["op"] in ("owner_action", "owner_link", "owner_browser", "owner_status"):
+            if page["name"] == PLUGIN_PAGE and row["key"] in PANDAMART:
+                if (when, action) != PANDAMART[row["key"]] or "config" in row:
+                    raise ValueError("unapproved PandaMart descriptor")
+            elif action["op"] in ("owner_action", "owner_link", "owner_browser", "owner_status"):
                 route = OWNERS.get((page["name"], row["key"]))
                 if not route or route[0] != action["op"]:
                     raise ValueError("unapproved owner route")

@@ -1,5 +1,8 @@
 /* VISE-runtime op de menu-tick: ps5_vise_host + ps5_vise_backend_openleonida + plugin, statisch gelinkt. */
 #include "vise/vise_glue.h"
+#ifdef OL_PANDAMART
+#include "shop.h"
+#endif
 #ifdef OL_VISE
 #include "mdsl_runtime.h"
 #endif
@@ -353,6 +356,10 @@ static int vise_start(void)
 	if (vise_script_manager_init(&s_mgr, &sc)) {
 		dbg_store(0x23);
 		vise_script_manager_load_all(s_mgr); /* CTRL-buffer, indien gepubliceerd */
+#ifdef OL_PANDAMART
+		if (!vise_script_manager_load_pandamart(s_mgr))
+			glue_log(VISE_LOG_ERROR, "PandaMart: built-in disabled");
+#endif
 		s_fs.state = 0;
 		s_fs.attempts = 0;
 		scripts_fs_tick(); /* start de asynchrone vaste map */
@@ -374,6 +381,9 @@ static int vise_go(void)
 
 void ol_vise_tick(void)
 {
+#ifdef OL_PANDAMART
+	if (!g_viseOn) pm_cancel();
+#endif
 	if (!g_viseOn) { s_clock_ok = 0; return; } /* idle: geen run_ticks, nul natives */
 	if (!s_ready && !vise_go()) return; /* wacht op bevestigde loader-bridge: geen VM-init in de eerste script_ticks */
 	const uint32_t now = tick_clock(NULL); /* u32 ms, zie particles_effects.c:20-26 */

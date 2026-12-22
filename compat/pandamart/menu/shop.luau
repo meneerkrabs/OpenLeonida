@@ -1,6 +1,6 @@
--- Host fixture only: the production VISE table has no PandaMart capability.
+-- Only the embedded script manager slot receives the private PandaMart API.
 local pm, pressed = pandamart, vise.input.pad_just_pressed
-local count, last, closed
+local count, last
 local function show(text)
     if text ~= last then
         vise.log("PandaMart | " .. text)
@@ -10,13 +10,12 @@ end
 
 local row, mode, refresh = 0, 1, true
 local function close(reason)
-    closed = true
+    count, row, mode, refresh = nil, 0, 1, true
     pm.stop()
     show(reason)
 end
 
 vise.on_tick(function()
-    if closed then return end
     count = count or pm.init()
     if not count then return end
     if pressed("circle") then
@@ -25,7 +24,7 @@ vise.on_tick(function()
     local up, down = pressed("up"), pressed("down")
     local left, right, cross = pressed("left"), pressed("right"), pressed("cross")
     local status = pm.update()
-    if status == "error" then return close(status) end
+    if status and string.sub(status, 1, 5) == "error" then return close(status) end
     if status then
         refresh = true
         return show(status)
@@ -38,13 +37,13 @@ vise.on_tick(function()
     elseif cross and not refresh then op = mode
     elseif not refresh then return end
     refresh = false
-    local name, price, balance, owned = pm.execute(row, op)
+    local name, price, balance, owned, reset = pm.execute(row, op)
     if not name then
-        if price == "error" then return close(price) end
+        if string.sub(price, 1, 5) == "error" then return close(price) end
         refresh = price == "saving"
         return show(price)
     end
     local verb = if mode == 1 then "buy" else "sell"
-    show(`{verb} {name} ${price} | ${balance}` .. (owned and " | owned" or ""))
+    show((reset and "inventory reset | " or "") .. `{verb} {name} ${price} | ${balance}` .. (owned and " | owned" or ""))
 end)
 vise.on_unload(pm.stop)

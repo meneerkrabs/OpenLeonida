@@ -1,5 +1,8 @@
 #include "pad_watch.h"
 #include "mdsl_runtime.h"
+#ifdef OL_PANDAMART
+#include "shop.h"
+#endif
 #include "community_favorites_menu.h"
 #include "community_presets_menu.h"
 #include "spooner_menu.h"
@@ -722,6 +725,9 @@ int pad_hook(int handle, uint32_t* pad)
 	int result = ((PadCallback)g_orig)(handle, pad);
 	int forced = pad_watch_call(&g_padWatch, (volatile uint32_t*)g_args, &g_handle0, handle);
 	if (handle != g_handle0 || result || !pad) {
+#ifdef OL_PANDAMART
+		if (handle == g_handle0) pm_cancel();
+#endif
 #ifdef OL_PAD_TICK
 		/* The gate blocks (foreign handle, failing pad read) but the loader's watchdog saw no tick and asked for one. */
 		if (forced) {
@@ -772,6 +778,14 @@ int pad_hook(int handle, uint32_t* pad)
 		external[4] = 2;
 		external[5] = 1;
 	}
+#ifdef OL_PANDAMART
+	/* Before menu edges, repeats and the slower script tick. Never forward
+	 * synthetic pad samples to the shop or a modal button to the game. */
+	uint32_t consumed = pm_pad_filter(*pad);
+	*pad &= ~consumed;
+	g_padButtons &= ~consumed;
+	buttons &= ~consumed;
+#endif
 	/* Settings > Hotkeys: every valid sample feeds the chord detector, blocked ones included (they only
 	 * advance its previous-sample word). Blocked while the menu is open, a game UI or our OSK is up, or the
 	 * menu toggle itself (L3 + Square) is held: nothing is consumed then, so the toggle keeps its buttons.
@@ -833,6 +847,14 @@ int pad_hook(int handle, uint32_t* pad)
 				else if (item.type == MENU_ITEM_BROWSE && g_page >= 54 && g_page <= 58)
 					anim_effects_quick(g_page - 54, g_sel, g_animTarget); /* Quick preset rows, v0.6 action 53 */
 			}
+#ifdef OL_PANDAMART
+			if (ok_edge && pm_focused()) { /* Cross opened the modal on this sample */
+				consumed = pm_pad_filter(*pad);
+				*pad &= ~consumed;
+				g_padButtons &= ~consumed;
+				buttons &= ~consumed;
+			}
+#endif
 			int nav = (int)((buttons >> 4) & 1) | (int)((buttons >> 5) & 2);
 			bool repeated;
 			if (pad_repeat(nav, &g_navHeld, &g_navFrames, &repeated) && nav != 3) {

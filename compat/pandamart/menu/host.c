@@ -1,23 +1,25 @@
-/* One local mailbox. Only g_padButtons and transport to the loader are supplied by the test. */
+/* Real embedded MDSL -> menu manager -> sandboxed Luau -> file service. */
 #include "bridge.h"
 #include "fs_client.h"
 #include "fs_frame.h"
-#include "pad.h"
+#include "globals.h"
+#include "mdsl_runtime.h"
 #include "rpc_box.h"
 #include "shop.h"
-#include "vise_lua_bindings.h"
+#include "ps5_vise_host.h"
+#include "vise_script_manager.h"
 #include <assert.h>
-#include <lualib.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-uint32_t g_padButtons;
-static lua_State *vm;
-static vise_lua_bindings_t bindings;
-static char line[256];
+volatile int32_t g_viseOn = 1;
+int32_t g_scrollRev, g_first;
 
-int ol_mcp_dispatch(const char *in, char *out, unsigned cap) { abort(); }
+static vise_script_manager *manager;
+static ps5_vise_host_t host;
+static char line[256];
+enum { PLUGINS = MDSL_BASE + 34, OPEN = 5, STATUS = 6 };
 
 static bool rd(void *ctx, uint64_t off, void *p, uint32_t n) {
     assert(off + n <= sizeof ol_rpc_box);
@@ -31,53 +33,51 @@ static bool wr(void *ctx, uint64_t off, const void *p, uint32_t n) {
 }
 static struct ol_bridge loader = {.rd = rd, .wr = wr, .root = ".", .dir = "."};
 
-static vise_status_t capability(void *ctx, vise_str_view_t key, int32_t *present) {
-    *present = (key.len == 11 && !memcmp(key.data, "script_tick", 11)) ||
-               (key.len == 7 && !memcmp(key.data, "gamepad", 7));
-    return VISE_OK;
+static int32_t capability(void *ctx, const char *key, size_t n) {
+    return n == 11 && !memcmp(key, "script_tick", n);
 }
-static void message(void *ctx, vise_log_level_t level, vise_str_view_t msg) {
-    assert(msg.len < sizeof line);
-    memcpy(line, msg.data, msg.len);
-    line[msg.len] = 0;
-    puts(line);
+static int files(void *ctx, const char *dir, size_t i, vise_script_file *out) { return 0; }
+static void message(void *ctx, vise_log_level_t level, const char *msg, size_t len) {
+    assert(len < sizeof line);
+    memcpy(line, msg, len);
+    line[len] = 0;
+    if (level != VISE_LOG_INFO) fprintf(stderr, "%s\n", line);
     assert(level == VISE_LOG_INFO);
 }
 static void start(void) {
-    static const vise_host_api_v1 host = {.query_capability = capability, .log = message};
-    const vise_lua_pad_ops_t pad = {.is_down = pm_button};
-    const vise_lua_bindings_config_t cfg = {.host = &host, .pad = &pad};
-    vm = luaL_newstate();
-    assert(vm);
-    luaL_openlibs(vm);
-    assert(vise_lua_bindings_init(&bindings, &cfg) == VISE_OK);
-    assert(vise_lua_bindings_register(vm, &bindings) == VISE_OK);
-    pm_register(vm);
-    char code[8192];
-    FILE *f = fopen("shop.luauc", "rb");
-    assert(f);
-    size_t n = fread(code, 1, sizeof code, f);
-    assert(n && feof(f) && !ferror(f));
-    fclose(f);
+    static ps5_vise_backend_t backend = {.log = message, .has_capability = capability};
+    ps5_vise_host_init(&host, &backend);
+    vise_script_config cfg = vise_script_manager_defaults();
+    cfg.host = ps5_vise_host_api(&host);
+    cfg.file = files;
+    cfg.memory_limit = 512 * 1024;
+    assert(vise_script_manager_init(&manager, &cfg));
+    MenuItem item;
+    g_open = 1; g_page = PLUGINS; g_sel = OPEN;
+    assert(mdsl_item(PLUGINS, OPEN, &item) && !item.action && item.type == 5);
+    assert(!mdsl_run(PLUGINS, OPEN)); /* no handler */
+    assert(vise_script_manager_load_pandamart(manager));
+    assert(mdsl_item(PLUGINS, OPEN, &item) && item.action == MD_RUN_SCRIPT);
+    assert(!mdsl_run(PLUGINS, STATUS) && !mdsl_run(PLUGINS, 2));
     line[0] = 0;
-    assert(!luau_load(vm, "@shop", code, n, 0));
-    assert(!lua_pcall(vm, 0, 0, 0));
+    ps5_vise_host_run_ticks(&host, 0.1);
+    assert(!line[0] && !pm_focused()); /* loading the script is not activation */
+    assert(mdsl_run(PLUGINS, OPEN) && !mdsl_run(PLUGINS, OPEN));
 }
-static int step(lua_State *L) { vise_lua_bindings_tick(L, &bindings, 0.1); return 0; }
-static int unload(lua_State *L) { vise_lua_bindings_unload(L, &bindings, "shutdown"); return 0; }
 static void stop(void) {
-    assert(!lua_cpcall(vm, unload, NULL));
-    lua_close(vm);
-    assert(!pm_focused());
+    vise_script_status st;
+    assert(vise_script_manager_status(manager, PM_SCRIPT, &st) && st.enabled && !st.errors);
+    assert(vise_script_manager_shutdown(&manager));
+    assert(!pm_focused() && !mdsl_run(PLUGINS, OPEN));
 }
 static void tick(uint32_t buttons) {
     if (ol_fs_busy()) assert(!ol_bridge_step(&loader));
     ol_fs_tick();
-    g_padButtons = buttons;
-    if (lua_cpcall(vm, step, NULL)) {
-        fprintf(stderr, "%s\n", lua_tostring(vm, -1));
-        abort();
-    }
+    pm_pad_filter(buttons);
+    ps5_vise_host_run_ticks(&host, 0.1);
+    MenuItem item;
+    assert(mdsl_item(PLUGINS, STATUS, &item) && item.type == 5 && !item.action && item.text);
+    if (line[0]) assert(!strcmp(item.text, line + strlen("PandaMart | ")));
 }
 /* Inject loader replies the filesystem cannot reliably produce on demand. */
 static void reply(const char *header, const char *data, unsigned len) {
@@ -143,6 +143,93 @@ static void cancel_and_unload(void) {
     stop();
 }
 
+static void focus_loss(void) {
+    ready();
+    int rev = g_scrollRev;
+    assert(pm_pad_filter(0x41) == 0x40); /* short tap between script ticks */
+    tick(0); tick(0x40);
+    assert(strstr(line, "buy dog") && g_scrollRev == rev + 1);
+    tick(0);
+    /* Losing focus for even one pad sample cancels. No synthetic Cross
+     * on return, even if it is still down at the next VM tick. */
+    g_ui_active = 1;
+    assert(!pm_pad_filter(0x4000) && !pm_focused());
+    g_ui_active = 0;
+    tick(0x4000);
+    assert(!pm_focused() && !ol_fs_busy() && strstr(line, "focus lost"));
+    g_open = 0;
+    assert(!mdsl_run(PLUGINS, OPEN));
+    g_open = 1; g_sel = STATUS;
+    assert(!mdsl_run(PLUGINS, OPEN));
+    g_sel = OPEN;
+    assert(mdsl_run(PLUGINS, OPEN));
+    for (int i = 0; i < 10; ++i) tick(0x4000);
+    assert(!ol_fs_busy() && strstr(line, "buy cat $23 | $3000"));
+    tick(0); tick(0x2000);
+    assert(!pm_focused() && pm_pad_filter(0x2000) == 0x2000); /* no menu Back */
+    assert(!pm_pad_filter(0) && !pm_pad_filter(0x2000));
+    assert(mdsl_run(PLUGINS, OPEN));
+    tick(0);
+    g_page--;
+    tick(0x4000);
+    assert(!pm_focused() && !ol_fs_busy());
+    stop();
+    ready();
+    assert(pm_pad_filter(0x4000) == 0x4000);
+    g_ui_active = 1;
+    assert(pm_pad_filter(0x4000) == 0x4000); /* never leak held checkout on focus loss */
+    tick(0x4000);
+    g_ui_active = 0;
+    assert(!pm_focused() && !ol_fs_busy() && pm_pad_filter(0x4000) == 0x4000);
+    assert(!pm_pad_filter(0) && !pm_pad_filter(0x4000));
+    stop();
+    ready();
+    ol_rpc_box.state = OL_RPC_WRITING;
+    tick(0x4000); /* queued but not posted */
+    assert(strstr(line, "saving"));
+    ol_rpc_box.state = OL_RPC_EMPTY;
+    g_open = 0;
+    tick(0);
+    assert(!pm_focused() && !ol_fs_busy() && strstr(line, "focus lost"));
+    stop();
+}
+
+static void narrow_window(void) {
+    g_maxVisible = 6;
+    g_first = 0;
+    ready();
+    assert(g_first == 1); /* status stays in the drawn window at the minimum cap */
+    g_viseOn = 0;
+    assert(!pm_pad_filter(0x4000) && !pm_focused());
+    MenuItem item;
+    assert(mdsl_item(PLUGINS, OPEN, &item) && item.type == 5 && !item.action);
+    assert(!mdsl_run(PLUGINS, OPEN));
+    g_viseOn = 1;
+    tick(0x4000);
+    assert(!pm_focused() && !ol_fs_busy());
+    stop();
+    g_maxVisible = 18;
+    g_first = 0;
+}
+
+static void isolation(void) {
+    ready();
+    unsigned char bytes[2048];
+    FILE *f = fopen("foreign.luauc", "rb");
+    assert(f);
+    size_t n = fread(bytes, 1, sizeof bytes, f);
+    assert(n && feof(f) && !ferror(f) && !fclose(f));
+    assert(!vise_script_manager_load_bytecode(manager, PM_SCRIPT, bytes, n));
+    assert(!vise_script_manager_load_pandamart(manager));
+    assert(vise_script_manager_load_bytecode(manager, "shop.luauc", bytes, n));
+    assert(strstr(line, "forged") && !strstr(pm_status(), "forged"));
+    tick(0x4000); tick(0);
+    assert(strstr(line, "$2977 | owned"));
+    tick(0x20); tick(0x4000); tick(0);
+    assert(strstr(line, "$3000"));
+    stop();
+}
+
 static void busy_mailbox(void) {
     start();
     ol_rpc_box.state = OL_RPC_WRITING; /* refused posts must retry without touching the other frame */
@@ -173,6 +260,18 @@ static void busy_mailbox(void) {
 static void read_failures(void) {
     start();
     tick(0);
+    reply("{\"ok\":true,\"len\":6,\"total\":6}", "cat=no", 6);
+    tick(0);
+    assert(!pm_focused() && strstr(line, "error: invalid INI"));
+    stop();
+    start();
+    tick(0); tick(0); tick(0);
+    reply("{\"ok\":false,\"error\":\"open\"}", NULL, 0);
+    tick(0);
+    assert(!pm_focused() && strstr(line, "error: file service") && !strstr(line, "reset"));
+    stop();
+    start();
+    tick(0);
     reply("{\"ok\":true,\"len\":0,\"total\":16}", NULL, 0);
     tick(0);
     assert(!pm_focused() && strstr(line, "error"));
@@ -199,19 +298,49 @@ static void load_and_restore(void) {
     tick(0x10);
     assert(strstr(line, "dealer_743d4f54 $45"));
     stop();
-    FILE *f = fopen("data/leonida/pandamart/test-state.bin", "wb");
-    assert(f && fwrite("bad-version-contents", 1, 20, f) == 20 && !fclose(f));
+}
+
+static void crash_recovery(void) {
+    /* Simulate process death at every prefix of a truncating PM01 write,
+     * then a bad version and a valid-size record with an impossible price. */
+    const char paid[20] = "PM01\xdd\x05";
+    for (unsigned n = 0; n <= 22; ++n) {
+        const char *path = "data/leonida/pandamart/test-state.bin";
+        FILE *f = fopen(path, "wb");
+        const char *bytes = n < 20 ? paid : n == 20 ? "bad-version-contents" : "PM01\x05\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
+        unsigned len = n < 20 ? n : n == 22 ? 21 : 20;
+        assert(f && fwrite(bytes, 1, len, f) == len && !fclose(f));
+        start();
+        for (int i = 0; i < 15; ++i) tick(0x4000);
+        assert(pm_focused() && !ol_fs_busy() && strstr(line, "inventory reset") && strstr(line, "$3000"));
+        f = fopen(path, "rb");
+        assert(f && !fseek(f, 0, SEEK_END) && ftell(f) == len && !fclose(f));
+        stop();
+    }
     start();
     for (int i = 0; i < 15; ++i) tick(0);
-    assert(!pm_focused() && strstr(line, "error"));
+    tick(0x4000); tick(0);
+    assert(strstr(line, "$1500 | owned") && !strstr(line, "reset"));
+    stop();
+    start();
+    for (int i = 0; i < 15; ++i) tick(0);
+    assert(strstr(line, "$1500 | owned") && !strstr(line, "reset"));
     stop();
 }
 
 int main(void) {
+    assert(!mdsl_tick(NULL, true) && ol_fs_busy());
+    assert(!ol_bridge_step(&loader));
+    ol_fs_tick();
+    assert(!mdsl_tick(NULL, true) && mdsl_count(PLUGINS) == 7);
     checkout();
     cancel_and_unload();
+    focus_loss();
+    narrow_window();
+    isolation();
     busy_mailbox();
     read_failures();
     load_and_restore();
+    crash_recovery();
     puts("PASS PandaMart host menu");
 }

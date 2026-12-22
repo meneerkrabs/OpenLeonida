@@ -1,4 +1,10 @@
 #include "vise_script_manager.h"
+#ifdef OL_PANDAMART
+#include "shop.h"
+static const uint8_t shop_code[] = {
+#include "pm_bytecode.h"
+};
+#endif
 #include <lualib.h>
 #include "luau_embed.h"
 #include <stdio.h>
@@ -63,6 +69,9 @@ struct script {
     double dt;
     uint64_t start;
     bool expired, denied, loading;
+#ifdef OL_PANDAMART
+    bool shop;
+#endif
 };
 
 static void *allocate(void *ud, void *ptr, size_t old, size_t size) {
@@ -341,6 +350,9 @@ static int prepare(lua_State *L) {
         VISE_DBG(0x45);
         luaL_errorL(L, "bindings failed");
     }
+#ifdef OL_PANDAMART
+    if (s->shop) pm_register(L, &s->bindings);
+#endif
     VISE_DBG(0x48);
     luaL_sandbox(L);
     VISE_DBG(0x49);
@@ -390,10 +402,17 @@ static void VISE_CALL dispatch(void *ud, double dt) {
         script *s = m->slots[i];
         if (!s->status.enabled)
             continue;
+#ifdef OL_PANDAMART
+        if (s->shop) pm_sample();
+#endif
         s->dt = dt;
         s->status.ticks++;
         if (run(s, step, s))
             s->status.consecutive = 0;
+#ifdef OL_PANDAMART
+        else if (s->shop && !s->status.enabled)
+            pm_installed(false);
+#endif
     }
 }
 static int unload(lua_State *L) {
@@ -408,6 +427,9 @@ static void destroy(script *s, const char *reason) {
             run(s, unload, s);
         lua_close(s->vm);
     }
+#ifdef OL_PANDAMART
+    if (s->shop) pm_installed(false);
+#endif
     free(s);
 }
 static size_t find(const vise_script_manager *m, const char *name) {
@@ -417,6 +439,11 @@ static size_t find(const vise_script_manager *m, const char *name) {
     return m->count;
 }
 static bool install(vise_script_manager *m, size_t i, const vise_script_file *f) {
+#ifdef OL_PANDAMART
+    /* Neither the file service nor the CTRL provider can select this API
+     * by filename, replace the trusted slot, or gain it by copying bytes. */
+    if (!strcmp(f->name, PM_SCRIPT) && f->data != shop_code) return false;
+#endif
     VISE_DBG(0x36);
     if (!luaM_sizeclass_config_ready()) {
         VISE_DBG(0xE0);
@@ -430,6 +457,9 @@ static bool install(vise_script_manager *m, size_t i, const vise_script_file *f)
         return false;
     }
     s->cfg = &m->cfg;
+#ifdef OL_PANDAMART
+    s->shop = f->data == shop_code;
+#endif
     strcpy(s->name, f->name);
     s->keep = LUA_NOREF;
     snapshot *p = NULL;
@@ -611,3 +641,12 @@ bool vise_script_manager_status(const vise_script_manager *m, const char *name, 
     *out = m->slots[i]->status;
     return true;
 }
+#ifdef OL_PANDAMART
+bool vise_script_manager_load_pandamart(vise_script_manager *m) {
+    if (!m || m->count >= m->cfg.max_scripts || find(m, PM_SCRIPT) != m->count) return false;
+    vise_script_file f = {PM_SCRIPT, shop_code, sizeof shop_code};
+    if (!install(m, m->count, &f)) return false;
+    pm_installed(true);
+    return true;
+}
+#endif

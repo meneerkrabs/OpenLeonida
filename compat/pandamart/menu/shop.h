@@ -1,8 +1,17 @@
 #pragma once
-#include <lua.h>
 #include <stdbool.h>
+#include <stdint.h>
 
-/* Single trusted VM on the script thread. No game hooks in the host build. */
-void pm_register(lua_State *L);
-int pm_button(void *ctx, const char *name, size_t len);
+#define PM_SCRIPT "@builtin/pandamart"
+struct lua_State;
+struct vise_lua_bindings;
+/* Only the built-in manager slot may own this private API. */
+void pm_register(struct lua_State *L, struct vise_lua_bindings *bindings);
+void pm_installed(bool enabled);
+bool pm_available(void);
+bool pm_open(int page, int row);
 bool pm_focused(void);
+const char *pm_status(void);
+uint32_t pm_pad_filter(uint32_t buttons);
+void pm_cancel(void);
+void pm_sample(void);

@@ -42,5 +42,8 @@ int mdsl_set(int page, int row, int value);
 uint32_t mdsl_action_tick(bool scripts_ready, bool *refresh);
 bool mdsl_tick(void *ctrl, bool scripts_ready);
 const md_menu *mdsl_view(void);
+#ifdef OL_PANDAMART
+bool mdsl_shop_focus(int page, int row);
+#endif
 #endif
 #endif

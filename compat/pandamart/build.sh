@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# Same freestanding ABI flags as tools/rust-probe; library only, no menu link.
+# Build the core and its bounded C ABI. One LTO unit keeps unused stdio,
+# formatting and host-facing APIs out of the freestanding link.
 set -euo pipefail
 cd "$(dirname "$0")"
 export RUSTFLAGS="-C panic=abort -C relocation-model=pic -C no-redzone=yes"
-cargo build --locked --offline --release --lib --target x86_64-unknown-none
+export CARGO_PROFILE_RELEASE_LTO=fat
+cargo build --locked --offline --release --lib --example menu_core --target x86_64-unknown-none --target-dir target
+objdump=${LLVM_OBJDUMP:-${LLVM_BIN:+$LLVM_BIN/}llvm-objdump}
+if [[ ! -x $objdump && -x /opt/homebrew/opt/llvm@22/bin/llvm-objdump ]]; then
+    objdump=/opt/homebrew/opt/llvm@22/bin/llvm-objdump
+fi
+"$objdump" -d --no-show-raw-insn target/x86_64-unknown-none/release/examples/libmenu_core.a | python3 menu/frames.py
