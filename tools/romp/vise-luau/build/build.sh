@@ -129,7 +129,7 @@ print(f"MDSL: {len(blob)} bytes embedded, file-service path present")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
 MENU_SHA=ec598438cfa9a0ee8c24c99f025710d71980507471812b7006cd454d759657c7
-LOADER_SHA=0923b0d6519407f44552df91ad688b7237bfbe77aad4f7a8d4f016149bc1e3e3
+LOADER_SHA=81a05d81a477065cc9abf083e6ef399c8b2d1b61a9b6cf91b1dcbf4855ef8474
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"

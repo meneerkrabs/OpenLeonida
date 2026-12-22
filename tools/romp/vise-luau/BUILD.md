@@ -294,3 +294,13 @@ nog niet op de PS5 gemeten. Verwacht log na fix: `menu build: ... flags 0xa81 (p
 `lock hook overgeslagen (menu heeft pad-tick)`, `menu installed: L3 + Square`, `tick frame/hooks/open N M 0`
 met M >= N (pad_hook telt), `probe read ok ... 1 1 1`, `g_args hi/... 146 ...` (0x92 = hoge woord van
 0x9200000000), `pad/acq slot ok 1 1 0`, en daarna `bridge: start` + `tick ok` van de watchdog.
+
+## 576 KiB heap voor shop.luauc (22-12-2026)
+
+De consolemeting met `shop.luauc` (35.243 B bytecode, uit `tests/scripts/shop.luau`)
+gaf `vise arena cur/peak/size 135312 515936 524288` en daarna
+`vise log 2 shop.luauc disabled: memory limit`: `lua_newstate` faalde net voor
+het einde van de 512 KiB arena. Daarom is `LIBC_HEAP_SIZE` verhoogd naar
+576 KiB (`0x90000`): `image_size` `0x2b4000` + `0x90000` = `0x344000`, 64 KiB
+boven de eerder werkende `0x334000` en ver onder de mislukte `0x390000`.
+Pins: menu `ec598438` (ongewijzigd), loader `81a05d81`.
