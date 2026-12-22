@@ -102,14 +102,14 @@ struct cmd_proc_alloc_hinted_packet {
 #define CTRL_PAGE_SIZE 0x4000
 #define CTRL_MAGIC 0x324c4e454d534242ul /* "BBSMENL2" */
 #define EXT_SIZE 0x10000
-/* Luau/libc-heap: 512 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
+/* Luau/libc-heap: 576 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
  * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
  * daarna via dbg_alloc_hinted naar CTRL_ADDR (4 allocaties totaal). Pointer+grootte in het CTRL-page
  * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). De debug-arena levert alleen lage
  * VA onder de game-image (max ~0x318000 samen: 0x310000 past, 0x320000+ en een tweede groot blok
  * weigeren); daarom blijft dit één blok van 512 KiB en geeft de menu-glue de 64 KiB fs-leesbuffer
  * vrij vóór de Luau-load, zodat openlibs/bindings/sandbox binnen de arena passen. */
-#define LIBC_HEAP_SIZE (512u * 1024u) /* 0x80000 */
+#define LIBC_HEAP_SIZE (576u * 1024u) /* 0x90000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
  * CTRL_ADDR + 0x140; force and relreq are the two words the loader writes back. */

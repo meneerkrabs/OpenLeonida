@@ -134,7 +134,7 @@ Wat blijft onbekend? Wie beslist? Hoe draaien we dit terug?
 - [ ] Voeg `tools/check_assumptions.py` toe voor TSV-kolommen, status en bewijsveld. Controleer in CI ook
   lokale links en werk documentatie bij in dezelfde PR.[3] De 1 MiB-rij bij `ee280ba` is historisch:
   [de loader op `4b2d27b`](https://github.com/meneerkrabs/Vicewave/blob/4b2d27bfff379e54c8f049d9d0a821591b9ed2eb/LeonidaLoader/source/main.c#L111)
-  vraagt 512 KiB. Een limiet per VM reserveert geen gedeelde capaciteit. Bewaar het oude bewijs,
+  vraagt 576 KiB (was 512 KiB). Een limiet per VM reserveert geen gedeelde capaciteit. Bewaar het oude bewijs,
   voeg een nieuwe rij toe en meet piekgebruik opnieuw.
 - [ ] Laat de wekelijkse build twee schone werkmappen gebruiken. Houd SDK, compiler, linker en de twee
   `SOURCE_DATE_EPOCH`-overrides gelijk.[22] Vergelijk beide ELF-paren byte voor byte en controleer

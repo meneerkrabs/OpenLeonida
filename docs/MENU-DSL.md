@@ -18,7 +18,7 @@ The [runtime](../LeonidaMenu/src/mdsl_runtime.c) starts once on the ready VISE
 tick. It reads `/data/leonida/menu/menu.bin` through `ol_fs_read` (8 KiB per
 request, up to 64 KiB, one shared mailbox). JSON is for offline authoring only.
 There is a single static 64 KiB staging buffer and a 256-byte duplicate bitmap,
-not a reservation in the shared 512 KiB Luau heap. Readers acquire one immutable
+not a reservation in the shared 576 KiB Luau heap. Readers acquire one immutable
 view after validation. The built-in view wins on open failure, bad or changing
 length, malformed data, authorization failure or timeout (600 ticks). Late replies
 cannot replace it. A new file takes effect at the next menu startup, not mid-page.
@@ -335,7 +335,7 @@ for `md_dispatch` (excluding callbacks). CI checks individual frames against
 Rebuild with target flags, sum live frames including callbacks and measure the
 tick thread as in the [engineering checklist](ENGINEERING-CHECKLIST.md).
 
-The [512 KiB arena](ARCHITECTURE.md) is shared, not a reservation. One maximum
+The [576 KiB arena](ARCHITECTURE.md) is shared, not a reservation. One maximum
 blob consumes 64 KiB; staged replacement can require 128 KiB for the two blobs
 alone. Check actual free space alongside VM peaks, I/O buffers and alignment.
 Refuse reload if staging cannot fit; never put the file on the tick stack.

@@ -20,10 +20,10 @@ state separately. See the [project overview](../README.md) for the components.
    measurement of the running menu.
 2. The loader rounds the highest `PT_LOAD` end (`p_vaddr + p_memsz`, including
    BSS) up to 16 KiB. This is `image_size`, not the ELF file length or a
-   fixed 512 KiB. One allocation holds `image_size + LIBC_HEAP_SIZE`.
+   fixed arena size. One allocation holds `image_size + LIBC_HEAP_SIZE`.
 3. The shared libc arena starts at `image + image_size`. The loader publishes
    its base and size on the separate control page. The current request is
-   **512 KiB** for the arena. The **1 MiB** request at `ee280ba` is historical.
+   **576 KiB** for the arena (raised from 512 KiB so the shop script fits; see [BUILD.md](../tools/romp/vise-luau/BUILD.md)). The **1 MiB** request at `ee280ba` is historical.
 4. The loader sets up the hook slots and watches tick progress. The menu
    handles callbacks; the watchdog does not run ticks on its behalf.
    [Menu entry](../LeonidaMenu/src/runtime.c) has no CRT constructor dispatch.
