@@ -3,9 +3,10 @@
 #![forbid(unsafe_code)]
 
 mod chart;
+pub use chart::Planner;
 pub mod native;
 mod navigation;
-pub use navigation::{Destination, Goal, Status, Water};
+pub use navigation::{Destination, Goal, Status, Water, WaypointJob};
 
 use pandamart_core::{Config, K};
 
@@ -51,6 +52,8 @@ pub enum Error {
     NoWater,
     UnknownDepth,
     Waypoint(&'static str),
+    PlannerCapacity,
+    PlannerWorkLimit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +89,7 @@ pub struct Ship {
     passenger: Passenger,
     pose: Pose,
     navigation: navigation::Navigation,
+    marker_stops: [Point; chart::STOPS],
 }
 
 /// Entitlements, not spawned actors or physically usable equipment.
@@ -125,6 +129,7 @@ impl Ship {
             gym_ready: true,
             passenger: Passenger::Away,
             navigation: navigation::Navigation::Waiting,
+            marker_stops: [[0.; 2]; chart::STOPS],
             pose: Pose {
                 xy: HOME,
                 heading: 0.,
