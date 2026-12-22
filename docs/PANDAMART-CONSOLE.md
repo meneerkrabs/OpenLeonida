@@ -2,6 +2,87 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## Allocation control: the previously working pair also failed
+
+**The `28d8bd8` failure was not caused by an increase in the requested size.**
+On 22 December the same `0505f4c` pair that had reached the shop failed on a
+fresh launch, as did `c4452ab`. Treat the console session as the blocker.
+The log does not distinguish an unavailable region from an invalid allocation
+reply or the loss of the game process. No smaller heap or new size limit is
+justified by these results.
+
+**Recovery to try, not yet verified:** fully restart the PS5, not just GTA or
+rest mode. After checking the active profile and backing up the saves again,
+retest the unchanged `0505f4c` control first. Require a nonzero `IMAGE`, the
+expected heap offset and `menu installed` before comparing a newer build.
+If the control still fails, stop and investigate the console environment.
+
+### Image budget
+
+The [loader](../LeonidaLoader/source/main.c) rounds the largest `PT_LOAD`
+`p_vaddr + p_memsz` (including BSS) up to 16 KiB, then requests **one block**
+for that image plus `LIBC_HEAP_SIZE` (`0x90000`, 576 KiB since `1642cf5`).
+The control page is separate. `heap 0x0` follows from `IMAGE 0x0`; it is not
+another failed heap request. `IMAGE 0x0` means none of the three replies
+passed the loader's address checks. It is not a recorded out-of-memory code.
+
+| Revision | Variant | Last load end | Mapped | With heap | Local SHA-256 prefixes: menu / loader |
+| --- | --- | ---: | ---: | ---: | --- |
+| `0505f4c` | PandaMart | `0x2f5ce0` | `0x2f8000` | `0x388000` | `48b83bf1` / `a6532ab2` |
+| `28d8bd8` | PandaMart | `0x2f4a90` | `0x2f8000` | `0x388000` | `01b660cf` / `24f25371` |
+| `c4452ab` | PandaMart | `0x2f9430` | `0x2fc000` | `0x38c000` | `053e70d0` / `b3122ea6` |
+| `c4452ab` | Default, offline only | `0x2c11b0` | `0x2c4000` | `0x354000` | `76199b5f` / `aa91b087` |
+
+All pairs matched the pins at their respective revisions and contained the
+exact menu ELF. Both `c4452ab` variants were rebuilt locally. The `1f7aa97`
+PandaMart rebuild also matched `c4452ab` byte for byte. The
+[opt-in build check](../tools/romp/vise-luau/build/build.sh) has rejected
+mapped images `>= 0x300000` since `0505f4c`. The historical
+[`0x390000` failure](../tools/romp/vise-luau/BUILD.md) is a data point, not
+a measured cutoff. The old and `28d8bd8` requests are both 32 KiB below it;
+`c4452ab` is 16 KiB below it. The loader source changed only in comments
+between `0505f4c` and `c4452ab`.
+
+### Two fresh launches after the earlier three failures
+
+In the earlier [successful shop session](#wp4b-remote-play-on-the-opt-in-build),
+loader PID 408 logged `IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x310000 ctrl 0x9200000000`
+and `menu installed` (log range `[3847545, 3848522)`). The difference
+`0x310000 - 0x18000 = 0x2f8000` confirms the old mapped size on the console.
+
+For both new runs Remote Play showed the apartment and game prompts **before**
+delivery. No controller input. The transport reported 3,116,344 and 3,083,576
+bytes sent respectively, not hashes on the console. Selected lines from
+`/data/leonida_loader.log` (host readback time, CET):
+
+```text
+19:26:00.042  loader build Dec 21 2026 12:43:46, pid 459, flags: BRIDGE NOPATCH LOCKHOOK
+19:26:00.042  pid 450, ps5debug ok
+19:26:00.042  IMAGE 0x0 T 0x4000 ext 0x8000 heap 0x0 ctrl 0x0
+19:26:00.042  alloc failed
+19:27:41.356  loader build Dec 21 2026 12:43:46, pid 472, flags: BRIDGE NOPATCH LOCKHOOK
+19:27:41.356  pid 463, ps5debug ok
+19:27:41.356  IMAGE 0x0 T 0x4000 ext 0x8000 heap 0x0 ctrl 0x9200000000
+19:27:41.356  alloc failed
+```
+
+The reread of `[4212986, 4213585)` matched the two captures joined at offset
+`4213281` (599 bytes, SHA-256 `22ddb0ebe7bc6dc19762ce469bf40e4d35222ebba169b3a3d3a9cbd91fac4d00`).
+Neither session reached `menu installed` or VISE ticks. On `0505f4c` both
+processes were already gone at the first check. On `c4452ab` only the loader
+exited. The game was still visible; `games_stop` reported `sigkill` for PID
+463. At 19:29 the PS5 was home with neither game nor loader running. No
+console reboot or save restore was performed.
+
+Before **each** launch two stable inventories of both profiles matched new,
+independently BLAKE3-verified backups. Both backup sets still matched at
+handoff. In each trial **6/9** save images matched the pre-launch baseline
+(`save_equals_post_restart: false`), **8/9** matched the pre-delivery HUD
+snapshot. On profile A, `SAVEDATA00` and `SAVEDATAPlayer` had already changed
+before delivery; only `sce_sdmemory` differed between HUD and home. Names
+and sizes were unchanged. Profile B, the INI and the empty `PM01` inventory
+were unchanged. Hash differences alone do not establish corruption.
+
 ## Retest on `28d8bd8`: loader allocation failed before menu startup
 
 **The new pair did not reach the shop.** Three fresh game sessions produced
