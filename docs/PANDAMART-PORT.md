@@ -102,10 +102,37 @@ back to `unsold_vehicle`, except for the two yachts. `default` clears an overrid
 
 `Shop::execute` accepts `price`, `buy` and `sell` followed by a dollar key, model or
 `dealer_` ID. The host example starts with $3,000. It tracks one order per key and refunds
-the purchase price. Only the example and tests use `std`. Nothing connects to the phone,
-game, console or save files. The v7 release notice [2] covers the imported shop sources,
+the purchase price. Only the host examples and tests use `std`. Nothing connects to the phone,
+game, console or story saves. The v7 release notice [2] covers the imported shop sources,
 TSV and INI under [MIT](../compat/pandamart/LICENSE-PandaMart-MIT.txt); see also the
 [dealer data credits](../compat/pandamart/WARDROBE-NOTICE.txt).
+
+## WP4a: text shop on the host
+
+Run `./menu/test.sh` from `compat/pandamart` with CMake, Clang and the pinned Rust
+host toolchain. It compiles [shop.luau](../compat/pandamart/menu/shop.luau) to bytecode
+with the bundled compiler, then runs the real VISE bindings and Luau VM. To instrument
+C code, append `-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all`.
+
+The [host](../compat/pandamart/menu/host.c) supplies `g_padButtons` and a process-local
+transport between the menu's `fs_client.c` / `tick_rpc.c` and the loader's `bridge.c`.
+A fresh directory under `target/` is the loader root and is removed on exit. Only this
+trusted, single-VM fixture registers the [C adapter](../compat/pandamart/menu/shop.c):
+
+- `vise.on_tick` opens the shop, then polls the mailbox and samples button edges.
+  Up/down select `cat`, `dog`, `bmx` or `dealer_743d4f54`. Left/right select buy/sell.
+  Cross trades after a quote is visible. Circle takes priority and closes the shop.
+  `vise.log` reports changes, e.g. `PandaMart | buy cat $23 | $2977 | owned`.
+- The [Rust host adapter](../compat/pandamart/menu/core.rs) parses the read-only
+  `/data/leonida/pandamart/pandamart.ini` (up to 128 KiB) and runs `Shop::execute`.
+  It restores purchases against $3,000, not a balance read from disk. Private
+  `test-state.bin` in that directory stores `PM01` and four little-endian `u32` values
+  in the order above: zero for absent, otherwise price plus one. Only a missing file
+  starts fresh. Bad state, changed purchase prices or INI faults stop the shop.
+- Busy posts retry on later ticks. Reads resume at the received offset, rejecting stalls,
+  size changes and overflow. A trade becomes visible only after a full write receipt.
+  Closing drops unposted work, not a write already posted. Cancellation, errors and
+  `vise.on_unload` release host focus. Late replies cannot call the old VM.
 
 ## Work packages and acceptance tests
 
@@ -120,11 +147,13 @@ TSV and INI under [MIT](../compat/pandamart/LICENSE-PandaMart-MIT.txt); see also
    `x86_64-unknown-none` and `x86_64-unknown-freebsd` linked an integer function only.[3]
    Prefer the former (System V ELF), PIC, no red zone, `panic=abort`. Check unresolved symbols,
    stack and image size. Only add `alloc` with a capped allocator and measured arena headroom.
-4. **Menu integration for the text shop.** Keep hooks in C. Replace DLL startup and workers with init/update/stop on
-   [the script tick](ARCHITECTURE.md), reading [pad buttons](../LeonidaMenu/src/pad.h). Test purchase,
-   insufficient funds, cancellation and focus release. Use the loader's asynchronous
-   [`ol_fs_read` and `ol_fs_write`](../LeonidaMenu/src/fs_client.h) for config and later private state.
-   Handle a busy mailbox and short reads; verify round trips without touching story saves.
+4. **Text shop. WP4a tested offline** (above): purchase, refund, insufficient funds, cancel,
+   focus release, busy mailbox, short reads and private file round trips. **WP4b pending:**
+   replace host `std` / heap use with measured bounded storage, link the real core, and
+   register the capability in the script manager. Wire the MDSL entry, [script tick](ARCHITECTURE.md),
+   [pad focus](../LeonidaMenu/src/pad.h) and status display. Verify input isolation, unload
+   and recovery from interrupted [file-service](../LeonidaMenu/src/fs_client.h) writes.
+   The host flag does not mask game input; a truncating write is not crash-atomic.
 5. **Game integration.** Replace the all-or-nothing `CORE` check with per-feature requirements.
    Wrap `invoke_native` in typed C calls, starting with a read-only `PLAYER_PED_ID` test.
    A handler address proves neither layout nor behavior. Verify handles, vectors, output buffers
