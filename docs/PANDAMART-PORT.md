@@ -183,12 +183,15 @@ pad samples at the filter boundary; it does not run console hooks or render a sc
 
 The offline build gates the mapped image below `0x300000`. With the 576 KiB heap the
 measured total is `0x388000`, below the earlier failed `0x390000` allocation but above the
-standalone build's `0x344000`. This does not establish console headroom. Check allocation,
-shared VM arena, tick latency, input and actual text rendering separately before WP5 effects.
+standalone build's `0x344000`. This does not establish console headroom. The
+[PS5 retest of `28d8bd8`](PANDAMART-CONSOLE.md#retest-on-28d8bd8-loader-allocation-failed-before-menu-startup)
+failed at loader allocation in three fresh sessions, before the VM ran. The earlier
+working pair had the same rounded allocation size. The owned-quote fix below still
+needs a console test.
 
 ### Owned quotes under memory pressure
 
-In the [recorded console run](PANDAMART-CONSOLE.md), `saving` and a previous item could
+In the [earlier console run](PANDAMART-CONSOLE.md#wp4b-remote-play-on-the-opt-in-build), `saving` and a previous item could
 survive a failed refresh. The old script changed row or mode **before** concatenating the
 quote and its `PandaMart | ` log prefix. A host trace of the first owned quote reached
 `luaV_concat` → `newlstr` → `newclasspage` twice. Each request was 16,360 bytes, not
