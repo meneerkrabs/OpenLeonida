@@ -91,12 +91,30 @@ These precautions do not make a persistent runner safe for untrusted code.
 
 ## What runs automatically
 
-- **CI** runs on pushes to `main` and pull requests. The Linux and macOS host
-  suites run alongside the Ubuntu cross-build. Host builds reuse `ccache` by
+Of the [12 workflows](../.github/workflows/), 11 run on pull requests and
+pushes to `main`. CI and Portgen run for every change. The other nine use
+path filters. All 12 also support manual dispatch.
+
+- **CI** (`ci.yml`) runs the Linux and macOS host suites alongside the Ubuntu
+  cross-build. Host builds reuse `ccache` by
   OS and architecture and Linux caches apt packages. LLVM and SDK downloads
   are keyed by the toolchain script and verified by SHA-256 before extraction.
   The build uses fixed timestamps, compares both ELFs to the hashes in
   [build.sh](../tools/romp/vise-luau/build/build.sh) and checks the embedded menu.
+- **[Leonida portgen](PORTING-PIPELINE.md)** (`portgen.yml`) generates the
+  release delta and full definition. It tests bytecode, VISE traces and C/Rust
+  dispatch and publishes `leonida-portgen`.
+- **[Leonida release parity](PARITY-CI.md)** (`parity.yml`) compares exact
+  page/key pairs with pinned C coverage and publishes `leonida-parity`.
+- **[Menu DSL](MENU-DSL.md)** (`menudsl.yml`) generates the menu, checks the
+  freestanding C build and runs the host fixtures. `menu-dsl` contains the
+  definition and coverage report, not console results.
+- **[Mock console](MOCKCONSOLE.md)** (`mockconsole.yml`) tests the loader
+  protocol and host bridge against a loopback server on Ubuntu.
+- **[PandaMart core](PANDAMART-PORT.md)** (`pandamart.yml`) tests the Rust
+  shop, host bridges and Luau file service and checks freestanding stack frames.
+- **[VODKA API](VODKA-API.md)** (`vodka-api.yml`) checks all 306 ViceHook
+  declarations against the host loopback and runs sanitizer tests.
 - **[Menu E2E](E2E-CI.md)** runs offline scenarios on Linux and macOS after
   relevant changes. Use `gh workflow run e2e.yml -R "$repo" --ref main`.
 - **[v0.6 menu parity](V06-PARITY-CI.md)** checks menu rows and host cases on
@@ -113,3 +131,9 @@ These precautions do not make a persistent runner safe for untrusted code.
   caches and calls Native DB with the live URL check. A changed pin, different
   generated output, failed test or mismatched ELF fails the run. Review the
   upstream change before updating any reference hashes.
+
+## Manual release only
+
+**[Release](RELEASING.md)** (`release.yml`) calls CI in build-only mode,
+verifies the ELF pair and either previews the release or publishes it. A push,
+pull request or tag alone does not publish a release.

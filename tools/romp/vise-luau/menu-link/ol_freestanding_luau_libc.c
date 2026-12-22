@@ -4,7 +4,7 @@
  *
  * Configuratie (compile-time):  -DOL_LIBC_ARENA_SIZE=<bytes> (noodpoot, standaard 64 KiB, statisch in .bss)
  *   -DOL_LIBC_NO_MEM  : laat memset/memcpy/memcmp weg (het menu levert ze in runtime.c)
- * Arena: de loader alloceert de Luau/libc-heap in het spelproces (eigen dbg_alloc) en zet pointer+grootte in het
+ * Arena: de loader reserveert de Luau/libc-heap achter de menu-image en zet pointer+grootte in het
  * CTRL-page (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE, zie LeonidaMenu/src/types.h). vise_glue geeft ze door via
  * ol_libc_set_arena() vóór de eerste alloc; zonder geldige injectie (hosttests) geldt de statische noodpoot.
  * Runtime-injectie: ol_libc_set_log_sink(), ol_libc_set_clock_ms().
@@ -92,7 +92,7 @@ void abort(void) { for (;;) __asm__ volatile("ud2"); }
 /* --------------------------------------------------------------- malloc
  * Eerste-pasvorm over één arena. Blok = 16-byte header {size, used} + payload (16-uitgelijnd).
  * Aaneengesloten vrije blokken worden bij alloc/free samengevoegd. Geen thread-safety.
- * De arena zelf is niet statisch: de loader alloceert de heap als eigen dbg_alloc in het spelproces en
+ * De arena zelf is niet statisch: de loader reserveert de heap in hetzelfde blok als de menu-image en
  * publiceert pointer+grootte in het CTRL-page; vise_glue roept ol_libc_set_arena() aan vóór de eerste
  * Luau-allocatie. Zonder injectie (hosttests) geldt de kleine statische noodpoot, zodat de menu-image
  * geen 2 MiB .bss meer draagt. */

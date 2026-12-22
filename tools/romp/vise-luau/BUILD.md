@@ -1,4 +1,8 @@
-# BUILD: kleiner menu-image; image + 512 KiB Luau/libc-heap in één dbg_alloc
+# BUILD: menu-image en gedeelde Luau/libc-heap in één allocatie
+
+**Huidige heap: 576 KiB** sinds `1642cf5`. Zie [de meting met shop.luauc](#576-kib-heap-voor-shopluauc-22-12-2026).
+De eerdere metingen hieronder horen bij hun eigen build. De afmetingen en
+allocatiegrenzen van die builds zijn geen limieten voor alle versies.
 
 ## Probleem (gemeten)
 

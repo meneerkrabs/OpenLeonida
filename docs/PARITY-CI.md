@@ -17,21 +17,23 @@ wrong. The exact upstream row/page total cannot be recovered from this file.
 
 We can place **894 texts in 930 distinct (page, key) pairs on 101 page groups**.
 The same label may belong to several pages; repeated labels on one page count
-once. Of these groups 22 have all targets wired, 7 only missing targets and
-72 mixed or uncertain results. **3,346 texts remain unplaced**, including 23
-with possible page matches. They remain in the report, outside the denominator.
+once. In the current scan, 25 groups have all targets wired, 7 only missing
+targets and 69 mixed or uncertain results. **3,346 texts remain unplaced**;
+23 have possible page matches. They remain in the report, outside the denominator.
 Reimporting `LeonidaMenu_v0.7.1.zip` reproduced `rows.json` byte for byte
 (SHA-256 `1317f65125219796e4ff08c6e67e36949cb9b7bee5cdfe134eafd5c5e932b6e5`).
 
 | Basis | Pairs | Implemented | Missing | Unknown |
 |---|---:|---:|---:|---:|
 | `CONFIG.md`, matching English key | 180 | 94 | 6 | 80 |
-| Legacy v0.6 page hint | 689 | 373 | 26 | 290 |
+| Legacy v0.6 page hint | 689 | 444 | 23 | 222 |
 | Reviewed release hint | 61 | 6 | 48 | 7 |
-| **Total** | **930** | **473 (50.86%)** | **80** | **377** |
+| **Current scan** | **930** | **544 (58.49%)** | **77** | **309** |
 
-All 472 original pins still match. The one addition, `Consumables Menu / Amount`
-(`consumablesAmount`), went from unknown to implemented in `4a8a9a2`.
+All **473** pairs in the [committed baseline](../data/parity/v0.7.1/baseline.json)
+still match. The scan reports 71 additional pairs, not new pins. The baseline
+itself grew from 472 to 473 when `Consumables Menu / Amount`
+(`consumablesAmount`) went from unknown to implemented in `4a8a9a2`.
 The [slider](../LeonidaMenu/src/tables/menu_consumables.c) writes `g_consAmount`;
 [MD_SPAWN](../LeonidaMenu/src/mdsl_actions.c) checks its range before passing the
 request to the consumables handler. This is a C state consumer, not evidence
@@ -54,13 +56,13 @@ status changes** as MDSL grew from 656 to 750 to 788 classified pairs.
 
 The following join includes [the 70 inventory gains](V06-PARITY-CI.md) in
 `1caf0a9` and the new `Vehicle Menu / Fix engine` consumer. None of the
-reviewed notices count as a new C handler; the baseline above is unchanged:
+reviewed notices count as a new C handler. The baseline is unchanged:
 
 | MDSL v0.7.1 | Pairs | C implemented | C missing | C unknown |
 |---|---:|---:|---:|---:|
 | Standard bindings | 824 | 531 | 40 | 253 |
-| Reviewed notices | 106 | 13 | 40 | 53 |
-| Classified | 930 (100%) | 544 | 80 | 306 |
+| Reviewed notices | 106 | 13 | 37 | 56 |
+| Classified | 930 (100%) | 544 | 77 | 309 |
 
 Join `build/menudsl/menu.json` to `report.json` on exact page name and key,
 not on row position. The 930 include 101 `owner_action`, 35 `owner_link`,

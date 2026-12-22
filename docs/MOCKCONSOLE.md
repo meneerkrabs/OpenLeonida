@@ -55,9 +55,10 @@ status; it never ptraces or opens the port-755 interrupt channel.
 - Fixture addresses are deliberately non-canonical tokens (`0xABCD000100000000`…)
   so nothing can brush a real host address. The first `0x4000` page is the
   hook-slot page; a bump allocator hands out 16 KiB-aligned regions from
-  `IMAGE = SLOTS + 0x4000`; the hinted control page is at
-  `CTRL = SLOTS + 0x800000`, and the hinted 1 MiB libc heap sits at
-  `HEAP_HINT = CTRL + 0x1000000` (mirroring `main.c`'s `CTRL_ADDR + 0x1000000`).
+  `IMAGE = SLOTS + 0x4000`. Only the control page at `CTRL = SLOTS + 0x800000`
+  is hinted. The full-size fixture reserves the 576 KiB shared libc heap
+  immediately after the image in the same region. The host build checks the
+  fixture size against the loader's `LIBC_HEAP_SIZE` at compile time.
 - Allocations start read-only in the mock. `CMD_PROC_PROTECT` with `prot=7` marks
   the pages writable, so a write before protect is refused and the tests prove
   the loader's protect-before-write order. The slot page is writable from the
@@ -89,14 +90,16 @@ status; it never ptraces or opens the port-755 interrupt channel.
    the listener on `127.0.0.1:744`, talk to it from a Python client and from the
    compiled host (`host --connect 127.0.0.1 744`).
 4. **Full-size packet-order test** (`Loader.test_full_chain_packet_order_from_main_c`):
-   sends the same packets `main.c` sends for a realistic 0x290000-byte image:
-   three `PROC_ALLOC`s (trampoline, ext, image), a hinted 1 MiB heap at
-   `CTRL_ADDR + 0x1000000`, a hinted control page at `CTRL_ADDR`, 230 page
-   protects, 41 chunked image writes, mailbox magic readback, three slot writes
-   + readback, and mailbox `input`/`kind`/`state=PENDING` writes.
+   models the allocation order for a `0x290000`-byte fixture image. Three
+   `PROC_ALLOC`s reserve the trampoline, extension and combined image/heap;
+   a single `PROC_ALLOC_HINTED` reserves the control page. The test checks
+   202 page protects (164 image + 36 heap + control + trampoline), 41 image
+   writes that leave the heap untouched, mailbox magic, three slot writes
+   with readback and the mailbox request.
 
-The tests assert the actual loader order, which is protect before image write
-(`main.c`: protect calls at the allocation site, `dbg_write_image` afterwards).
+Both fixtures check protect-before-write. The smaller `host.c` round trip
+uses a synthetic image and control page, not the full allocation sequence.
+The Python fixture models the sequence; it does not execute `main()`.
 
 ## Running locally
 

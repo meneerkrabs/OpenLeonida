@@ -1,6 +1,8 @@
 # PS5Upload: why AVA1 calls failed while the helper was alive
 
-**22 December 2026 · PS5 kernel `r226348` · desktop, engine and helper `13.1.38`.**
+**Incident: 22 December 2026 · PS5 kernel `r226348` · desktop, engine and helper `13.1.38`.**
+See the [follow-up](#follow-up-on-the-patched-engine) for the later engine test.
+
 The repeated failure was **replacement of the AVA1 control session**, not a
 helper crash loop. A new connection using the same device identity displaced
 the old one. The server also ran out of connection slots. There was **one
@@ -149,7 +151,7 @@ in 12 ms of engine time, `prior_instance=clean`, matching PID 288's instance.
 not the actual outage. Remote Play is not necessary for the failure. Latency may
 amplify it but does not explain the explicit same-identity replacements.
 
-## Mitigation and verification (not applied)
+## Mitigation and verification plan at the time of the incident
 
 1. Check all authorized clients, including the subnet router, for a second
    desktop, service or background poller. Coordinate one engine per console;
@@ -159,7 +161,7 @@ amplify it but does not explain the explicit same-identity replacements.
    beyond the negative-cache interval for **idempotent reads only**, with a
    fixed deadline. Never replay a write or launch on a lost acknowledgement;
    check the matching reply ID or actual state first (`mcp/menu_rpc.py:27–33,82–93`).
-3. Proposed engine change: distinguish cached/timeout/closed from confirmed
+3. Original proposal: distinguish cached/timeout/closed from confirmed
    absence. Return an indeterminate state instead of restoring on a generic 502;
    require explicit approval for replacement. Log the caller, cache hit and
    reconnect reason. Do not raise the connection cap as a first fix.
@@ -176,6 +178,29 @@ amplify it but does not explain the explicit same-identity replacements.
 
 Only diagnostics were read. No restore, wake, restart, configuration change or
 change to Remote Play was issued during this investigation.
+
+## Follow-up on the patched engine
+
+On 22 December the desktop and console helper stayed at `13.1.38`. Only the
+engine changed: local PS5Upload commit `07bfc18` on top of the `13.1.55`
+[tag](https://github.com/phantomptr/ps5upload/tree/2aa07d46c795ff58da8059100245dcd44903c757).
+The [recovery change](HELPER-STABILITY-CODE.md#local-engine-change) is not
+part of that tag.
+
+The local records `smoke-live.log` and `audit-live.log` show **10 consecutive
+calls in 71.9 ms**, without retries. The installed engine matched the local
+build. The helper instance and start time were unchanged.
+
+| Call | HTTP 200 responses |
+| --- | ---: |
+| `consoles_status` | 4 |
+| `files_list` | 3 |
+| `files_read` | 3 |
+
+The contiguous 26-line smoke-test window recorded no send, restore, helper
+restart, timeout or closed connection. The [two-slider test](MDSL-EFFECT.md)
+also completed later. Neither run substitutes for the paired five-minute
+windows above or proves that the patch alone resolved the incident.
 
 ## Sources
 
