@@ -1,6 +1,7 @@
+#include "luau_embed.h"
 #include "ps5_vise_host.h"
 #include "vise_script_manager.h"
-#include <assert.h>
+#include <lualib.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,7 +57,7 @@ static int provider(void *ctx, const char *dir, size_t index, vise_script_file *
 
 static int32_t capability(void *ctx, const char *name, size_t n) {
     (void)ctx;
-    return n == 11 && !memcmp(name, "script_tick", n);
+    return (n == 11 && !memcmp(name, "script_tick", n)) || (n == 7 && !memcmp(name, "gamepad", n));
 }
 
 static void record(void *ctx, vise_log_level_t level, const char *msg, size_t n) {
@@ -99,6 +100,83 @@ static vise_script_status status(const char *name) {
 
 static void tick(void) { ps5_vise_host_run_ticks(&host, 0.125); }
 
+static size_t read_chunk(const char *path, unsigned char *buf, size_t cap) {
+    FILE *f = fopen(path, "rb");
+    CHECK(f);
+    size_t n = fread(buf, 1, cap, f);
+    CHECK(feof(f) && !ferror(f) && n > 1 && buf[0] == 14 && !fclose(f));
+    return n;
+}
+
+/* The manager discards chunk return values. Pass the same compiled shop's
+ * constructor directly to the Luau assertions in a fresh, offline VM. */
+static void shop_rules(void) {
+    lua_State *L = luaL_newstate();
+    CHECK(L);
+    luaL_openlibs(L);
+    luaL_sandbox(L);
+    luaL_sandboxthread(L);
+    flen[1] = read_chunk("build/vm/shop_test.luauc", fbuf[1], sizeof fbuf[1]);
+    CHECK(!le_load_bytecode_state(L, "shop_test", (char *)fbuf[1], flen[1], error, sizeof error));
+    CHECK(!le_load_bytecode_state(L, "shop", (char *)fbuf[0], flen[0], error, sizeof error));
+    if (lua_pcall(L, 1, 0, 0)) {
+        fprintf(stderr, "FAIL shop: %s\n", lua_tostring(L, -1));
+        exit(1);
+    }
+    lua_close(L);
+}
+
+static const char *button;
+static int pad_down(void *ctx, const char *name, size_t n) {
+    (void)ctx;
+    return button && n == strlen(button) && !memcmp(name, button, n);
+}
+
+static void shop_press(const char *key, const char *expected) {
+    log_used = 0;
+    logs[0] = 0;
+    button = key;
+    tick();
+    tick(); /* holding a button must not repeat a trade or advance twice */
+    button = NULL;
+    tick();
+    if (strcmp(logs, expected)) fprintf(stderr, "shop %s: %s (%s)\n", key, logs, error);
+    CHECK(!strcmp(logs, expected) && log_used <= 48 && !error[0]);
+}
+
+static void shop_pad(void) {
+    reset(0, 0);
+    config.pad.is_down = pad_down;
+    config.memory_limit = 512 * 1024;
+    start(true);
+    if (!vise_script_manager_load_bytecode(manager, "shop", fbuf[0], flen[0])) {
+        fprintf(stderr, "FAIL loading shop: %s, VM peak=%zu\n", error, status("shop").peak);
+        exit(1);
+    }
+    /* The file-service path temporarily holds two bytecode copies. This is
+     * a host regression budget, not proof of shared arena headroom. */
+    size_t load_peak = status("shop").peak;
+    CHECK(load_peak + 2 * flen[0] + 20 * 1024 <= config.memory_limit);
+    tick();
+    CHECK(!strcmp(logs, "price $1500 bal=$3000 cat"));
+    shop_press("cross", "buy $1500 bal=$1500 cat");
+    shop_press("cross", "AlreadyOwned bal=$1500 cat");
+    shop_press("down", "price $3000 bal=$1500 dog");
+    shop_press("cross", "InsufficientFunds bal=$1500 dog");
+    shop_press("circle", "NotOwned bal=$1500 dog");
+    shop_press("up", "owned $1500 bal=$1500 cat");
+    shop_press("circle", "sell $1500 bal=$3000 cat");
+    shop_press("up", "price $4500 bal=$3000 pet_australian_shepherd");
+    shop_press("down", "price $1500 bal=$3000 cat");
+    shop_press("left", "price $500000 bal=$3000 pandamed_platinum");
+    shop_press("right", "price $1500 bal=$3000 cat");
+    shop_press("right", "price $5500 bal=$3000 pet_belgian_malinois");
+    shop_press("right", "price $450 bal=$3000 a0f6d6a7 Scorpio Nipper .38");
+    vise_script_status st = status("shop");
+    CHECK(st.enabled && !st.errors && st.peak <= config.memory_limit);
+    printf("SHOP PASS rules + pad, bytecode=%zu load=%zu VM peak=%zu\n", flen[0], load_peak, st.peak);
+}
+
 int main(void) {
     setbuf(stdout, NULL);
     ps5_vise_backend_t backend = {.log = record, .has_capability = capability};
@@ -106,6 +184,9 @@ int main(void) {
     vise_script_config defaults = vise_script_manager_defaults();
     CHECK(defaults.bytecode_limit == 64 * 1024);
     CHECK(defaults.memory_limit == 4 * 1024 * 1024);
+    flen[0] = read_chunk("build/vm/shop.luauc", fbuf[0], sizeof fbuf[0]);
+    shop_rules();
+    shop_pad();
 
     /* invalid bytecode: wrong version, truncated and garbage must fail without crashing */
     reset(1, 0);

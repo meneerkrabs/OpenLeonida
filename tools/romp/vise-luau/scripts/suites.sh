@@ -9,11 +9,17 @@ run() {
     "$@"
     total=$((total+1))
 }
+run python3 scripts/shop_catalog.py --check
 sh scripts/compiler.sh
 make -f VM.mk -j8
-for file in tests/scripts/*.luau; do
+for file in tests/scripts/*.luau tests/shop_test.luau; do
     dest=build/vm/$(basename "$file")c
-    build/compiler/luau-compile --binary "$file" > "$dest"
+    # The shop uses fewer Luau allocator size classes without optimization/debug info.
+    if test "$file" = tests/scripts/shop.luau; then
+        build/compiler/luau-compile --binary -O0 -g0 "$file" > "$dest"
+    else
+        build/compiler/luau-compile --binary "$file" > "$dest"
+    fi
     test "$(od -An -tu1 -N1 "$dest" | tr -d ' ')" = 14
 done
 run build/vm/host_test
