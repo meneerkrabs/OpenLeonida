@@ -20,6 +20,7 @@ for src in menu/{host,shop}.c "$loader/bridge.c" "$sdk/src/ps5_vise_host.c" \
     "$menu"/tables/menu_{camera,weapon}.c ../../LeonidaMenu/tests/{camera_host,fx_host_stub}.c; do
     flags=(-DOL_PANDAMART)
     case $src in
+        */vise_script_manager.c) flags+=(-Drealloc=pm_test_realloc -Dvise_lua_bindings_tick=pm_test_tick) ;;
         */tables/*) flags+=('-D__attribute__(x)=') ;;
         */integrated.c) flags+=(-DTEST_REAL_FS -Dmain=mdsl_release_fixture) ;;
     esac

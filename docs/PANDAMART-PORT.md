@@ -154,8 +154,8 @@ can omit the shop. No new opcode, script path or handler address is read from th
   and game delivery. Short taps survive until the script tick; held presses do not repeat.
   Losing focus cancels even between ticks. Up/down choose `cat`, `dog`, `bmx` or
   `dealer_743d4f54`; left/right choose buy/sell. Cross trades only after a quote, Circle
-  takes priority and closes. `vise.log` updates the type-5 text row on changes, e.g.
-  `buy cat $23 | $2977 | owned`. Opening scrolls the quote into view even at six rows.
+  takes priority and closes. The C adapter publishes the type-5 text and logs changes,
+  e.g. `buy cat $23 | $2977 | owned`. Opening scrolls the quote into view even at six rows.
 - **Bounds.** The [freestanding ABI](../compat/pandamart/menu/core.rs) takes a fixed-address,
   zeroed, 8-byte aligned 32 KiB workspace from C and a separate read-only INI (128 KiB max).
   No Rust heap, file pointers retained or VM pointers returned. Errors: invalid state (1),
@@ -185,6 +185,35 @@ The offline build gates the mapped image below `0x300000`. With the 576 KiB heap
 measured total is `0x388000`, below the earlier failed `0x390000` allocation but above the
 standalone build's `0x344000`. This does not establish console headroom. Check allocation,
 shared VM arena, tick latency, input and actual text rendering separately before WP5 effects.
+
+### Owned quotes under memory pressure
+
+In the [recorded console run](PANDAMART-CONSOLE.md), `saving` and a previous item could
+survive a failed refresh. The old script changed row or mode **before** concatenating the
+quote and its `PandaMart | ` log prefix. A host trace of the first owned quote reached
+`luaV_concat` → `newlstr` → `newclasspage` twice. Each request was 16,360 bytes, not
+just the length of the string. The manager reports `memory limit` both for a per-VM
+limit and for an allocator refusal. A successful idle tick reset its consecutive-error
+counter, so isolated failures did not disarm Cross. The Rust price lookup used no heap.
+
+A separate host replay used the [freestanding allocator](../tools/romp/vise-luau/libc/src/ol_freestanding_luau_libc.c)
+with a 576 KiB arena and the menu's 1 MiB per-VM limit. Reservations brought live payload
+to the logged 562,048 bytes just before the first owned quote. The old shop got one page
+and failed on the next (`@builtin/pandamart: memory limit`). With the fix, payload stayed
+at 562,048 through 4,000 item/mode changes and returned to zero after releasing the
+reservations and shutting down. This models pressure, not the exact console heap layout.
+
+The adapter now formats into a reusable 96-byte buffer, checks the length and publishes
+only complete changes. Luau receives booleans or nil, not strings to format. A failed
+built-in tick disables only this slot immediately, drops focus and marks both rows
+`Unavailable` until the manager restarts. A posted write can still complete; never infer
+rollback from a missing quote. Neither the loader heap nor the generic watchdog changed.
+
+`menu/test.sh` applies a stricter gate: it rejects **all** VM allocation requests from
+the buy receipt through a repeat of the same quote and 1,000 sell/down/buy/up cycles.
+It checks the text, redraws, stable VM peak, no growth and zero allocation requests,
+then sells the cat. A separate forced allocation failure after a selection change checks
+that Cross cannot trade. These tests do not verify a new build on the console.
 
 ## Work packages and acceptance tests
 
