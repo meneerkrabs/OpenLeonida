@@ -4,6 +4,7 @@
 #include "gfx.h"
 #include "bodyguard_model_picker.h"
 #include "layout.h"
+#include "menu_presentation.h"
 #include "layout_anchor.h"
 #include "menu_geometry.h"
 #include "globals.h"
@@ -437,8 +438,8 @@ void gfx_tick(void* hud)
 	last_header_images = g_olHeaderImages;
 	last_row_icons = g_olRowIcons;
 	last_version_text = g_olVersionText;
-	bool footer_visible = false;	/* the footer bar, its credit text and both icons are gone */
-	footer_anim_tick(v, movie, UI_ROOT, hud, footer_visible, geometry.footer_center_y);
+	/* The old credit and sprites stay hidden. */
+	footer_anim_tick(v, movie, UI_ROOT, hud, false, geometry.footer_center_y);
 	/* Live status refresh of the XML slot pages: a changed info text repaints the page. */
 	static const char* xml_slot_text;
 	const char* showing = 0;
@@ -456,24 +457,22 @@ void gfx_tick(void* hud)
 	last_scrollbar = g_showScrollbar;
 	bool cached = !geometry_changed && !scrollbar_changed && revision == (int32_t)UI_U32(0x4fc) &&
 	              (uint32_t)visible == UI_U32(0x10);
-	/* Existing reserved text field; the branding footer and its icons stay hidden. */
+	/* The optional navigation hint and the mandatory confirmation share
+	 * the reserved fields. Search accepts static pages only (debug_search_post). */
 	static const char* last_hint;
-	const char* hint = debug_menu_hints(visible, row_count >= 2);
+	bool confirm = visible && pad_confirming_delete();
+	const char* hint = confirm ? "Delete group?   X: Confirm   O: Cancel" :
+	                   debug_menu_hints(visible, (uint32_t)g_page < 256 && row_count >= 2);
 	if (!cached || hint != last_hint) {
 		if (hint) {
-			char hint_html[512];
-			html_c(hint_html, "center", g_font[2], 30, hint);
+			char hint_html[256];
+			rect(movie, UI_FIELD(0x78), confirm ? 0x791e24 : 0x101729, 2804, geometry.footer_y, 805, 64, .98);
+			html_c(hint_html, "center", g_font[2], confirm ? 37 : 30, hint);
 			center_text(movie, UI_FIELD(0x5c0), hint_html, 2804, 805, geometry.footer_y, 64);
 		}
+		tick_set(v, movie, UI_FIELD(0x78)->value, "visible", 2, hint != 0);
 		tick_set(v, movie, UI_FIELD(0x5c0)->value, "visible", 2, hint != 0);
 		last_hint = hint;
-	}
-	/* Config loads can change Footer without invalidating the row cache. */
-	static bool last_footer_visible;
-	if (!cached || last_footer_visible != footer_visible) {
-		tick_set(v, movie, UI_FIELD(0x78)->value, "visible", 2, footer_visible);
-		tick_set(v, movie, UI_FIELD(0x108)->value, "visible", 2, footer_visible);
-		last_footer_visible = footer_visible;
 	}
 	if (cached) {
 		if (!visible) return;
@@ -506,16 +505,15 @@ void gfx_tick(void* hud)
 	UI_U32(0x1088) = g_scrollRev;
 	rect(movie, UI_FIELD(0x48), 0x2ec4, 2804, 367, 805, (double)g_olHeaderHeight, 0);	/* header bar: not drawn any more */
 	rect(movie, UI_FIELD(0x138), 0xa0a0a, 2804, settings_hotkeys_body_y(), 805, geometry.body_height, 0.95);
-	double footer = geometry.footer_y;
-	(void)footer;
-	rect(movie, UI_FIELD(0x78), 0x2ec4, 2804, footer, 805, 75, 0);	/* footer bar: not drawn any more */
 	const double strip = settings_hotkeys_strip_y();
-	rect(movie, UI_FIELD(0x500), 0x2ec4, 2804, strip, 805, 64, 1);
-	char html[512];
-	html_c(html, "left", g_font[2], 39, "v0.1 beta");
-	center_text(movie, UI_FIELD(0x530), html, 2822, 769, strip, 64);
-	html_c(html, "center", g_font[2], 39, tick_title(g_page));
-	center_text(movie, UI_FIELD(0x560), html, 2804, 805, strip, 64);
+	/* Distinguish the strip from a blue first-row selection. Keep the
+	 * canonical page title (also used by MCP) separate from the source. */
+	rect(movie, UI_FIELD(0x500), 0x102354, 2804, strip, 805, 64, 1);
+	char html[512], title[OL_CAPTION_BYTES];
+	html_c(html, "left", g_font[2], 35, ol_menu_context(ol_virtual_page(g_page)));
+	center_text(movie, UI_FIELD(0x530), html, OL_CONTEXT_X, OL_CONTEXT_W, strip, 64);
+	html_c(html, "center", g_font[2], 39, ol_caption(title, tick_title(g_page), 25));
+	center_text(movie, UI_FIELD(0x560), html, OL_TITLE_X, OL_TITLE_W, strip, 64);
 	/* Branding is gone: the header title, the website line and the footer credit stay hidden. */
 	tick_set(v, movie, UI_FIELD(0xd8)->value, "visible", 2, 0);
 	tick_set(v, movie, UI_FIELD(0x1270)->value, "visible", 2, 0);

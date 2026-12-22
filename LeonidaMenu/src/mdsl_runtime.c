@@ -219,6 +219,7 @@ static void finish(unsigned code, unsigned source)
     status[1] = active.row_count;
     status[2] = source;
     __atomic_store_n(&ready, source != 0, __ATOMIC_RELEASE);
+    if (!g_page) ++g_rev; /* replace the root entry's Not ready text */
 }
 
 static void read_done(const OlFsResult *r, void *user)

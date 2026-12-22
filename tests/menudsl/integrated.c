@@ -1,5 +1,7 @@
 /* Run each input in a fresh process, like one menu installation. */
 #include "mdsl_runtime.h"
+#include "menu_presentation.h"
+#include "menu_confirm.h"
 #include "globals.h"
 #include "items.h"
 #include "mcp_menu.h"
@@ -361,6 +363,7 @@ static void additional_routes(void)
         current = (MenuItem){.label = descriptor.key, .action = jobs[i].action, .arg = jobs[i].arg};
         callbacks = result = 0;
         assert(mdsl_item(p, r, &item) && item.action == MD_OWNER_ACTION);
+        assert(ol_bulk_delete(p, r, &item) == (p == 574 && (r == 1 || r == 3)));
         ++current.arg;
         assert(!mdsl_run(p, r) && !callbacks);
         --current.arg;
@@ -530,6 +533,8 @@ static void walk_navigation(int expected_links)
         assert(count >= wire.count && !mdsl_item(page, count, &item) && !mdsl_run(page, count));
         for (int j = 0; j < count; ++j) {
             assert(mdsl_item(page, j, &item));
+            assert(ol_menu_link(page, &item) == (item.type == 0 &&
+                (item.action == MD_SUBMENU || item.action == MD_OWNER_LINK || item.action == MD_OWNER_BROWSER)));
             if (j >= wire.count) {
                 ++links;
                 assert(!item.type && item.action == MD_SUBMENU && item.arg == j);
@@ -543,6 +548,11 @@ static void walk_navigation(int expected_links)
             assert(g_stackPage[depth[p]] == page && g_stackSel[depth[p]] == j);
             int target = g_page - MDSL_BASE;
             assert(target >= 0 && target < view->page_count);
+            /* Opening a mixed page must not land on a read-only notice. */
+            int first = 0;
+            MenuItem entry;
+            while (mdsl_item(g_page, first, &entry) && entry.type == 5) ++first;
+            assert(g_sel == (first == mdsl_count(g_page) ? 0 : first));
             if (j >= wire.count) assert(!strcmp(item.label, mdsl_title(g_page)));
             if (!depth[target]) {
                 queue[tail++] = target;
@@ -588,9 +598,18 @@ static void dispatch_release(void)
     assert(mdsl_run(base + 30, 0) && interior == 1);
     assert(mdsl_run(base + 34, 0) && mdsl_tick(ctrl, true));
     assert(!mdsl_tick(ctrl, true) && (ctrl[0x1c0 / 4] & 0xffff) == 0x630a);
+    assert(mdsl_item(base + 34, 2, &item) && item.action == MD_RUN_SCRIPT);
+    mdsl_display(base + 34, 2, &item);
+    assert(item.type == 5 && !strcmp(item.text, "Not supported"));
     assert(!mdsl_run(base + 34, 2));
     assert(!mdsl_tick(ctrl, false) && (ctrl[0x1c0 / 4] & 0xffff) == 0x620a);
+    assert(mdsl_item(base + 34, 0, &item) && item.type == MENU_ITEM_BROWSE);
+    mdsl_display(base + 34, 0, &item);
+    assert(item.type == 5 && !strcmp(item.label, "Refresh list") && !strcmp(item.text, "Scripts not ready"));
     assert(!mdsl_run(base + 34, 0) && !mdsl_tick(ctrl, true));
+    assert(mdsl_item(base + 34, 0, &item));
+    mdsl_display(base + 34, 0, &item);
+    assert(!item.type && item.action == MD_RUN_SCRIPT);
     assert(!mdsl_run(base - 1, 0));
     owner_routes();
     browser_routes();
@@ -667,6 +686,9 @@ int main(int argc, char **argv)
     fclose(f);
     md_menu input;
     assert(md_open(&input, bytes, n));
+    MenuItem root = {.action = MDSL_OPEN, .label = "Menu DSL"};
+    mdsl_display(0, 20, &root);
+    assert(root.type == 5 && !strcmp(root.text, "Not ready"));
     unsigned code = 0x61, source = 1, rows = 930;
     assert(!mdsl_tick(ctrl, true) && !pending && !mdsl_view());
     busy = 0;

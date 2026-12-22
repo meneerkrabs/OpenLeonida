@@ -72,6 +72,8 @@ static void start(void) {
     assert(!mdsl_run(PLUGINS, OPEN)); /* no handler */
     assert(vise_script_manager_load_pandamart(manager));
     assert(mdsl_item(PLUGINS, OPEN, &item) && item.action == MD_RUN_SCRIPT);
+    mdsl_display(PLUGINS, OPEN, &item);
+    assert(!item.type && item.action == MD_RUN_SCRIPT);
     assert(!mdsl_run(PLUGINS, STATUS) && !mdsl_run(PLUGINS, 2));
     line[0] = 0;
     ps5_vise_host_run_ticks(&host, 0.1);
@@ -92,6 +94,10 @@ static void tick(uint32_t buttons) {
     MenuItem item;
     assert(mdsl_item(PLUGINS, STATUS, &item) && item.type == 5 && !item.action && item.text);
     if (line[0]) assert(!strcmp(item.text, line + strlen("PandaMart | ")));
+    const char *status = item.text;
+    mdsl_display(PLUGINS, STATUS, &item);
+    assert(item.text == status && item.type == 5);
+    if (strlen(status) > 22) assert(!*item.label); /* whole line for quotes */
 }
 /* Inject loader replies the filesystem cannot reliably produce on demand. */
 static void reply(const char *header, const char *data, unsigned len) {
@@ -372,6 +378,9 @@ static void failed_tick(void) {
     for (int i = OPEN; i <= STATUS; ++i) {
         assert(mdsl_item(PLUGINS, i, &item) && item.type == 5 && !item.action);
         assert(!strcmp(item.text, "Unavailable") && !mdsl_run(PLUGINS, i));
+        mdsl_display(PLUGINS, i, &item);
+        assert(item.type == 5 && !item.action && !strcmp(item.text, "Unavailable"));
+        assert(!strcmp(item.label, i == OPEN ? "PandaMart (test)" : "PandaMart status"));
     }
     pm_pad_filter(0x4000);
     ps5_vise_host_run_ticks(&host, 0.1);

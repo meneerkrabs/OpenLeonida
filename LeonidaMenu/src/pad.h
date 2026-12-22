@@ -15,6 +15,7 @@ static inline void pad_reset_preview(int32_t values[7])
 	for (unsigned i = 0; i < 7; ++i) values[i] = defaults[i];
 }
 int pad_hook(int handle, uint32_t* pad);
+bool pad_confirming_delete(void);
 
 /* Last raw button word seen by the pad hook (pad.c). Read by tick-side modules such as self_noclip.c. */
 extern uint32_t g_padButtons;

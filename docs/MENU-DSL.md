@@ -7,6 +7,17 @@ binary may reorder or omit rows and pages, not introduce new authorities.
 The generic decoder supports more than the installed bindings. Neither
 classification nor successful dispatch proves an in-game effect.
 
+## Reading the controller UI
+
+With version text enabled, the left header slot reads `Menu DSL` on a virtual
+page. A chevron (or `Open` with row icons off) is a display hint, **not** a
+change to `MenuItem.type`. `current/total` counts focusable rows; a notice or
+separator does not count. A page with only notices says `Info`. A script row
+can be focusable yet show `Not supported` because its command is refused.
+The [controller UX review](UI-UX-REVIEW.md) lists the pad-only bulk-delete
+confirmation, truncation limits and outstanding shop feedback checks. These
+presentation changes do not add a confirmation round trip to MCP commands.
+
 ## Installed menu
 
 [build.sh](../tools/romp/vise-luau/build/build.sh) generates `mdsl_embedded.h`
