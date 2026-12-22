@@ -2,6 +2,9 @@
 use crate::{Catalog, DEALER_COUNT, K, MONEY, TABLE, VEHICLE_CAPACITY, catalog::ORDERS};
 use core::fmt;
 
+mod browse;
+pub use browse::*;
+
 const OVERRIDES: usize = VEHICLE_CAPACITY + DEALER_COUNT;
 pub const SLOTS: usize = TABLE.len() + OVERRIDES;
 
@@ -134,9 +137,12 @@ impl<'a> Config<'a> {
 
     pub(crate) fn quote(&self, name: &str) -> Option<(usize, u32)> {
         let key = self.resolve(name)?;
-        let slot = key.slot();
-        let price = match key {
-            Key::Setting(k) if RULES[slot].dollars => self.get(k) as u32,
+        Some((key.slot(), self.price_for(key)?))
+    }
+
+    fn price_for(&self, key: Key) -> Option<u32> {
+        Some(match key {
+            Key::Setting(k) if RULES[k as usize].dollars => self.get(k) as u32,
             Key::Setting(_) => return None,
             Key::Vehicle(i) => self.overrides[i].unwrap_or_else(|| {
                 let model = self.catalog.vehicles()[i].name;
@@ -150,8 +156,7 @@ impl<'a> Config<'a> {
                 self.get(fallback) as u32
             }),
             Key::Dealer(i, default) => self.overrides[VEHICLE_CAPACITY + i].unwrap_or(default),
-        };
-        Some((slot, price))
+        })
     }
 
     fn resolve(&self, key: &str) -> Option<Key> {

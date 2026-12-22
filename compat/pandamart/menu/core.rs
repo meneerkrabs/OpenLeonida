@@ -1,7 +1,7 @@
 //! Single-threaded C ABI. No heap, callbacks or borrowed file data.
 #![cfg_attr(target_os = "none", no_std)]
-use core::{ffi::c_char, mem::MaybeUninit};
-use pandamart_core::{Catalog, Config, Shop, ShopError};
+use core::mem::MaybeUninit;
+use pandamart_core::{CATEGORIES, Catalog, Config, Shop, ShopError};
 
 #[cfg(target_os = "none")]
 #[panic_handler]
@@ -10,7 +10,6 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
     unsafe { core::arch::asm!("ud2", options(noreturn)) }
 }
 
-#[cfg(test)]
 const PRICE: u32 = 0;
 const BUY: u32 = 1;
 const SELL: u32 = 2;
@@ -30,11 +29,16 @@ const EMPTY: State = State {
 #[repr(C)]
 struct ResultRow {
     code: u32,
-    name: *const c_char,
+    rows: u32,
+    category: [u8; 20],
+    name: [u8; 36],
+    owned: u32,
     price: u32,
     balance: u32,
     state: State,
 }
+
+const _: () = assert!(size_of::<ResultRow>() == 96);
 
 // PM01 pins this order. A nonzero little-endian word is paid dollars + 1,
 // so even free orders survive a restart. Never trust a saved balance.
@@ -61,7 +65,18 @@ const ITEMS: [Item; 4] = [
     item!("dealer_743d4f54"),
 ];
 
-fn trade(config: &Config, mut state: State, row: u32, action: u32) -> Result<ResultRow, u32> {
+#[unsafe(no_mangle)]
+extern "C" fn pm_categories() -> u32 {
+    CATEGORIES as u32 + 1 // PM01 test shortcuts precede the read-only catalog
+}
+
+fn trade(
+    config: &Config,
+    mut state: State,
+    category: u32,
+    row: u32,
+    action: u32,
+) -> Result<ResultRow, u32> {
     if state.version != EMPTY.version {
         return Err(BAD_STATE);
     }
@@ -76,6 +91,34 @@ fn trade(config: &Config, mut state: State, row: u32, action: u32) -> Result<Res
             }
         }
     }
+    let mut section = [0; 20];
+    if category != 0 {
+        if action != PRICE {
+            return Err(BAD_ARGS);
+        }
+        let entry = config
+            .listing(category as usize - 1, row as usize)
+            .ok_or(BAD_ARGS)?;
+        section[..19]
+            .get_mut(..entry.section.len())
+            .ok_or(BAD_ARGS)?
+            .copy_from_slice(entry.section.as_bytes());
+        // Match the complete NUL-terminated key, not a prefix or the row number.
+        let owned = ITEMS
+            .iter()
+            .zip(state.paid)
+            .any(|(item, paid)| paid != 0 && entry.name.starts_with(item.name.as_bytes()));
+        return Ok(ResultRow {
+            code: 0,
+            rows: entry.rows as u32,
+            category: section,
+            name: entry.name,
+            owned: owned.into(),
+            price: entry.price,
+            balance: shop.balance(),
+            state,
+        });
+    }
     let item = ITEMS.get(row as usize).ok_or(BAD_ARGS)?;
     let command = item.commands.get(action as usize).ok_or(BAD_ARGS)?;
     let receipt = shop.execute(command).map_err(|e| match e {
@@ -89,9 +132,15 @@ fn trade(config: &Config, mut state: State, row: u32, action: u32) -> Result<Res
     } else {
         0
     };
+    let mut name = [0; 36];
+    name[..item.name.len()].copy_from_slice(item.name.as_bytes());
+    section[..4].copy_from_slice(b"test");
     Ok(ResultRow {
         code: 0,
-        name: item.name.as_ptr().cast(),
+        rows: ITEMS.len() as u32,
+        category: section,
+        name,
+        owned: receipt.owned.into(),
         price: receipt.price,
         balance: receipt.balance,
         state,
@@ -155,10 +204,11 @@ unsafe extern "C" fn pm_execute(
     p: *const u64,
     n: usize,
     state: State,
+    category: u32,
     row: u32,
     op: u32,
 ) -> ResultRow {
-    let result = if !valid(p, n) || row as usize >= ITEMS.len() || op > SELL {
+    let result = if !valid(p, n) || category >= pm_categories() || op > SELL {
         Err(BAD_ARGS)
     } else {
         // SAFETY: only zeroed storage or the original pm_load buffer is valid.
@@ -167,12 +217,21 @@ unsafe extern "C" fn pm_execute(
             Err(NOT_READY)
         } else {
             // SAFETY: only a complete successful load publishes this address.
-            trade(unsafe { w.config.assume_init_ref() }, state, row, op)
+            trade(
+                unsafe { w.config.assume_init_ref() },
+                state,
+                category,
+                row,
+                op,
+            )
         }
     };
     result.unwrap_or_else(|code| ResultRow {
         code,
-        name: core::ptr::null(),
+        rows: 0,
+        category: [0; 20],
+        name: [0; 36],
+        owned: 0,
         price: 0,
         balance: 0,
         state,
@@ -189,7 +248,7 @@ mod tests {
         let p = space.as_mut_ptr();
         let ini = b"cat=23";
         let load = |p, n, data, len| unsafe { pm_load(p, n, data, len) };
-        let exec = |p: *const u64, n, row, op| unsafe { pm_execute(p, n, EMPTY, row, op) }.code;
+        let exec = |p: *const u64, n, row, op| unsafe { pm_execute(p, n, EMPTY, 0, row, op) }.code;
         assert_eq!(exec(p, WORK_BYTES, 0, PRICE), NOT_READY);
         assert_eq!(
             load(core::ptr::null_mut(), WORK_BYTES, ini.as_ptr(), ini.len()),
@@ -210,16 +269,115 @@ mod tests {
     }
 
     #[test]
+    fn catalog_matches_every_bundled_key_without_non_price_settings() {
+        use pandamart_core::{TABLE, dealer};
+        use std::{collections::BTreeMap, ffi::CStr};
+
+        let mut space = [0u64; WORK_BYTES / 8];
+        let p = space.as_mut_ptr();
+        let mut ini = include_bytes!("../tests/pandamart.ini").to_vec();
+        ini.resize(MAX_INI, b' ');
+        assert_eq!(
+            unsafe { pm_load(p, WORK_BYTES, ini.as_ptr(), ini.len()) },
+            0
+        );
+        let execute =
+            |category, row| unsafe { pm_execute(p, WORK_BYTES, EMPTY, category, row, PRICE) };
+        let catalog = Catalog::bundled();
+        let defaults = Config::new(&catalog);
+        let mut expected = BTreeMap::new();
+        for t in TABLE.iter().filter(|t| t.unit == "dollars") {
+            expected.insert(t.key.to_owned(), (t.section, t.default as u32));
+        }
+        for v in catalog.vehicles() {
+            expected.insert(
+                v.name.to_owned(),
+                ("vehicles", defaults.price(v.name).unwrap()),
+            );
+        }
+        for order in dealer() {
+            expected.insert(format!("dealer_{:08x}", order.id), ("dealer", order.price));
+        }
+        assert_eq!((pm_categories(), expected.len()), (18, 1233));
+        for category in 1..pm_categories() {
+            let count = execute(category, 0).rows;
+            assert!(count > 0);
+            for row in 0..count {
+                let result = execute(category, row);
+                assert_eq!((result.code, result.rows, result.state), (0, count, EMPTY));
+                let key = CStr::from_bytes_until_nul(&result.name)
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                let section = CStr::from_bytes_until_nul(&result.category)
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                assert_eq!(expected.remove(key), Some((section, result.price)), "{key}");
+            }
+            assert_eq!(execute(category, count).code, BAD_ARGS);
+        }
+        assert!(expected.is_empty());
+        assert_eq!(execute(pm_categories(), 0).code, BAD_ARGS);
+        assert_eq!(execute(1, u32::MAX).code, BAD_ARGS);
+    }
+
+    #[test]
+    fn cruise_is_a_read_only_quote_even_with_a_cheap_override() {
+        let mut space = [0u64; WORK_BYTES / 8];
+        let p = space.as_mut_ptr();
+        let load = |ini: &[u8]| unsafe { pm_load(p, WORK_BYTES, ini.as_ptr(), ini.len()) };
+        let cruise = |row, op| unsafe { pm_execute(p, WORK_BYTES, EMPTY, 5, row, op) };
+        assert_eq!(load(b""), 0);
+        let ship = cruise(0, PRICE);
+        assert_eq!(ship.code, 0);
+        assert_eq!(ship.price, 15_000_000);
+        assert_eq!((ship.rows, ship.balance, ship.state), (7, 3000, EMPTY));
+        assert_eq!(cruise(0, BUY).code, BAD_ARGS);
+        assert_eq!(cruise(7, PRICE).code, BAD_ARGS);
+        assert_eq!(load(b"[cruise_ship]\ncruise_ship=$1,234"), 0);
+        assert_eq!(cruise(0, PRICE).price, 1234);
+        assert_eq!(cruise(1, PRICE).price, 1_500_000);
+        for op in [BUY, SELL] {
+            let denied = cruise(0, op);
+            assert_eq!((denied.code, denied.state), (BAD_ARGS, EMPTY));
+        }
+    }
+
+    #[test]
+    fn all_four_test_shortcuts_still_buy_and_refund_their_paid_prices() {
+        let cat = Catalog::bundled();
+        let mut config = Config::new(&cat);
+        let report = config.parse("cat=0\ndog=1000\nbmx=1955", &mut |_| {});
+        assert_eq!(report.faults, 0);
+        let mut state = EMPTY;
+        for (row, price) in [0, 1000, 1955, 45].into_iter().enumerate() {
+            let paid = trade(&config, state, 0, row as u32, BUY).unwrap();
+            assert_eq!((paid.owned, paid.price), (1, price));
+            assert_eq!(u32::from_le(paid.state.paid[row]), price + 1);
+            state = paid.state;
+        }
+        assert_eq!(trade(&config, state, 0, 0, PRICE).unwrap().balance, 0);
+        for row in 0..4 {
+            state = trade(&config, state, 0, row, SELL).unwrap().state;
+        }
+        assert_eq!(state, EMPTY);
+    }
+
+    #[test]
     fn checkout_replays_paid_items_without_repricing() {
         let cat = Catalog::bundled();
         let mut config = Config::new(&cat);
         config.parse("cat=23", &mut |_| {});
-        let paid = trade(&config, EMPTY, 0, BUY).unwrap();
+        let paid = trade(&config, EMPTY, 0, 0, BUY).unwrap();
         assert_eq!((paid.price, paid.balance), (23, 2977));
-        let restored = trade(&config, paid.state, 0, PRICE).unwrap();
+        let restored = trade(&config, paid.state, 0, 0, PRICE).unwrap();
         assert_eq!(restored.balance, paid.balance);
-        assert_eq!(trade(&config, paid.state, 0, SELL).unwrap().state, EMPTY);
+        assert_eq!(trade(&config, paid.state, 0, 0, SELL).unwrap().state, EMPTY);
         config.parse("cat=24", &mut |_| {});
-        assert_eq!(trade(&config, paid.state, 0, PRICE).err(), Some(BAD_STATE));
+        assert_eq!(
+            trade(&config, paid.state, 0, 0, PRICE).err(),
+            Some(BAD_STATE)
+        );
     }
 }

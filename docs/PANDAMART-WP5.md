@@ -110,7 +110,11 @@ An unnamed gta6.gg row is not independent confirmation of a VISE name.[4][5]
 
 ## WP5b-1: managed shop probes (host only)
 
-**Every new feature is disabled in an ordinary build**, even with all request bits set. Nothing registers this bridge with the menu, MDSL, Luau, MCP or the phone. The existing test shop still uses local funds. The [public API](../compat/pandamart/native/shop.h) takes typed inputs, never a caller-selected hash, address, argument vector or game pointer.
+**Every new feature is disabled in an ordinary build**, even with all request bits set. Nothing registers this bridge with the menu, MDSL, Luau, MCP or the phone.
+
+The [catalog browser](PANDAMART-PORT.md#catalog-and-cruise-ship-opt-in-build-host-tested) quotes `cruise_ship` and its upgrades without game calls. Only four `test` shortcuts can spend or refund the local $3,000 PM01 budget. Even a free INI override cannot buy the ship. Real checkout remains open work: independently verify and gate the in-game payer, funds, payment, ownership and recovery paths first.
+
+The [public API](../compat/pandamart/native/shop.h) takes typed inputs, never a caller-selected hash, address, argument vector or game pointer.
 
 [Requirements](../compat/pandamart/native/shop.c) are per feature. `pm_shop_ready` checks one request without invoking a native. Only the test target defines `PM_SHOP_HOST_TEST=1` and supplies the identity of its VISE spy. It checks every required **hash and nonzero handler pair** against a sorted binding snapshot before the first call. The [runner](../compat/pandamart/native/test.sh) first compares the generated SDK table byte for byte with regeneration from the [canonical TSV](../tools/romp/sdk-native-table/data/native_table.tsv). Handlers are metadata, never function pointers. Neither a table match nor the spy implies a menu binding or PS5 proof.
 

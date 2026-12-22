@@ -12,6 +12,7 @@ bool pm_available(void);
 bool pm_open(int page, int row);
 bool pm_focused(void);
 const char *pm_status(void);
+const char *pm_heading(void);
 uint32_t pm_pad_filter(uint32_t buttons);
 void pm_cancel(void);
 void pm_sample(void);

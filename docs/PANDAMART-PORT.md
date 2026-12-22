@@ -123,7 +123,7 @@ through the menu script manager on the host. The fixture visits every page using
 menu's incremental GC. Regenerate data with `python3 scripts/shop_catalog.py`.
 For this standalone chunk, [console evidence](PANDAMART-CONSOLE.md#earlier-standalone-luau-script-930-rows)
 covers the first quote, not controller input.
-The following built-in is a separate four-item script. It does **not** give file-loaded
+The following built-in is a separate script with four tradable test items. It does **not** give file-loaded
 scripts a pad provider or a PandaMart API.
 
 ## WP4b: built-in test shop (offline)
@@ -151,18 +151,20 @@ can omit the shop. No new opcode, script path or handler address is read from th
   focus; `PandaMart status` immediately below is read-only. Missing VM, disabled scripts or
   a missing adjacent status row make the action unavailable rather than starting a blind trade.
 - **Controls and display.** The menu must be open on the action, with no competing game UI
-  or keyboard. The pad hook masks the D-pad, Cross and Circle before normal menu handling
-  and game delivery. Short taps survive until the script tick; held presses do not repeat.
-  Losing focus cancels even between ticks. Up/down choose `cat`, `dog`, `bmx` or
-  `dealer_743d4f54`; left/right choose buy/sell. Cross trades only after a quote, Circle
-  takes priority and closes. The C adapter publishes the type-5 text and logs changes,
-  e.g. `buy cat $23 | $2977 | owned`. Opening scrolls the quote into view even at six rows.
+  or keyboard. The pad hook masks L1/R1, the D-pad, Cross and Circle before normal menu
+  handling and game delivery. Short taps survive until the script tick; held presses do
+  not repeat. Circle wins and closes. Losing focus cancels even between ticks. Opening
+  scrolls the quote into view even at six rows. Only the displayed action label changes:
+  the underlying action and RPC key remain `PandaMart (test)`.
+- **Test inventory.** Start in `test` with `cat`, `dog`, `bmx`, `dealer_743d4f54` in that
+  order. Up/down choose an item, left/right choose buy/sell. Cross trades only after a
+  quote and only here. The second row shows e.g. `buy cat $23 | $2977 | owned`.
 - **Bounds.** The [freestanding ABI](../compat/pandamart/menu/core.rs) takes a fixed-address,
   zeroed, 8-byte aligned 32 KiB workspace from C and a separate read-only INI (128 KiB max).
   No Rust heap, file pointers retained or VM pointers returned. Errors: invalid state (1),
   insufficient funds (2), already owned (3), not owned (4), bad arguments (5), invalid INI
   (6), prices unavailable (7). Rejected INI content invalidates the previous prices.
-  `build.sh` checks x86-64 stack reservations for `pm_load` and `pm_execute` (136 and 1,384
+  `build.sh` checks x86-64 stack reservations for `pm_load` and `pm_execute` (152 and 1,656
   bytes respectively, 2 KiB limit per entry, **not** transitive stack depth). Parser rules
   and order prices are derived at compile time, leaving writer-only metadata out of the ELF.
 - **Persistence.** The script tick reads `/data/leonida/pandamart/pandamart.ini` through the
@@ -174,6 +176,32 @@ can omit the shop. No new opcode, script path or handler address is read from th
   not corruption. Only the next explicit trade replaces the file, and the UI commits only
   after a full receipt. Writes truncate; recovery is validation on open, not atomic rollback.
   Closing drops unposted work, not a posted write. Late replies cannot call the old VM.
+
+### Catalog and cruise ship (opt-in build, host tested)
+
+**L1/R1** cycle categories, resetting to the first row in buy/quote mode. **Up/down**
+wrap through the current category. Outside `test`, **left/right** jump to the first row
+of the previous/next 12-item page, including a short last page. Only the current item's
+INI key and whole-dollar price are rendered. The heading shows the category, row/total
+and `owned` for a held test item, `insufficient` above the remaining test balance or
+`quote` otherwise. These categories are **read-only**, including the four test aliases.
+Cross does nothing; the C and Rust adapters also reject trades outside `test`.
+
+On the matching **932-row catalog build**, open **Menu DSL → Plugin Loader Menu →
+Lua/Luau Plugins Menu → PandaMart (test)**. Wait for the cat quote, then tap **R1 five
+times**, releasing between taps: `vehicles` → `homes` → `garages` → `yachts` →
+`cruise_ship`. With the [default INI](../compat/pandamart/tests/pandamart.ini), expect
+`cruise_ship 1/7 | insufficient` above `cruise_ship $15000000`. Down visits the terrace,
+gym, crew, security, party and stash. Circle exits. Older 932-row four-item builds do
+not have this navigation. No game purchase or ownership is implied; see [WP5b-1](PANDAMART-WP5.md#wp5b-1-managed-shop-probes-host-only).
+
+The [compile-time index](../compat/pandamart/src/config/browse.rs) covers 1,233 distinct
+keys in 17 priced categories: 915 `dollars` settings, 147 models in `vehicles` and 171
+`dealer` orders. The four `test` shortcuts are not extra SKUs. Non-price settings such
+as wages and durations do not become offers. A readable INI is still required: an empty
+or partial file keeps omitted keys at bundled defaults. An override such as
+`cruise_ship = 1234` changes the quote on next open, **not** the checkout restriction.
+The embedded script receives counts, never lists or per-item strings.
 
 ### WP4a host fixture
 
@@ -209,15 +237,16 @@ and failed on the next (`@builtin/pandamart: memory limit`). With the fix, paylo
 at 562,048 through 4,000 item/mode changes and returned to zero after releasing the
 reservations and shutting down. This models pressure, not the exact console heap layout.
 
-The adapter now formats into a reusable 96-byte buffer, checks the length and publishes
-only complete changes. Luau receives booleans or nil, not strings to format. A failed
+The adapter formats into reusable C buffers, checks the 42-character heading and
+48-character quote budgets, then logs and redraws only changed content. A failed
 built-in tick disables only this slot immediately, drops focus and marks both rows
 `Unavailable` until the manager restarts. A posted write can still complete; never infer
 rollback from a missing quote. Neither the loader heap nor the generic watchdog changed.
 
 `menu/test.sh` applies a stricter gate: it rejects **all** VM allocation requests from
-the buy receipt through a repeat of the same quote and 1,000 sell/down/buy/up cycles.
-It checks the text, redraws, stable VM peak, no growth and zero allocation requests,
+the buy receipt through a repeat of the same quote, 1,000 sell/down/buy/up cycles
+and four complete catalog walks (4,936 more changes including returns to `test`).
+It checks text and caption limits, redraws, stable peak, no growth and zero requests,
 then sells the cat. A separate forced allocation failure after a selection change checks
 that Cross cannot trade. These tests do not verify a new build on the console.
 
