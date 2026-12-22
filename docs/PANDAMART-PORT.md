@@ -5,6 +5,8 @@ accepts `.luauc`, not Windows DLLs. The PS5 table lacks one required ground quer
 relies on game-specific inventory structures.[1][5] This offline review compares PandaMart `v7`
 (`e1732d8`) with Vicewave `4a8a9a2`. It does not establish console compatibility.
 
+For gameplay beyond quotes and test purchases, see the [v7 behaviour roadmap](PANDAMART-V7-BEHAVIOUR-PORT.md), starting with the cruise ship.
+
 ## Workspace and platform split
 
 `cargo metadata --offline --no-deps --format-version 1`: 21 root members, 527 `.rs` files,
