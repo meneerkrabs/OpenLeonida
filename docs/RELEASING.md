@@ -4,6 +4,11 @@ Releases are **prereleases** until the project says otherwise. They package one
 pinned build pair; they are not an installer and do not include a jailbreak,
 kernel exploit, payload sender or game.
 
+The current prerelease is
+[v0.2.0-alpha](https://github.com/meneerkrabs/Vicewave/releases/tag/v0.2.0-alpha).
+The [Release run](https://github.com/meneerkrabs/Vicewave/actions/runs/51125162099)
+built and published it from `65edf78` on `main`.
+
 ## What a release contains
 
 - `LeonidaMenu.elf` — the in-game menu with the embedded MDSL definition.
@@ -17,7 +22,7 @@ build is reproducible: pinned LLVM, PS5 payload SDK and
 ## Publish from GitHub Actions
 
 Wait for [CI](CI.md) to pass on `main`. In **Actions → Release → Run workflow**,
-select `main` and enter a **new** `tag` such as `v0.1.0-alpha.2`. Do not push
+select `main` and enter a **new** `tag` such as `v0.2.0-alpha.1`. Do not push
 it first. Only a manual dispatch starts [Release](../.github/workflows/release.yml).
 
 - `prerelease` defaults to `true`. Tags ending in `-alpha`, `-alpha.N` or
@@ -31,7 +36,7 @@ commit before running the publish command. Each dispatch builds its own SHA.
 
 ```sh
 repo=meneerkrabs/Vicewave
-tag=v0.1.0-alpha.2  # replace with an unused version
+tag=v0.2.0-alpha.1  # replace with an unused version
 gh workflow run release.yml -R "$repo" --ref main -f tag="$tag" -f dry-run=true
 # Publish only after reviewing the preview:
 gh workflow run release.yml -R "$repo" --ref main -f tag="$tag" -f prerelease=true
