@@ -107,6 +107,11 @@ game, console or story saves. The v7 release notice [2] covers the imported shop
 TSV and INI under [MIT](../compat/pandamart/LICENSE-PandaMart-MIT.txt); see also the
 [dealer data credits](../compat/pandamart/WARDROBE-NOTICE.txt).
 
+The [offline cruise ship](PANDAMART-SHIP-CORE.md) is a separate host crate under
+`compat/pandamart/ship`. It uses this catalogue for ownership and upgrades, runs the
+six captain routes and the v7 waypoint planner, and does not link into the menu.
+`./test.sh` also runs its tests.
+
 ## Luau shop core
 
 The standalone [shop.luau](../tools/romp/vise-luau/tests/scripts/shop.luau) needs no Rust

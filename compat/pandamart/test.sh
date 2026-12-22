@@ -8,3 +8,4 @@ case $(uname -s) in
     *) echo "Use cargo test on this host" >&2; exit 2 ;;
 esac
 cargo test --locked --offline --target "$host"
+cargo test --locked --offline --target "$host" --manifest-path ship/Cargo.toml
