@@ -7,6 +7,12 @@ on:
       - '.github/workflows/pandamart.yml'
       - 'compat/pandamart/**'
       - 'docs/PANDAMART-PORT.md'
+      - 'LeonidaMenu/src/fs_*'
+      - 'LeonidaMenu/src/pad.h'
+      - 'LeonidaMenu/src/rpc_box.h'
+      - 'LeonidaMenu/src/tick_rpc.c'
+      - 'LeonidaLoader/source/bridge.*'
+      - 'tools/romp/vise-luau/bindings/src/**'
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -31,5 +37,7 @@ jobs:
           cargo clippy --locked --offline --all-targets -- -D warnings
       - name: Run v7 compatibility and shop tests on x86-64
         run: ./test.sh
+      - name: Run offline Luau shop through the real file-service mailbox
+        run: ./menu/test.sh
       - name: Compile no_std library for x86_64-unknown-none
         run: ./build.sh
