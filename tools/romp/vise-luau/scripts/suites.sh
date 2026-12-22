@@ -47,6 +47,8 @@ for mode in normal san; do
     if test "$mode" = san; then
         opts="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
     fi
+    clang $flags $opts -I"$menu/src" -I../../../LeonidaLoader/source tests/test_vise_log.c -o "$out/vise_log"
+    run "$out/vise_log"
     clang $flags $opts -c bindings/src/vise_lua_bindings.c -o "$out/bindings.o"
     clang++ -std=c++17 -Iluau/Compiler/include $opts -c loader/src/compile.cpp -o "$out/compile.o"
     clang++ -std=c++17 -I. -isystem luau/VM/include -isystem luau/Common/include -DLUA_USE_LONGJMP=1 '-DLUA_API=extern "C"' -DLE_BYTECODE_ONLY -Wall -Wextra -Werror $opts -c luau_embed.cpp -o "$out/embed.o"

@@ -40,14 +40,15 @@ explicit, not sleeps or a race between threads.
 | `test_open_switch_and_close` | Not ready before tick one; nonce and first tick reported. `menu_state` opens, jumps from the root to Teleport (11) and Saved locations (47), rejects an invalid page without leaving 47 and closes. |
 | `test_saved_teleport_via_file_service` | `save_location` queues a v0.6 XML write, refuses a second pending save, then lists and reads the folder. The test changes Z on disk before reload, parses `saved_locations` with the real client parser and sends that point to `teleport`. The recording stub must receive the updated XYZ exactly once. |
 | `test_native_round_trip` | `native_call` converts decimal, float and hex arguments to slots, round-trips four result lanes through the bridge and rejects excess arguments without a second call. The handler ID is synthetic. |
-| `test_script_file_to_three_ticks` | The menu-link VISE glue waits for GO, lists the scripts folder, reads `example.luauc`, then loads and ticks the real bytecode-only Luau VM. A menu RPC submitted during the read waits for the file callback. The script stays enabled, has zero errors and logs `1`, then `12`, then `123` while the menu opens and closes. |
+| `test_script_file_to_three_ticks` | The menu-link VISE glue waits for GO, lists the scripts folder, reads `example.luauc`, then loads and ticks the real bytecode-only Luau VM. A menu RPC submitted during the read waits for the file callback. The script stays enabled with zero errors. The production backend callback writes to CTRL; the loader reader emits `vise log 1 deck-plugin loaded`, `vise log 2 1`, `vise log 3 2`, `vise log 4 3` exactly once while the menu opens and closes. |
 
 **Simulated:** [menu_host.c](../tests/e2e/menu_host.c) copies only the local
 `ol_rpc_box` and schedules turns. It links the existing `mcp_host_stub.c` and
 `mcp_menu_stub.c` for game actions, UI globals and row providers. The test
 uses the menu-state API, not controller navigation or the saved-row button.
 [script_host.c](../tests/e2e/script_host.c) supplies a local control page,
-clock, host libc and log observer. Unexpected gamepad entry, keyboard use or
+clock, host libc and local file sink. Bridge turns copy CTRL bytes instead of using
+remote reads. The test does not replace `cfg.log`. Unexpected gamepad entry, keyboard use or
 script native calls abort the test.
 
 This is not a full v0.6 parity check. It starts at the linked menu lifecycle,

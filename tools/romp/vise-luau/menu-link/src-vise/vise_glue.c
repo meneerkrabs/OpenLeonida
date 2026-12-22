@@ -5,6 +5,7 @@
 #endif
 #include "globals.h"
 #include "types.h"
+#include "vise_log.h"
 #include "natives.h"
 #include "fx.h"
 #include "ps5_vise_host.h"
@@ -65,6 +66,11 @@ struct script_publish { uint32_t magic, version, count, reserved; struct script_
 static const unsigned char *ctrl_base(void) { return (const unsigned char *)(const void *)g_args; }
 static size_t text_len(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 static int text_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static void ctrl_log(void *ud, vise_log_level_t level, const char *msg, size_t len)
+{
+	(void)ud; (void)level;
+	ol_vise_log_push(g_args, msg, len);
+}
 static void glue_log(vise_log_level_t level, const char *msg)
 {
 	const vise_host_api_v1 *api = ps5_vise_host_api(&s_host);
@@ -313,7 +319,10 @@ static int vise_start(void)
 	extern void (*ol_vise_dbg_hook)(unsigned code);
 	ol_vise_dbg_hook = dbg_store;
 	dbg_store(0x00); /* start van de keten: geen eerdere code meer van toepassing */
-	ps5_ol_backend_config_t backend = {.ud = (void*)&kTable, .lookup = ps5_ol_table_lookup, .send = vise_send, .is_menu_open = vise_menu_open, .has_capability = capability};
+	ps5_ol_backend_config_t backend = {
+		.ud = (void*)&kTable, .lookup = ps5_ol_table_lookup, .send = vise_send,
+		.is_menu_open = vise_menu_open, .has_capability = capability, .log = ctrl_log,
+	};
 	vise_plugin_info_v1 info = {0};
 	ps5_ol_backend_init(&s_be, &backend);
 	ps5_vise_host_init(&s_host, ps5_ol_backend_base(&s_be));

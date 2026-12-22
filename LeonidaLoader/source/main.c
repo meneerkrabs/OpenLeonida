@@ -40,6 +40,7 @@
 #include "lock_owner.h"
 #ifdef OL_BRIDGE
 #include "vo_relay.h"
+#include "vise_log_reader.h"
 #endif
 #include "visual_sites.h" /* LeonidaMenu/src: eboot pages the menu writes for its post-effect toggles */
 
@@ -731,6 +732,11 @@ static bool vo_bridge_wr(void *ctx, uint64_t off, const void *buf, uint32_t len)
 #define CTRL_VISE_GO 0x198u        /* na bevestigde mailbox: menu mag de VISE-VM starten (types.h OL_CTRL_VISE_GO) */
 #define CTRL_VISE_GO_MAGIC 0x56495345u /* "VISE" */
 
+static bool vise_read_ctrl(uint32_t off, void *dst, uint32_t len)
+{
+	return dbg_read(PID, CTRL_ADDR + off, dst, (int)len);
+}
+
 static int bridge_run(uint64_t image)
 {
 	static struct ol_bridge br;
@@ -770,6 +776,7 @@ static int bridge_run(uint64_t image)
 	LOG(msg);
 	lock_beat(&g_lockst, LOCK_ST_BRIDGE);
 	uint32_t last_mark = 0xffffffffu;
+	uint32_t last_vise_log = 0;
 	unsigned bridge_miss = 0;
 	uint64_t next_watch = mono_ms();
 	for (unsigned i = 0;; ++i) {
@@ -792,8 +799,13 @@ static int bridge_run(uint64_t image)
 			static uint32_t fast_vt, fast_vc, fast_cur, fast_peak, fast_size;
 			static unsigned fast_seen;
 			static uint32_t mdsl_load, mdsl_event;
-			uint32_t pair[9] = {0};
-			if (dbg_read(PID, CTRL_ADDR + 0x1a0u, pair, sizeof pair)) {
+			struct vise_sample {
+				uint32_t status[9];
+				struct ol_vise_log_header log;
+			} sample;
+			_Static_assert(0x1a0u + offsetof(struct vise_sample, log) == OL_CTRL_VISE_LOG, "VISE log offset");
+			if (vise_read_ctrl(0x1a0u, &sample, sizeof sample)) {
+				const uint32_t *pair = sample.status;
 				if (!fast_seen || pair[0] != fast_vt || pair[1] != fast_vc) {
 					LOG3("vise ticks/code", pair[0], pair[1], 0);
 					fast_vt = pair[0]; fast_vc = pair[1];
@@ -811,6 +823,7 @@ static int bridge_run(uint64_t image)
 					mdsl_event = pair[8];
 				}
 				fast_seen = 1;
+				ol_vise_log_poll(&sample.log, &last_vise_log, vise_read_ctrl, LOG);
 			}
 		}
 		if (mono_ms() >= next_watch) { next_watch += 1000; lock_beat(&g_lockst, -1); tick_watch(image); }
