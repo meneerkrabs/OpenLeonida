@@ -9,11 +9,11 @@ you clear those stars without a chase. A **mod menu** puts choices like
 "Clear wanted level" on screen while you play.
 
 Vicewave is an experimental mod menu and scripting project for GTA VI on
-PlayStation 5. The first **prerelease** is published under
-[Releases](https://github.com/meneerkrabs/Vicewave/releases)
-(`v0.1.0-alpha.1`, a pinned ELF pair and `SHA256SUMS`); it is not an
-installer and needs a jailbroken PS5. This repository contains source code,
-tests and reports from a real PS5.
+PlayStation 5. The current **prerelease**,
+[v0.2.0-alpha](https://github.com/meneerkrabs/Vicewave/releases/tag/v0.2.0-alpha),
+includes two ELF files and `SHA256SUMS`. It isn't an installer and needs a
+jailbroken PS5. This repository contains source code, tests and reports from
+a real PS5.
 
 ## What you need to know about the PS5
 
@@ -37,9 +37,10 @@ build the software and check what happened on the console.
 
 ## Install a prerelease
 
-1. Download `LeonidaLoader.elf` and `SHA256SUMS` from
-   [Releases](https://github.com/meneerkrabs/Vicewave/releases) and check the
-   file with `sha256sum -c SHA256SUMS` (the menu ELF is embedded in the loader).
+1. Download `LeonidaLoader.elf`, `LeonidaMenu.elf` and `SHA256SUMS` from the
+   same [release](https://github.com/meneerkrabs/Vicewave/releases). Run
+   `sha256sum -c SHA256SUMS` in that directory. Both files should report `OK`.
+   The loader already contains the menu.
 2. On a jailbroken PS5 with GTA VI running, send `LeonidaLoader.elf` to the
    payload port (`9021`) with your usual payload sender.
 3. Open the menu with **L3 + Square**. See the
