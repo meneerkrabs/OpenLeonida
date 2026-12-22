@@ -1,0 +1,74 @@
+list	item	page price	keys or disposition
+vehicles	Sports car the green one in the pictures	$34,750	unidentified
+vehicles	Any helicopter, plane or service vehicle	$5,400	unsold_vehicle
+vehicles	Submersible	$5,250,000	submersible
+vehicles	Everything else	the game's price	title
+yachts	Yacht, 28 m	$7,500,000	yakuruna_yacht
+yachts	Yacht, the economical one	$6,000,000	dibnah_yacht
+yachts	Deckhand	$40,000	yacht_deckhand
+yachts	Steward	$50,000	yacht_steward
+yachts	Bartender	$60,000	yacht_bartender
+yachts	Sunbeds	$30,000	yacht_sun_deck
+yachts	Dining table	$20,000	yacht_dining_table
+yachts	Lounge table	$15,000	yacht_lounge_table
+cruise ship	Cruise ship 300 m, waits south of Fisher Island	$15,000,000	cruise_ship
+cruise ship	Captain	included	included
+cruise ship	Owner's terrace	$1,500,000	cruise_owners_terrace
+cruise ship	Crew bartender, steward, receptionist, housekeeper	$750,000	cruise_crew
+cruise ship	Sun deck gym	$100,000	cruise_sun_deck_gym
+homes	Trailer in the Keys	$45,000	leonida_keys_trailer
+homes	Motel room	$60,000	port_gellhorn_motel_room
+homes	Motel suite	$60,000	port_gellhorn_motel_suite
+homes	Bayside Apartment	$180,000	bayside_apartment
+homes	Key Lento House	$350,000	key_lento_house
+homes	Watson Bay House	$400,000	watson_bay_house
+homes	RASPUTIN's vacation home	$475,000	belville_pool_house
+homes	The beach house	$650,000	key_lento_beach_house
+homes	The condo	$850,000	vice_seven_condo
+homes	The penthouse	$2,500,000	pegassi_penthouse
+fixtures	Bed	included	included
+fixtures	Fridge	$1,200 to $2,500	fridge_budget fridge_mid fridge_upper fridge_luxury
+fixtures	Kettlebell	$900 to $1,500	kettlebell_budget kettlebell_mid kettlebell_upper kettlebell_luxury
+fixtures	Treadmill	$3,500 to $6,000	treadmill_budget treadmill_mid treadmill_upper treadmill_luxury
+garages	Domestic Timbers Garage	$5,700	domestic_timbers_garage
+garages	Garages the game left unpriced eight of them	$8,000 to $45,000	del_rio_boulevard_garage garage_11 scuttlebutt_drive_garage southside_storage thompson_court_garage shore_court_garage caledonia_boulevard_garage ne_15th_street_garage
+garages	Parking lot 50 bays, for vehicles you do not own	$1,500,000	parking_lot
+garages	Add 50 bays 100 in all	$1,000,000	parking_lot_expansion
+garages	Steel shelf	$800	garage_steel_shelf
+garages	Bench vice and grinder	$900	garage_bench_vice
+garages	Tool cabinet	$1,200	garage_tool_cabinet
+garages	Garage poster	free	garage_poster
+house staff	Housekeeper Key Lento House, Bayside Apartment, Watson Bay House and RASPUTIN's vacation home	$20,000	housekeeper_mid
+house staff	Housekeeper the condo, the beach house	$30,000	housekeeper_mid housekeeper_upper
+house staff	Housekeeper the penthouse	$40,000	housekeeper_luxury
+house staff	Room service the two motel rooms	$5,000	room_service
+house staff	Cook the condo	$30,000	cook
+house staff	Wage	none	none
+businesses	Coffee shop $900 a day	$25,000	bump_and_grind_coffee_price bump_and_grind_coffee_per_day
+businesses	Car wash $1,800 a day	$60,000	ron_car_wash_price ron_car_wash_per_day
+businesses	Waterside bar $3,600 a day	$120,000	riverbank_waterside_bar_price riverbank_waterside_bar_per_day
+businesses	The Rusty Anchor $6,500 a day	$250,000	rusty_anchor_price rusty_anchor_per_day
+businesses	Auto customs shop $11,000 a day	$450,000	vice_auto_customs_price vice_auto_customs_per_day
+businesses	The Vault $16,500 a day	$750,000	the_vault_price the_vault_per_day
+businesses	Strip club $19,800 a day	$900,000	delights_cabaret_price delights_cabaret_per_day
+businesses	Night safe the coffee shop's	$1,800	bump_and_grind_coffee_night_safe
+operations	Trailer pills	$150,000	sunrise_trailer_price
+operations	Weed grow	$350,000	weed_grow_price
+operations	Warehouse half bricks of cocaine	$750,000	june_warehouse_price
+operations	Lab bags of ecstasy	$1,200,000	farm_fix_lab_price
+operations	Fishing dock	$2,000,000	palmer_dock_price
+clear wanted level	1 star	$5,000	clear_wanted_one_star clear_wanted_each_star_percent
+clear wanted level	2 stars	$10,000	clear_wanted_one_star clear_wanted_each_star_percent
+clear wanted level	3 stars	$20,000	clear_wanted_one_star clear_wanted_each_star_percent
+clear wanted level	4 stars	$40,000	clear_wanted_one_star clear_wanted_each_star_percent
+clear wanted level	5 stars	$80,000	clear_wanted_one_star clear_wanted_each_star_percent
+police look away	5 minutes not while wanted, not during a mission	$25,000	look_away_price look_away_minutes
+clear the road	Base fee	$5,000	clear_road_base_price
+clear the road	Each metre to your marker the total rounded to $500	$10	clear_road_price_per_metre clear_road_round_to
+clear the road	600 m	$11,000	clear_road_base_price clear_road_price_per_metre clear_road_round_to clear_road_most_price
+clear the road	3.3 km	$38,000	clear_road_base_price clear_road_price_per_metre clear_road_round_to clear_road_most_price
+clear the road	The most it costs the marker at least 100 m away	$60,000	clear_road_most_price clear_road_min_metres
+bodyguards	Doorman with a pistol; then $250 a day	$5,000	doorman_fee doorman_wage
+bodyguards	Security detail then $750 a day	$20,000	security_detail_fee security_detail_wage
+bodyguards	Private contractor then $2,500 a day	$75,000	private_contractor_fee private_contractor_wage
+bodyguards	All three then $3,500 a day	$100,000	doorman_fee doorman_wage security_detail_fee security_detail_wage private_contractor_fee private_contractor_wage

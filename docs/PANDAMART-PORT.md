@@ -82,8 +82,8 @@ overlap: `PLAYER_PED_ID` (required) and `SET_ENTITY_COORDS_NO_OFFSET` (a differe
 
 [`compat/pandamart`](../compat/pandamart) is a dependency-free `no_std` library. It ports
 all 999 settings and the 16 `shopconfig.rs` tests from v7 [4]. The tests regenerate the
-shipped INI from the tables and compare it with an independent fixture. Six more tests
-cover TSV validation, price lookup, parse limits and test purchases.
+shipped INI from the tables and compare it with an independent fixture. Additional tests
+cover TSV validation, price lookup, parse limits, test purchases and the public price lists.
 
 ```sh
 cd compat/pandamart                    # rustup reads rust-toolchain.toml (1.100.0)
@@ -97,15 +97,41 @@ printf 'price cat\nbuy cat\nbuy dog\nsell cat\n' | cargo run --locked --offline 
 uses the v7 list. The 171 dealer orders come from `shopdealerstock.rs` and
 `shopdealerluxury.rs`. `Config::parse` resets fixed arrays before each INI, streams faults
 and skips numbers longer than 512 bytes after stripping separators and currency signs.
-`Config::price` distinguishes unknown keys from zero. Without a title price, models fall
-back to `unsold_vehicle`, except for the two yachts. `default` clears an override.
+`Config::price` distinguishes unknown keys from zero. `default` clears a model override;
+the two yachts use their settings, the Submersible its known title price and other models
+the offline `unsold_vehicle` fallback. There is no live price lookup.
 
-`Shop::execute` accepts `price`, `buy` and `sell` followed by a dollar key, model or
-`dealer_` ID. The host example starts with $3,000. It tracks one order per key and refunds
+`Shop::execute` accepts `price`, `buy` and `sell` followed by a dollar key, model, `garage_poster`
+or `dealer_` ID. The host example starts with $3,000. It tracks one order per key and refunds
 the purchase price. Only the host examples and tests use `std`. Nothing connects to the phone,
 game, console or story saves. The v7 release notice [2] covers the imported shop sources,
 TSV and INI under [MIT](../compat/pandamart/LICENSE-PandaMart-MIT.txt); see also the
 [dealer data credits](../compat/pandamart/WARDROBE-NOTICE.txt).
+
+### v7 price comparison
+
+The [crosswalk](../compat/pandamart/tests/page_prices.tsv) covers all 73 rows from ten price
+lists and three rate cards: 68 numeric rows (84 dollar figures including range endpoints,
+daily amounts and rounding), a free poster, two inclusions (captain and bed), no staff wage
+and one title-price rule.[7] Count each row once, not each SKU. The tests check both built-ins
+and the shipped INI, including the eight formerly unpriced garages, 35 lb kettlebell, bribe
+examples and combined guard fees and wages.[9][10][12]
+
+- **65 to 67 full matches out of 69 priced rows** (including free). `submersible = default`
+  now quotes the recorded $5,250,000 instead of $5,400. The host shop accepts `garage_poster`
+  as free decor. It is not an INI key or a row in the menu's INI browser. No override or shipped
+  default changed.[9][11]
+- **One partial match, one unknown.** The page groups condo and beach-house housekeeping at
+  $30,000. v7 places Vice Seven Condo in `housekeeper_mid` ($20,000), the beach house in
+  `housekeeper_upper` ($30,000). Keep v7. The $34,750 green sports car has no model name in
+  the Markdown; do not assign its price to an arbitrary vehicle.[7][9]
+- **Extras.** The lists omit 840 whole-dollar settings, eight daily and 14 per-unit rates
+  (vehicle and dealer overrides excluded). `cruise_security` ($2M), `cruise_party` ($500k)
+  and `cruise_stash` ($250k) are real v7 upgrades in both `shopconfig.rs` and `shopcruise.rs`.[4][8]
+
+From `compat/pandamart`, run `python3 tests/check_price_lists.py PAGE.md` on a saved Markdown
+extract and `cargo test --locked --offline --test page_prices unlisted_dollar_settings -- --nocapture`
+to list the extras. The free switch and exact shortfall message are UI behaviour, not prices.[7]
 
 ## Luau shop core
 
@@ -285,3 +311,15 @@ that Cross cannot trade. These tests do not verify a new build on the console.
 [5] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/crates/modsig/src/table.rs — Resolver entries
 
 [6] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/phonemod/src/front.rs — Windows and PengVIn startup
+
+[7] https://leering.github.io/PandaMart — PandaMart public price lists and rate cards
+
+[8] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shopcruise.rs — PandaMart v7: cruise upgrade packs
+
+[9] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shoppacks.rs — PandaMart v7: home classes, staff and garage decor
+
+[10] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shop.rs — PandaMart v7: garage defaults and title prices
+
+[11] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shopyacht.rs — PandaMart v7: yacht and Submersible prices
+
+[12] https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shopbribes.rs — PandaMart v7: bribe pricing
