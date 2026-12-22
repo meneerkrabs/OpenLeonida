@@ -173,6 +173,8 @@ impl Key {
 pub enum Kind {
     Buy(Key),
     Sell(Key),
+    /// No refund. Retain the per-model ordinal and split to validate the log backwards.
+    Retire(Key, usize, Funds),
     Deposit,
     Payday,
 }
@@ -210,6 +212,45 @@ pub struct Wallet<A = TestFunds> {
 }
 
 impl Wallet {
+    /// Test funds only: the garage resolves title prices that are absent from the INI.
+    pub fn buy_vehicle(
+        &mut self,
+        cfg: &Config<'_>,
+        name: &str,
+        price: u32,
+    ) -> Result<Transaction, Error> {
+        let key = Key::parse(name)?;
+        if !key.repeatable() || cfg.price(name).is_none() || price > LIMIT {
+            return Err(Error::Unknown);
+        }
+        self.buy_at(key, price, 0)
+    }
+
+    pub fn vehicle_orders(&self) -> impl Iterator<Item = (&str, Funds)> {
+        self.orders
+            .iter()
+            .filter(|o| o.key.repeatable())
+            .map(|o| (o.key.name(), o.paid))
+    }
+
+    /// Confirmed disposal, not buyback. Copy zero is the oldest remaining copy of this model.
+    pub fn retire_vehicle(&mut self, name: &str, copy: usize) -> Result<Transaction, Error> {
+        let key = Key::parse(name)?;
+        if !key.repeatable() {
+            return Err(Error::Unknown);
+        }
+        let (i, order) = self
+            .orders
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.key == key)
+            .nth(copy)
+            .ok_or(Error::NotOwned)?;
+        let receipt = self.commit(Kind::Retire(key, copy, order.paid), Ok(self.funds))?;
+        self.orders.remove(i);
+        Ok(receipt)
+    }
+
     pub fn new(profile: u64) -> Self {
         Self::funded(
             profile,
@@ -321,7 +362,10 @@ impl<A: MuutatieAdapter> Wallet<A> {
         epoch: u64,
     ) -> Result<Transaction, Error> {
         let price = prices.quote(cfg, name)?;
-        let key = Key::parse(name)?;
+        self.buy_at(Key::parse(name)?, price, epoch)
+    }
+
+    fn buy_at(&mut self, key: Key, price: u32, epoch: u64) -> Result<Transaction, Error> {
         if self.availability(key)? == Offer::Owned {
             return Err(Error::Owned);
         }
