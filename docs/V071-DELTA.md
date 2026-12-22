@@ -11,6 +11,29 @@
 
 This is an offline comparison, not a PS5 result. The v0.7.1 translation template has no page IDs, row order or action IDs. It cannot give an exact count of new playable rows or prove that a missing string means a removed action. The page numbers below belong to **v0.6**, not to the port.
 
+## Reproduced release delta and current coverage
+
+[Portgen](PORTING-PIPELINE.md) compares the [v0.6 fixture](../tests/portgen/fixtures/v0.6/rows.json) with the [v0.7.1 import](../data/parity/v0.7.1/rows.json). Reimporting the ZIP reproduced the committed reference exactly. These are **placements**, not a new dump of either menu tree.
+
+| Inventory | v0.6 → v0.7.1 | Added | Changed | Removed |
+|---|---:|---:|---:|---:|
+| Page groups | 89 → 101 | 12 | 13 | 0 |
+| English keys | 2,647 → 4,240 | 1,672 | 28 | 79 |
+| Placed `(page, key)` pairs | 871 → 930 | 63 | 0 | 4 |
+
+The 28 changed keys are **among the 2,568 shared texts**: their placements changed, not their spelling. A group changes if it gains, loses or changes a pair. No retained pair changed metadata. The four removed pairs are the old display labels for the four settings listed below, not four deleted config keys.
+
+At `4ca8db4`, [static parity](PARITY-CI.md) finds **473/930 implemented (50.86%), 80 missing, 377 unknown**. The only gain over the original 472 pins is `Consumables Menu / Amount`; no pins were lost. Of the 63 added pairs, 6 are statically wired, 48 missing and 9 unknown. [MDSL](MENU-DSL.md) independently classifies 27 of the 63 and **788/930** overall, leaving 142 disabled. The two counts overlap; neither measures in-game effects.
+
+Reproduce from the repository root without updating any pins:
+
+```sh
+python3 tools/portgen/portgen.py "$HOME/Downloads/LeonidaMenu_v0.7.1.zip" --version v0.7.1 --previous v0.6
+cmp data/parity/v0.7.1/rows.json build/portgen/v0.7.1/rows.json
+python3 tools/parity/check_parity.py --version v0.7.1
+python3 tools/menudsl/generate.py --out build/menudsl
+```
+
 ## Release changes
 
 The v0.7.1 `CHANGELOG.txt` covers **v0.7 → v0.7.1 only** (lines 3–42). The table combines those release notes with the v0.6 `CHANGELOG.txt` and static controls for the earlier baseline. Both READMEs specify GTA VI `01.002.001`, loader `1.9`. Do not date other differences between the templates to a particular patch.

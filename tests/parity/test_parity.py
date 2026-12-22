@@ -142,6 +142,24 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result.stdout
 
+    def test_report_gains_from_c_consumers_not_owner_descriptors(self):
+        data = self.make_ref()
+        self.check("--version", "9.2.0", "--write-baseline")
+        original = (data / "baseline.json").read_bytes()
+        out = self.root / "build/parity/v9.2.0"
+        (self.src / "mdsl_routes.inc").write_text(
+            'MD_LINK(kMain, "Main Menu", "Lost", 0, 84, 0)\n'
+            'MD_ACTION(kMain, "Main Menu", "Not consumed", 0, 58, 257, SELF)\n')
+        self.check()
+        self.assertEqual(json.loads((out / "report.json").read_text())["totals"]["implemented"], 2)
+        (self.src / "mdsl_actions.c").write_text('if (g_lost) apply();')
+        self.check()
+        report = json.loads((out / "report.json").read_text())
+        self.assertEqual(report.get("gains"), [{"page": "Main Menu", "key": "Not consumed"}])
+        self.assertEqual(report["regressions"], [])
+        self.assertIn("Gained: Main Menu / Not consumed", (out.parent / "summary.md").read_text())
+        self.assertEqual((data / "baseline.json").read_bytes(), original)
+
     def test_loss_not_offset_by_gain_and_reports_even_on_red(self):
         self.make_ref()
         self.check("--version", "9.2.0", "--write-baseline")
@@ -152,6 +170,7 @@ class SourceTest(unittest.TestCase):
         out = self.root / "build/parity/v9.2.0"
         report = json.loads((out / "report.json").read_text())
         self.assertEqual(report["regressions"], [{"page": "Main Menu", "key": "Save"}])
+        self.assertEqual(report.get("gains"), [{"page": "Main Menu", "key": "Lost"}])
         self.assertEqual(report["totals"], {"implemented": 2, "missing": 1, "unknown": 1})
         self.assertEqual(report["pages"]["Main Menu"]["status"], "unknown")
         self.assertIn("Save", (out / "report.md").read_text())

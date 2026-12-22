@@ -17,24 +17,52 @@ wrong. The exact upstream row/page total cannot be recovered from this file.
 
 We can place **894 texts in 930 distinct (page, key) pairs on 101 page groups**.
 The same label may belong to several pages; repeated labels on one page count
-once. Of these groups 21 have all targets wired, 7 only missing targets and
-73 mixed or uncertain results. **3,346 texts remain unplaced**, outside the
-coverage denominator, but are retained in the JSON report for review.
+once. Of these groups 22 have all targets wired, 7 only missing targets and
+72 mixed or uncertain results. **3,346 texts remain unplaced**, including 23
+with possible page matches. They remain in the report, outside the denominator.
+Reimporting `LeonidaMenu_v0.7.1.zip` reproduced `rows.json` byte for byte
+(SHA-256 `1317f65125219796e4ff08c6e67e36949cb9b7bee5cdfe134eafd5c5e932b6e5`).
 
 | Basis | Pairs | Implemented | Missing | Unknown |
 |---|---:|---:|---:|---:|
-| `CONFIG.md`, matching English key | 180 | 93 | 6 | 81 |
+| `CONFIG.md`, matching English key | 180 | 94 | 6 | 80 |
 | Legacy v0.6 page hint | 689 | 373 | 26 | 290 |
 | Reviewed release hint | 61 | 6 | 48 | 7 |
-| **Total** | **930** | **472 (50.75%)** | **80** | **378** |
+| **Total** | **930** | **473 (50.86%)** | **80** | **377** |
+
+All 472 original pins still match. The one addition, `Consumables Menu / Amount`
+(`consumablesAmount`), went from unknown to implemented in `4a8a9a2`.
+The [slider](../LeonidaMenu/src/tables/menu_consumables.c) writes `g_consAmount`;
+[MD_SPAWN](../LeonidaMenu/src/mdsl_actions.c) checks its range before passing the
+request to the consumables handler. This is a C state consumer, not evidence
+that inventory changed.
 
 `CONFIG.md` names 184 saved settings. Four labels no longer appear verbatim;
 their setting IDs are recorded in `config_without_key`, not silently renamed.
 The other groups are hypotheses, especially where a feature moved (the old
-Fun Menu vs World). The current plugin start/stop/refresh/reload controls and
-hunger/thirst settings have no corresponding mapped rows. This says nothing
-about the separate Luau runtime. `Give all weapons` was removed upstream;
+Fun Menu vs World). The static scanner has no mapped rows for plugin lifecycle
+controls or hunger/thirst settings. `Give all weapons` was removed upstream;
 `Give as pickup` is a new target, not a synonym. See [release changes](V071-DELTA.md).
+
+### Static wiring versus MDSL
+
+[Menu DSL](MENU-DSL.md) classifies descriptors for the same pairs. The parity
+scanner does **not** count an opcode, route declaration or generated descriptor
+as a handler. It can count a real C consumer in `mdsl_actions.c`, as above.
+Comparing all 930 statuses at `8e6f03a`, `9b22d39` and `4ca8db4` found **no
+status changes** as MDSL grew from 656 to 750 to 788 classified pairs.
+
+| MDSL at `4ca8db4` | Pairs | C implemented | C missing | C unknown |
+|---|---:|---:|---:|---:|
+| Classified | 788 (84.73%) | 458 | 19 | 311 |
+| Disabled (`needs_new_action`) | 142 | 15 | 61 | 66 |
+
+Join `build/menudsl/menu.json` to `report.json` on exact page name and key,
+not on row position. The 788 include 90 `owner_action`, 35 `owner_link`,
+4 `owner_browser` (handoff only) and 1 `owner_status` (display only). Ten page
+groups are unreachable through MDSL links. For example, the five plugin
+`run_script` descriptors count as classified, but only refresh requests a scan;
+the other four are stubs. Do not add these counts to static coverage.
 
 ## Run and read the gate
 
@@ -48,9 +76,12 @@ python3 tools/parity/check_parity.py --version v0.7.1 --min-coverage 50
 
 Find `summary.md` and `<version>/report.{json,md}` under `build/parity/`.
 JSON includes each pair's source, status, reason and C evidence where available.
-The Markdown summary lists page counts. The workflow runs on relevant pushes to
-`main` and pull requests. It publishes the summary and the `leonida-parity`
-artifact even on a regression. Queue all versions without waiting:
+For a matching baseline, `gains` lists newly wired pairs not yet pinned;
+`regressions` lists lost pins. The Markdown summary shows up to 15 of each,
+plus counts per page. Gains are informational and never update the baseline.
+The workflow runs on relevant pushes to `main` and pull requests. It publishes
+the summary and the `leonida-parity` artifact even on a regression. Queue all
+versions without waiting:
 
 ```sh
 gh workflow run parity.yml -R meneerkrabs/Vicewave --ref main -f min-coverage=0

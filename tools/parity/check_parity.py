@@ -69,7 +69,7 @@ def compare(data, index, translations, threshold, write):
         raise ValueError("inconsistent language inventory")
     totals = counts(results)
     coverage = 100 * totals["implemented"] / len(results)
-    errors, regressions = [], []
+    errors, regressions, gains = [], [], []
     if coverage < threshold:
         errors.append(f"coverage below {threshold:g}%")
     digest = hashlib.sha256(raw).hexdigest()
@@ -82,9 +82,13 @@ def compare(data, index, translations, threshold, write):
         errors.append("missing baseline.json")
     else:
         base = json.loads(path.read_bytes())
+        required = pairs(base["implemented"])
+        current = {(p, k) for p, keys in implemented.items() for k in keys}
         if base["schema"] != 1 or base["version"] != data.name or base["rows_sha256"] != digest:
             errors.append("baseline does not match reference")
-        lost = pairs(base["implemented"]) - {(p, k) for p, keys in implemented.items() for k in keys}
+        else:
+            gains = [dict(page=p, key=k) for p, k in sorted(current - required)]
+        lost = required - current
         regressions = [dict(page=p, key=k) for p, k in sorted(lost)]
         if lost:
             errors.append(f"{len(lost)} previously implemented pairs lost")
@@ -97,7 +101,8 @@ def compare(data, index, translations, threshold, write):
             candidates[key].append(page)
     return dict(schema=1, version=data.name, rows_sha256=digest, key_count=ref["key_count"],
                 totals=totals, coverage=coverage, threshold=threshold, errors=errors,
-                regressions=regressions, pages={p: page_stats(rows) for p, rows in groups.items()},
+                regressions=regressions, gains=gains,
+                pages={p: page_stats(rows) for p, rows in groups.items()},
                 sources=dict(Counter(r["source"] for r in results)), rows=results,
                 unplaced=sorted(loose), candidate_pages=candidates,
                 unplaced_tsv=sorted(loose & translations))
@@ -116,9 +121,13 @@ def markdown(report):
                f"{totals['missing']} missing, {totals['unknown']} unknown.", "",
                f"{len(report['unplaced'])} of {report['key_count']} texts unplaced "
                f"({len(report['candidate_pages'])} possible page matches). "
-               "Static wiring only; not PS5 verification. See artifacts for every pair.", ""]
+               "Static C wiring only, not MDSL classification or PS5 verification. "
+               "See artifacts for every pair.", ""]
     summary += ["- " + reason for reason in report["errors"]]
     summary += [f"- Lost: {md(r['page'])} / {md(r['key'])}" for r in report["regressions"][:15]]
+    if report["gains"]:
+        summary.append(f"- Newly wired since baseline: {len(report['gains'])} (not yet pinned)")
+        summary += [f"- Gained: {md(r['page'])} / {md(r['key'])}" for r in report["gains"][:15]]
     summary += ["", "| Page | Status | Implemented | Missing | Unknown |", "|---|---|---:|---:|---:|"]
     for page, group in report["pages"].items():
         summary.append(f"| {md(page)} | {group['status']} | {group['implemented']} | "
