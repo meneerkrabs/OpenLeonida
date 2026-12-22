@@ -2,6 +2,183 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## WP5b console probes
+
+**No money was written.** On 22 December 2026 the menu read zero twice
+while the HUD showed **$1,853 / $0 / $0**. Zero does not identify which
+account the native reads. It cannot fund a one-unit debit, and the two
+shape tests did not complete successfully. We stopped at the read gate.
+No purchase, forced save, restore, reboot or autoload change.
+
+This was the raw menu RPC on `6075d1b`, not a call through the disabled
+[WP5b-1 wrappers](PANDAMART-WP5.md#wp5b-1-managed-shop-probes-host-only).
+A clean `PANDAMART=1` build matched the [6faa994 pair and embedded
+menu](#6faa994-the-shop-installed-during-startup) byte for byte. Remote
+Play was active before launch. The one delivery during loading reported
+3,067,192 bytes sent. Times are **host readbacks, CET**, not frame times
+inside GTA. Game PID 173, loader PID 180. Excerpts from the new log:
+
+```text
+21:52:22  IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x310000 ctrl 0x9200000000
+21:52:36  warn: dbg_protect page failed off/len/total 180224 16384 3702784
+21:52:36  warn: image protect failed
+21:52:51  menu installed: L3 + Square
+21:53:06  mdsl code/rows/source 96 932 1
+```
+
+The first `menu_status` reads returned HTTP 404 on `FS_READ` of the
+response file (`fs_read_stat_failed`). A later challenge returned tick
+178. `menu_state` changed from `0/0/0/0` to `1/0/0/0` (open/page/row/depth)
+after L3 + Square. This was the native Main Menu, not the shop. The new
+[host transport test](../mcp/test_rpc_transport.py) reproduces the startup
+error: poll for that response under the same deadline, never repeat the
+request write. Recovery after a lost write acknowledgement is limited to
+the nonce-checked status challenge. These host changes were not part of
+the live run.
+
+### Ped, HUD and inventory
+
+`native_call(handler, args)` returned four 64-bit lanes. Below, `P` expands
+to the **two** original lanes in order, `I` to **one** zero-extended ID.
+All `@` values are decimal offsets in the menu's own scratch buffer, not
+addresses read from GTA. Hashes name the table rows; the RPC used the
+handlers. The [client trace](ps5/wp5b/native-calls.tsv) lists all 86 native replies,
+including the 36 player reads and 30 inventory ID reads. It excludes
+file I/O, status challenges and menu navigation.
+
+| Probe | Hash / PS5 handler | Slots | Observation |
+| --- | --- | --- | --- |
+| `PLAYER_PED_ID` | `0x6471F11FF69D8A77` / `0x707c1d0` | `[]` | 21:54:06.421: `P = 0xa70c5bcd4b7d4d17, 0x000200036b2ae68a`. Same pair on reacquisition. |
+| `GET_ENTITY_COORDS` | `0x6C660BB25792A0F9` / `0x6f5d2e0` | `[P,1]` | 21:54:11.441: `0xc5acc313c5130be1, 0xff54ffb740ce5892`. Packed XY and low Z: `(-2352.7424, -5528.3843, 6.4483)` in the apartment by the TV. |
+| `GET_PED_MONEY` | `0x45784518C096EBA4` / `0x7035a50` | `[P]` | 21:54:16.555 and 21:54:52.450: `[0,0,0,0]` both times. |
+| `_INVENTORY_GET_INVENTORY_ID_FROM_PED` | `0x5C09919CEC2DCB5D` / `0x6fe1040` | `[P]` | 21:54:34.840, 21:54:58.475 and 21:55:03.629: `0xffffffffc0000003`. `I = 0xc0000003`. |
+| `_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID` | `0x0368842118780FA2` / `0x6fe8950` | `[I,item,0]` | Cash key `0x7c407083` → `0`, v7 control `0x207709b7` → `0`, top item `0x48c58e62` → `1`. |
+| `INVENTORY_GET_GUID_FROM_ITEMID` | `0xE7A37576779202C1` / `0x6fec3f0` | `[I,@16,item,slot,@112]` | A zero key and `0x48c58e62,0xa1212100` returned `1` and the same top GUID `G` on three reads. |
+| `_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_GUID` | `0xFDC7DDEE3681F2DC` / `0x6fe4470` | `[I,@16,0]` | 22:00:07.186: `G` → `1`, independently of the item-key count. |
+| `INVENTORY_GET_INVENTORY_ITEM` | `0x3B546F7668FF1710` / `0x6fe48d0` | `[I,@16,@112,0]` | 21:58:31.827: `G` → `1`, matching top item, slot and count 1. **Rejected** by the WP5b record check: parent words 5–8 still `ffffffff`. |
+| `_INVENTORY_GET_INVENTORY_ITEM_CHILD` | `0xD4C7C4BB3265B7A0` / `0x6feae50` | `[I,@16,0,@112]` | 22:00:41.194: `G` → `1`. Child `C`, item `0x7b3e590a`, parent `G`, slot `0x28e5e6dc`, count 1. |
+| `SET_PED_MONEY` | `0x797B3E4A563769F1` / `0x7036a10` | `[P,amount]` | **Not sent.** Neither `M−1` nor a compensating write was valid. No HUD or save result for a setter. |
+
+| Native menu, 21:53:58 | HUD, 21:54:17.702 | HUD, 21:54:53.597 |
+| --- | --- | --- |
+| ![Debug Menu selected](ps5/wp5b/root.webp) | ![First HUD: $1,853, $0, $0](ps5/wp5b/hud-1.webp) | ![Second HUD: same three amounts](ps5/wp5b/hud-2.webp) |
+
+The table uses the WP5b count names; the SDK calls them `GET_ITEM_QUANTITY`
+by item ID or GUID. The nonzero HUD line has the purple **b** icon. The lower two show a green
+note and a house. A zero item count and a zero ped value do not establish
+spendable cash, BuckMe access or currency units. None is the `$3000` PM01
+fixture.
+
+The original host check rejected the high word of `I` before traversal.
+The diagnostic required the exact repeated sign extension above, then
+passed the unsigned low word as in v7. The [host fix](../compat/pandamart/native/shop.c)
+accepts canonical zero or sign extension only. Zero, all ones and unrelated
+high bits still stop the query. No production feature was enabled.
+
+`@16` held 16 words (GUID then 12 zeros); `@112` reserved 64 output words.
+Both had four `ffffffff` guards on each side. The [v7 top lookup](https://github.com/Leering/PandaMart/blob/e1732d800af3121e5af4ab465db593e51a57f15c/apps/larp/src/shop.rs#L3356)
+uses four zero words as a **search seed**, not a valid WP5b owner. This
+separate diagnostic did not relax the wrapper. The key, padding and guards
+survived each query; the scratch range was cleared and checked afterwards.
+We reacquired the ped and inventory around queries, but RPCs span ticks.
+This does not establish GUID lifetime or a consistent transaction snapshot.
+No full-data pointer was requested or dereferenced.
+
+The child lookup also worked **without** the zero seed: using `G` as
+parent, item `0x7b3e590a` and slot `0x28e5e6dc` resolved `C`. A separate
+item read of `C` matched the child query on GUID, parent, ID, slot and count.
+Selected trace lines (words are hexadecimal; the serials are observations,
+not reusable constants):
+
+```text
+G = 80000000 00000000 f993f256 8cc857e0
+C = 80000000 00000000 f993f256 8cc857e2
+22:00:41.194  child(G,0)                    -> 1  C 7b3e590a G 28e5e6dc  count=1
+22:01:14.911  find(G,7b3e590a,28e5e6dc)    -> 1  C
+22:01:47.759  item(C)                       -> 1  C 7b3e590a G 28e5e6dc  count=1
+```
+
+### Downward LOS: no usable samples
+
+[Apartment view](ps5/wp5b/apartment.webp). The player coordinates were
+unchanged before each ray. `XY = 0xc5acc313c5130be1`. Both calls used
+`START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE` (`0x5CE1AA79C886F927` /
+`0x70d06f0`) with `[XY,topZ,XY,bottomZ,17,0,0,0]`, immediately followed
+on the client by `GET_SHAPE_TEST_RESULT` (`0xAEF704E212175383` /
+`0x70cf0a0`) with `[ray,@16,@80,@144,@208,0]`.
+
+| Intended segment | Top / bottom float bits | Start reply → result reply | Handle | State / hit |
+| --- | --- | --- | --- | --- |
+| Across the floor, Z 6.7983 to 3.4483 | `0x40d98bc5` / `0x405cb124` | 21:56:45.401 → 21:56:48.035 | `0x2d90e` | `0` / `0xffffffff` |
+| Short air control, Z 7.4483 to 7.0983 | `0x40ee5892` / `0x40e3255f` | 21:57:25.201 → 21:57:27.787 | `0x5e12` | `0` / `0xffffffff` |
+
+Each output had eight 32-bit words and four guard words on either side.
+All bytes remained `ff`, including hit, point and normal. These are **not
+misses**: a miss needs state 2 and hit 0. The relay split the calls over
+seconds, not one script tick. Handle expiry is possible, not established.
+Repeat both calls inside a single tick with the same guards before testing
+other surfaces. This says nothing about water, walkability or placement.
+
+### Exit and save comparison
+
+Circle [closed the menu](ps5/wp5b/closed.webp) (`0/0/0/0`, read twice).
+The TV volume still read Mute before closing. After [Close Game](ps5/wp5b/close.webp),
+we waited for `bridge: game gone, stopping` (22:03:59 readback), checked
+[Home](ps5/wp5b/home.webp) and verified both PIDs were gone. The continuous
+loader interval `[4258674,4294466)` matched a second read. Remote Play
+session 13 ended; no session remained. The helper still reported 13.1.9.
+
+We compared names, lengths and BLAKE3 for all nine images across two
+profiles. Both pre-launch passes matched the copies read **from each
+backup destination**, the live recheck and a second backup check after
+exit. No image was added, removed or resized. The INI and empty PM01
+inventory were unchanged.
+
+| Comparison | Identical | Differences, all on profile A |
+| --- | ---: | --- |
+| Pre-launch → during loading, before delivery | 8/9 | `sdimg_SAVEDATA00` |
+| Pre-launch → stable apartment HUD, before probes | 7/9 | `sdimg_SAVEDATA00`, `sdimg_SAVEDATAPlayer` |
+| HUD → after probes → menu closed → before leaving GTA | **9/9** | None |
+| HUD → after exit and stream stop | 8/9 | `sdimg_sce_sdmemory` |
+| Pre-launch → final | 6/9 | All three above |
+
+These snapshots do not identify the contents or cause of a write. No game
+balance was changed by the operator and there was no reason to overwrite
+newer game data with the backups.
+
+<details>
+<summary>SHA-256 of the per-profile BLAKE3 manifests</summary>
+
+[Manifest format](#gta-saves-separate-from-the-test-inventory). Times are
+one representative readback per state. Profile B matched throughout.
+
+```text
+A 21:51:39  23f5b4299af9ec28541f11a820b0338ae751a9f4fae5a93cfb9aa0cd9c09c6b5  before launch / backups
+A 21:52:20  f3a8dbd94d99d35e62a71391572964740b75d97427a0d3c1a60a4a9eb3c4c66b  loading
+A 21:53:10  866696b0f07124a250cbb4f8d5b077f5249c925045cc4b349da1c2671ee17c13  HUD through 22:02:46
+A 22:04:14  a8ee7223f5cd40edb3286deb736f3d80cd7646306e0214f6863a625ddfa433e8  after exit
+B all       7faacb0dd8e8ebb9c5cd493e7944e81180a47dce54c8291fb9826cdf830add26
+```
+
+</details>
+
+### What blocks the cruise ship
+
+1. Start with a read-only, single-script-tick adapter for
+   [`Effect::ReadPlayer` and `Effect::Sound`](../compat/pandamart/ship/src/native.rs).
+   `NativeTable` only checks metadata. Verify heading and water separately,
+   plus a completed ray, before using a sample. A ray alone is not water
+   depth. Later validate model streaming, task ownership, hidden boat,
+   hull, contact plates, crew and cleanup with independent readbacks.
+2. Implement the [wallet provider](../compat/pandamart/wallet/src/adapter.rs)
+   separately. Pin owner, profile, generation and spendable BuckMe/cash
+   split. Require verified before/after balances and a durable order receipt.
+   Reconcile uncertain outcomes before doing anything else. Never debit
+   again via `Ship::buy` or infer payment from a ped setter.
+3. Connect the quote to one idempotent deed order and the [ship core](PANDAMART-SHIP-CORE.md).
+   Verify the deed and pose after reload independently of spawn or boarding.
+   Neither feature is currently wired to the live menu.
+
 ## 6faa994: the shop installed during startup
 
 **The same pair failed after the apartment HUD appeared and installed on a

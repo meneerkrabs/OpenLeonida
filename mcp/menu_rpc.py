@@ -54,7 +54,10 @@ def parse_reply(raw, rid, refusal='operation_failed'):
 
 def exchange(fs, method, params, parse, tries, delay, timeout):
     # Older callers supply tries as a budget in polling intervals.
-    deadline = time.monotonic() + (timeout if tries is None else tries * delay)
+    status = method == 'tools/call' and params.get('name') == 'menu_status'
+    # Legacy status callers also use delay=0 for a bounded number of immediate reads.
+    polls = tries if status and delay == 0 and tries is not None and tries > 0 else None
+    deadline = time.monotonic() + (timeout if tries is None or polls else tries * delay)
     rid = secrets.randbelow(2**31)
     request = json.dumps(dict(jsonrpc='2.0', id=rid, method=method, params=params), allow_nan=False)
 
@@ -70,7 +73,10 @@ def exchange(fs, method, params, parse, tries, delay, timeout):
             value = fs(op, timeout=budget, **kw)
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
             remaining()
+            # During startup the PS5 helper names the absent reply this way.
+            missing_reply = f'HTTP 404: payload rejected FS_READ({DIR}response): fs_read_stat_failed'
             if op == 'files_read' and (isinstance(exc, FileNotFoundError) or
+                    str(exc).endswith(missing_reply) or
                     any(t in str(exc).lower() for t in ('enoent', 'no such file', 'not found', 'does not exist'))):
                 return None
             reason = getattr(exc, 'reason', exc)
@@ -80,8 +86,21 @@ def exchange(fs, method, params, parse, tries, delay, timeout):
         return value
 
     io('files_list', path=DIR)
-    io('files_write', path=DIR + 'request', text=request, create_only=False)
+    lost_ack = None
+    try:
+        io('files_write', path=DIR + 'request', text=request, create_only=False)
+    except MenuError as exc:
+        # Only a read-only status challenge can recover a lost acknowledgement.
+        # Its existing parser still requires both this request ID and its nonce.
+        if not status or not (isinstance(exc.__cause__, (TimeoutError, ConnectionError)) or
+                              any(code in str(exc) for code in ('HTTP 502', 'HTTP 503', 'HTTP 504'))):
+            raise
+        lost_ack = exc
     while True:
+        if polls is not None:
+            if not polls:
+                raise lost_ack or MenuError('timeout', 'Menu response timeout', 'mac')
+            polls -= 1
         time.sleep(min(delay, remaining()))
         response = io('files_read', path=DIR + 'response', max_bytes=4096)
         if response is None:

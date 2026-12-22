@@ -239,7 +239,23 @@ static void test_inventory(pm_shop shop)
     shop.enabled = PM_INVENTORY_ID;
     assert(pm_shop_item_count(&shop, ITEM, &count) == VISE_ERR_NOT_SUPPORTED && !count && !calls);
     assert(pm_shop_inventory_id(&shop, &id) == VISE_OK && id == ID && calls == 2);
+    /* The menu returned a sign-extended ID. The next operation takes a u32. */
+    inventory = UINT64_C(0xffffffffc0000003);
+    assert(pm_shop_inventory_id(&shop, &id) == VISE_OK && id == ID);
     shop.enabled = PM_COUNT_ITEM;
+    calls = 0;
+    assert(pm_shop_item_count(&shop, ITEM, &count) == VISE_OK && calls == 3);
+    const uint64_t invalid[] = {
+        UINT64_MAX, UINT64_C(0xffffffff00000000), UINT64_C(0xffffffff7fffffff),
+        UINT64_C(0x00000001c0000003), UINT64_C(0xfffffffe80000000)
+    };
+    for (size_t i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) {
+        inventory = invalid[i];
+        calls = 0;
+        count = 42;
+        assert(pm_shop_item_count(&shop, ITEM, &count) == VISE_ERR_UNAVAILABLE && !count && calls == 2);
+    }
+    inventory = ID;
     calls = 0;
     assert(pm_shop_item_count(&shop, 0, &count) == VISE_ERR_INVALID_ARG && !calls);
     assert(pm_shop_item_count(&shop, ITEM, &count) == VISE_OK && count == INT64_C(0x100000007) && calls == 3);

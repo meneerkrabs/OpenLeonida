@@ -4,6 +4,8 @@
 
 [WP5b-1](#wp5b-1-managed-shop-probes-host-only) adds host-only money, inventory and downward ray wrappers. No game action is enabled.
 
+[WP5b console probes](PANDAMART-CONSOLE.md#wp5b-console-probes) tested the raw menu RPC separately. The HUD showed three balances; the ped returned zero. Inventory counts and a child record agreed, but the root parent was not usable. Neither split LOS call pair produced a completed sample. No setter or checkout ran.
+
 ## What the counts mean
 
 This audit uses PandaMart v7 `e1732d8` and Vicewave `b73d510`. The fourth `native(...)` argument in `crates/modsig/src/table.rs` is the ID. Parse it as a 64-bit integer, including short literals. Use the second argument only to match v7's own `Addr(...)` keys. Neither that key, a name, a model/item ID, a name hash nor an Xbox RVA is a PS5 handler.[1][2][5]
@@ -122,7 +124,7 @@ The [public API](../compat/pandamart/native/shop.h) takes typed inputs, never a 
 |---|---|---|
 | `PM_READ_MONEY` | Current `PLAYER_PED_ID`, `GET_PED_MONEY` | `0 → 2`, then both ped cells `2 → 1`. Accept only a nonnegative `int32_t`. |
 | `PM_WRITE_MONEY` | Both money bits, the complete read path and [`SET_PED_MONEY`](../tools/romp/sdk-native-table/data/native_table.tsv#L3234) (`0x797B3E4A563769F1`, `0x7036a10`) | Compare with expected balance first. If different from the target, send the pair and amount once (`3 → 0`), reacquire the same ped and re-read. No retry, blind refund or inference from a void reply. |
-| `PM_INVENTORY_ID` | Current player, `_INVENTORY_GET_INVENTORY_ID_FROM_PED` | `2 → 1`, nonzero unsigned ID, reject all-ones sentinel and excess bits. |
+| `PM_INVENTORY_ID` | Current player, `_INVENTORY_GET_INVENTORY_ID_FROM_PED` | `2 → 1`, accept zero or sign extension of a 32-bit ID, pass the unsigned low word. Reject zero, the all-ones sentinel and noncanonical high bits. |
 | `PM_COUNT_ITEM`, `PM_COUNT_GUID` | Each reacquires player and inventory, then its own count native | `3 → 1`: ID, item key or GUID buffer, zero. Nonnegative 64-bit count, including zero. The GUID count is a separate, non-v7 query.[4] |
 | `PM_FIND_GUID`, `PM_GET_ITEM`, `PM_GET_CHILD` | Each reacquires player and inventory, then only its respective GUID, item or child native | `5 → 1`, `4 → 1`, `4 → 1`. Require the same inventory and a valid GUID. Check the returned item GUID or child parent, bound the child index to 0–1023. |
 | `PM_GROUND_LA` | Synchronous LOS and shape result only, **no player or ground dependency** | `8 → 1` then `6 → 1`. Explicit downward ray only, never automatic fallback. |
