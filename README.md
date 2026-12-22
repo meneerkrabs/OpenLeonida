@@ -35,6 +35,17 @@ build the software and check what happened on the console.
 | Lua and Luau | Lua is a programming language often used for game scripts. Vicewave uses Luau, a language based on Lua. |
 | Tick | One update. On each tick the menu can handle input, answer a request or give a script a turn to run. |
 
+## Install a prerelease
+
+1. Download `LeonidaLoader.elf` and `SHA256SUMS` from
+   [Releases](https://github.com/meneerkrabs/Vicewave/releases) and check the
+   file with `sha256sum -c SHA256SUMS` (the menu ELF is embedded in the loader).
+2. On a jailbroken PS5 with GTA VI running, send `LeonidaLoader.elf` to the
+   payload port (`9021`) with your usual payload sender.
+3. Open the menu with **L3 + Square**. See the
+   [release process](docs/RELEASING.md) for what a prerelease includes and how
+   it is built.
+
 ## Where to start
 
 - **New to mods?** Follow [one menu action](#one-menu-action) or skip to
@@ -116,10 +127,15 @@ These results apply to the versions tested. They don't cover every menu item.
 - Through the bridge, `PLAYER_PED_ID` returned a stable identifier for the
   player's character. `GET_ENTITY_COORDS` returned plausible coordinates for
   that character. See the [native measurements](docs/native-table-status.md).
-- The console loaded a menu definition with **930 rows**. In the
-  [Exposure slider test](docs/MDSL-EFFECT.md), the setting went from `0` to
-  `20` and back to `0`. The game independently reported the effect as off,
-  on, then off. That confirms activation, not how much brighter the image got.
+- The console loaded the **930-row** menu definition: 930/930 rows classified
+  (824 standard bindings, 103 disabled with a reason, 3 view-only), all 101
+  pages reachable. In the [Effect slider test](docs/MDSL-EFFECT.md) Exposure
+  went `0` → `20` → `0` and Saturation `50` → `65` → `50`; `Reset defaults`
+  (`owner_action`) put both back. The game's own readback matched each step.
+- The loader relays script output to its log (`vise log 2 1` …), see
+  [script output](docs/SCRIPT-OUTPUT.md). The PandaMart Luau shop chunk loads
+  and logs `price $1500 bal=$3000 cat` on the console
+  ([shop evidence](docs/PANDAMART-CONSOLE.md)); pad input is still host-only.
 
 ## What's still open
 
@@ -158,7 +174,8 @@ not Vicewave releases. The two lists cover different work. Don't add them up.
   menu. Neither figure counts working effects. The [offline tool](docs/PORTING-PIPELINE.md)
   records separate decisions; the console doesn't load its alternatives.
 - **v0.6:** The [worklist](tests/data/v06_rows.csv) tracks 269 entries.
-  Developers have ported 69 for testing on a computer. **200 remain blocked**.
+  Developers have ported 139 for testing on a computer. **130 remain blocked**
+  (41 missing or incomplete handlers, 55 unknown behaviour, rest other).
   A port means someone adapted the code, not that it worked on a PS5.
 
 ## What you can check without a PS5
