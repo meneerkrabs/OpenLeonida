@@ -1,5 +1,6 @@
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -7,6 +8,23 @@ SRC = pathlib.Path(__file__).resolve().parents[1] / 'src'
 
 
 class MenuGeometry(unittest.TestCase):
+    def test_draw_row_fields(self):
+        strip = '-Wl,-dead_strip' if sys.platform == 'darwin' else '-Wl,--gc-sections'
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = pathlib.Path(tmp) / 'draw'
+            subprocess.run(['clang', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror',
+                            '-ffunction-sections', strip, '-I', str(SRC),
+                            str(SRC.parent / 'tests/menu_draw_host.c'), '-o', str(exe)], check=True)
+            subprocess.run([exe], cwd=tmp, check=True)
+
+    def test_presentation_snapshots(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = pathlib.Path(tmp) / 'presentation'
+            subprocess.run(['cc', '-std=c17', '-Wall', '-Wextra', '-Werror',
+                            '-I', str(SRC), str(SRC.parent / 'tests/menu_presentation_host.c'),
+                            '-o', str(exe)], check=True)
+            subprocess.run([exe], cwd=tmp, check=True)
+
     def test_footer_follows_visible_rows(self):
         source = r'''
 #include <assert.h>

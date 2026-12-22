@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "menu_presentation.h"
 #include "globals.h"
 #include "items.h"
 #include "pad.h"
@@ -58,8 +59,12 @@ void position_text(void* ui, uint32_t page, int selected)
 	out = layout_iapp(out, current);
 	*out++ = '/';
 	out = layout_iapp(out, total);
-	html_c(html, "right", g_font[2], 39, text);
-	center_text(ui, (UiValue*)(uintptr_t)UI_POSITION_TEXT_ADDRESS, html, 2822.0, 769.0, settings_hotkeys_strip_y(), 64.0);
+	const char* summary = ol_menu_summary(count, total);
+	html_c(html, "right", g_font[2], 39, summary ? summary : text);
+	/* No blue action bar behind an empty page or a read-only notice. */
+	set_number(UI_SCRATCH, ui, (UiValue*)(uintptr_t)UI_SLIDER_HIGHLIGHT_ADDRESS,
+	           "alpha", current ? 1.0 : 0.0);
+	center_text(ui, (UiValue*)(uintptr_t)UI_POSITION_TEXT_ADDRESS, html, OL_COUNTER_X, OL_COUNTER_W, settings_hotkeys_strip_y(), 64.0);
 }
 
 // 0x18df0
@@ -86,7 +91,7 @@ void icons_layout(void* ui, int visible)
 			if (!get_item(page, first + i, &item, label)) continue;
 			double y = settings_hotkeys_row_y(i) + g_olRowHeight * 0.5;
 			int index;
-			if (item.type == 1) {
+			if (ol_menu_link(page, &item)) {
 				index = i + 36;
 				icon_put(ui, index, 1, 3591.0 - icon_h * 0.5, y - icon_h * 0.5, 23.0, icon_h);
 			} else if (item.type == 2) {
