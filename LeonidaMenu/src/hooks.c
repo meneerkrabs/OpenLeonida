@@ -11,6 +11,14 @@
 #include "self_swim.h"
 #include "self_stealth.h"
 #include "self_air.h"
+#include "self_powers.h"
+#include "xhair_style.h"
+#include "weapon_loadout.h"
+#include "weapon_aimbot2.h"
+#include "fun_extra2.h"
+#include "fun_bloodgore.h"
+#include "fun_pinball.h"
+#include "fun_ufo.h"
 #include "fun_vehicle.h"
 #include "fun_storm.h"
 #include "visual.h"
@@ -278,6 +286,14 @@ void script_hook(void)
 	fun_effects_tick_without_time();
 	fun_extra_tick();
 #ifndef OL_NO_NEW_TICKS
+	/* Run the Off edges too: each owner releases its own saved state. */
+	xhair_style_tick((uint32_t)g_scriptFrame);
+	weapon_loadout_tick();
+	weapon_handling_tick();
+	fx2_hole_tick();
+	self_powers_ghost_tick();
+	fun_pinball_tick();
+	fun_bloodgore_tick();
 	chaos_more_tick(); /* v0.6 0x130dca.c: planner, ped chaos, massacre, waypoint blasts */
 #endif
 	/* Self > Walk on water / air, flight: de vier eigen tick-blokken uit v0.6
@@ -300,6 +316,9 @@ void script_hook(void)
 	postfx_tick();
 	time_tick();
 	veh_spawn_tick();
+#ifndef OL_NO_NEW_TICKS
+	fun_ufo_tick();
+#endif
 	xml_vehicle_apply_tick();
 	vehsub_menu_tick(); /* before veh_item_tick so a paint request of the same frame is still consumed by the open colour path */
 	veh_item_tick();

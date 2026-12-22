@@ -20,6 +20,8 @@ class ScrollWindow(unittest.TestCase):
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "menu_confirm.h"
+static OlDeletePrompt deletion;
 static int32_t g_page, g_first, g_sel, g_maxVisible, g_rev, g_scrollRev;
 static int32_t page_items(int32_t page) { return page == 46 ? 10 : 30; }
 static void pad_event(uint16_t detail) { (void)detail; }
@@ -31,15 +33,17 @@ int main(void) {
     assert(g_first == 3 && g_sel == 8);
     g_maxVisible = 18;
     int revision = g_scrollRev;
+    deletion.armed = true;
     go(46, g_sel);
     if (g_first != 0) {
         fprintf(stderr, "expanded short page starts at %d, expected 0\n", g_first);
         return 1;
     }
     assert(g_sel == 8 && g_scrollRev == revision + 1);
+    assert(ol_delete_pending(&deletion));
     g_maxVisible = 6;
     go(2, 29);
-    assert(g_first == 24);
+    assert(g_first == 24 && !ol_delete_pending(&deletion));
     g_maxVisible = 18;
     go(2, g_sel);
     assert(g_first == 12 && g_sel == 29);
@@ -52,6 +56,6 @@ int main(void) {
         with tempfile.TemporaryDirectory() as tmp:
             exe = pathlib.Path(tmp) / 'scroll'
             subprocess.run(['cc', '-std=c17', '-Wall', '-Wextra', '-Werror',
-                            '-x', 'c', '-', '-o', str(exe)],
+                            '-I', SRC, '-x', 'c', '-', '-o', str(exe)],
                            input=fixture + go + main, text=True, check=True)
             subprocess.run([exe], cwd=tmp, check=True)

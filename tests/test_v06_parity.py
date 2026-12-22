@@ -3,6 +3,7 @@ import asyncio
 import csv
 import os
 import re
+import runpy
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -26,11 +27,11 @@ class GateTests(unittest.TestCase):
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 139, "blocked": 130})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 164, "blocked": 105})
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
-            "native_missing": 0, "handler_missing": 41, "behavior_unknown": 55,
-            "ui_model_search": 1, "pose_data": 1, "other": 32,
+            "native_missing": 0, "handler_missing": 32, "behavior_unknown": 46,
+            "ui_model_search": 1, "pose_data": 1, "other": 25,
         })
         for row in ROWS:
             if row["ref"] == "128":
@@ -147,6 +148,110 @@ class SelfW01(unittest.TestCase):
         for module, error in failures.items():
             with self.subTest(module=module):
                 self.fail(error)
+
+
+class Rest(unittest.TestCase):
+    def test_native_pairs(self):
+        # Only the handling entry of weapon_aimbot2, the ownership read of
+        # inventory_more and the pull path in fun_extra2 are enabled here.
+        tools = parity.SRC.parents[1] / "tools"
+        candidates = runpy.run_path(str(tools / "v06_port.py"))["candidates"]
+        registry = candidates(tools / "game/native_handlers.tsv",
+                              tools / "romp/sdk-native-table/data/native_table.tsv")
+        expected = {
+            "xhair_style.c": {
+                "H_HELD_WEAPON": "0x465FE2ABC5781BB4",
+            },
+            "fun_ufo.c": {
+                "H_MODEL_VALID": "0xF848F103C6D37271",
+                "H_IN_VEHICLE": "0xE5D157829F6B52FE",
+                "H_SHOW_PED": "0x37B27ED0E86B4B03",
+                "H_FREEZE": "0x294E68AB82610485",
+                "H_ATTACH": "0x54F86920946442C7",
+                "H_COLLISION": "0xF6BAC47309907DF6",
+                "H_DETACH": "0x4071352C9B321629",
+            },
+            "fun_pinball.c": {
+                "H_STAT_SET": "0x3E81CFC1C0233E07",
+                "H_FLAG_SET": "0xEC4B37BE93C4B292",
+                "H_IN_VEHICLE": "0xE5D157829F6B52FE",
+                "H_SECOND_PED": "0xDA47D31E9BE29968",
+                "H_WAKE": "0x0F1DF8CF8EFCEE52",
+                "H_FLAGGED": "0xA7E3A4AAB81B1688",
+                "H_VELOCITY": "0x91692E90E3664484",
+                "H_BLAST": "0xC5985661AC45DA60",
+            },
+            "fun_bloodgore.c": {
+                "H_DECAL_STATE": "0x376D4AEC811ACEE7",
+                "H_DECAL_SHOW": "0x40BE3B9CE6EC01B3",
+                "H_CLEAR": "0x5A5BA7E8701DD98A",
+                "H_SET": "0x1033B5D5ADC38651",
+                "H_EXTRA_GORE": "0x0C1416C020317316",
+            },
+            "fun_extra2.h": {
+                "FX2_N_WAKE": "0x0F1DF8CF8EFCEE52",
+                "FX2_N_VELOCITY": "0x91692E90E3664484",
+                "FX2_N_BH_EFFECT": "0xC5985661AC45DA60",
+                "FX2_N_IN_VEHICLE": "0xE5D157829F6B52FE",
+                "FX2_N_PED_FLAG": "0xA7E3A4AAB81B1688",
+                "FX2_N_CAMERA": "0x13D4BE90ACAD1FDA",
+            },
+            "weapon_aimbot2.c": {
+                "H_HELD_HASH": "0x465FE2ABC5781BB4",
+            },
+            "self_powers.c": {
+                "H_PTFX_BONE_INDEX": "0x3893EDB145357016",
+                "H_PTFX_LOOPED": "0x4F8D9BFB6F7973B3",
+                "H_PTFX_REMOVE": "0x863676D6BA6A670A",
+                "H_PTFX_ASSET_READY": "0x6EC70A299A448D0D",
+                "H_PTFX_ASSET_SELECT": "0x3DCB22ED5EF24F80",
+                "H_PTFX_EXISTS": "0x9E1770D5622A500A",
+                "H_PTFX_TINT": "0x9E39EF33DC678603",
+                "H_FIRE_GET": "0x05EF7715930F2528",
+                "H_FIRE_SET": "0x9076F4470511F663",
+            },
+            "inventory_more.c": {
+                "H_HAS_WEAPON": "0x770BD74372134FD0",
+            },
+        }
+        seen = set()
+        for source, symbols in expected.items():
+            text = (parity.SRC / source).read_text()
+            for symbol, key in symbols.items():
+                with self.subTest(source=source, symbol=symbol):
+                    value, = re.findall(rf"^#define {symbol}\s+(0x[0-9a-fA-F]+)u?\b", text, re.M)
+                    address = int(value, 16)
+                    self.assertEqual(registry[address][0], key)
+                    seen.add(address)
+        self.assertEqual(len(seen), 31)
+
+    def test_script_tick_wiring(self):
+        hooks = (parity.SRC / "hooks.c").read_text()
+        tick = re.sub(r"/\*.*?\*/", "", hooks, flags=re.S).split("teleport_tick();", 1)[1]
+        for call in ("xhair_style_tick((uint32_t)g_scriptFrame);", "fun_pinball_tick();",
+                     "fun_bloodgore_tick();", "fun_ufo_tick();", "self_powers_ghost_tick();",
+                     "weapon_loadout_tick();", "weapon_handling_tick();", "fx2_hole_tick();"):
+            self.assertEqual(tick.count(call), 1, call)
+        self.assertLess(tick.index("veh_spawn_tick();"), tick.index("fun_ufo_tick();"))
+
+    def test_cleanup_and_refusals(self):
+        cases = {
+            "mcp_menu": ["McpMenu.test_preview_links_only_from_paint"],
+            "spooner_browse": ["SpoonerBrowse.test_browser_database_trailer"],
+            "fun_ufo": ["FlyUfo.test_busy_vehicle_request_is_preserved",
+                        "FlyUfo.test_a_teleport_during_the_flight_tears_it_down",
+                        "FlyUfo.test_the_local_ped_object_is_never_deleted"],
+            "fun_bloodgore": ["BloodGore.test_the_same_flags_come_back_when_the_mode_leaves",
+                              "BloodGore.test_back_to_game_restores_the_saved_fields",
+                              "BloodGore.test_extra_gore_calls_blood_once_per_dead_ped_within_40_metres"],
+            "fun_pinball": ["Pinball.test_off_restores_the_captured_state_once",
+                            "Pinball.test_the_players_own_vehicle_and_a_missing_pool"],
+            "self_powers": ["Powers.test_ghost_rider_restores_the_bit_it_found",
+                            "Powers.test_ghost_rider_off_stops_the_three_effects",
+                            "GhostWheels.test_ghost_rider_puts_fire_on_the_wheels_of_an_untouched_row"],
+        }
+        targets = [dict(module=m, case=c) for m in cases for c in cases[m]]
+        self.assertEqual(asyncio.run(parity.run_hosts(targets)), {})
 
 
 class MenuRows(unittest.TestCase):

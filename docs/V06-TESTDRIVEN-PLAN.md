@@ -3,7 +3,11 @@
 **Start with Self, Spooner and Inventory.** First reconcile the import (W00), then ship one observable behavior at a time. The 18 work packages below cover the 198 records in the v0.6 worklist, not the whole game or every item in the menu. A port is not a working effect.
 
 For the current public CI inventory use [v0.6 parity](V06-PARITY-CI.md):
-269 concrete rows, 139 host ports and 130 blocked after the Inventory batch.
+269 concrete rows, 164 host ports and 105 blocked (was 139/130 after #24).
+The 25 additions split into 13 read-only navigation rows (1–3, 76–81, 85–88)
+and 12 effect/state consumers (11, 16, 18, 27–28, 119–120, 124–127, 165).
+The CI document lists all remaining refs and their evidence gates. A safe refusal,
+host-only capability or unsupported operation is still blocked. No PS5 validation.
 The 198-record package and gate tables below are the original planning snapshot;
 ref 128 is now tested per action, not counted as one scanner comment.
 

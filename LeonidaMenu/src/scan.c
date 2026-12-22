@@ -1,4 +1,5 @@
 #include "scan.h"
+#include "paint_preview.h"
 #include "globals.h"
 #include "offsets.h"
 #include "tables.h"
@@ -168,6 +169,10 @@ static unsigned attachment_count(const VehicleItem* item)
 // 0x148e0
 void vc_fill(uint64_t vehicle, intptr_t data)
 {
+	if (g_vcStyle < -1) {
+		g_vcN = paint_preview_fill(g_vcStyle, vehicle, data);
+		return;
+	}
 	int n = 0;
 	if (g_vcCat < -1) {
 		int paint_index = g_vcCat == -2 ? 0 : -3 - g_vcCat;

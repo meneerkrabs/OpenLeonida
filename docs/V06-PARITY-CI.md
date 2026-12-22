@@ -6,23 +6,71 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 139 geport op de host, 130 geblokkeerd, 0 open
+## Actuele werkvoorraad: 164 geport op de host, 105 geblokkeerd, 0 open
 
-De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) hebben elk hoogstens
-één **primaire** blokkade. `blocker` is de beoordeelde eerstvolgende stap voor
-`blocked`; `reason` blijft het letterlijke bewijs uit de C-annotatie. Het is geen
-zoekactie op het eerste hexgetal. Voor ref 128 telden vóór deze stap alle 76
-rijen als ontbrekende actieconsument (`consumable spawn path in game code`).
+De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
+identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
+de C-annotatie. Een ontbrekende consument is niet hetzelfde als een ontbrekend
+native-adres. Een veilige weigering telt niet als port.
 
-| Blokkade | Vóór (4ca8db4) | Na | Afbakening |
+| Primaire blokkade | Na #24 (`1caf0a9`) | Nu | Nieuwe hostports (ref) |
 | --- | ---: | ---: | --- |
-| `native_missing` | 0 | 0 | Een geïdentificeerde, ontbrekende dispatcher-native is de enige blokkade. Geen rij toont dat aan. |
-| `handler_missing` | 111 | 41 | Uitvoerende menuroute, producent of consument ontbreekt of is onvolledig; niet hetzelfde als een ontbrekend adres in de PS5-tabel. |
-| `behavior_unknown` | 55 | 55 | Onder meer ABI, identiteit, selectie, grenzen en veilig herstel zijn niet bewezen. |
-| `ui_model_search` | 1 | 1 | 160: modelzoeker en omkeerbaar bitbeheer. |
-| `pose_data` | 1 | 1 | 163: pose en gedeelde Jetpack-besturing. |
-| `other` | 32 | 32 | Brondata (3), loader, sensoren en replay (60–83), opslag (129), sessie (150–153, 157) en consoleproef (195). |
-| **Totaal** | **200** | **130** | Geen nieuwe of verwijderde rijen. |
+| `native_missing` | 0 | 0 | Geen rij wacht alleen op een adres. |
+| `handler_missing` | 41 | 32 | 1–2, 11, 18, 119–120, 124, 127, 165 |
+| `behavior_unknown` | 55 | 46 | 16, 27–28, 85–88, 125–126 |
+| `ui_model_search` | 1 | 1 | — |
+| `pose_data` | 1 | 1 | — |
+| `other` | 32 | 25 | 3, 76–81 |
+| **Geblokkeerd** | **130** | **105** | **25** |
+
+### Wat de 25 nieuwe hostports doen
+
+**13 navigatierijen zijn alleen-lezen.** De port geldt voor het openen van de
+lijst, niet voor het toepassen van een item. Er zijn geen nieuwe MCP-opdrachten,
+geen consoleproeven en geen nieuwe claims over gedrag op de PS5.
+
+| Ref | Pad en geteste grens |
+| --- | --- |
+| 1–2 | Spooner → 180/181: de bestandsclient toont begrensde lijsten onder `xml/maps` en `xml/vehicles`. Alleen verversen; geen XML lezen, schrijven of laden. |
+| 3 | Spooner → 178/179: 17 categorieën, 1.664 modellen, los van Model Changer. Geen spawnactie. |
+| 76–81 | Mission Replay → 107: de zes groepen tonen ieder van de 111 records precies één keer. Labelcache met recordnummer als terugval; geen voortgang verzinnen, replay starten of save wijzigen. |
+| 85–88 | Paint → 41: `vc_collect` filtert op de vier v0.6-categoriehashes voor 114/115/84/116. De lijst controleert token en categorie opnieuw; geen actie 28 of index 116 in `kVehCat[111]`. Dit vervangt de onbewezen koppeling van 114/115 aan hele-auto-lijsten. Die generieke lijsten blijven buiten Paint apart. |
+
+**12 rijen hebben een effect- of toestandsconsument.** `Rest` controleert de
+script-tick, de afzonderlijke hostproeven en 38 constanten voor 31 unieke
+hash/handler-paren in **beide** tabellen via `tools/v06_port.py:candidates`.
+Dit is geen bewijs voor een ABI. De lokale `--verify`-controle op `xhair_style.c`,
+`fun_ufo.c`, `fun_pinball.c`, `fun_bloodgore.c`, `fun_extra2.h`, `weapon_aimbot2.c`,
+`self_powers.c` en `inventory_more.c` vond 55 toetsbare instructies en nul afwijkingen
+(dispatcher + `0x400000`). Dat is broncontrole over hele modules, niet het aantal
+nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
+
+| Ref | Pad en geteste grens |
+| --- | --- |
+| 11 | `xhair_style_tick` gebruikt het scriptframe voor de widget en herstelt de opgeslagen stijl. |
+| 16, 18 | `weapon_loadout_tick` bewaart beide draaglimieten en herstelt alleen bij dezelfde eigenaar en intacte geforceerde waarden. Actie 58/774 leest 111 wapens via `0x770BD74372134FD0` → `0x71791b0` (vijf slots). Alleen een niet-lege, stabiele snapshot vervangt de vorige. Geen grants of restore. |
+| 27–28 | `weapon_handling_tick` bewaart, wist en herstelt begrensde velden en afzonderlijke registry-halfwoorden. Tests lezen de hostarena terug en wisselen de eigenaar. Geen doel- of schotselectie. |
+| 119–120 | `fun_pinball_tick` en `fun_bloodgore_tick`: filters, begrensde scans, herstel bij uitschakelen; hosttests controleren ook het eigen voertuig en herhaalde treffers. |
+| 124–126 | `fx2_hole_tick` gebruikt maximaal 24 nabije peds en 24 voertuigen, maximaal 16 kandidaten per tick. Geen losse objecten. Eigen ped/auto en dubbele handles vallen af; sterkte 1–10, cameraray en terugval, reset bij Off of ontbrekende speler. Niet de volledige objectpool van v0.6. |
+| 127 | `fun_ufo_tick` na de voertuigspawner: neemt geen bezette aanvraag over; de host controleert model, aanhechting en afbouw bij teleport. |
+| 165 | `self_powers_ghost_tick` stuurt de vuurvlag, effecten en wielsporen aan zonder de Hulk-knoppen te activeren. |
+
+### Definitief geblokkeerd voor deze ronde (`final-blocked`)
+
+Deze beslissing verandert het CSV-schema niet: de 105 regels blijven `blocked`,
+ook als een losse helper of testdubbel bestaat. Heropen pas bij bewijs voor de
+volgende stap. De exacte voorwaarden per rij staan bij `reason` in de CSV.
+Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
+
+| Groep | Overgebleven refs | Vereist vóór activering |
+| --- | --- | --- |
+| Handler | 4–5, 8–9, 190 | Ped-/voertuigproducent, eigendom en afbouw of de taswachtrij. De host-only ped-job, inclusief weigering van ongeldige groepen en de grens bij verwijderen, is geen werkende productieprovider. |
+| Handler | 12, 57, 101, 104, 109, 114, 116–118, 128 (zes sixpacks) | Volledige grant-, voertuig-, NPC- of draagopdracht met voltooiing. Alleen een aanvraag of inventarisgift is niet genoeg. |
+| Handler | 130, 138–139, 144–145, 149, 154–156, 166, 174, 177 | Garderobe- en slotsysteem, sessiegegevens, projectie of specifieke kracht-/opruimconsument. |
+| Gedrag | 6–7, 13–15, 17, 19, 23, 33–45 | Eigendom en herstel bij wissen, wapenwissel en teruggave; selectie, invoer en gebeurtenissen voor wapeneffecten. |
+| Gedrag | 99–100, 102–103, 115, 121, 131–137, 140–143, 146–148, 168, 172–173, 179, 191 | Voertuig- en pedidentiteit, zwaartekracht/afbouw, modelovergangen, kleding, invoer of kloongedrag. |
+| UI en pose | 160, 163 | Eerst de modelzoeker met omkeerbaar bitbeheer, respectievelijk pose-ID en gedeelde Jetpack-besturing. |
+| Overig | 60–75, 82–83, 129, 150–153, 157, 195 | Boot- en loaderbewijs, echte render-/sensormeting, replaybackup, veilige opslag, sessieautoriteit of chauffeurproef. Geen fictieve metingen en geen save- of netwerkwijzigingen. |
 
 ### Ref 128 — Inventory, niet Ground
 

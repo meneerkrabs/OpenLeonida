@@ -35,6 +35,7 @@
 #include "playermodel_effects.h"
 #include "esp_menu.h"
 #include "vehsub_menu.h"
+#include "paint_preview.h"
 #include "vehx_menu.h"
 #include "vehsub_parts.h"
 #include "xml_slots_menu.h"
@@ -149,9 +150,13 @@ int32_t page_items(int32_t page)
 	case 47: return savedloc_count(); /* Teleport > Saved locations (dynamic) */
 	case 48: return nearveh_count();  /* Teleport > Nearby vehicles (dynamic) */
 	case 49: return maploc_count();  /* Teleport > Map locations (dynamic) */
+	case COMMUNITY_MAP_INDEX_PAGE:
+	case COMMUNITY_VEHICLE_INDEX_PAGE:
 	case COMMUNITY_GARAGE_MENU_PAGE:
 	case COMMUNITY_OUTFIT_MENU_PAGE: return community_presets_menu_count(page);
 	case COMMUNITY_FAVORITES_MENU_PAGE: return community_favorites_menu_count();
+	case OL_SPOONER_PED_GROUPS:
+	case OL_SPOONER_PED_LIST:
 	case OL_SPOONER_CATEGORIES:
 	case OL_SPOONER_CATALOG:
 	case OL_SPOONER_FAVOURITES:
@@ -490,7 +495,9 @@ void run_action(const MenuItem* item)
 	case 25: g_vsIdx = item->arg; return;
 	case 26: g_vsDelete = 1; return;
 	case 27: g_vWash = 1; return;
-	case 28: g_vcReq = (int32_t)g_wdItems[item->arg]; return;
+	case 28:
+		if (g_vcStyle >= -1 && (unsigned)item->arg < 2560) g_vcReq = (int32_t)g_wdItems[item->arg];
+		return;
 	case 29: g_rgbReq = 1; return;
 	case 30: g_ncReq = 1; return;
 	default: sound_hash(0x45021b6f); return;
@@ -579,15 +586,25 @@ int pad_enter(const MenuItem* item, int source, int row)
 	    return 0;
 	}
 
+	if (page == OL_PATCHES_MISSION_LIST_PAGE &&
+	    (g_depth >= 8 || !patches_menu_select_chapter(source >= 0 ? source : parent, arg))) {
+		sound_hash(0x45021b6f);
+		return 0;
+	}
 	if (spooner_browser_page(page) && (g_depth >= 8 || !spooner_browser_enter(page, arg))) {
 		sound_hash(0x45021b6f);
 		return 0;
 	}
 	if ((ipl_menu_page(page) || gamemods_menu_page(page)) && !page_items(page)) { sound_hash(0x45021b6f); return 0; }
 	if (page == OL_WORLD_PICK_PEDS_PAGE && !world_rest_menu_count(page)) { sound_hash(0x45021b6f); return 0; } /* v0.6 p150 has no static rows yet */
+	if (page == 41) {
+		int from = source >= 0 ? source : parent;
+		if (from == OL_VEHSUB_PAINT_PAGE) {
+			if (g_depth >= 8 || !paint_preview_style(from, arg)) return 0;
+		} else if (arg == 84 || (arg >= 111 && arg < 1000)) return 0;
+	}
 	/* MCP selects a source row only after validation. The pad is already on that row. */
 	if (source >= 0) {
-		if (page == 41 && (arg == 84 || arg == 116)) return 0;
 		go(source, row);
 		parent = source;
 	}
@@ -653,18 +670,10 @@ int pad_enter(const MenuItem* item, int source, int row)
 		g_vcScan = 2;
 		goto special;
 	case 41:
-		/* v0.6 Paint page lists (page 130 rows 7..10): map the v0.6 argument onto the open lists. 115 "Respray
-		 * colours" = the open paint list of the whole body, 114 "Paint types" = the open style list; wraps (84)
-		 * and body trim (116) have no open list yet and refuse. Proposal by label, not v0.6 evidence. */
-		if (arg == 115)
-			arg = -2;
-		else if (arg == 114)
-			arg = -1;
-		else if (arg == 84 || arg == 116) {
-			sound_hash(0xc9206cac);
-			return 0;
-		}
-		if (arg < 1000) {
+		if (parent == OL_VEHSUB_PAINT_PAGE) {
+			g_vcCat = -1;
+			g_vcStyle = paint_preview_style(parent, arg);
+		} else if (arg < 1000) {
 			g_vcCat = arg;
 			g_vcStyle = -1;
 		} else

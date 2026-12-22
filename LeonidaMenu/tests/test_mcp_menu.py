@@ -279,6 +279,15 @@ class McpMenu(unittest.TestCase):
         self.ok('menu_run', {'page': 1, 'row': 13}, 'entered page=2')
         self.assertEqual((self.g('g_sel'), self.g('g_depth')), (7, 2))
 
+    def test_preview_links_only_from_paint(self):
+        for source, arg in ((130, 113), (43, 116), (43, 84)):
+            self.assertEqual(self.lib.host_paint_enter(source, arg), 0)
+            self.assertEqual((self.g('g_page'), self.g('g_depth')), (0, 0))
+        for arg in (114, 115, 84, 116):
+            self.assertEqual(self.lib.host_paint_enter(130, arg), -arg)
+            self.assertEqual(self.g('g_page'), 41)
+        self.assertEqual(self.lib.host_paint_enter(40, -1), -1)
+
     def test_refused_submenu_keeps_navigation(self):
         ctypes.c_int32.in_dll(self.lib, 'host_refuse').value = 1
         self.err('menu_run', {'page': 1, 'row': 1}, 'menu_run: submenu refused')

@@ -22,6 +22,9 @@ class PresetBrowser(unittest.TestCase):
             result = subprocess.run([exe, scenario], capture_output=True, text=True, timeout=5)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_spooner_folders_list_only(self):
+        self.run_browser('spooner')
+
     def test_outfit_lists_reloads_and_reads_only_metadata(self):
         self.run_browser('outfit')
 

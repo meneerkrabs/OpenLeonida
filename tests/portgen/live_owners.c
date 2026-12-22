@@ -5,6 +5,11 @@
 #include "patches_menu.h"
 #include "stats_menu.h"
 #include "tables.h"
+#include "globals.h"
+
+LabelEntry g_lbl[64];
+int32_t g_lblNext;
+bool g_lblQuiet;
 
 int32_t g_page, g_visVignette, g_visDarkEdges, g_visDof, g_visLensFlare;
 int32_t g_wxHold, g_wxWind, g_wxClouds, g_ncReq;

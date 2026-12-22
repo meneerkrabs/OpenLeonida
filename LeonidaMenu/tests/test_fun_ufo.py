@@ -84,6 +84,7 @@ static int g_alive[N_OBJ];
 static uint64_t g_local_ped_word;
 
 int32_t g_frame, g_funFlyUfo, g_vsIdx = -1;
+uintptr_t g_vsReq;
 uint64_t g_vsLast[2];
 uint64_t g_vsOld[2];
 WarpState g_warp;
@@ -538,6 +539,13 @@ class FlyUfo(unittest.TestCase):
         self.assertEqual(self.get('g_funFlyUfo'), 0)
         self.assertEqual(lib.fun_ufo_state(), 4)      # ... and the teardown waits for the player
         self.assertEqual(self.events(), [])
+
+    def test_busy_vehicle_request_is_preserved(self):
+        C.c_int32.in_dll(self.lib, 'g_vsIdx').value = 7
+        self.tick(100)
+        self.assertEqual(self.get('g_vsIdx'), 7)
+        self.assertEqual(self.lib.fun_ufo_state(), 0)
+        self.assertEqual(self.get('g_funFlyUfo'), 0)
 
     def test_state_0_asks_the_spawner_for_row_218(self):
         lib = self.lib
@@ -1000,6 +1008,7 @@ class FlyUfo(unittest.TestCase):
         self.assertEqual(self.events(), [('sound', 0, []),                             # FUN_0015c645(6)
                                         ('native', IN_VEHICLE, PED_HANDLE + [0])])   # only FUN_0016395b's
         self.assertEqual(self.lookups(), 0)             # both handles are empty: FUN_0015bae8 is not called
+        self.set('g_vsIdx', -1)                       # veh_spawn_tick consumed the first request
         self.set('g_funFlyUfo', 1)
         self.tick(102)                                # on again: a fresh request
         self.assertEqual(lib.fun_ufo_state(), 1)

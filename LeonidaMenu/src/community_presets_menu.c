@@ -24,16 +24,27 @@ typedef struct {
 	bool reading, has_extra;
 	unsigned count, omitted, selected, records;
 	unsigned short rows[MAX_FILES];
-	char names[OL_FS_CAP];
+	char* names;
+	unsigned capacity;
+	bool list_only;
 	char name[COMMUNITY_OUTFIT_LABEL_CAP], author[COMMUNITY_OUTFIT_LABEL_CAP];
 	uint64_t model;
 	uint32_t extra;
 } Browser;
 
 /* The canonical folders are documented in the v0.6 XML_COMMUNITY.md. */
+static char garage_names[OL_FS_CAP], outfit_names[OL_FS_CAP];
+/* Keep the two optional read-only lists bounded, including in the shop build. */
+static char map_names[2048], vehicle_names[2048];
 static Browser browsers[] = {
-	{.page = COMMUNITY_GARAGE_MENU_PAGE, .folder = "/data/leonida/xml/garage"},
-	{.page = COMMUNITY_OUTFIT_MENU_PAGE, .folder = "/data/leonida/xml/outfits"},
+	{.page = COMMUNITY_GARAGE_MENU_PAGE, .folder = "/data/leonida/xml/garage",
+	 .names = garage_names, .capacity = sizeof garage_names},
+	{.page = COMMUNITY_OUTFIT_MENU_PAGE, .folder = "/data/leonida/xml/outfits",
+	 .names = outfit_names, .capacity = sizeof outfit_names},
+	{.page = COMMUNITY_MAP_INDEX_PAGE, .folder = "/data/leonida/xml/maps", .list_only = true,
+	 .names = map_names, .capacity = sizeof map_names},
+	{.page = COMMUNITY_VEHICLE_INDEX_PAGE, .folder = "/data/leonida/xml/vehicles", .list_only = true,
+	 .names = vehicle_names, .capacity = sizeof vehicle_names},
 };
 
 /* Only one operation owns the shared file client / XML workspace at a time.
@@ -134,13 +145,15 @@ static void listed(const OlFsResult* r, void* user)
 	waiting = false;
 	if (!valid_listing(r)) { finish(b, LIST_FAILED); return; }
 	b->count = b->omitted = 0;
-	for (unsigned i = 0; i < r->len; ++i) b->names[i] = (char)r->data[i];
+	unsigned bytes = 0;
 	for (unsigned start = 0; start < r->len;) {
 		unsigned end = start;
-		while (b->names[end]) ++end;
+		while (r->data[end]) ++end;
 		if (eligible(r->data + start, end - start)) {
-			if (b->count < MAX_FILES) b->rows[b->count++] = (unsigned short)start;
-			else ++b->omitted;
+			if (b->count < MAX_FILES && end - start + 1 <= b->capacity - bytes) {
+				b->rows[b->count++] = (unsigned short)bytes;
+				for (unsigned i = start; i <= end; ++i) b->names[bytes++] = (char)r->data[i];
+			} else ++b->omitted;
 		}
 		start = end + 1;
 	}
@@ -259,7 +272,8 @@ int community_presets_menu_item(int page, int row, MenuItem* item, char* label)
 	} else {
 		int index = row - FILE_ROWS - (int)details(b);
 		display_text(label, filename(b, (unsigned)index));
-		*item = b->status == BUSY ? (MenuItem){.type = 5, .label = label, .text = ""} :
+		*item = b->list_only ? (MenuItem){.type = MENU_ITEM_BROWSE, .label = label} :
+		        b->status == BUSY ? (MenuItem){.type = 5, .label = label, .text = ""} :
 		        (MenuItem){.type = 0, .action = COMMUNITY_PRESETS_MENU_READ, .arg = index, .label = label};
 	}
 	return 1;
@@ -292,7 +306,7 @@ void community_presets_menu_action(unsigned action, int index)
 		return;
 	}
 	Browser* b = for_page(g_page);
-	if (!b || b->status == BUSY) return;
+	if (!b || b->list_only || b->status == BUSY) return;
 	if (action == COMMUNITY_PRESETS_MENU_READ) {
 		if (index < 0 || (unsigned)index >= b->count) b->status = BAD_SELECTION;
 		else {

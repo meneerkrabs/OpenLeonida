@@ -5,8 +5,7 @@ src/weapon_aimbot2.c.
 The embedded C stub answers the game calls with scripted world state and records every
 fx_native/fx_call; this file asserts the call sequences, the slot counts, the packed
 arguments and the numeric results, plus the handler/constant defines in the source. The
-recoil/sway write half is the documented fx.h write blockage: the tests pin the decision
-matrix and the dropped-write counts instead of memory effects.
+recoil/sway tests also check exact writes and rollback in the recording arena.
 """
 import os
 import pathlib
@@ -97,6 +96,7 @@ STUB = r"""
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <assert.h>
 #include "fx.h"
 #include "weapon_menu.h"
 #include "weapon_effects.h"
@@ -142,8 +142,8 @@ static uint8_t* xp(uint64_t a, int len)
 }
 uint32_t fx_read32(uintptr_t a) { uint8_t* p = xp(a, 4); uint32_t v = 0; if (p) memcpy(&v, p, 4); return v; }
 int g_writes;
-void fx_write16(uintptr_t a, uint16_t v) { ++g_writes; (void)a; (void)v; }
-void fx_write32(uintptr_t a, uint32_t v) { ++g_writes; (void)a; (void)v; }
+void fx_write16(uintptr_t a, uint16_t v) { ++g_writes; memcpy(xp(a, 2), &v, 2); }
+void fx_write32(uintptr_t a, uint32_t v) { ++g_writes; memcpy(xp(a, 4), &v, 4); }
 uint64_t fx_read64(uintptr_t a) { uint8_t* p = xp(a, 8); uint64_t v = 0; if (p) memcpy(&v, p, 8); return v; }
 
 static uint64_t arena(uint32_t size)
@@ -204,6 +204,7 @@ static uint64_t make_ped(float x, float y, float z, uint32_t id, uint64_t archet
 }
 
 /* weapon settings S with the field map of FUN_001685b5 and the saved u16 at +0x30 */
+static uint64_t first_field, registry_value;
 static uint64_t make_settings(void)
 {
     uint64_t s = arena(0x100);
@@ -211,6 +212,7 @@ static uint64_t make_settings(void)
     memcpy(xp(s + 0x30, 4), &saved, 2);
     p32(s + 0x5c, 0); p32(s + 0x6c, 0);   /* scales 1.0 */
     uint64_t n0 = arena(0x40);            /* name[0] node: 8 fields at +0x10 */
+    first_field = n0 + 0x10;
     p64(n0, 0xa78d3b8ull);
     for (int i = 0; i < 8; ++i) p32(n0 + 0x10 + 4u * (uint32_t)i, 100u + (uint32_t)i);
     uint64_t n1 = arena(0x40);            /* name[1] node: 6 fields at +0x08 */
@@ -264,6 +266,7 @@ static void setup_registry_one(uint32_t hash, uint16_t saved)
     uint64_t root = arena(0x10);
     p32(root + 4, 1);
     p64(root + 8, list);
+    registry_value = value + 0x30;
     p64(0xc986260ull, root);
 }
 
@@ -427,13 +430,33 @@ int main(void)
     g_lookup_obj = lk;
     g_settings = s;
     setup_registry_one(AIM_W3, 0x4321);           /* value u16 0x4321 at +0x30 */
-    weapon_aimbot2_tick(100, 0, 0, 0);            /* register + field-map save */
-    weapon_aimbot2_tick(101, 0, 0, 0);            /* same weapon: zero */
+    weapon_handling_tick();                       /* register + field-map save */
+    weapon_handling_tick();                       /* same weapon: zero */
+    assert(!fx_read32(first_field) && !fx_read32(registry_value));
     g_weapon.noRecoil = 0;
-    weapon_aimbot2_tick(102, 0, 0, 0);            /* restore */
+    weapon_handling_tick();                       /* restore */
+    assert(fx_read32(first_field) == 100 && fx_read32(registry_value) == 0x4321);
     printf("REGCOUNT %d\n", weapon_aimbot2_registry_count());
     printf("FIELDWRITES %d\n", weapon_aimbot2_field_writes());
     printf("FIELDCOUNT %d\n", weapon_aimbot2_field_count());
+
+    printf("SCENARIO sway\n");
+    reset_world();
+    setup_registry_one(0xd4c691cbu, 0x3456);
+    p32(registry_value, 0xabcd3456);
+    g_weapon.noSway = 1;
+    weapon_handling_tick();
+    assert(fx_read32(registry_value) == 0xabcd0000);
+    g_weapon.noSway = 0;
+    weapon_handling_tick();
+    assert(fx_read32(registry_value) == 0xabcd3456);
+    g_weapon.noSway = 1;
+    weapon_handling_tick();
+    setup_registry_one(0xd4c691cbu, 0x7fff); /* same hash, different allocation */
+    g_weapon.noSway = 0;
+    weapon_handling_tick();
+    assert(fx_read32(registry_value) == 0x7fff);
+    printf("SWAY RESTORED\n");
 
     printf("SCENARIO happy\n");                   /* rows 1/2/4: aim write, then projectile */
     reset_world();
@@ -565,6 +588,8 @@ class Aimbot2(unittest.TestCase):
              "-DWEAPON_AIMBOT2_TEST", "-x", "c", "-", str(MODULE), "-lm", "-o", str(exe)],
             input=STUB, text=True, check=True, timeout=60)
         out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=20)
+        if out.returncode:
+            raise AssertionError(out.stderr or out.returncode)
         cls.out = out.stdout
         cls.source = MODULE.read_text()
         cls.scenarios = {}
@@ -606,7 +631,10 @@ class Aimbot2(unittest.TestCase):
         # nothing else runs in this scenario: the call is the first log line
         self.assertEqual(self.scenarios["release"].index(calls[0]), 0)
 
-    # ---- rows 8/9: registry, save map and the dropped writes ----
+    def test_sway_restores_only_the_same_owner(self):
+        self.assertIn("SWAY RESTORED", self.out)
+
+    # ---- rows 8/9: registry, save map and rollback ----
     def test_registry_registers_the_recoil_hash_and_saves_the_field_map(self):
         reg = [c for c in self.scenarios["registry"] if isinstance(c[0], int) and c[0] == "REGCOUNT"]
         sc = {c[0]: c[2] for c in self.scenarios["registry"] if isinstance(c[0], str)}

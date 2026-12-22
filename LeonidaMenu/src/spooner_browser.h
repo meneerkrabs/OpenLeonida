@@ -6,6 +6,7 @@
 enum {
     OL_SPOONER_CATEGORIES = 125, OL_SPOONER_CATALOG = 126,
     OL_SPOONER_FAVOURITES = 127, OL_SPOONER_DATABASE = 128,
+    OL_SPOONER_PED_GROUPS = 178, OL_SPOONER_PED_LIST = 179,
 };
 int spooner_browser_page(int page);
 const char* spooner_browser_title(int page);

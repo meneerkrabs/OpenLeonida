@@ -1,5 +1,6 @@
 #include "spooner_browser.h"
 #include "objectbrowser.h"
+#include "tables.h"
 #include "spooner_effects.h"
 #include "spooner_menu.h"
 #include "spooner_spawn.h"
@@ -49,6 +50,13 @@ static const CatalogObject kObjects[0];
 #endif
 
 static int s_group = -1;
+/* Separate from Model Changer selection. The generated ModelRow and CategoryRow
+ * tables cover the same 17 contiguous groups as v0.6 p74/p75. No ped creation. */
+static int s_ped_group;
+static const CategoryRow* ped_group(void)
+{
+    return &kModelCats[__atomic_load_n(&s_ped_group, __ATOMIC_ACQUIRE)];
+}
 static int32_t s_ids[SPOONER_ROSTER_MAX];
 static int s_db_count;
 static uint64_t s_model;
@@ -142,11 +150,17 @@ void spooner_browser_keyboard_tick(int available, int (*open)(const char*, const
     }
 }
 
-int spooner_browser_page(int page) { return page >= OL_SPOONER_CATEGORIES && page <= OL_SPOONER_DATABASE; }
+int spooner_browser_page(int page)
+{
+    return (page >= OL_SPOONER_CATEGORIES && page <= OL_SPOONER_DATABASE) ||
+           page == OL_SPOONER_PED_GROUPS || page == OL_SPOONER_PED_LIST;
+}
 
 const char* spooner_browser_title(int page)
 {
     switch (page) {
+    case OL_SPOONER_PED_GROUPS: return "Peds & animals";
+    case OL_SPOONER_PED_LIST: return kModelText + ped_group()->text_offset;
     case OL_SPOONER_CATEGORIES: return "All objects";
     case OL_SPOONER_CATALOG: {
         int group = __atomic_load_n(&s_group, __ATOMIC_ACQUIRE);
@@ -167,7 +181,10 @@ void spooner_browser_route(int parent, MenuItem* item)
 
 int spooner_browser_enter(int page, int arg)
 {
-    if (page == OL_SPOONER_CATALOG) {
+    if (page == OL_SPOONER_PED_LIST) {
+        if (arg < 0 || arg >= COUNT(kModelCats)) return 0;
+        __atomic_store_n(&s_ped_group, arg, __ATOMIC_RELEASE);
+    } else if (page == OL_SPOONER_CATALOG) {
         if (arg < 0 || arg >= COUNT(kCategories)) return 0;
         __atomic_store_n(&s_group, arg, __ATOMIC_RELEASE);
     } else if (page == OL_SPOONER_DATABASE) {
@@ -183,6 +200,8 @@ int spooner_browser_enter(int page, int arg)
 int spooner_browser_count(int page)
 {
     switch (page) {
+    case OL_SPOONER_PED_GROUPS: return COUNT(kModelCats);
+    case OL_SPOONER_PED_LIST: return ped_group()->count;
     case OL_SPOONER_CATEGORIES: return COUNT(kCategories) ? COUNT(kCategories) : 1;
     case OL_SPOONER_CATALOG: {
         int group = __atomic_load_n(&s_group, __ATOMIC_ACQUIRE);
@@ -223,6 +242,17 @@ static void delete_label(char* out, int32_t id)
 int spooner_browser_item(int page, int row, MenuItem* item, char* label)
 {
     if (row < 0 || row >= spooner_browser_count(page)) return 0;
+    if (page == OL_SPOONER_PED_GROUPS) {
+        *item = (MenuItem){.type = 1, .page = OL_SPOONER_PED_LIST, .arg = row,
+                           .label = kModelText + kModelCats[row].text_offset};
+        return 1;
+    }
+    if (page == OL_SPOONER_PED_LIST) {
+        const CategoryRow* group = ped_group();
+        if (row >= group->count || group->first + row >= COUNT(kModels)) return 0;
+        *item = (MenuItem){.type = MENU_ITEM_BROWSE, .label = kModelText + kModels[group->first + row].text_offset};
+        return 1;
+    }
     const CatalogObject* object = pick(page, row);
     if (object) {
         *item = (MenuItem){.type = 0, .action = SPOONER_MENU_ACTION_TYPE_NAME, .arg = row, .label = object->label};

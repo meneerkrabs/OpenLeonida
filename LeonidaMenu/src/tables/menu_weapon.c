@@ -77,7 +77,7 @@ const MenuItem kWeaponMenu[WEAPON_MENU_ROWS] __attribute__((section(".table.kWea
     /* weapon_effects_tick: v0.6 .text 0x18962 */
     {0, 0, 41, 0, 2, "Refill clip", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Crosshair", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs a console run; the hash table 0x1024e0 and lr_hud_step are built (period 10, fields +0x254/+0x258); needs the widget lookup 0x9f081 (0x68501, flat 0x1ed7be0 over table 0xef550) (built in loose_rows.c) */
+    /* effect: needs a console run; xhair_style_tick owns widget lookup and style restore (0x9f081, 0x68501) */
     {4, 0, 0, 0, 0, "Crosshair style", (int32_t *)&g_weapon.crosshairStyle, 0, 10, 0, 0, kCrosshairStyle, 0},
 };
 
@@ -92,12 +92,12 @@ const MenuItem kWeaponInventory[WEAPON_INVENTORY_ROWS] __attribute__((section(".
     /* effect: needs trace .text 0x18f58 to the source of the original owned set and prove the restore transaction. */
     {0, 0, 41, 0, 7, "Reset owned weapons", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Guns on you", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs follow .text 0x38512/0x38534 to the carry-slot update and identify how to restore prior limits. */
+    /* effect: needs a console run; weapon_loadout_tick saves both limits and restores only the same owner (.text 0x38512/0x38534) */
     {2, 0, 0, 0, 0, "Carry every gun", (int32_t *)&g_weapon.carryEveryGun, 0, 0, 0, 0, 0, 0},
     /* effect: needs recover the inventory scan stride and the equip argument slots at .text 0x18eb9 and 0x18ee4. */
     {0, 0, 41, 0, 6, "Next carried gun", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Loadout", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs port functions/0x13e60e.c category 3/sub 6 as an in-memory owned bitset; resolve exact identity check via functions/0x15cdff.c and pair with restore. */
+    /* effect: needs a console run; weapon_loadout_tick saves the owned bitset after a stable model check (0x3eefe..0x3ef3b); no restore */
     {0, 0, 58, 0, 774, "Save loadout", 0, 0, 0, 0, 0, 0, 0},
     /* effect: needs prove the script context and completion signalling through functions/0x160d4f.c, reached from functions/0x195f54.c on the missing-weapon path. */
     {0, 0, 58, 0, 775, "Restore loadout", 0, 0, 0, 0, 0, 0, 0},
@@ -126,9 +126,9 @@ const MenuItem kWeaponAimbot[WEAPON_AIMBOT_ROWS] __attribute__((section(".table.
     /* effect: needs resolve the occupant test at .text 0x68181 and verify selection still uses the occupant rather than the vehicle. */
     {2, 0, 0, 0, 0, "Target people in vehicles", (int32_t *)&g_weapon.targetVehicleOccupants, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Recoil", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs recover the write and undo map for recoil in functions/0x168473.c, reached from .text 0xaf6b. */
+    /* effect: needs a console run; weapon_handling_tick saves, zeroes and restores the bounded field map and recoil registry (0xaf6b, 0x68473) */
     {2, 0, 0, 0, 0, "No recoil", (int32_t *)&g_weapon.noRecoil, 0, 0, 0, 0, 0, 0},
-    /* effect: needs recover separate sway fields and the undo path in functions/0x168473.c, reached from .text 0xaf6b. */
+    /* effect: needs a console run; weapon_handling_tick owns a separate sway halfword (0xaf6b, 0x68473) */
     {2, 0, 0, 0, 0, "No sway", (int32_t *)&g_weapon.noSway, 0, 0, 0, 0, 0, 0},
 };
 

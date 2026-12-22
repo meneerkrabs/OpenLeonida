@@ -14,6 +14,7 @@
  *   game tick. This port packs VI-Patches settings into the v0.6 mask so a loader can persist
  *   them. Missing consumers are documented in tables/menu_patches.c and notes/patches.md. */
 #include "patches_menu.h"
+#include "mission_replay.h"
 #include "patches_effects.h"
 #include "patches_sites.h"
 #include "globals.h"
@@ -36,6 +37,20 @@ int32_t g_patchesCloseGameFix;
 int32_t g_patchesOverlayFps, g_patchesOverlayFrameTime, g_patchesOverlayCpu, g_patchesOverlayGpu, g_patchesOverlayFan;
 int32_t g_patchesOverlayUnit;
 
+static int32_t mission_chapter;
+
+static int selected_chapter(void)
+{
+	return __atomic_load_n(&mission_chapter, __ATOMIC_ACQUIRE);
+}
+
+int patches_menu_select_chapter(int32_t parent, int32_t chapter)
+{
+	if (parent != OL_PATCHES_MISSION_PAGE || !mr_chapter_count(chapter)) return 0;
+	__atomic_store_n(&mission_chapter, chapter, __ATOMIC_RELEASE);
+	return 1;
+}
+
 static const PatchesPageRow* patches_page(int32_t page)
 {
 	for (unsigned i = 0; i < sizeof kPatchesPages / sizeof kPatchesPages[0]; ++i)
@@ -51,13 +66,24 @@ int patches_menu_page(int32_t page)
 int32_t patches_menu_count(int32_t page)
 {
 	const PatchesPageRow* p = patches_page(page);
+	if (page == OL_PATCHES_MISSION_LIST_PAGE) return mr_chapter_count(selected_chapter());
 	return p ? p->count : 0;
 }
 
 int patches_menu_item(int32_t page, int32_t row, MenuItem* item, char* label)
 {
 	const PatchesPageRow* p = patches_page(page);
-	(void)label; /* every row carries a static label */
+	if (page == OL_PATCHES_MISSION_LIST_PAGE) {
+		int rec = mr_chapter_row(selected_chapter(), row);
+		if (rec < 0 || !label) return 0;
+		/* Stable record number while the shared label cache resolves the title.
+		 * Never infer live progress or turn a list position into a replay action. */
+		__builtin_memcpy(label, "Mission #000", sizeof "Mission #000");
+		for (int n = rec + 1, i = 11; n; n /= 10, --i) label[i] = (char)('0' + n % 10);
+		*item = (MenuItem){.type = MENU_ITEM_BROWSE, .label = mr_title(rec, label),
+		                   .text = mr_locked(rec) ? "Locked" : "Read only"};
+		return 1;
+	}
 	if (!p || row < 0 || row >= p->count) return 0;
 	if (page == OL_PATCHES_PAGE) {
 		int alias = -1;
@@ -80,6 +106,7 @@ int patches_menu_item(int32_t page, int32_t row, MenuItem* item, char* label)
 const char* patches_menu_title(int32_t page)
 {
 	const PatchesPageRow* p = patches_page(page);
+	if (page == OL_PATCHES_MISSION_LIST_PAGE) return mr_chapter_title(selected_chapter());
 	return p ? p->title : "VI-Patches Menu";
 }
 

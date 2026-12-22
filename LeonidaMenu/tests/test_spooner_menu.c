@@ -21,15 +21,15 @@ static const Expect kExpect[] = {
     {73, 1, 0, 0, "Remove Entities"},
     {73, 1, 0, 0, "Extras"},
     {73, 1, 0, 0, "Settings"},
-    {73, 0, SPOONER_MENU_ACTION_UNAVAILABLE, 186, "Saved maps (XML)"},
-    {73, 0, SPOONER_MENU_ACTION_UNAVAILABLE, 187, "Saved vehicles (XML)"},
+    {73, 1, 0, 0, "Saved maps (XML)"},
+    {73, 1, 0, 0, "Saved vehicles (XML)"},
     {73, 1, 0, 0, "Towing"},
     {74, 6, 0, 0, "Objects"},
     {74, 1, 0, 0, "Favourite objects"},
     {74, 1, 0, 0, "All objects"},
     {74, 0, SPOONER_MENU_ACTION_TYPE_NAME, 32, "Type object name"},
     {74, 6, 0, 0, "Peds"},
-    {74, 0, SPOONER_MENU_ACTION_UNAVAILABLE, 74, "Peds & animals"},
+    {74, 1, 0, 0, "Peds & animals"},
     {74, 0, SPOONER_MENU_ACTION_TYPE_NAME, 33, "Type ped / animal name"},
     {74, 6, 0, 0, "Vehicles"},
     {74, 1, 0, 0, "Spawn Vehicle"},
@@ -150,7 +150,8 @@ static void test_links(void)
 			if (item.type == 1) {
 				int target = item.page;
 				int spooner = target >= SPOONER_MENU_PAGE_FIRST && target <= SPOONER_MENU_PAGE_LAST;
-				int generated = target == OL_SPOONER_DATABASE || target == OL_SPOONER_FAVOURITES || target == OL_SPOONER_CATEGORIES;
+				int generated = target == OL_SPOONER_DATABASE || target == OL_SPOONER_FAVOURITES || target == OL_SPOONER_CATEGORIES ||
+				                target == 178 || target == 180 || target == 181;
 				if (!spooner) assert(target == 38 || target == 39 || generated);
 				assert(target != page);                      /* no self-link */
 				assert(MENU(count)(target) > 0 || target == 38 || target == 39 || generated);
@@ -158,6 +159,9 @@ static void test_links(void)
 		}
 	}
 	MenuItem spawn = fetch(SPOONER_MENU_PAGE_OBJECTS, 0);
+	assert(fetch(SPOONER_MENU_PAGE_OBJECTS, 5).page == 180);
+	assert(fetch(SPOONER_MENU_PAGE_OBJECTS, 6).page == 181);
+	assert(fetch(SPOONER_MENU_PAGE_SPAWN, 5).page == 178);
 	assert(spawn.type == 1 && spawn.page == SPOONER_MENU_PAGE_SPAWN);
 	assert(fetch(SPOONER_MENU_PAGE_OBJECTS, 1).page == OL_SPOONER_DATABASE);
 	assert(fetch(SPOONER_MENU_PAGE_SPAWN, 1).page == OL_SPOONER_FAVOURITES);
@@ -248,7 +252,7 @@ static void test_actions(void)
 			assert(item.action >= SPOONER_MENU_ACTION_UNAVAILABLE && item.action <= SPOONER_MENU_ACTION_TOW_PART);
 		}
 	}
-	assert(dispatched == 21); /* 20 parity actions plus the local attachment test. */
+	assert(dispatched == 18); /* 17 parity actions plus the local attachment test. */
 	/* Unknown actions from another page are ignored, not stored. */
 	g_spoonerReq = -1;
 	MENU(action)(0, 0);

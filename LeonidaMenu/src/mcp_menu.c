@@ -25,6 +25,7 @@
 #include "teleport_rest_menu.h"
 #include "world_rest_menu.h"
 #include "debug_menu.h"
+#include "community_presets_menu.h"
 #include "camera_menu.h"
 #include "playermodel_menu.h"
 #include "esp_menu.h"
@@ -59,6 +60,7 @@ static int mm_page_ok(int32_t page)
 #endif
 	if(page >= 0 && page < (int32_t)(sizeof kPages / sizeof *kPages)) return 1;
 	if(page == OL_DEBUG_NAV_PAGE) return 1;
+	if(page == COMMUNITY_MAP_INDEX_PAGE || page == COMMUNITY_VEHICLE_INDEX_PAGE) return 1;
 	if(page == 96 || page == 97) return 1;                     /* Wanted / Stats */
 	if(page == 171 || page == 172) return 1;                   /* settings_hotkeys: Layout, Hotkeys */
 	if(page >= 136 && page <= 140) return 1;                   /* playermodel: 5 pages */
@@ -356,6 +358,8 @@ static int mm_state(Slice args, char **pp, char *end)
 					g_open = dv != 0;
 				} else {
 					if(dv < 0 || dv > 1000 || !mm_page_ok((int32_t)dv)) return mm_reply(pp, end, MM_ERR, "menu_state: page out of range");
+					if ((int32_t)dv == OL_SPOONER_PED_LIST)
+						return mm_reply(pp, end, MM_ERR, "menu_state: choose a ped category first");
 					if ((int32_t)dv == OL_SPOONER_CATALOG)
 						return mm_reply(pp, end, MM_ERR, "menu_state: choose an All objects category first");
 					if (spooner_browser_page((int32_t)dv) && !spooner_browser_enter((int32_t)dv, 0))

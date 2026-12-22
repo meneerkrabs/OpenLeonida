@@ -261,12 +261,39 @@ static void bounds(void)
 	assert(MENU(count)(g_page) == 202);
 }
 
+static void spooner(void)
+{
+	static const char names[] = "a&b.xml\0../bad.xml\0wrong.txt\0.hidden.xml";
+	for (int p = 180; p <= 181; p++) {
+		g_page = p;
+		assert(MENU(count)(p) == 2);
+		MENU(tick)();
+		assert(done && !strcmp(path, p == 180 ? "/data/leonida/xml/maps" : "/data/leonida/xml/vehicles"));
+		reply(true, names, sizeof names, sizeof names);
+		MENU(tick)();
+		assert(MENU(count)(p) == 3);
+		MenuItem file = row(2);
+		assert(file.type == MENU_ITEM_BROWSE && !file.action && !strcmp(file.label, "a&amp;b.xml"));
+		unsigned n = posts;
+		MENU(action)(COMMUNITY_PRESETS_MENU_READ, 0);
+		MENU(tick)();
+		assert(posts == n && !done);
+		assert(MENU(reload)(p));
+		MENU(tick)();
+		reply(true, names, sizeof names - 1, sizeof names - 1);
+		MENU(tick)();
+		status_is("Folder listing failed");
+		assert(MENU(count)(p) == 3);
+	}
+}
+
 int main(int argc, char** argv)
 {
 	assert(argc == 2);
 	if (!strcmp(argv[1], "outfit")) outfit();
 	else if (!strcmp(argv[1], "garage")) garage();
 	else if (!strcmp(argv[1], "bounds")) bounds();
+	else if (!strcmp(argv[1], "spooner")) spooner();
 	else abort();
 	return 0;
 }

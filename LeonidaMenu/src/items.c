@@ -14,6 +14,7 @@
 #include "playermodel_menu.h"
 #include "esp_menu.h"
 #include "vehsub_menu.h"
+#include "paint_preview.h"
 #include "vehx_menu.h"
 #include "xml_slots_menu.h"
 #include "patches_menu.h"
@@ -475,7 +476,8 @@ int get_item(int page, int index, MenuItem* item, char* label)
 		    : (MenuItem){.type = 1, .page = XML_SLOTS_OUTFIT_PAGE, .label = "Outfit slot"};
 		return 1;
 	}
-	if (page == COMMUNITY_GARAGE_MENU_PAGE || page == COMMUNITY_OUTFIT_MENU_PAGE)
+	if (page == COMMUNITY_GARAGE_MENU_PAGE || page == COMMUNITY_OUTFIT_MENU_PAGE ||
+	    page == COMMUNITY_MAP_INDEX_PAGE || page == COMMUNITY_VEHICLE_INDEX_PAGE)
 		return community_presets_menu_item(page, index, item, label);
 	if (page == COMMUNITY_FAVORITES_MENU_PAGE) return community_favorites_menu_item(index, item, label);
 	if (spooner_browser_page(page)) return spooner_browser_item(page, index, item, label);
@@ -726,6 +728,7 @@ int get_item(int page, int index, MenuItem* item, char* label)
 			*item = (MenuItem){.type = 5, .label = "Nothing for this vehicle", .text = ""};
 			break;
 		}
+		if (g_vcStyle < -1) return paint_preview_item(g_vcStyle, (uint32_t)g_wdItems[index], item, label);
 		item->action = 28;
 		if (g_vcCat < -1) {
 			static const char hex[] = "0123456789ABCDEF";

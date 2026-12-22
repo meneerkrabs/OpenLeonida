@@ -37,6 +37,7 @@ R|106|9|5|0|0|Back up your save first|the game autosaves"""
 SOURCES = [SRC / 'patches_menu.c', SRC / 'patches_menu.h', TABLES / 'menu_patches.c']
 CC = ['cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-g',
       '-fsanitize=address,undefined', '-I', str(SRC), str(HERE / 'test_patches_menu.c'),
+      str(SRC / 'mission_replay.c'), str(TABLES / 'mission_replay_data.c'),
       str(SRC / 'patches_menu.c'), str(SRC / 'patches_effects.c'), str(TABLES / 'menu_patches.c'),
       str(HERE / 'fx_host_stub.c')]
 
@@ -134,9 +135,15 @@ class PatchesMenu(unittest.TestCase):
         code = image.read(0xa55be, 16)
         self.assertEqual(code.hex(), '81ffd7000000744581ffd90000007439')  # cmpl $0xd7 ; je +0x45 ; cmpl $0xd9
         self.assertEqual(image.read(0xa560b, 4).hex(), '6a0a58c3')  # push 10 ; pop rax ; ret
-        # The placeholder page 107 stands in for v0.6 p216 and says so.
-        self.assertIn('P|107|Mission Replay|1', rows)
-        self.assertIn('R|107|0|5|0|0|Mission Replay|Mission list not recovered (v0.6 p216)', rows)
+        self.assertIn('P|107|Other missions|5', rows)
+
+    def test_read_only_chapters(self):
+        self.rows()
+        self.assertIn('chapters OK', self.probe.stdout.splitlines())
+        pad = (SRC / 'pad.c').read_text().split('int pad_enter(', 1)[1]
+        guard = pad.split('pad_remember_current();', 1)[0]
+        self.assertIn('page == OL_PATCHES_MISSION_LIST_PAGE', guard)
+        self.assertIn('g_depth >= 8 || !patches_menu_select_chapter(source >= 0 ? source : parent, arg)', guard)
 
     def test_page_ids_are_the_assigned_block_only(self):
         pages = (TABLES / 'menu_pages.c').read_text()

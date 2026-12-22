@@ -14,8 +14,8 @@
    per-page row function FUN_001a09f705 (cases at 0xa0737..0xa1056) builds them.  They are
    recovered here as static rows.  Its first six rows open v0.6 p216 (the mission list of a
    chapter), which v0.6 fills at run time from a table of 111 hash-only entries (0xf9380, 0x18
-   bytes each, no labels): that page is OL_PATCHES_MISSION_LIST_PAGE here, holding one info row
-   that says so until the list is recovered. */
+   bytes each, no labels): that page is OL_PATCHES_MISSION_LIST_PAGE here, a read-only list
+   of records with cache-backed titles and static locks, not live save status. */
 #define OL_PATCHES_PAGE 104             /* v0.6 p192 VI-Patches Menu */
 #define OL_PATCHES_OVERLAY_PAGE 105     /* v0.6 p227 Overlay Menu */
 #define OL_PATCHES_MISSION_PAGE 106     /* v0.6 p215 Mission Replay */
@@ -32,8 +32,9 @@ typedef struct PatchesPageRow {
 } PatchesPageRow;
 
 extern const PatchesPageRow kPatchesPages[4];
-extern const MenuItem kPatches[18], kPatchesOverlay[6], kPatchesMission[10], kPatchesMissionList[1];
+extern const MenuItem kPatches[18], kPatchesOverlay[6], kPatchesMission[10];
 
+int patches_menu_select_chapter(int32_t parent, int32_t chapter);
 int patches_menu_page(int32_t page);
 int32_t patches_menu_count(int32_t page);
 int patches_menu_item(int32_t page, int32_t row, MenuItem* item, char* label);

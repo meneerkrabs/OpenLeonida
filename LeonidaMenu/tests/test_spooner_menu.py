@@ -35,7 +35,7 @@ class Spooner(unittest.TestCase):
         self.assertEqual(len(local), 1)
         self.assertIn('Test: attach nearby prop', local[0])
         rows = [line for line in rows if line not in local]
-        self.assertEqual(len(rows), 20)
+        self.assertEqual(len(rows), 17)  # three former unavailable actions now link to browsers
         missing = [line for line in rows if not re.search(r'/\* effect: (needs |existing .*v0\.6 )', line)]
         self.assertEqual(missing, [], 'action rows without an effect comment')
 

@@ -73,21 +73,16 @@ const MenuItem kPatchesOverlay[6] __attribute__((section(".table.kPatchesOverlay
      row 9 (0xa105b): type 5 "Back up your save first", text "the game autosaves".
    Page 0xd8 is OL_PATCHES_MISSION_LIST_PAGE here. */
 const MenuItem kPatchesMission[10] __attribute__((section(".table.kPatchesMission"), used)) = {
-    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 1, .label = "Chapter 1"}, /* effect: needs p216 rows for chapter 1 from 0xf9380, resolved names and status reads */
-    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 2, .label = "Chapter 2"}, /* effect: needs p216 rows for chapter 2 from 0xf9380, resolved names and status reads */
-    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 3, .label = "Chapter 3"}, /* effect: needs p216 rows for chapter 3 from 0xf9380, resolved names and status reads */
-    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 4, .label = "Chapter 4"}, /* effect: needs p216 rows for chapter 4 from 0xf9380, resolved names and status reads */
-    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 5, .label = "Chapter 5"}, /* effect: needs p216 rows for chapter 5 from 0xf9380, resolved names and status reads */
-    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 0, .label = "Other missions"}, /* effect: needs p216 rows for group 0 from 0xf9380, resolved names and status reads */
+    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 1, .label = "Chapter 1"}, /* effect: needs a console run; read-only p216 list from 0xf9380 via the shared label cache; no progress read or replay */
+    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 2, .label = "Chapter 2"}, /* effect: needs a console run; read-only p216 list from 0xf9380 via the shared label cache; no progress read or replay */
+    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 3, .label = "Chapter 3"}, /* effect: needs a console run; read-only p216 list from 0xf9380 via the shared label cache; no progress read or replay */
+    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 4, .label = "Chapter 4"}, /* effect: needs a console run; read-only p216 list from 0xf9380 via the shared label cache; no progress read or replay */
+    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 5, .label = "Chapter 5"}, /* effect: needs a console run; read-only p216 list from 0xf9380 via the shared label cache; no progress read or replay */
+    {.type = 1, .page = OL_PATCHES_MISSION_LIST_PAGE, .arg = 0, .label = "Other missions"}, /* effect: needs a console run; read-only p216 list from 0xf9380 via the shared label cache; no progress read or replay */
     {.type = 5, .label = "Replayed", .text = "none"}, /* effect: needs a confirmed replayed-mission identity and name lookup; the v0.6 display at 0xa0ad2 is not a replay consumer */
     {.type = 5, .label = "Status", .text = "Nothing changed"},
     {.type = 0, .action = PATCHES_ACTION_RESTORE, .arg = 2, .label = "Restore"}, /* effect: needs a backed-up save and the validated replay transaction/restore preconditions of v0.6 0x3bc8 -> 0x62fda; a request is not a restore */
     {.type = 5, .label = "Back up your save first", .text = "the game autosaves"},
-};
-
-/* Stand-in for v0.6 p216 (dynamic chapter list): one row, not a v0.6 row. */
-const MenuItem kPatchesMissionList[1] __attribute__((section(".table.kPatchesMissionList"), used)) = {
-    {.type = 5, .label = "Mission Replay", .text = "Mission list not recovered (v0.6 p216)"},
 };
 
 /* Page registry, in menu order. Counts are the v0.6 row counts. */
@@ -95,5 +90,5 @@ const PatchesPageRow kPatchesPages[4] __attribute__((section(".table.kPatchesPag
     {OL_PATCHES_PAGE, 18, "VI-Patches Menu", kPatches},
     {OL_PATCHES_OVERLAY_PAGE, 6, "Overlay Menu", kPatchesOverlay},
     {OL_PATCHES_MISSION_PAGE, 10, "Mission Replay", kPatchesMission},
-    {OL_PATCHES_MISSION_LIST_PAGE, 1, "Mission Replay", kPatchesMissionList},
+    {OL_PATCHES_MISSION_LIST_PAGE, 0, "Mission Replay", 0 /* dynamic, read only */},
 };

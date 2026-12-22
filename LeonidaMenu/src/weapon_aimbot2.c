@@ -28,11 +28,7 @@
  *   No sway                   g_weapon.noSway        0x14eabc  same, record flag 1 (weapon 11)
  *
  * Blockages (each row that hits one stays inert, nothing is invented):
-*   - fx.h had no game-memory write primitive at first; fx_write16/fx_write32 now exist,
-*     recoil/sway writes go through fx_write16/fx_write32 (added 12-2026); the u16 at settings+0x30
- *     and the field-map modes 2 (zero, .text 0xb4d9) and 3 (restore, .text 0xb012/0xb4e4) walk
- *     and decide exactly as v0.6 but never store. Registration, the save map (mode 1) and the
- *     decision matrix run unchanged; weapon_aimbot2_field_writes() counts every dropped store.
+ *   - Recoil/sway use the separate handling tick. No aim or projectile dispatch there.
  *   - The aim-point skeleton branch (.text 0x683a7..0x68465) needs the bone-name cache
  *     FUN_0015b716, a per-character game-string resolver; it is not transcribed. The port
  *     always returns the direct matrix point, which is exactly the v0.6 fallback at 0x6846a.
@@ -171,10 +167,11 @@ static uint32_t s_knock_id;     /* 0x14eaf0 */
 static uint32_t s_knock_frame;  /* 0x14eaf4 */
 static int32_t s_knock_jets;    /* 0x14eaf8 */
 static int32_t s_knock_prints;  /* 0x14eafc */
+static uintptr_t s_field_owner, s_field_addr[K_FIELD_CAP];
 static uint32_t s_fields[K_FIELD_CAP];  /* 0x14eb10 */
-static struct { uint32_t hash; uint16_t saved; uint16_t flag; } s_reg[K_REGISTRY_CAP]; /* 0x14ec10 */
+static struct { uintptr_t owner; uint32_t hash; uint16_t saved; uint16_t flag; } s_reg[K_REGISTRY_CAP]; /* 0x14ec10 */
 
-static volatile int s_field_writes; /* dropped mode-2/3 stores (the fx.h write blockage) */
+static volatile int s_field_writes; /* field/registry stores */
 
 /* FUN_0015b09c's acceptance test for a game pointer (0x5b09f..0x5b0c3). */
 static int pointer_ok(uint64_t p)
@@ -310,7 +307,7 @@ static uintptr_t weapon_obj(uint32_t hash)
         uint32_t buckets = fx_read32(entry + 0x20);
         if (!pointer_ok(ht) || !buckets) continue;
         uintptr_t node = (uintptr_t)fx_read64(ht + (uintptr_t)(hash % buckets) * 8u);
-        while (pointer_ok(node)) {
+        for (unsigned depth = 0; depth < K_LIST_CAP && pointer_ok(node); ++depth) {
             if (fx_read32(node) == hash) {
                 uintptr_t v = (uintptr_t)fx_read64(node + 8);
                 if (!pointer_ok(v)) return 0;
@@ -329,7 +326,7 @@ static uintptr_t weapon_obj(uint32_t hash)
  * 0x18-stride slot). Node k of a list is positionally bound to kFieldNames[k]/kFieldPairs[k],
  * bounded at 3 (0x687ee cmp $3). Per matched node the 9-byte record walks (offset, count)
  * pairs until an offset of 0. Modes 2/3 (and out-of-range saves) store into game memory:
- * fx.h has no write primitive, so those stores are counted and dropped (rows 8/9 blockage). */
+ * mode 2/3 writes require the saved field address and an unchanged or zero value. */
 static int field_map(uintptr_t obj, uint32_t* buf, int mode)
 {
     uintptr_t root = (uintptr_t)fx_read64(obj + 0x70);
@@ -369,15 +366,16 @@ static int field_map(uintptr_t obj, uint32_t* buf, int mode)
                         int idx = total + (int)q;
                         uintptr_t at = node + off + (uintptr_t)q * 4u;
                         if (mode == 1) {
-                            if ((uint32_t)idx < K_FIELD_CAP) buf[idx] = fx_read32(at); /* 0x68850 */
+                            if ((uint32_t)idx >= K_FIELD_CAP) continue;
+                            s_field_addr[idx] = at;
+                            buf[idx] = fx_read32(at); /* 0x68850 */
                         } else if (mode >= 2) {
-                            /* 0xb4d9 (mode 2) en 0xb012/0xb4e4 (mode 3): nul of herstel.
-                             * Tot 12-2026 werd deze store weggegooid omdat fx.h geen
-                             * schrijfprimitief had; die is er nu (fx_write32). */
-                            uint32_t v = (mode >= 3 && (uint32_t)idx < K_FIELD_CAP) ? buf[idx] : 0u;
-                            fx_write32(at, v);
+                            /* Same-sized replacement maps and foreign edits are not ours. */
+                            if ((uint32_t)idx >= K_FIELD_CAP || s_field_addr[idx] != at) continue;
+                            uint32_t now = fx_read32(at);
+                            if (now && now != buf[idx]) continue;
+                            fx_write32(at, mode == 3 ? buf[idx] : 0u);
                             ++s_field_writes;
-                            (void)buf;
                         }
                     }
                     total += (int)slots;                           /* 0x6887c, written or not */
@@ -397,6 +395,7 @@ static void reg_add(uint32_t hash, uint16_t flag)
     if (s_registry_n >= (int32_t)K_REGISTRY_CAP) return;
     uintptr_t obj = weapon_obj(hash);
     if (!pointer_ok(obj)) return;
+    s_reg[s_registry_n].owner = obj;
     s_reg[s_registry_n].hash = hash;
     s_reg[s_registry_n].saved = (uint16_t)(fx_read32(obj + 0x30) & 0xffffu); /* 0x684dc */
     s_reg[s_registry_n].flag = flag;
@@ -618,6 +617,77 @@ static uintptr_t target_search(const float cam[3], const float fwd[3], const flo
     return 0;
 }
 
+static void handling(uint32_t hash)
+{
+    /* 0xaf3a, rows 8/9: register the 10 recoil hashes and (flag 1) the sway hash. */
+    if (g_weapon.noRecoil)
+        for (unsigned i = 0; i < 10; ++i) reg_add(kAimWeapons[i], 0);
+    if (g_weapon.noSway) reg_add(kAimWeapons[10], 1);
+    /* 0xaf9e..0xb0ba: the field-map decision matrix of the previous weapon. */
+    uintptr_t prev_obj = 0;
+    int restored = 0;
+    if (s_prev_hash) {
+        prev_obj = weapon_settings(s_prev_hash);                               /* 0xafa2 */
+        if (pointer_ok(prev_obj) && prev_obj == s_field_owner) {
+            if (field_map(prev_obj, s_fields, 0) == (int)s_field_count) {      /* 0xafb9 */
+                if (!g_weapon.noRecoil) {
+                    field_map(prev_obj, s_fields, 3);                          /* 0xb4e4 restore */
+                    restored = 1;
+                } else {
+                    restored = 1;
+                    if (s_prev_hash == hash) field_map(prev_obj, s_fields, 2); /* 0xb4d9 zero */
+                }
+            }
+        }
+    }
+    /* 0xafe7..0xb07d: on a weapon change with no-recoil active, save the new field map. */
+    uint32_t next_hash = s_prev_hash;
+    if (g_weapon.noRecoil && s_prev_hash != hash) {
+        if (restored && pointer_ok(prev_obj)) field_map(prev_obj, s_fields, 3); /* 0xb012 */
+        uintptr_t obj = weapon_settings(hash);                                 /* 0xb019 */
+        if (!pointer_ok(obj)) {
+            next_hash = 0;                                                     /* 0xb0e9 */
+        } else {
+            int n = field_map(obj, s_fields, 0);                               /* 0xb034 */
+            s_field_count = (uint32_t)n;                                       /* 0xb039 */
+            next_hash = 0;
+            if (n > 0 && n <= (int)K_FIELD_CAP) {
+                s_field_owner = obj;                                       /* 0xb03f */
+                field_map(obj, s_fields, 1);                                   /* 0xb055 save */
+                uintptr_t sub = (uintptr_t)fx_read64(obj + 0x10);              /* 0xb05a */
+                if (pointer_ok(sub)) {
+                    reg_add(fx_read32(sub + 0x22c), 0);                        /* 0xb067 */
+                    reg_add(fx_read32(sub + 0x230), 0);                        /* 0xb075 */
+                }
+                next_hash = hash;                                              /* 0xb07a */
+            }
+        }
+    }
+    s_prev_hash = g_weapon.noRecoil ? next_hash : 0u;                          /* 0xb0ec..0xb0fa */
+    /* 0xb110..0xb147: restore only an owned halfword, then retire it even
+     * if the other toggle stays active. Never follow a hash to a new owner. */
+    for (int32_t i = s_registry_n - 1; i >= 0; --i) {
+        uintptr_t obj = weapon_obj(s_reg[i].hash);
+        int on = s_reg[i].flag ? g_weapon.noSway : g_weapon.noRecoil;
+        if (obj == s_reg[i].owner && pointer_ok(obj)) {
+            uint16_t now = (uint16_t)fx_read32(obj + 0x30);
+            if (!now || (on && now == s_reg[i].saved)) {
+                fx_write16(obj + 0x30, on ? 0 : s_reg[i].saved);
+                ++s_field_writes;
+            }
+        }
+        if (!on) s_reg[i] = s_reg[--s_registry_n];
+    }
+}
+
+void weapon_handling_tick(void)
+{
+    if (!g_weapon.noRecoil && !g_weapon.noSway && !s_prev_hash && !s_registry_n) return;
+    FxEntity ped;
+    if (!fx_player(&ped)) return;
+    handling(g_weapon.noRecoil ? held_hash(ped) : 0);
+}
+
 void weapon_aimbot2_tick(uint32_t frame, int32_t held_key, int ui_flags, int ui_bits)
 {
     uint64_t out[4] = {0, 0, 0, 0};
@@ -663,61 +733,7 @@ void weapon_aimbot2_tick(uint32_t frame, int32_t held_key, int ui_flags, int ui_
     for (unsigned i = 0; i < WEAPON_LIST_COUNT; ++i)
         if (kWeaponList[i].hash == hash) { flags = kWeaponList[i].flags; break; } /* 0xaf17 */
     if (hash == K_UNHASH_A || hash == K_UNHASH_B || hash == 0) flags = K_FLAG_DEFAULT; /* 0xaf76 */
-    /* 0xaf3a, rows 8/9: register the 10 recoil hashes and (flag 1) the sway hash. */
-    if (g_weapon.noRecoil)
-        for (unsigned i = 0; i < 10; ++i) reg_add(kAimWeapons[i], 0);
-    if (g_weapon.noSway) reg_add(kAimWeapons[10], 1);
-    /* 0xaf9e..0xb0ba: the field-map decision matrix of the previous weapon. */
-    uintptr_t prev_obj = 0;
-    int restored = 0;
-    if (s_prev_hash) {
-        prev_obj = weapon_settings(s_prev_hash);                               /* 0xafa2 */
-        if (pointer_ok(prev_obj)) {
-            if (field_map(prev_obj, s_fields, 0) == (int)s_field_count) {      /* 0xafb9 */
-                if (!g_weapon.noRecoil) {
-                    field_map(prev_obj, s_fields, 3);                          /* 0xb4e4 restore */
-                    restored = 1;
-                } else {
-                    restored = 1;
-                    if (s_prev_hash == hash) field_map(prev_obj, s_fields, 2); /* 0xb4d9 zero */
-                }
-            }
-        }
-    }
-    /* 0xafe7..0xb07d: on a weapon change with no-recoil active, save the new field map. */
-    uint32_t next_hash = s_prev_hash;
-    if (g_weapon.noRecoil && s_prev_hash != hash) {
-        if (restored && pointer_ok(prev_obj)) field_map(prev_obj, s_fields, 3); /* 0xb012 */
-        uintptr_t obj = weapon_settings(hash);                                 /* 0xb019 */
-        if (!pointer_ok(obj)) {
-            next_hash = 0;                                                     /* 0xb0e9 */
-        } else {
-            int n = field_map(obj, s_fields, 0);                               /* 0xb034 */
-            s_field_count = (uint32_t)n;                                       /* 0xb039 */
-            if (n <= (int)K_FIELD_CAP) {                                       /* 0xb03f */
-                field_map(obj, s_fields, 1);                                   /* 0xb055 save */
-                uintptr_t sub = (uintptr_t)fx_read64(obj + 0x10);              /* 0xb05a */
-                if (pointer_ok(sub)) {
-                    reg_add(fx_read32(sub + 0x22c), 0);                        /* 0xb067 */
-                    reg_add(fx_read32(sub + 0x230), 0);                        /* 0xb075 */
-                }
-                next_hash = hash;                                              /* 0xb07a */
-            }
-        }
-    }
-    s_prev_hash = g_weapon.noRecoil ? next_hash : 0u;                          /* 0xb0ec..0xb0fa */
-    /* 0xb110..0xb147: the registry undo loop (rows 8/9). The v0.6 u16 write at settings+0x30
-     * is the fx.h write blockage: the decision runs, the store is dropped and counted. */
-    for (int32_t i = s_registry_n; i >= 1; --i) {
-        uintptr_t obj = weapon_obj(s_reg[i - 1].hash);
-        if (!pointer_ok(obj)) continue;
-        uint16_t value;
-        if (s_reg[i - 1].flag) value = g_weapon.noSway ? (uint16_t)0 : s_reg[i - 1].saved;
-        else value = g_weapon.noRecoil ? (uint16_t)0 : s_reg[i - 1].saved;
-        fx_write16(obj + 0x30, value);   /* de movw op 0xb140, nu echt geschreven */
-        ++s_field_writes;
-    }
-    if (!g_weapon.noRecoil && !g_weapon.noSway) s_registry_n = 0;              /* 0xb149..0xb167 */
+    handling(hash);
     /* 0xb16e: the player object; 0 -> end. */
     uintptr_t player_obj = obj_of(ped);
     if (!pointer_ok(player_obj)) return;

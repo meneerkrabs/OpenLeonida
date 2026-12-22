@@ -274,6 +274,12 @@ static void fire(int have_ped, FxEntity ped)
 
 void self_powers_tick(void)
 {
+    (void)self_powers_hulk_step(kHulkWords, &s_hulk_owned, &s_hulk_last_want, g_selfHulk);
+    self_powers_ghost_tick();
+}
+
+void self_powers_ghost_tick(void)
+{
     FxEntity ped = {{0, 0}};
     const int body = gParticlesLoopedBodyFx;
     const int fire_wanted = g_selfGhostRider != 0 || body == 1 || body == 7;
@@ -281,14 +287,13 @@ void self_powers_tick(void)
     int have_ped;
     unsigned i;
     ++s_frame;
-    (void)self_powers_hulk_step(kHulkWords, &s_hulk_owned, &s_hulk_last_want, g_selfHulk);
     for (i = 0; i < 4; ++i) held |= (int32_t)s_flame.ids[i] > 0;
     /* Gate of this port (v0.6 runs the whole of FUN_00199239 every tick): with nothing on and nothing
      * held there is no game call at all. */
     if (!fire_wanted && !held) return;
     have_ped = fx_player(&ped);
     flames(have_ped, ped);   /* 0x99366..0x993dc */
-    fire(have_ped, ped);     /* 0x996a6..0x996fd; the Hulk loop (0x99702) ran above */
+    fire(have_ped, ped);     /* 0x996a6..0x996fd; independent of Hulk */
 }
 
 int self_powers_fire_owned(void) { return s_fire.owned; }
