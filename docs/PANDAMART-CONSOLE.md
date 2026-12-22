@@ -2,12 +2,154 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## Post-restart retest: `0505f4c` installed, `6d22234` stopped at `ctrl 0x0`
+
+**The image allocation succeeded on both builds. Only the control installed.**
+After file access returned, `0505f4c` reached the embedded 932-row menu. On
+three fresh launches of `6d22234`, the loader reported a nonzero image and
+heap but no control page. This is different from the [earlier `IMAGE 0x0`
+failures](#allocation-control-the-previously-working-pair-also-failed).
+
+The [loader](../LeonidaLoader/source/main.c) prints `alloc failed` if **any**
+of `IMAGE`, `T`, `ext` or `ctrl` is zero. Only `ctrl` was zero on the three
+candidate runs. The heap offset matched the mapped image in every run. The
+log does not say why the separate control-page request failed. The control
+ran first, so these results do not isolate build from session order, prove
+exhaustion or establish a size limit.
+
+### Console record, 22 December 2026
+
+The first post-reboot inventory matched the nine pre-reboot images. With
+GTA closed, we stopped the resident menu loader and watcher before the
+control run. No autoload files were changed. Each row represents a separate
+GTA process and one delivery. Times are **host readbacks in CET**, not the
+PS5 clock or the fixed build stamp.
+
+| Pair | Game / loader PID | Delivery | Loader log byte range | Result |
+| --- | --- | --- | --- | --- |
+| `0505f4c` | 95 / 104 | Apartment HUD | `[4213626, 4219329)` | Installed despite two warnings; 932 rows, VISE ticks |
+| `6d22234` | 108 / 117 | Apartment HUD | `[4219329, 4219633)` | `ctrl 0x0`, no menu |
+| `6d22234` | 121 / 130 | Apartment HUD | `[4219633, 4219937)` | Same result after a fresh start |
+| `6d22234` | 134 / 141 | During startup | `[4219937, 4220241)` | Same result before gameplay; GTA subsequently reached the apartment |
+
+Selected lines from `/data/leonida_loader.log`. A second continuous read
+matched the four captures joined in order (6,615 bytes, SHA-256
+`e195cc8c726c734aa5a875dfb9b79724c72a1c6d54ed84a6986c669cbca37fe1`).
+
+```text
+20:46:46.747  loader build Dec 21 2026 12:43:46, pid 104, flags: BRIDGE NOPATCH LOCKHOOK
+20:46:46.747  pid 95, ps5debug ok
+20:46:46.747  IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x310000 ctrl 0x9200000000
+20:46:51.105  warn: dbg_protect page failed off/len/total 688128 16384 3702784
+20:46:51.105  warn: image protect failed
+20:47:10.321  hud 0x1032668000
+20:47:10.321  menu installed: L3 + Square
+20:47:10.321  vise log 1 deck-plugin loaded
+20:47:19.117  vise arena cur/peak/size 578400 578400 589824
+20:47:26.818  mdsl code/rows/source 96 932 1
+20:47:26.818  vise ticks/code 57 37 0
+20:48:14.774  bridge: game gone, stopping
+20:49:54.570  loader build Dec 21 2026 12:43:46, pid 117, flags: BRIDGE NOPATCH LOCKHOOK
+20:49:54.570  pid 108, ps5debug ok
+20:49:54.570  IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x314000 ctrl 0x0
+20:49:54.570  alloc failed
+20:53:14.681  loader build Dec 21 2026 12:43:46, pid 130, flags: BRIDGE NOPATCH LOCKHOOK
+20:53:14.681  pid 121, ps5debug ok
+20:53:14.681  IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x314000 ctrl 0x0
+20:53:14.681  alloc failed
+20:55:46.700  loader build Dec 21 2026 12:43:46, pid 141, flags: BRIDGE NOPATCH LOCKHOOK
+20:55:46.700  pid 134, ps5debug ok
+20:55:46.700  IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x314000 ctrl 0x0
+20:55:46.700  alloc failed
+```
+
+`games_stop` reported `sigkill` for the control. For all three candidate
+runs we used **Close Game** on the PS5 and checked for process exit, not
+just Home focus. At 20:58 neither GTA nor the loader was running. Remote
+Play crops show the game and system UI, **not** a working candidate menu:
+
+| 20:47:27 · control after 932 rows | 20:53:21 · second candidate after failure | 20:58:08 · final Home |
+| --- | --- | --- |
+| ![Apartment and HUD on the control](ps5/pm-6d22234/control.webp) | ![GTA still running after the loader exited](ps5/pm-6d22234/after-ctrl.webp) | ![Play Game at handoff](ps5/pm-6d22234/home.webp) |
+
+Third candidate: [20:55:42, launching](ps5/pm-6d22234/startup.webp) ·
+[20:56:39, Close Game selected](ps5/pm-6d22234/close.webp).
+
+### What remains unverified
+
+No candidate interval contained `menu installed`, MDSL or VISE ticks. We
+therefore did not press L3 + Square or navigate to **Menu DSL → Plugin Loader
+Menu → Lua/Luau Plugins Menu → PandaMart (test)**. There is no console evidence
+for the title strip, chevrons, hints, counter, cat purchase or sale, quote
+freshness, five R1 presses to `cruise_ship`, or arming and cancelling a group
+deletion. With no VM ticks, the absence of `memory limit` lines tells us
+nothing about the status fix.
+The INI matched the 121,874-byte fixture throughout the checks, and `PM01`
+remained `(0, 0, 0, 0)`.
+
+### Reproducible build and host checks
+
+Two separate `WORK` directories using `PANDAMART=1` and the [pinned build
+script](../tools/romp/vise-luau/build/build.sh) at
+`6d22234f698b13b704dee198040caeea80a6c833` yielded byte-identical artifacts.
+Local SHA-256 and sizes:
+
+```text
+146e185da5cbbfa408fb147580d48163981470746a17cbb8d36cb7ab0c03b51e  LeonidaMenu.elf    2928208 bytes
+20d12278c18e88756475a8fbe2f791cb5cef43e5424f3e0eef478b746216ea0c  LeonidaLoader.elf  3083576 bytes
+e4e1e7da70947b66f10974fe45731eacb6f5a016b841e89f2d0632eaa6a19bd3  menu.bin             29174 bytes
+```
+
+Both loaders contained their exact menu. The candidate mapped `0x2fc000`
+(`0x38c000` with heap) and contained the 1,179-byte built-in script. The
+unchanged `0505f4c` pair matched the pins below. The transport reported
+3,116,344 bytes sent for the control and 3,083,576 for each candidate, not
+on-device hashes. Neither the build stamp nor 932 rows identifies the pair.
+
+**Host only:** the MDSL tests and both database comparisons passed. Removing
+the two shop rows restored the default definition. The [shop test](../compat/pandamart/menu/host.c)
+passed normally and with ASan/UBSan, including the owned cat, mode and item
+changes, sale, and `cruise_ship 1/7 | insufficient` with `cruise_ship $15000000`.
+It recorded zero new allocation requests across 4,936 catalog changes and
+the owned-quote loop. All 14 [UI tests](UI-UX-REVIEW.md#verification) passed.
+
+### Save comparison
+
+Before each launch, two stable inventories matched fresh, independently
+BLAKE3-hashed copies of **all nine** images and a live recheck. At handoff
+all four backup sets still matched their own baselines. No images were
+added, removed, resized or restored. Each exit inventory matched the next
+pre-launch inventory.
+
+| Compared with Home | A | B | Total identical |
+| --- | ---: | ---: | ---: |
+| Before each launch vs its own exit, also first baseline vs final Home | 2/5 | 4/4 | **6/9** |
+| Apartment HUD vs the same run's exit | 4/5 | 4/4 | **8/9** |
+
+In every run `SAVEDATA00` and `SAVEDATAPlayer` differed by the HUD check.
+Both changes preceded delivery in the first three runs. During the early
+launch only `SAVEDATA00` had changed before delivery. From HUD to the last
+in-game check all nine matched. Only `sce_sdmemory` changed between that
+check and Home. `save_equals_post_restart` was **false**. Hash differences
+alone do not establish corruption.
+
+SHA-256 of profile A's [BLAKE3 manifests](#gta-saves-separate-from-the-test-inventory):
+
+```text
+20:42:22  1ba62b18b263b6c6e3454ec5ad33356b16bd6c5479dfb90557615e468ffae2ad  initial
+20:48:29  3981f413fd6f92c755457deb452149a970b504ad4721437140762a3189115b51  control exit
+20:51:54  c0e1fbc217e31be636bf29b974bf8c62bc660a2ae5db1947efb63d1c8dde0cd5  candidate 1 exit
+20:55:08  d2bcd0c49bfb1f570afb1dde3912781b3970aceb538a3b8f8a0ba3040dcbec07  candidate 2 exit
+20:58:07  0bd6e8262d3a2a9548b7e3f91d3f8a289c06efa1149e209d0dae13e5d9e02479  final recheck
+```
+
+Profile B retained `7faacb0dd8e8ebb9c5cd493e7944e81180a47dce54c8291fb9826cdf830add26`.
+
 ## Full PS5 restart: Remote Play returned, save access did not
 
-**The console restarted. The allocation retest has not run.** GTA was closed
-before the restart and was not launched afterwards. No loader was sent and
-there is no new `IMAGE` result. The earlier `alloc failed` entries below
-predate the restart.
+**At 19:43 the restart was confirmed, but the allocation retest was still pending.**
+GTA was closed before the restart. No loader was sent in that session. The
+`alloc failed` entries below predate the restart.
 
 | Host time (CET) | Observation |
 | --- | --- |
@@ -17,11 +159,8 @@ predate the restart.
 | 19:39:48.485 | Session 7 connected. A fresh frame at 19:40:01 showed the PS5 Welcome screen. |
 | 19:42:45–19:42:55 | After the engine's startup wait, status and loader-log access returned `helper_not_ava1`. One guarded helper start attempt and a save directory read returned the same error. Remote Play still showed Home. |
 
-The backups above are **pre-reboot only**. There is no post-reboot inventory
-or save comparison. Once file access returns, check the active profile and
-verify fresh backups before launching GTA. Run `0505f4c` first. Only test the
-candidate in a separate launch if the control logs a nonzero `IMAGE`, the
-expected heap offset and `menu installed`.
+These were **pre-reboot** backups. The later retest above verified the
+post-reboot inventory and new copies before launching `0505f4c` first.
 
 ### Offline checks, not console results
 
