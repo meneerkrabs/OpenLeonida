@@ -7,7 +7,7 @@ import struct
 
 OPS = ("needs_new_action", "submenu", "toggle", "slider", "choice", "teleport",
        "spawn", "set_stat", "give_weapon", "native_call", "run_script", "weather",
-       "notify", "interior", "owner_action", "owner_link")
+       "notify", "interior", "owner_action", "owner_link", "owner_browser", "owner_status")
 WHEN = ("always", "on_foot", "in_vehicle", "scripts_enabled")
 # Inclusive bounds for single-argument primitives.
 RANGES = {"teleport": (0, 5), "spawn": (0, 75), "set_stat": (0, 0), "give_weapon": (0, 1),
@@ -26,14 +26,16 @@ def owner_routes():
     for line in path.read_text(encoding="ascii").splitlines():
         if not line or line.startswith(("/*", " *")):
             continue
-        match = re.fullmatch(r'MD_(ACTION|LINK)\((\w+), "([^"\\]+)", "([^"\\]+)", '
-                             r'\d+, (\w+), (\w+)(, \w+)?\)', line)
-        if not match or (match[1] == "ACTION") != bool(match[7]):
+        match = re.fullmatch(r'MD_(ACTION|LINK|ANCHOR)\((\w+), "([^"\\]+)", "([^"\\]+)", '
+                             r'\d+, (\w+), (\w+)(?:, (\w+))?(?:, "([^"\\]+)")?\)', line)
+        if not match or (match[1] != "LINK") != bool(match[7]) or (match[1] == "ANCHOR") != bool(match[8]):
             raise ValueError(f"unexpected owner route: {line}")
-        kind, table, page, key, code, arg, _ = match.groups()
+        kind, table, page, key, code, arg, adapter, label = match.groups()
         if (page, key) in routes:
             raise ValueError(f"duplicate owner route: {line}")
-        routes[page, key] = ("owner_" + kind.lower(), table, code, arg)
+        if kind == "ANCHOR":
+            kind = adapter if adapter in ("BROWSER", "STATUS") else "ACTION"
+        routes[page, key] = ("owner_" + kind.lower(), table, code, arg, label)
     return routes
 
 
@@ -134,7 +136,7 @@ def encode(menu, db=None):
             seen.add(key)
             config = intern(row["config"]) if "config" in row else 0xffff
             action, when = row["action"], row["when"]
-            if action["op"] in ("owner_action", "owner_link"):
+            if action["op"] in ("owner_action", "owner_link", "owner_browser", "owner_status"):
                 route = OWNERS.get((page["name"], row["key"]))
                 if not route or route[0] != action["op"]:
                     raise ValueError("unapproved owner route")

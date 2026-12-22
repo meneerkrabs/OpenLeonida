@@ -33,6 +33,8 @@ def fields(match):
         kind = MACROS[macro]
         row = dict(type=kind, label=parts[0])
         row[{"0": "action", "1": "page"}.get(kind, "value")] = parts[1]
+        if macro == "CMD":  # menu_xml_slots.c: the command id alone is ambiguous
+            row["arg"] = parts[2] if len(parts) == 3 else ""
         return row
     if body.lstrip().startswith("."):
         return {key.strip()[1:]: value.strip() for part in parts if "=" in part
@@ -40,7 +42,7 @@ def fields(match):
     return dict(zip(("type", "page", "action", "flags", "arg", "label", "value"), parts))
 
 
-def rows(text):
+def rows(text, *, include_status=False):
     # Some files put the status *above* each entry, others after the comma.
     source = clean(text, keep_strings=True)
     for table in ARRAY.finditer(source):
@@ -52,7 +54,9 @@ def rows(text):
             previous = end
             row = fields(match)
             label = row.get("label", "")
-            if row.get("type") in ("5", "6") or not re.fullmatch(STRING, label):
+            if row.get("type") == "6" or (not include_status and row.get("type") == "5"):
+                continue
+            if not re.fullmatch(STRING, label):
                 continue
             # gen_tables emits byte strings in C octal, not Unicode escapes.
             if label.isascii():

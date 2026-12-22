@@ -3,6 +3,9 @@
 #include "mdsl_runtime.h"
 #ifdef OL_MDSL
 #include "globals.h"
+#include "community_favorites_flow.h"
+#include "community_presets_menu.h"
+#include "savedloc.h"
 #include "items.h"
 #include "pad.h"
 #include "tables.h"
@@ -14,6 +17,19 @@
 #include "weapon_menu.h"
 #include "world_rest_menu.h"
 #include "bodyguard_extra.h"
+#include "bodyguard_more.h"
+#include "chaos_more.h"
+#include "debug_menu.h"
+#include "fun_extra.h"
+#include "fun_menu.h"
+#include "playermodel_effects.h"
+#include "playermodel_menu.h"
+#include "runtime.h"
+#include "teleport_rest_menu.h"
+#include "vehsub_menu.h"
+#include "viceonline_menu.h"
+#include "weapon_give.h"
+#include "xml_slots_effects.h"
 #include "camera_menu.h"
 #include "particles_menu.h"
 #include "self_effects.h"
@@ -122,7 +138,12 @@ int mdsl_item(int page, int row, MenuItem *out)
     *out = (MenuItem){.type = MENU_ITEM_BROWSE, .label = r.key};
     if (!md_visible(&r, environment())) { out->label = "(unavailable)"; return 1; }
     if (!r.op) return 1;
-    if ((r.op == MD_OWNER_ACTION || r.op == MD_OWNER_LINK) && !mdsl_resolve(&r)) return 1;
+    if (r.op == MD_OWNER_STATUS) {
+        if (mdsl_resolve(&r)) *out = (MenuItem){.type = 5, .label = r.key, .text = g_settings_status};
+        return 1;
+    }
+    if ((r.op == MD_OWNER_ACTION || r.op == MD_OWNER_LINK || r.op == MD_OWNER_BROWSER) &&
+        !mdsl_resolve(&r)) return 1;
     if (stateful(r.op)) {
         MenuItem bound;
         if (control(&r, &bound)) *out = bound;
@@ -178,6 +199,16 @@ static int post(int32_t *slot, int32_t value)
     return __atomic_compare_exchange_n(slot, &empty, value, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
 }
 
+/* Typed commands ask the menu for input; no text can come from the blob.
+ * Do not disturb another keyboard owner or its pending weapon request. */
+static int keyboard_free(void)
+{
+    return !g_ui_active && !savedloc_osk_busy() && !debug_search_busy() && !viceonline_osk_busy() &&
+           !g_pmFx.typing && !bodyguard_extra_keyboard_busy() && !bodyguard_more_keyboard_busy() &&
+           !spooner_browser_keyboard_busy() && !weapon_give_keyboard_busy() &&
+           g_weapon.request != WEAPON_REQ_TYPE_NAME;
+}
+
 /* Do not change g_page to impersonate an owner or recurse into run_action.
  * Delegate navigation with the virtual parent so Back returns to this row. */
 static int owner_request(void *ctx, const md_row *r)
@@ -188,10 +219,50 @@ static int owner_request(void *ctx, const md_row *r)
     int page = b->owner, arg = b->arg;
     uint8_t action = b->action;
     switch (b->adapter) {
+    case MD_BIND_BROWSER:
     case MD_BIND_LINK: {
-        MenuItem link = {.type = 1, .page = b->target, .arg = arg, .label = r->key};
+        /* A browser hands control to the live list. Only a subsequent selection
+         * there can read a file or teleport. Never replay a file index. */
+        int browser = b->adapter == MD_BIND_BROWSER;
+        MenuItem link = {.type = 1, .page = browser ? b->owner : b->target,
+                         .arg = browser ? 0 : arg, .label = r->key};
         return (unsigned)g_depth < 8 && pad_enter(&link, q->page, q->row);
     }
+    case MD_BIND_RELOAD_LOCATIONS: return savedloc_reload() > 0;
+    case MD_BIND_SAVE_LOCATION: return keyboard_free() && post(&g_tpReq, 106);
+    case MD_BIND_RELOAD_PRESETS: return community_presets_menu_reload(page);
+    case MD_BIND_RELOAD_FAVORITES: return community_favorites_flow_reload();
+    case MD_BIND_PREVIEW:
+        if (!sound_enqueue(0x45021b6f)) return 0;
+        if (action == 4) {
+            pad_reset_preview(g_pv);
+            ++g_rev;
+        }
+        return 1;
+    case MD_BIND_MODEL_INDEX:
+        if ((unsigned)arg >= sizeof kModels / sizeof *kModels || g_mdlReq ||
+            g_mdl.state || g_mdl.outfit_active) return 0;
+        g_mdlIdx = arg;
+        g_mdlReq = 2;
+        return 1;
+    case MD_BIND_MODEL:
+        if (action == 53 && !keyboard_free()) return 0;
+        if (page != FUN_MENU_ALIEN_PAGE && !playermodel_menu_action(page, action, arg)) return 0;
+        return playermodel_effects_action(page, action, arg) > 0;
+    case MD_BIND_MORE:
+        if (action == BODYGUARD_ACTION_ANIM && !keyboard_free()) return 0;
+        return bodyguard_more_post(page, action, arg) > 0;
+    case MD_BIND_CHAOS: return chaos_more_action(page, action, arg) > 0;
+    case MD_BIND_FUN: return fun_extra_action(page, action, arg) > 0;
+    case MD_BIND_GARAGE: return xml_slots_effects_action(page, action, arg) > 0;
+    case MD_BIND_REVEAL: return teleport_rest_menu_action(page, action, arg);
+    case MD_BIND_STANCE: return vehsub_menu_action(page, action, arg);
+    case MD_BIND_SESSION:
+        if (arg == 106 && !keyboard_free()) return 0;
+        return viceonline_menu_enqueue(page, action, arg) > 0;
+    case MD_BIND_WEAPON:
+        if (action == WEAPON_ACTION_TYPE && !keyboard_free()) return 0;
+        return weapon_menu_try_action(action, arg);
     case MD_BIND_SELF: return self_effects_request(page, action, arg);
     case MD_BIND_GUARD: return bodyguard_effects_post(page, action, arg);
     case MD_BIND_EXTRA: return bodyguard_extra_post(page, action, arg);
@@ -269,7 +340,8 @@ static int dispatch(int page, int row, enum operation mode, int value)
         [MD_CHOICE] = edit_control, [MD_SET_STAT] = edit_control, [MD_TELEPORT] = command,
         [MD_SPAWN] = command, [MD_GIVE_WEAPON] = command, [MD_NATIVE_CALL] = command,
         [MD_RUN_SCRIPT] = command, [MD_WEATHER] = command, [MD_NOTIFY] = command,
-        [MD_INTERIOR] = command, [MD_OWNER_ACTION] = owner_request, [MD_OWNER_LINK] = owner_request
+        [MD_INTERIOR] = command, [MD_OWNER_ACTION] = owner_request, [MD_OWNER_LINK] = owner_request,
+        [MD_OWNER_BROWSER] = owner_request
     }};
     const md_menu *view = mdsl_view();
     unsigned index = (unsigned)page - MDSL_BASE;

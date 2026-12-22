@@ -4,6 +4,9 @@
 #ifdef OL_MDSL
 #include "fs_client.h"
 #include "items.h"
+#include "globals.h"
+#include "community_presets_menu.h"
+#include "community_favorites_menu.h"
 #include "bodyguard_menu.h"
 #include "bodyguard_model_picker.h"
 #include "spooner_browser.h"
@@ -40,27 +43,36 @@ static int same(const char *a, const char *b)
 const mdsl_binding *mdsl_resolve(const md_row *row)
 {
     static const mdsl_binding bindings[] = {
-#define MD_ACTION(table, page, key, src, code, arg, adapter) {page, key, src, code, 0, MD_BIND_##adapter, arg},
-#define MD_LINK(table, page, key, src, target, arg) {page, key, src, 0, target, MD_BIND_LINK, arg},
+#define MD_ACTION(table, page, key, src, code, arg, adapter) {page, key, src, code, 0, MD_BIND_##adapter, arg, key},
+#define MD_LINK(table, page, key, src, target, arg) {page, key, src, 0, target, MD_BIND_LINK, arg, key},
+#define MD_ANCHOR(table, page, key, src, code, arg, adapter, label) {page, key, src, code, 0, MD_BIND_##adapter, arg, label},
 #include "mdsl_routes.inc"
 #undef MD_ACTION
 #undef MD_LINK
+#undef MD_ANCHOR
     };
-    if (!row || (row->op != MD_OWNER_ACTION && row->op != MD_OWNER_LINK)) return NULL;
+    if (!row) return NULL;
     for (unsigned i = 0; i < sizeof bindings / sizeof *bindings; ++i) {
         const mdsl_binding *b = &bindings[i];
         if (!same(b->page, row->page) || !same(b->key, row->key)) continue;
+#ifdef OL_NO_NEW_TICKS
+        if (b->adapter == MD_BIND_MORE || b->adapter == MD_BIND_CHAOS) return NULL;
+#endif
         int link = b->adapter == MD_BIND_LINK;
-        if (link != (row->op == MD_OWNER_LINK) || !(link ? b->target : b->action)) return NULL;
+        int status = b->adapter == MD_BIND_STATUS;
+        unsigned op = link ? MD_OWNER_LINK : status ? MD_OWNER_STATUS :
+                      b->adapter == MD_BIND_BROWSER ? MD_OWNER_BROWSER : MD_OWNER_ACTION;
+        if (row->op != op || (link ? !b->target : status ? b->action != 0 : !b->action)) return NULL;
         int count = page_items(b->owner), found = 0;
         if (count < 1 || count > 256) return NULL;
         for (int j = 0; j < count; ++j) {
             MenuItem item;
             char label[256];
             if (!get_item(b->owner, j, &item, label)) return NULL;
-            if (!same(item.label, b->key)) continue;
-            if (found || item.type != link || item.page != b->target ||
-                item.action != b->action || item.arg != b->arg) return NULL;
+            if (!same(item.label, b->label)) continue;
+            if (found || item.type != (status ? 5 : link) || item.page != b->target ||
+                item.action != b->action || item.arg != b->arg ||
+                (status && item.text != g_settings_status)) return NULL;
             found = 1;
         }
         return found ? b : NULL;

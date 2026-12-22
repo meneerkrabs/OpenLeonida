@@ -13,9 +13,22 @@
 #include "stats_menu.h"
 #include "camera_menu.h"
 #include "bodyguard_extra.h"
+#include "bodyguard_more.h"
+#include "chaos_more.h"
+#include "fun_extra.h"
+#include "playermodel_effects.h"
+#include "playermodel_menu.h"
+#include "teleport_rest_menu.h"
+#include "vehsub_menu.h"
+#include "viceonline_menu.h"
+#include "xml_slots_effects.h"
 #include "self_effects.h"
 #include "particles_menu.h"
 #include "settings.h"
+#include "savedloc.h"
+#include "community_presets_menu.h"
+#include "community_favorites_menu.h"
+#include "community_favorites_flow.h"
 #include "settings_hotkeys_menu.h"
 #include "spooner_browser.h"
 #include "spooner_effects.h"
@@ -36,6 +49,10 @@ static uint32_t ctrl[0x220 / 4];
 static OlFsDone pending;
 static unsigned start, cap;
 static int busy = 1;
+bool ol_fs_list(const char *path, OlFsDone done, void *ctx)
+{
+    (void)path; (void)done; (void)ctx; assert(0); return false;
+}
 
 bool ol_fs_busy(void) { return pending != NULL || busy; }
 
@@ -67,7 +84,21 @@ int32_t g_stackPage[8], g_stackSel[8], g_page, g_sel, g_depth, g_rev;
 int32_t g_vWash, g_vsDelete;
 int32_t g_statsPoints = -1, g_maxVisible = 18;
 const WeatherRow kWeather[14] = {[9] = {.hash = 12345}};
-static int parachute, guards, ipl, interior;
+static int guards, ipl, interior;
+int32_t g_frame, g_pv[7], g_mdlIdx;
+volatile int32_t g_mdlReq;
+uint32_t g_sndQueue[4], g_sndDue[4];
+ModelState g_mdl;
+PmFxState g_pmFx;
+static int source, result, callbacks, keyboard_busy;
+static MenuItem current;
+int bodyguard_extra_keyboard_busy(void) { return keyboard_busy; }
+int spooner_browser_keyboard_busy(void) { return 0; }
+int bodyguard_more_keyboard_busy(void) { return 0; }
+int32_t g_ui_active;
+int weapon_give_keyboard_busy(void) { return 0; }
+int viceonline_osk_busy(void) { return 0; }
+bool debug_search_busy(void) { return false; }
 static const char *const hands[] = {"Auto", "Right", "Left"};
 static const MenuItem controls[] = {
     {.type = 2, .label = "Auto teleport to waypoint", .value = &g_tpAutoWp},
@@ -84,10 +115,29 @@ int self_menu_page(int32_t p) { (void)p; return 0; }
 int anim_effects_quick(int g, int r, int t) { (void)g; (void)r; (void)t; return 0; }
 /* Navigation must use the virtual origin, but the live target and category. */
 static int enters, refuse_entry, duplicate;
+static int browsers, reloads, fav_reloads, location_busy, extra;
+char g_settings_status[64] = "Saved";
+static MenuItem status = {.type = 5, .label = "Status", .text = g_settings_status};
+static MenuItem reload = {.action = 203, .label = "Reload folder"};
+bool savedloc_osk_busy(void) { return location_busy; }
+int savedloc_reload(void) { return ++reloads == 1; }
+bool community_favorites_flow_reload(void) { return ++fav_reloads == 1; }
 static MenuItem club = {.type = 1, .page = 13, .arg = 1, .label = "Nightclubs"};
 static MenuItem save = {.action = 6, .label = "Save current position"};
 int pad_enter(const MenuItem *item, int p, int r)
 {
+    if (item->page == 41) {
+        assert(item->type == 1 && p == 564 && ((r == 3 && item->arg == 114) || (r == 6 && item->arg == 115)));
+        ++callbacks;
+        return !refuse_entry;
+    }
+    if (item->page >= 47 && item->page <= 52) {
+        assert(item->type == 1 && !item->arg && !item->action && !r && g_depth < 8);
+        assert((p == 576 && item->page == 47) || (p == 551 && item->page == 50) ||
+               (p == 575 && item->page == 51) || (p == 577 && item->page == 52));
+        ++browsers;
+        return !refuse_entry;
+    }
     assert(item->type == 1 && item->page == 13 && item->arg == 1);
     assert(p == MDSL_BASE + 81 && r == 3 && g_depth < 8);
     ++enters;
@@ -96,7 +146,33 @@ int pad_enter(const MenuItem *item, int p, int r)
 #define UNEXPECTED(type, fn) type fn(int32_t page, uint8_t action, int32_t arg) { \
     (void)page; (void)action; (void)arg; assert(0 && #fn); return 0; }
 UNEXPECTED(int, bodyguard_extra_post)
-UNEXPECTED(int, self_effects_request)
+static int received(const char *adapter, int page, int action, int arg)
+{
+    assert(page == source && action == current.action && arg == current.arg);
+    assert(!strcmp(adapter, page == 61 ? "chaos_more_action" : page == 63 ? "fun_extra_action" :
+                   page == 45 ? "teleport_rest_menu_action" : page == 186 ? "xml_slots_effects_action" :
+                   page == 84 ? "self_effects_request" : page == 133 ? "vehsub_menu_action" :
+                   page == 143 ? "viceonline_menu_enqueue" : page == 70 ? "bodyguard_effects_post" :
+                   page == 65 || page == 136 || page == 137 ? "playermodel_effects_action" : "bodyguard_more_post"));
+    ++callbacks;
+    return result;
+}
+#define RECORD(type, fn) type fn(int32_t page, uint8_t action, int32_t arg) { \
+    return received(#fn, page, action, arg); }
+RECORD(int, bodyguard_more_post)
+RECORD(int, chaos_more_action)
+RECORD(int, fun_extra_action)
+RECORD(int, self_effects_request)
+RECORD(int, playermodel_effects_action)
+RECORD(int, xml_slots_effects_action)
+RECORD(int, viceonline_menu_enqueue)
+RECORD(bool, teleport_rest_menu_action)
+RECORD(bool, vehsub_menu_action)
+bool playermodel_menu_action(int32_t page, uint8_t action, int32_t arg)
+{
+    assert(page == source && action == current.action && arg == current.arg && page != 65);
+    return true;
+}
 UNEXPECTED(int, spooner_browser_action)
 UNEXPECTED(int, spooner_effects_action)
 UNEXPECTED(int, spooner_trailer_action)
@@ -123,6 +199,11 @@ int32_t page_items(int32_t page)
 {
     if (mdsl_page(page)) return mdsl_count(page);
     if (camera_menu_page(page)) return camera_menu_count(page);
+    if (source && page == source) return 1;
+    if (page == WEAPON_MENU_PAGE) return weapon_menu_count(page);
+    if (page == 46 || page == 50) return 1;
+    if (page == 47) return 2 + extra;
+    if (page == 51 || page == 52) return community_presets_menu_count(page);
     if (page == 11) return 3 + duplicate;
     if (page == 37 || page == 123 || page == 131) return 1;
     return page == 79 ? 2 : page == 97;
@@ -132,6 +213,15 @@ int get_item(int page, int i, MenuItem *out, char *label)
     if (mdsl_page(page)) return mdsl_item(page, i, out);
     if (camera_menu_page(page)) return camera_menu_item(page, i, out, label);
     assert(i >= 0 && i < page_items(page));
+    if (source && page == source) { *out = current; return 1; }
+    if (page == WEAPON_MENU_PAGE) return weapon_menu_item(page, i, out, label);
+    if (page == 46) { *out = status; return 1; }
+    if (page == 47) {
+        *out = i ? reload : (MenuItem){.action = 206, .label = "Save current location"};
+        return 1;
+    }
+    if (page == 50) { *out = (MenuItem){.action = 209, .label = "Reload folder"}; return 1; }
+    if (page == 51 || page == 52) return community_presets_menu_item(page, i, out, label);
     if (page == 37 || page == 123) {
         /* Same parity group, different owners. Page 37 is not the repair owner. */
         *out = (MenuItem){.action = page == 37 ? 29 : 31, .label = "Repair vehicle"};
@@ -154,13 +244,9 @@ void change(const MenuItem *item, int32_t dir)
     assert(item->value == &g_tpAutoWp && dir == 1);
     *item->value ^= 1;
 }
-void weapon_menu_action(unsigned action, int32_t arg)
-{
-    assert(action == WEAPON_ACTION_ITEM && arg == 770);
-    ++parachute;
-}
 int bodyguard_effects_post(int32_t page, uint8_t action, int32_t arg)
 {
+    if (page == 70) return received("bodyguard_effects_post", page, action, arg);
     assert(page == BODYGUARD_MENU_PAGE && action == BODYGUARD_ACTION_PEDS && arg == BODYGUARD_PEDS_GIVE_WEAPON);
     return ++guards;
 }
@@ -242,6 +328,101 @@ static void owner_routes(void)
     assert(enters == 2 && !mdsl_tick(ctrl, true) && (ctrl[0x1c0 / 4] & 0xffff) == 0x630f);
 }
 
+static void additional_routes(void)
+{
+    static const struct { int page, row, owner, action, arg; } jobs[] = {
+        {515,0,65,50,2}, {516,24,67,53,3}, {518,27,66,53,6}, {521,6,61,45,2},
+        {535,0,186,51,4}, {535,5,186,51,3}, {541,3,63,45,15}, {554,1,45,55,8},
+        {561,0,137,52,3}, {567,1,136,50,2}, {567,11,136,53,1}, {568,0,72,58,2065},
+        {579,2,84,43,1}, {584,7,70,58,2049}, {589,3,133,30,1}, {602,0,69,74,2},
+        {602,1,69,74,1}, {602,3,69,74,3}, {603,0,143,57,103}, {603,1,143,57,106}
+    };
+    int parent = g_page;
+    MenuItem item;
+    for (unsigned i = 0; i < sizeof jobs / sizeof *jobs; ++i) {
+        int p = jobs[i].page, r = jobs[i].row;
+        source = jobs[i].owner;
+        md_row descriptor;
+        assert(md_row_at(mdsl_view(), p - MDSL_BASE, r, &descriptor));
+        current = (MenuItem){.label = descriptor.key, .action = jobs[i].action, .arg = jobs[i].arg};
+        callbacks = result = 0;
+        assert(mdsl_item(p, r, &item) && item.action == MD_OWNER_ACTION);
+        ++current.arg;
+        assert(!mdsl_run(p, r) && !callbacks);
+        --current.arg;
+        if (current.action == 53) {
+            keyboard_busy = 1;
+            assert(!mdsl_run(p, r) && !callbacks);
+            keyboard_busy = 0;
+        }
+        assert(!mdsl_run(p, r) && callbacks == 1);
+        result = 1;
+        assert(mdsl_run(p, r) && callbacks == 2 && g_page == parent);
+    }
+    source = 130;
+    current = (MenuItem){.type = 1, .page = 41, .arg = 114, .label = "Paint types (pearl, flake)"};
+    assert(mdsl_run(564, 3));
+    current.arg = 115;
+    current.label = "Respray colours (by name)";
+    assert(mdsl_run(564, 6));
+    current.arg = 116;
+    assert(!mdsl_run(564, 6) && !mdsl_run(564, 0) && callbacks == 4);
+    source = 65;
+    current = (MenuItem){.action = 16, .arg = 618, .label = "Ufo Abduction Cattle"};
+    g_mdlReq = 1;
+    assert(!mdsl_run(515, 4) && !g_mdlIdx && g_mdlReq == 1);
+    g_mdlReq = 0;
+    assert(mdsl_run(515, 4) && g_mdlIdx == 618 && g_mdlReq == 2);
+    source = 4;
+    current = (MenuItem){.action = 3, .label = "Action (plays a sound)"};
+    assert(mdsl_run(572, 0) && g_sndQueue[0] == 0x45021b6f);
+    current = (MenuItem){.action = 4, .label = "Reset preview values"};
+    const int32_t defaults[] = {0, 1, 50, 25, 0, 1, 0};
+    memset(g_pv, 1, sizeof g_pv);
+    assert(mdsl_run(572, 4) && !memcmp(g_pv, defaults, sizeof defaults));
+    source = 0;
+    assert(!weapon_menu_try_action(41, 7) && !weapon_menu_try_action(53, 1) && !weapon_menu_take());
+    assert(mdsl_run(608, 10) && !mdsl_run(608, 12) && weapon_menu_take() == WEAPON_REQ_MAX_AMMO);
+    assert(mdsl_run(608, 12) && weapon_menu_take() == WEAPON_REQ_REFILL_CLIP);
+    assert(mdsl_run(608, 13) && weapon_menu_take() == WEAPON_REQ_TYPE_NAME);
+    assert(!mdsl_run(608, 6) && !weapon_menu_take()); /* browse-only */
+}
+
+static void browser_routes(void)
+{
+    MenuItem item;
+    int parent = g_page;
+    assert(mdsl_item(580, 7, &item) && item.type == 5 && !strcmp(item.label, "Saved settings"));
+    assert(item.text == g_settings_status && !mdsl_run(580, 7) && !mdsl_set(580, 7, 0));
+    status.text = "untrusted";
+    assert(mdsl_item(580, 7, &item) && item.type == MENU_ITEM_BROWSE);
+    status.text = g_settings_status;
+    assert(mdsl_item(576, 0, &item) && item.action == MD_OWNER_BROWSER);
+    reload.action = 202; /* a file selection must never act as the anchor */
+    assert(!mdsl_run(576, 0) && !mdsl_run(576, 1) && !reloads);
+    reload.action = 203;
+    extra = 1;
+    assert(mdsl_item(576, 0, &item) && item.type == MENU_ITEM_BROWSE && !mdsl_run(576, 0));
+    extra = 0;
+    g_depth = 8;
+    assert(!mdsl_run(576, 0) && !browsers);
+    g_depth = 0;
+    assert(strstr(rpc("\"menu_run\"", "{\"page\":576,\"row\":0}"), "ran action=16"));
+    assert(mdsl_run(551, 0) && mdsl_run(575, 0) && mdsl_run(577, 0));
+    assert(browsers == 4 && !reloads && !fav_reloads);
+    assert(mdsl_run(576, 1) && !mdsl_run(576, 1));
+    assert(mdsl_run(551, 1) && !mdsl_run(551, 1));
+    /* Real independent preset queues reject busy without switching pages. */
+    assert(mdsl_run(575, 1) && !mdsl_run(575, 1));
+    assert(mdsl_run(577, 1) && !mdsl_run(577, 1));
+    assert(g_page == parent && g_tpReq == 6 && !mdsl_run(576, 2));
+    g_tpReq = 0;
+    location_busy = 1;
+    assert(!mdsl_run(576, 2) && !g_tpReq);
+    location_busy = 0;
+    assert(mdsl_run(576, 2) && g_tpReq == 106);
+}
+
 static void dispatch_release(void)
 {
     const int base = MDSL_BASE;
@@ -265,7 +446,7 @@ static void dispatch_release(void)
     int32_t what, amount;
     assert(consumables_menu_take(&what, &amount) && what == 17 && amount == 5);
     assert(mdsl_set(base + 78, 9, 60) && g_statsPoints == 60);
-    assert(mdsl_run(base + 31, 1) && parachute == 1);
+    assert(mdsl_run(base + 31, 1) && weapon_menu_take() == WEAPON_REQ_GIVE_PARACHUTE);
     assert(mdsl_run(base + 6, 8) && guards == 1);
     assert(mdsl_run(base + 84, 11) && g_tmReq == 20);
     assert(mdsl_run(base + 97, 8) && g_wxReq == 1);
@@ -280,6 +461,8 @@ static void dispatch_release(void)
     assert(!mdsl_run(base + 34, 0) && !mdsl_tick(ctrl, true));
     assert(!mdsl_run(base - 1, 0));
     owner_routes();
+    browser_routes();
+    additional_routes();
     assert(!mdsl_item(base, -1, &item) && !mdsl_item(base, 20, &item));
     assert(strstr(rpc("\"menu_page\"", "{\"page\":523}"), "title=Consumables Menu count=7"));
     assert(strstr(rpc("\"menu_set\"", "{\"page\":523,\"row\":0,\"value\":7}"), "value=7"));
@@ -287,7 +470,7 @@ static void dispatch_release(void)
     assert(strstr(rpc("\"menu_run\"", "{\"page\":529,\"row\":1}"), "ran action=6"));
     assert(consumables_menu_take(&what, &amount) && what == 17 && amount == 7);
     assert(strstr(rpc("\"menu_run\"", "{\"page\":546,\"row\":2}"), "isError"));
-    puts("MDSL: 15 opcodes, MCP, camera reset, consumable handoff, guards and script stub checked");
+    puts("MDSL: 17 opcodes, MCP, camera reset, consumable handoff, guards and script stub checked");
 }
 
 #ifdef TEST_REAL_FS
