@@ -3,10 +3,9 @@
 #include <math.h>
 #include <string.h>
 
-int overlay, snapshot;
-
 void canvas_script(void)
 {
+    int overlay, snapshot;
     const uint8_t mask[] = {0, 255};
     const float points[] = {0, 0, .25f, 0, 0, .25f};
     assert(!phoneScreenShow(9999));

@@ -122,7 +122,6 @@ extern void canvas_script(void);
 static void canvas(void)
 {
     begin(canvas_script);
-    extern int overlay;
     uint32_t pixel, bg[64 * 64] = {0};
     bg[48 * 64 + 25] = 0xffffffff;
     assert(vw_background(bg));
