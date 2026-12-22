@@ -2,10 +2,17 @@
 //! Offline planning for a captain trip to the player's map marker.
 //! The chart describes open water, not depth or newly streamed obstacles.
 //! Use the existing ship controller for live checks, steering and arrival.
+#[cfg(test)]
 use std::cmp::Reverse;
+#[cfg(test)]
 use std::collections::BinaryHeap;
 
 include!("shopseamap.rs");
+
+mod frontier;
+mod planner;
+pub use planner::Planner;
+pub(crate) use planner::STOPS;
 
 const COUNT: usize = WIDTH * HEIGHT;
 const COAST_LIMIT: f32 = 300.;
@@ -34,6 +41,7 @@ fn center(i: usize) -> [f32; 2] {
     ]
 }
 
+#[cfg(test)]
 fn destination(mark: [f32; 2]) -> Result<(usize, [f32; 2]), &'static str> {
     let i = cell(mark).ok_or(OUTSIDE)?;
     if marked(&OPEN, i) {
@@ -67,7 +75,8 @@ fn reachable_step(a: usize, b: usize) -> bool {
         && marked(&OPEN, b / WIDTH * WIDTH + a % WIDTH)
 }
 
-pub(super) fn straight(from: [f32; 2], to: [f32; 2]) -> bool {
+#[cfg(test)]
+fn straight(from: [f32; 2], to: [f32; 2]) -> bool {
     let Some(mut last) = cell(from).filter(|&i| marked(&OPEN, i)) else {
         return false;
     };
@@ -101,6 +110,7 @@ fn cost(a: usize, b: usize) -> u32 {
     10 * dx.max(dy) + 4 * dx.min(dy)
 }
 
+#[cfg(test)]
 fn search(start: usize, goal: usize) -> Option<Vec<[f32; 2]>> {
     let mut best = vec![u32::MAX; COUNT];
     let mut parent = vec![usize::MAX; COUNT];
@@ -143,7 +153,8 @@ fn search(start: usize, goal: usize) -> Option<Vec<[f32; 2]>> {
 /// Plan from the live rig, without a pilot transfer or an unverified leg to
 /// a fixed route. The last point is the real arrival, including any coastal
 /// adjustment. A caller can compare it with the recorded marker for the UI.
-pub(super) fn plan(from: [f32; 2], mark: [f32; 2]) -> Result<Vec<[f32; 2]>, &'static str> {
+#[cfg(test)]
+fn reference_plan(from: [f32; 2], mark: [f32; 2]) -> Result<Vec<[f32; 2]>, &'static str> {
     if !mark.iter().all(|v| v.is_finite()) {
         return Err("Set a valid waypoint on the map first.");
     }
@@ -177,6 +188,102 @@ mod tests {
     use super::*;
 
     const HOME: [f32; 2] = [1487.9, -2318.2];
+
+    // Keep the original allocating algorithm as an independent test oracle.
+    // Run the five upstream cases through both planners, including refusals.
+    fn plan(from: crate::Point, mark: crate::Point) -> Result<Vec<crate::Point>, &'static str> {
+        let mut planner = Planner::default();
+        let reference = reference_plan(from, mark);
+        compare(&mut planner, from, mark, 7, &reference);
+        reference
+    }
+
+    fn compare(
+        planner: &mut Planner,
+        from: crate::Point,
+        mark: crate::Point,
+        quota: usize,
+        reference: &Result<Vec<crate::Point>, &'static str>,
+    ) {
+        let result = planner.begin(from, mark).and_then(|()| {
+            while !planner.advance(quota, &|_| crate::Water::Depth(10.))? {}
+            Ok(planner.route())
+        });
+        assert_eq!(
+            result,
+            reference.as_deref().map_err(|&e| crate::Error::Waypoint(e)),
+            "{from:?} -> {mark:?}, quota {quota}"
+        );
+        if let Ok(legs) = reference
+            && legs.len() > 1
+        {
+            let start = cell(from).unwrap();
+            let goal = cell(*legs.last().unwrap()).unwrap();
+            let raw = search(start, goal).unwrap();
+            assert!(
+                planner.raw_path().eq(raw),
+                "different A* cells: {from:?} -> {mark:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn bounded_marker_matches_v7_for_every_captain_destination() {
+        use crate::Destination::*;
+        let mut planner = Planner::default();
+        for from in [crate::HOME, [-1900., -6000.]] {
+            for destination in [South, OpenSea, East, Dalton, Keys, Harbour] {
+                let mark = *destination.route().last().unwrap();
+                let reference = reference_plan(from, mark);
+                for quota in [1, 13, 64] {
+                    compare(&mut planner, from, mark, quota, &reference);
+                }
+                println!(
+                    "{from:?} -> {destination:?}: {reference:?}, {} tiles, {} units",
+                    planner.tiles(),
+                    planner.work
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn quota_counts_depth_samples_and_latches_refusals() {
+        use crate::{Error, HOME, Planner, Water};
+        use std::cell::Cell;
+        let mut planner = Planner::default();
+        for (sample, reason) in [
+            (Water::Land, Error::NoWater),
+            (Water::Unknown, Error::UnknownDepth),
+            (Water::Depth(f32::NAN), Error::UnknownDepth),
+            (Water::Depth(2.99), Error::ShallowWater),
+        ] {
+            planner.begin(HOME, [1620., -2600.]).unwrap();
+            let calls = Cell::new(0);
+            let water = |p| {
+                calls.set(calls.get() + 1);
+                if p == [1590., -2600.] {
+                    sample
+                } else {
+                    Water::Depth(3.)
+                }
+            };
+            assert_eq!(planner.advance(0, &water), Ok(false));
+            assert_eq!(planner.work, 0);
+            loop {
+                let (before, probes) = (planner.work, calls.get());
+                let state = planner.advance(1, &water);
+                assert_eq!(planner.work, before + 1);
+                assert!(calls.get() - probes <= 1);
+                if state != Ok(false) {
+                    assert_eq!(state, Err(reason));
+                    break;
+                }
+            }
+            assert_eq!(planner.advance(64, &|_| panic!()), Err(reason));
+            assert_eq!(calls.get(), 4); // start, 30, 60 and 90 m
+        }
+    }
 
     #[test]
     fn marker_positions_are_preserved_in_open_water() {

@@ -224,3 +224,69 @@ fn a_nearby_mark_still_needs_a_safe_landing() {
     s.waypoint(Some([1518., -2600.]), deep).unwrap();
     assert_eq!(s.status(), Status::UnderWay(Goal::Waypoint));
 }
+
+#[test]
+fn chunked_orders_yield_cancel_and_commit_only_a_complete_route() {
+    use pandamart_ship::Planner;
+    let mut s = aboard();
+    s.sail(East, deep).unwrap();
+    let before = (s.pose(), s.stop(), s.status(), s.eta());
+    let mut planner = Planner::default();
+    let keys = Some([-2050., -5900.]);
+    {
+        let mut job = s.plan_waypoint(&mut planner, keys).unwrap();
+        assert!(!job.step(0, deep).unwrap());
+        assert_eq!(job.work(), 0);
+        assert!(!job.step(usize::MAX, deep).unwrap());
+        assert_eq!(job.work(), 64);
+    } // cancellation
+    assert_eq!((s.pose(), s.stop(), s.status(), s.eta()), before);
+    for (mark, reason) in [
+        ([-2800., -5950.], Error::PlannerCapacity),
+        ([-2050., -5900.], Error::UnknownDepth),
+    ] {
+        let mut job = s.plan_waypoint(&mut planner, Some(mark)).unwrap();
+        let water = |p: Point| {
+            if p == [-1950., -5950.] {
+                Water::Unknown
+            } else {
+                deep(p)
+            }
+        };
+        let result = loop {
+            match job.step(13, water) {
+                Ok(false) => continue,
+                result => break result,
+            }
+        };
+        assert_eq!(result, Err(reason));
+        if reason == Error::PlannerCapacity {
+            assert_eq!(job.tiles(), 32);
+        }
+        assert_eq!(job.step(64, deep), Err(reason));
+        assert_eq!((s.pose(), s.stop(), s.status(), s.eta()), before);
+    }
+    let mut counts = None;
+    for quota in [1, 7, 64, usize::MAX] {
+        let mut job = s.plan_waypoint(&mut planner, keys).unwrap();
+        loop {
+            let start = job.work();
+            let done = job.step(quota, deep).unwrap();
+            let delta = job.work() - start;
+            assert!((1..=quota.min(64)).contains(&delta));
+            if done {
+                break;
+            }
+            assert_eq!(delta, quota.min(64));
+        }
+        assert_eq!(job.tiles(), 27);
+        assert!(job.step(1, |_| panic!()).unwrap());
+        let work = job.work();
+        assert_eq!(s.stop(), Some([-1950., -5950.]));
+        let state = (work, s.eta());
+        assert_eq!(*counts.get_or_insert(state), state);
+    }
+    s.tick(s.eta(), deep).unwrap();
+    assert_eq!(s.pose().xy, [-1950., -5950.]);
+    assert_eq!(s.status(), Status::Arrived(Goal::Waypoint));
+}
