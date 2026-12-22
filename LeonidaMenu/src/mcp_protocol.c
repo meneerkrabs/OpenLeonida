@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "menu_lifecycle.h"
+#include "natives.h"
 #include "tp_safety.h"
 
 /* Menu actions, implemented in the menu; the host test build links stubs. */
@@ -11,7 +12,7 @@ extern int ol_action_teleport(float x, float y, float z);
 extern int ol_action_walk(float x, float y, float z, float speed);
 /* Call any game native by handler address with raw 64-bit slots (float slots are zero-extended
  * binary32). Result lanes are returned as four uint64 values. Returns 0 on a rejected request. */
-extern int ol_action_native(uint64_t handler, const uint64_t *args, int slots, uint64_t out[4]);
+extern int ol_action_native(uintptr_t handler, const uint64_t *args, int slots, uint64_t out[4]);
 extern uint8_t ol_scratch[0x400];
 extern int ol_action_scratch_write(uint32_t off, const uint8_t *p, uint32_t n);
 extern int ol_action_scratch_read(uint32_t off, uint8_t *p, uint32_t n);
@@ -120,7 +121,9 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 	if(!line||!out||cap<2) return -1;
 	unsigned n=0; while(n<4096&&line[n]) n++; if(n==4096) return -1;
 	Reader r={line,line+n};
-	if(!val(&r,0)) return -1; ws(&r); if(r.p!=r.end) return -1;
+	if(!val(&r,0)) return -1;
+	ws(&r);
+	if(r.p!=r.end) return -1;
 	Slice obj={line,r.end}, id=field(obj,"id"), m=field(obj,"method"), par=field(obj,"params");
 	if(!eq(field(obj,"jsonrpc"),"2.0")) return -1;
 	if(!id.s) return 0;                 /* notification: no reply */
@@ -139,7 +142,7 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 		if(!add(&p,end,",\"result\":{\"tools\":["
 			"{\"name\":\"menu_status\",\"description\":\"Completed menu tick and challenge.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"nonce\":{\"type\":\"string\",\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"nonce\"],\"additionalProperties\":false}},"
 			"{\"name\":\"teleport\",\"description\":\"Teleport the player to x,y,z (metres, Z up).\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"z\":{\"type\":\"number\"}},\"required\":[\"x\",\"y\",\"z\"],\"additionalProperties\":false}},"
-			"{\"name\":\"native_call\",\"description\":\"Native by handler address with raw slots: 0x.., decimal, 'f:1.5' float; four result lanes.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"handler\":{\"type\":\"string\"},\"args\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"handler\"],\"additionalProperties\":false}},"
+			"{\"name\":\"native_call\",\"description\":\"Native at address; raw slots: 0x.., decimal, 'f:1.5' float; four result lanes.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"handler\":{\"type\":\"string\"},\"args\":{\"type\":\"array\",\"maxItems\":16,\"items\":{\"type\":\"string\"}}},\"required\":[\"handler\"],\"additionalProperties\":false}},"
 			"{\"name\":\"scratch_write\",\"description\":\"Hex bytes into the scratch buffer.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\"},\"hex\":{\"type\":\"string\"}},\"required\":[\"offset\",\"hex\"],\"additionalProperties\":false}},"
 			"{\"name\":\"spooner_spawn\",\"description\":\"Queue a model 3 m ahead of the player, Z -0.9 m.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"model\":{\"type\":\"string\"}},\"required\":[\"model\"],\"additionalProperties\":false}},"
 			"{\"name\":\"spooner_spawn_status\",\"description\":\"Creator state and handle.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},"
@@ -195,12 +198,12 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 			}
 		} else if(eq(name,"native_call")){
 			Slice hs=field(args,"handler"), as=field(args,"args");
-			uint64_t sl[8]={0}, handler=0, res[4]={0};
+			uint64_t sl[OL_NATIVE_MAX_SLOTS]={0}, handler=0, res[4]={0};
 			int n;
 			if(!hs.s || !slot(hs,&handler) || !handler){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"native_call needs a handler address\"}]}}")) return -1;
 			} else if((n=slots(as,sl,sizeof sl / sizeof *sl))<0){
-				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"expected at most 8 slots: 0x.., decimal, f:1.5 or @N\"}]}}")) return -1;
+				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"expected at most 16 slots: 0x.., decimal, f:1.5 or @N\"}]}}")) return -1;
 			} else if(!ol_action_native(handler,sl,n,res)){
 				if(!add(&p,end,",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"native call rejected\"}]}}")) return -1;
 			} else {
@@ -236,7 +239,8 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 			Slice ms=field(args,"model"); uint64_t model=0;
 			int queued = slot(ms,&model) ? spooner_spawn_request(model) : 0;
 			char d[40], *q=d; const char *s = queued ? "queued=1" : "queued=0";
-			while(*s) *q++=*s++; *q=0;
+			while(*s) *q++=*s++;
+			*q=0;
 			if(!add(&p,end,queued ? ",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"" : ",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"")) return -1;
 			if(!add(&p,end,d)||!add(&p,end,"\"}]}}")) return -1;
 		} else if(eq(name,"spooner_spawn_status")){

@@ -12,7 +12,12 @@ class Embedded(unittest.TestCase):
    def req(method,params):return run(dict(jsonrpc='2.0',id=7,method=method,params=params))
    self.assertEqual(req('initialize',{})['result']['serverInfo']['name'],'OpenLeonidaMenu')
    self.assertIsNone(run(dict(jsonrpc='2.0',method='notifications/initialized')))
-   tools=[x['name'] for x in req('tools/list',{})['result']['tools']]
+   reply=req('tools/list',{})
+   assert reply is not None
+   listed=reply['result']['tools']
+   tools=[x['name'] for x in listed]
+   native=next(t for t in listed if t['name']=='native_call')
+   self.assertEqual(native['inputSchema']['properties']['args']['maxItems'],16)
    self.assertEqual(tools,['menu_status','teleport','native_call','scratch_write','spooner_spawn','spooner_spawn_status','map_load','map_status','scratch_read','call_fn','saved_locations','save_location','menu_page','menu_set','menu_run','menu_state'])
    p={'name':'menu_status','arguments':{'nonce':'a'*32}}
    self.assertTrue(req('tools/call',p)['result']['isError'])
@@ -38,10 +43,10 @@ class Embedded(unittest.TestCase):
    self.assertIn('handler=0x070d1e10',nc['result']['content'][0]['text'])
    self.assertEqual(int(ctypes.c_uint64.in_dll(lib,'ol_host_native_handler').value),0x70d1e10)
    self.assertEqual(int(ctypes.c_int.in_dll(lib,'ol_host_native_slots').value),1)
-   self.assertEqual(int((ctypes.c_uint64*8).in_dll(lib,'ol_host_native_args')[0]),0x6C0DA6B3A572B265)
+   self.assertEqual(int((ctypes.c_uint64*16).in_dll(lib,'ol_host_native_args')[0]),0x6C0DA6B3A572B265)
    fl=req('tools/call',{'name':'native_call','arguments':{'handler':'0x701e120','args':['0x6C0DA6B3A572B265','f:219.32','f:-256.91','f:31','0']}})
    self.assertNotIn('isError',fl['result'])
-   slots=(ctypes.c_uint64*8).in_dll(lib,'ol_host_native_args')
+   slots=(ctypes.c_uint64*16).in_dll(lib,'ol_host_native_args')
    fbits=lambda i: struct.unpack('<f',struct.pack('<I',int(slots[i])&0xffffffff))[0]
    self.assertAlmostEqual(fbits(1),219.32,places=4); self.assertAlmostEqual(fbits(2),-256.91,places=4); self.assertAlmostEqual(fbits(3),31.0,places=4)
    self.assertEqual(int(ctypes.c_int.in_dll(lib,'ol_host_native_slots').value),5)

@@ -118,8 +118,17 @@ class Transport(unittest.TestCase):
         self.assertEqual(result['entered_page'], 9)
         self.assertEqual([op for op, _, _ in self.calls].count('files_write'), 1)
 
+    def test_native_width_on_wire(self):
+        self.reply = {'result': {'content': [{'text': 'lanes'}]}}
+        for n in (0, 8, 9, 14, 16):
+            args = dict(handler='0x42', args=[hex(2**64 - 1 - i) for i in range(n)])
+            self.assertEqual(server.invoke('native_call', args), 'lanes')
+            self.assertEqual(self.request['params'], dict(name='native_call', arguments=args))
+        schema = next(t for t in server.tools if t['name'] == 'native_call')['inputSchema']
+        self.assertEqual(schema['properties']['args']['maxItems'], 16)
+
     def test_native_count_rejected_before_io(self):
-        for args in (['1'] * 9, False):
+        for args in (['1'] * 17, ['1'] * 16 + [None], False):
             self.error('native_call', dict(handler='1', args=args), 'invalid_args')
         self.assertFalse(self.calls)
 

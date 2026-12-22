@@ -50,7 +50,7 @@ void ol_test_stopped(ol_plugin_id_t id)
 {
     if (p.nstopped < 8) p.stopped[p.nstopped++] = id;
 }
-static int fake_send(void *user, uint64_t handler, const uint64_t slots[8], uint32_t count, uint64_t lanes[4])
+static int fake_send(void *user, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS], uint32_t count, uint64_t lanes[4])
 {
     CHECK(user == &p);
     uint64_t hash = 0;
@@ -284,7 +284,7 @@ static uint32_t bare_clock(void *ud) { (void)ud; return p.now; }
 static void bare_place(void *ud, float x, float y)
 {
     (void)ud; (void)x; (void)y;
-    uint64_t slots[8] = {PED_LO, PED_HI};
+    uint64_t slots[PS5_OL_MAX_SLOTS] = {PED_LO, PED_HI};
     uint64_t lanes[4];
     CHECK(fake_send(&p, 0x104, slots, 5, lanes));
 }

@@ -1,11 +1,12 @@
 /* Host-only stubs for the menu actions ol_mcp_dispatch calls; the real ones live with the menu. */
 #include "spooner_spawn.h"
+#include "natives.h"
 #include <stdint.h>
 #include <string.h>
 float ol_host_tp[3]; int ol_host_tp_calls;
 int ol_action_teleport(float x, float y, float z){ ol_host_tp[0]=x; ol_host_tp[1]=y; ol_host_tp[2]=z; ++ol_host_tp_calls; return 1; }
-uint64_t ol_host_native_handler; uint64_t ol_host_native_args[8]; int ol_host_native_slots; int ol_host_native_calls;
-int ol_action_native(uint64_t handler, const uint64_t *args, int slots, uint64_t out[4]){
+uint64_t ol_host_native_handler; uint64_t ol_host_native_args[OL_NATIVE_MAX_SLOTS]; int ol_host_native_slots; int ol_host_native_calls;
+int ol_action_native(uintptr_t handler, const uint64_t *args, int slots, uint64_t out[4]){
 	ol_host_native_handler=handler; ol_host_native_slots=slots; ++ol_host_native_calls;
 	for(int i=0;i<slots;i++) ol_host_native_args[i]=args[i];
 	for(int i=0;i<4;i++) out[i]=0x1111111111111111ull*(uint64_t)(i+1);

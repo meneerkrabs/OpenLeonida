@@ -19,7 +19,7 @@ void script_stop(void);
 extern float ol_host_tp[3];
 extern int ol_host_tp_calls;
 extern int ol_host_native_calls, ol_host_native_slots;
-extern uint64_t ol_host_native_handler, ol_host_native_args[8];
+extern uint64_t ol_host_native_handler, ol_host_native_args[];
 
 static bool read_box(void *ctx, uint64_t off, void *dst, uint32_t len)
 {

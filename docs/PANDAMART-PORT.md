@@ -78,7 +78,7 @@ All IDs exist in SQLite. These six lack both a database address and a TSV handle
 `modsig` resolves IDs against the title; `modaddr` maps legacy keys to handlers. `shop::call`
 uses an `extern "win64"` handler with 32 input cells and four results. `shopentry.rs:736`
 passes nine cells to `SET_ENTITY_COORDS`.[1] The [Vicewave backend](../tools/romp/sdk-integratie/include/ps5_vise_backend_openleonida.h)
-accepts at most eight inputs and returns four cells. Only two of its [three linked entries](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c)
+accepts at most 16 inputs and returns four cells. Only two of its [three linked entries](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c)
 overlap: `PLAYER_PED_ID` (required) and `SET_ENTITY_COORDS_NO_OFFSET` (a different operation).
 
 ## Progress: offline shop core

@@ -34,6 +34,10 @@ local h,x,y,z = call("0x2", "handle,vec3->h,v3", handle, 1,-2,3)
 check(h == handle and x == 1 and y == -2 and z == 3)
 local i,u = call("0x3", "i64,u64->i64,u64", "-42","18446744073709551615")
 check(i == -42 and u == "0xFFFFFFFFFFFFFFFF")
+-- Seven two-cell handles plus two full-width integers fill the transport.
+local last = call("0x10", "h,h,h,h,h,h,h,u64,u64->u64", handle,handle,handle,handle,handle,handle,handle,
+    "0x8000000000000001", "0xFFFFFFFFFFFFFFFE")
+check(last == "0xFFFFFFFFFFFFFFFE")
 fails("vise.native.call failed: not_found", call, "0x4", "->")
 fails("zero", call, "0x0", "->")
 fails("invalid", call, "0xG", "->")

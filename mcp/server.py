@@ -25,7 +25,8 @@ tools: list[dict] = [tool('destination','Read a destination from the compiled-in
 tools.append(tool('load_map','Load a map once via the English Saved maps (XML) page on the paired PS5. Verifies the new console log; may spawn duplicate objects if used twice.',{'name':{'type':'string'}}))
 tools.append(tool('status','Challenge the OpenLeonida native status-only test build. Does not launch anything or attest game/menu state.',{}))
 tools.append(tool('teleport','Teleport the player to world x,y,z (metres, Z up) via the OpenLeonida menu over the file bridge. No Remote Play.',{'x':{'type':'number'},'y':{'type':'number'},'z':{'type':'number'}}))
-tools.append(tool('native_call','Call one game native by handler address with raw 64-bit slots over the menu bridge. Slots: "0x..." hex, decimal, or "f:1.5" for a float slot. Returns four result lanes.',{'handler':{'type':'string'},'args':{'type':'array','maxItems':8,'items':{'type':'string'}}}).copy())
+NATIVE_MAX_SLOTS = 16
+tools.append(tool('native_call',f'Call one game native by handler address with up to {NATIVE_MAX_SLOTS} raw 64-bit slots over the menu bridge. Slots: "0x..." hex, decimal, or "f:1.5" for a float slot. Returns four result lanes.',{'handler':{'type':'string'},'args':{'type':'array','maxItems':NATIVE_MAX_SLOTS,'items':{'type':'string'}}}).copy())
 tools.append(tool('saved_locations','List the saved teleport locations shown in the running OpenLeonida menu (Teleport > Saved locations), read from /data/leonida/xml/teleports on the PS5.',{}))
 tools.append(tool('save_location','Queue a saved teleport location (Leonida v0.6 XML). Check saved_locations.last_save for the matching operation ID and write result.',{'name':{'type':'string'},'x':{'type':'number'},'y':{'type':'number'},'z':{'type':'number'}}))
 tools.append(tool('menu_status','Challenge the menu file transport; requires an active menu build with accessible mailbox. Not the standalone probe.',{}))
@@ -308,8 +309,8 @@ def invoke(n,a):
     if n=='native_call' and set(a)<= {'handler','args'} and isinstance(a.get('handler'),str):
         from teleport import _rpc
         args=a.get('args', [])
-        if not isinstance(args,list) or len(args)>8 or not all(isinstance(x,str) for x in args):
-            raise MenuError('invalid_args', 'args must be a list of at most 8 strings', 'mac')
+        if not isinstance(args,list) or len(args)>NATIVE_MAX_SLOTS or not all(isinstance(x,str) for x in args):
+            raise MenuError('invalid_args', f'args must be a list of at most {NATIVE_MAX_SLOTS} strings', 'mac')
         r=_rpc('tools/call',{'name':'native_call','arguments':{'handler':a['handler'],'args':args}})
         res=r.get('result') or {}
         if res.get('isError'):raise ValueError(res['content'][0]['text'])

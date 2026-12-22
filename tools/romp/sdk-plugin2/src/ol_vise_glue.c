@@ -41,7 +41,7 @@ static int32_t capability(void *user, const char *name, size_t n)
                     (n == 7 && !memcmp(name, "natives", 7)));
 }
 
-static int send_slots(void *user, uint64_t handler, const uint64_t slots[8],
+static int send_slots(void *user, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS],
                       uint32_t count, uint64_t lanes[4])
 {
     if (state.cfg.send)

@@ -7,12 +7,12 @@
 extern "C" {
 #endif
 
-#define PS5_OL_MAX_SLOTS 8u
+#define PS5_OL_MAX_SLOTS 16u
 #define PS5_OL_LANES     4u
 
 /* Geef bij succes een niet-nulwaarde terug en schrijf het absolute handleradres. */
 typedef int (*ps5_ol_lookup_fn)(void *ud, uint64_t hash, uint64_t *handler);
-/* Synchroon op de script-tick. De acht slots zijn vanaf nslots met nul gevuld.
+/* Synchroon op de script-tick. nslots telt de gebruikte slots; de rest is nul.
    Positief: vier lanes geschreven. Nul: geweigerd. Negatief: transportfout. */
 typedef int (*ps5_ol_send_fn)(void *ud, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS],
                               uint32_t nslots, uint64_t lanes[PS5_OL_LANES]);

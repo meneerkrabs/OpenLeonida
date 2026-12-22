@@ -5,6 +5,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/* Counted MCP/script bridge only; not a limit on local nat_result calls. */
+#define OL_NATIVE_MAX_SLOTS 16
+
 /* GTA VI PPSA38500 01.002.001 direct-handler ABI. Arguments are 64-bit
  * slots, not source-level parameters: Entity values occupy two slots. */
 typedef struct NativeCtx {

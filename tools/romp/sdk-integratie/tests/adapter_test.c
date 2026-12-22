@@ -40,7 +40,7 @@ typedef struct fixture {
     ps5_ol_table_t table;
     int lookups, sends, logs, denials, result;
     int32_t open, capability;
-    uint64_t handler, slots[8], lanes[4];
+    uint64_t handler, slots[PS5_OL_MAX_SLOTS], lanes[4];
     uint32_t count;
     vise_log_level_t level;
     char message[128];
@@ -54,7 +54,7 @@ static int lookup(void *ud, uint64_t hash, uint64_t *handler)
     return ps5_ol_table_lookup(&f->table, hash, handler);
 }
 
-static int send_native(void *ud, uint64_t handler, const uint64_t slots[8],
+static int send_native(void *ud, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS],
                        uint32_t count, uint64_t lanes[4])
 {
     fixture_t *f = ud;
@@ -141,13 +141,13 @@ static void slot_counts(void)
 {
     fixture_t f;
     setup(&f);
-    for (uint32_t n = 0; n <= 8; ++n) {
+    for (uint32_t n = 0; n <= 16; ++n) {
         vise_native_ctx_v1 ctx = context(n);
         for (uint32_t i = 0; i < VISE_NATIVE_MAX_ARGS; ++i)
             ctx.args[i] = i < n ? UINT64_MAX - i : UINT64_C(0xDEADBEEFDEADBEEF);
         CHECK(invoke(&f, PLAYER_ID, &ctx) == VISE_OK);
         CHECK(f.count == n && f.sends == (int)n + 1);
-        for (uint32_t i = 0; i < 8; ++i)
+        for (uint32_t i = 0; i < PS5_OL_MAX_SLOTS; ++i)
             CHECK(f.slots[i] == (i < n ? UINT64_MAX - i : 0));
     }
     CHECK(f.logs == 0);
@@ -157,7 +157,7 @@ static void excess_slots(void)
 {
     fixture_t f;
     setup(&f);
-    vise_native_ctx_v1 ctx = context(9);
+    vise_native_ctx_v1 ctx = context(17);
     check_failure(&f, PLAYER_ID, &ctx, VISE_ERR_NOT_SUPPORTED);
     check_failure(&f, UNKNOWN, &ctx, VISE_ERR_NOT_FOUND);
     ctx.arg_count = 32;
@@ -246,7 +246,7 @@ static void logging(void)
     check_failure(&f, PLAYER_ID, &ctx, VISE_ERR_UNAVAILABLE);
     f.result = 0;
     check_failure(&f, PLAYER_ID, &ctx, VISE_ERR_INVALID_ARG);
-    ctx.arg_count = 9;
+    ctx.arg_count = 17;
     check_failure(&f, PLAYER_ID, &ctx, VISE_ERR_NOT_SUPPORTED);
     f.be.cfg.deny = deny_raycast;
     check_failure(&f, RAYCAST_A, &ctx, VISE_ERR_NOT_SUPPORTED);
