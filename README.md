@@ -1,66 +1,178 @@
 # Vicewave
 
+Grand Theft Auto VI (GTA VI) is an open-world game. You can follow the story
+or explore the city on your own. If you get into trouble, the stars on screen
+show how hard the police are looking for you. This is your **wanted level**.
+
+A **mod** is a change someone makes to a game. For example, a mod could let
+you clear those stars without a chase. A **mod menu** puts choices like
+"Clear wanted level" on screen while you play.
+
+Vicewave is an experimental mod menu and scripting project for GTA VI on
+PlayStation 5. **There is no Vicewave release to install.** This repository
+contains source code, tests and reports from a real PS5.
+
+## What you need to know about the PS5
+
+Vicewave requires a **jailbroken PS5**. A jailbreak lets the console run code
+it would normally refuse. Vicewave doesn't provide a jailbreak and won't run
+on a standard PS5.
+
+The **game process** is the running copy of GTA VI in the console's memory.
+Vicewave loads its menu and script engine into that process. The PS5 runs them
+without a PC mod loader or an emulator. Developers still use a computer to
+build the software and check what happened on the console.
+
+### A short glossary
+
+| Term | What it means here |
+| --- | --- |
+| Native | A function built into GTA VI that the game's own scripts can call. One example reads the wanted level. |
+| Script mod | A small program that adds behavior, like tracking the player's location. You can edit it without rebuilding the menu. |
+| Lua and Luau | Lua is a programming language often used for game scripts. Vicewave uses Luau, a language based on Lua. |
+| Tick | One update. On each tick the menu can handle input, answer a request or give a script a turn to run. |
+
+## Where to start
+
+- **New to mods?** Follow [one menu action](#one-menu-action) or skip to
+  [what worked on a PS5](#what-worked-on-a-ps5).
+- **Reading the code?** [Architecture](docs/ARCHITECTURE.md) explains who
+  handles each request. The [menu definition guide](docs/MENU-DSL.md) shows
+  how a label on a page connects to an action.
+- **Checking a result?** The [engineering checklist](docs/ENGINEERING-CHECKLIST.md)
+  covers console measurements. The [CI guide](docs/CI.md) covers the automated
+  checks that run without a console.
+- **Contributing with an AI assistant?** The [playbook](docs/VIBECODING-PLAYBOOK.md)
+  (in Dutch) shows how to keep changes small and choose tests for them.
+
+## One menu action
+
+Suppose you choose **Clear wanted level**. Here's how a tester checks the result:
+
+1. Set the wanted level to three stars.
+2. Ask GTA VI for the current level using the native `GET_PLAYER_WANTED_LEVEL`.
+3. Choose **Clear wanted level**, then ask the game for the level again.
+
+In the [PS5 test](tools/romp/sdk-native-table/data/native_verification_evidence.tsv),
+the game reported `3` before the action and `0` afterwards. That tells us the
+game state changed, not just the number shown in the menu.
+
+## How the parts work together
+
+### The loader and the menu
+
+The [loader](LeonidaLoader/) **injects** the menu into GTA VI. That means it
+places the menu code in the game process and connects it to the game's input
+and update routines. The loader stays there to watch for ticks and handle
+file requests.
+
+The [in-game menu](LeonidaMenu/) draws pages of buttons, switches and sliders.
+There are pages for vehicles, the game world and teleporting (moving instantly
+to another location). Some entries are visible even though their actions
+don't work yet.
+
+The **native table** is a directory of game functions. Where possible, it
+matches a function name and number to its location in the PS5 game. The
+[research table](docs/native-table-status.md) (in Dutch) lists 6,831 entries,
+but only six of those matches have been checked on a console. The script
+engine uses a much smaller selection.
+
+### Scripts on the console
+
+[VISE](tools/romp/vise-luau/menu-link/) connects the menu to the Luau
+**virtual machine** (VM), the part that runs scripts. The VM runs inside
+the menu. It doesn't simulate a PS5.
+
+An author writes a `.luau` text file. A compiler turns it into instructions
+called **bytecode** (`.luauc`). The menu's script manager reads those files
+from the console through the loader. It can then give each enabled script a
+turn on later ticks.
+
+The [example script](tools/romp/vise-luau/tests/scripts/example.luau) adds one
+to a counter and prints it every tick. That makes it easy to tell the difference
+between loading a file and actually running it.
+
+### A bridge for external tools
+
+The loader and menu share a **mailbox**, a place in memory for one request
+or reply at a time. The loader's **bridge** moves messages between this
+mailbox and files that an outside tool can read or write.
+
+The [Model Context Protocol (MCP) server](mcp/) lets tools such as AI
+assistants use the bridge to inspect a page, request a change or read a game
+value. The menu handles the request on the PS5. A reply can mean "queued",
+so a tester still needs to check the result.
+
+## What worked on a PS5
+
+These results apply to the versions tested. They don't cover every menu item.
+
+- GTA VI kept running after the loader installed the menu. The menu tick
+  counter advanced by thousands. The bridge answered status requests and
+  the file service handled saved locations and script files.
+- Through the bridge, `PLAYER_PED_ID` returned a stable identifier for the
+  player's character. `GET_ENTITY_COORDS` returned plausible coordinates for
+  that character. See the [native measurements](docs/native-table-status.md).
+- The console loaded a menu definition with **930 rows**. In the
+  [Exposure slider test](docs/MDSL-EFFECT.md), the setting went from `0` to
+  `20` and back to `0`. The game independently reported the effect as off,
+  on, then off. That confirms activation, not how much brighter the image got.
+
+## What's still open
+
+### Script execution and connection stability
+
+After a crash on the first script, the team added a check that prepares
+Luau's memory manager before use. The PS5 log `vise ticks/code 0 0x23 0`
+confirms that the script manager started, not that a script ran. To confirm
+execution, the [checklist](docs/ENGINEERING-CHECKLIST.md) requires both an
+increasing script tick count and the expected result on the same PS5 build.
+
+The PS5 helper handles requests from the tester's computer. Its connection
+dropped before the test reached the second slider, Saturation. The team
+reset Exposure to `0` and checked it separately. The full two-slider test
+remains open.
+
+The [connection report](docs/HELPER-STABILITY.md) explains why calls could
+fail while the helper was still running. New connections replaced 6,105
+control sessions. The logs show only one helper restart, triggered by a
+recovery request.
+
+### Unfinished menu entries
+
+The version numbers below refer to **Leonida menus used for comparison**,
+not Vicewave releases. The two lists cover different work. Don't add them up.
+
+- **v0.7.1:** The [menu definition format (MDSL)](docs/MENU-DSL.md) recognizes
+  656 of 930 entries. The other 274 are disabled in the MDSL menu.
+  A separate [offline tool](docs/PORTING-PIPELINE.md) describes alternatives
+  for some of those 274, but **154 remain unresolved** even there. The console
+  doesn't load those alternatives.
+- **v0.6:** The [worklist](tests/data/v06_rows.csv) tracks 269 entries.
+  Developers have ported 69 for testing on a computer. **200 remain blocked**.
+  A port means someone adapted the code, not that it worked on a PS5.
+
+## What you can check without a PS5
+
+The [offline tests](docs/E2E-CI.md) use the real menu and Luau code but
+substitute test code for the game. One test loads the example script and
+checks that it counts `1`, `2`, `3` over three ticks.
+
+With Python 3.9 or newer, GNU Make, Clang and Clang++ installed, run this
+from the repository root:
+
+```sh
+python3 -B tests/e2e/menu_e2e.py MenuE2E.test_script_file_to_three_ticks
+```
+
 [![CI](https://github.com/meneerkrabs/Vicewave/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/ci.yml)
 [![Native DB](https://github.com/meneerkrabs/Vicewave/actions/workflows/nativedb.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/nativedb.yml)
 [![Sanitizers](https://github.com/meneerkrabs/Vicewave/actions/workflows/sanitize.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/sanitize.yml)
 [![Menu E2E](https://github.com/meneerkrabs/Vicewave/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/e2e.yml)
 [![v0.6 menu parity](https://github.com/meneerkrabs/Vicewave/actions/workflows/v06-parity.yml/badge.svg?branch=main)](https://github.com/meneerkrabs/Vicewave/actions/workflows/v06-parity.yml)
-[CI guide](docs/CI.md)
 
-**A mod platform that lives inside GTA VI on the PlayStation 5.**
+## Credits
 
-Vicewave drops a full in-game menu, a native-call layer and an embedded Luau script VM into a running, jailbroken PS5 copy of GTA VI. No PC loader, no emulator, no streaming, no cloud: the console loads the code, the console runs the scripts, and the console talks to the outside world through its own file bridge.
-
-The name is the idea: *Vice* for the city, *wave* for the signal that keeps the mod layer alive inside the game process.
-
-## Why this is different
-
-Most "console mods" are PC tools with a console in the loop. Vicewave is the opposite:
-
-- **In-process, not remote.** A loader injected with ps5debug allocates the menu image plus a shared libc heap inside the game process, writes a 2.6 MB freestanding ELF, places hook slots directly on the game's pad and script hooks, and keeps a watchdog on the tick. On the console, the menu *is* the game's script hook.
-- **A real script runtime on the PS5.** An embedded Luau VM with its own bytecode loader, sandbox and libc arena executes `.luauc` scripts read from `/data/leonida/scripts/`. Mods are not compiled into the menu; they are data the console loads at runtime.
-- **Natives that really call the game.** The native table maps names and hashes to the PS5 handler addresses, so menu actions and scripts invoke the same game functions the game's own scripts call.
-- **A file RPC and an MCP bridge.** The loader hosts a mailbox plus a file-based relay; an MCP server exposes menu status, native calls, file service and measurements to external tools — including AI agents that drive and verify the console programmatically.
-- **Measured, not assumed.** Every claim about the console is backed by a log line or a measurement taken on the device. A host test only proves what it exercises on the host.
-
-## How it fits together
-
-| Layer | What it does |
-|---|---|
-| `LeonidaLoader` | Runs in the game process via ps5debug. Allocates image + heap, writes the ELF, installs hook slots (pad, acquisition, lock), supervises the tick, restores slots, hosts the file service and the bridge. |
-| `LeonidaMenu` | The in-game menu: pages, widgets, teleports, world and vehicle functions, the native table, and the VISE glue with script manager and Luau host. |
-| `tools/romp` | The VISE integration: bytecode loader and script manager, Luau host, plugin SDK, libc arena, menu link, build and test scripts. |
-| `mcp` | The stdio MCP server: menu status, state, native calls, file service tools. |
-| `tools/` + `docs/` | Console file inspection, native-table tooling, measurement plans and test reports. |
-
-
-## Where it stands
-
-On a jailbroken PS5 the chain is measured **alive**:
-
-- loader starts, the menu installs, the game keeps running;
-- the mailbox bridge answers, the tick runs by the thousands;
-- `native_call` through the bridge returns valid values (`PLAYER_PED_ID`, `GET_ENTITY_COORDS`);
-- menu status, the file service (teleports, scripts) and the VISE start are proven on the console.
-
-The first-script crash exposed a difference between the host and the menu ELF: the menu has no CRT startup to run Luau's static constructors. The script manager now checks and initializes the allocator's size classes before creating a VM. The console log `vise ticks/code 0 0x23 0` confirms manager initialization, not script execution.
-
-Honest status: a research and development build. No release, no fully working mod yet. Binaries, dumps, private configuration, databases, personal test data and external SDKs are deliberately absent; network addresses in the source are examples.
-
-## The rules we build by
-
-- **The console is the instrument.** A change counts when a console log or measurement says so.
-- **Stage codes on every risky path.** The loader samples stage codes. The last observed code narrows the search but cannot identify the cause alone.
-- **Explicit initialisation.** The menu has no C runtime startup: nothing may depend on static constructors.
-- **Deterministic builds.** Fixed `SOURCE_DATE_EPOCH`, pinned `MENU_SHA`/`LOADER_SHA`, blobcheck on every rebuild.
-- **CI for everything that can run without the console.** GitHub Actions runs host tests, sanitizers, native-table validation and the cross-build.
-
-## Verification roadmap
-
-- **Passed offline:** the [host fixture](tools/romp/vise-luau/BUILD.md#build-en-uitkomst) passed 136 checks in both normal and ASan/UBSan runs. [Native DB CI run 50879896020](https://github.com/meneerkrabs/Vicewave/actions/runs/50879896020) verified the snapshot, regenerated the tables and tested the generators. Neither proves script execution on PS5.
-- **Before boot:** use build-time guards to catch new constructor dependencies and stack growth. Pair host sanitizers with fuzzing of the bytecode input checks.
-- **On PS5:** turn the arena and Luau readiness checks into a boot self-check that stops script startup on failure. Keep crash breadcrumbs around each phase and verify the script's effect, not just the last code. See the [engineering checklist](docs/ENGINEERING-CHECKLIST.md).
-
-## Provenance
-
-Based on [bizkut/OpenLeonidaLoader](https://github.com/bizkut/OpenLeonidaLoader) at `b546503`; the original Leonida loader is by AlexZero. Vicewave carries extensive local changes: the bridge, the VISE/Luau integration, the native-table tooling, the build chain and the measurement workflow.
+Vicewave was previously called OpenLeonida. It builds on
+[bizkut/OpenLeonidaLoader](https://github.com/bizkut/OpenLeonidaLoader/commit/b546503a7e4e0354bcf2e8ef01a396cc14e036a3)
+at `b546503`. AlexZero wrote the original Leonida loader.
