@@ -13,6 +13,18 @@
 #include "ipl_menu.h"
 #include "weapon_menu.h"
 #include "world_rest_menu.h"
+#include "bodyguard_extra.h"
+#include "camera_menu.h"
+#include "particles_menu.h"
+#include "self_effects.h"
+#include "settings.h"
+#include "settings_hotkeys_menu.h"
+#include "spooner_browser.h"
+#include "spooner_effects.h"
+#include "spooner_trailer.h"
+#include "vehsub_parts.h"
+#include "vehx_menu.h"
+#include "wanted_menu.h"
 
 static unsigned scripts, refresh_pending, event;
 
@@ -110,6 +122,7 @@ int mdsl_item(int page, int row, MenuItem *out)
     *out = (MenuItem){.type = MENU_ITEM_BROWSE, .label = r.key};
     if (!md_visible(&r, environment())) { out->label = "(unavailable)"; return 1; }
     if (!r.op) return 1;
+    if ((r.op == MD_OWNER_ACTION || r.op == MD_OWNER_LINK) && !mdsl_resolve(&r)) return 1;
     if (stateful(r.op)) {
         MenuItem bound;
         if (control(&r, &bound)) *out = bound;
@@ -156,6 +169,54 @@ static int edit_control(void *ctx, const md_row *r)
         ++g_valRev;
     }
     return 1;
+}
+
+/* Do not overwrite another pending request with a new one-shot command. */
+static int post(int32_t *slot, int32_t value)
+{
+    int32_t empty = 0;
+    return __atomic_compare_exchange_n(slot, &empty, value, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+}
+
+/* Do not change g_page to impersonate an owner or recurse into run_action.
+ * Delegate navigation with the virtual parent so Back returns to this row. */
+static int owner_request(void *ctx, const md_row *r)
+{
+    Request *q = ctx;
+    const mdsl_binding *b = mdsl_resolve(r);
+    if (!b) return 0;
+    int page = b->owner, arg = b->arg;
+    uint8_t action = b->action;
+    switch (b->adapter) {
+    case MD_BIND_LINK: {
+        MenuItem link = {.type = 1, .page = b->target, .arg = arg, .label = r->key};
+        return (unsigned)g_depth < 8 && pad_enter(&link, q->page, q->row);
+    }
+    case MD_BIND_SELF: return self_effects_request(page, action, arg);
+    case MD_BIND_GUARD: return bodyguard_effects_post(page, action, arg);
+    case MD_BIND_EXTRA: return bodyguard_extra_post(page, action, arg);
+    case MD_BIND_CAMERA: return camera_menu_action(page, action, arg);
+    case MD_BIND_PARTICLES: return particles_menu_action(page, action, arg);
+    case MD_BIND_REMOVE: return spooner_effects_action(page, action, arg);
+    case MD_BIND_TYPE_OBJECT: return spooner_browser_action(page, action, arg);
+    case MD_BIND_TRAILER: return spooner_trailer_action(page, action, arg);
+    case MD_BIND_WANTED: return wanted_menu_action(page, action, arg);
+    case MD_BIND_VEHX: return vehx_menu_action(page, action, arg);
+    case MD_BIND_PARTS: return vehsub_parts_post(page, action, arg) > 0;
+    case MD_BIND_LAYOUT:
+        if (!settings_hotkeys_menu_action(page, action, arg)) return 0;
+        go(g_page, g_sel);
+        ++g_valRev;
+        ++g_rev;
+        return 1;
+    case MD_BIND_SETTINGS: return action == 200 ? settings_save() : action == 201 && settings_load();
+    case MD_BIND_CLOCK: return post(&g_tmReq, arg);
+    case MD_BIND_CLEAR_FX: return post(&g_fxReq, 1);
+    case MD_BIND_WASH: return post(&g_vWash, 1);
+    case MD_BIND_DELETE_LAST: return post(&g_vsDelete, 1);
+    case MD_BIND_SAVE_POSITION: return post(&g_tpReq, 6);
+    default: return 0;
+    }
 }
 
 /* Same request words as pad.c. Only existing consumers run game effects. */
@@ -208,7 +269,7 @@ static int dispatch(int page, int row, enum operation mode, int value)
         [MD_CHOICE] = edit_control, [MD_SET_STAT] = edit_control, [MD_TELEPORT] = command,
         [MD_SPAWN] = command, [MD_GIVE_WEAPON] = command, [MD_NATIVE_CALL] = command,
         [MD_RUN_SCRIPT] = command, [MD_WEATHER] = command, [MD_NOTIFY] = command,
-        [MD_INTERIOR] = command
+        [MD_INTERIOR] = command, [MD_OWNER_ACTION] = owner_request, [MD_OWNER_LINK] = owner_request
     }};
     const md_menu *view = mdsl_view();
     unsigned index = (unsigned)page - MDSL_BASE;

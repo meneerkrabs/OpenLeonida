@@ -44,6 +44,8 @@ def action(op, *args):
 # Reviewed menus with a target different from the displayed label.
 LINKS = {
     ("Main Menu", "Settings Menu"): "Settings",
+    ("World Menu", "Sky & Physics"): "World & sky",
+    ("Garage Menu", "Old garage slots"): "Garage slot",
     ("World Menu", "Chaos & Zombies"): "Chaos & zombies",
     ("Vehicle Menu", "Extras"): "Vehicle / Extras",
     ("Object Spooner Menu", "Extras"): "Spooner / Extras",
@@ -105,8 +107,15 @@ def describe(pair, matches, pages, reviewed):
         return action("needs_new_action"), "ambiguous" if matches else "no table match"
     table, row = matches[0]
     kind = row.get("type", "0")
+    route = pack.OWNERS.get(pair)
+    arg = row.get("arg", "0")
     if kind == "0":
+        if route == ("owner_action", table, row.get("action"), arg) and row.get("page", "0") == "0":
+            return action("owner_action"), table
         return command(pair, table, row), table
+    if (kind == "1" and route == ("owner_link", table, row.get("page"), arg)
+            and row.get("action", "0") == "0"):
+        return action("owner_link"), table
     if kind == "1" and target in pages and row.get("arg", "0") == "0":
         return action("submenu", target), table
     if kind in ("2", "3", "4"):

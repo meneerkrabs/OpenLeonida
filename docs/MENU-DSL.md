@@ -42,6 +42,8 @@ owner, not inventory changes in the game.
 | Primitive | Menu destination and limitations |
 |---|---|
 | `submenu` | One `go` step on the existing eight-entry back stack. |
+| `owner_link` | One guarded `pad_enter` to an existing static or dynamic page, retaining the virtual parent and selection. No direct file selection. |
+| `owner_action` | One reviewed menu command via its own request API, not global `run_action`. The clock, FX, wash, vehicle deletion and position requests refuse a busy slot. |
 | `toggle`, `slider`, `choice` | Unique exact `get_item` match on a reviewed source page; `change` for pad input or checked `menu_set`. Missing state, ambiguous matches, patch pages and controls with a secondary action are read-only. |
 | `teleport` | `g_tpReq`: waypoint, objective, saved **position** (not an XML filename), forward, up, space. |
 | `spawn` | `consumables_effects_action` for inventory only, using the live amount and hand. |
@@ -52,12 +54,41 @@ owner, not inventory changes in the game.
 | `weather`, `notify` | `kWeather` → `g_wxReq`; notification kind → `g_nfReq`. |
 | `interior` | `ipl_menu_action` / `world_rest_menu_action` record requests; effects are still stubs. |
 
+Both owner operations have **zero operands**. The [compiled routes](../LeonidaMenu/src/mdsl_routes.inc)
+are shared with the packer. Generation requires a unique source table match and
+checks the command or destination and argument against the reviewed record.
+At display and activation the runtime checks the exact page/key, opcode and
+one matching live `get_item` (type, action, destination and argument) on the
+specified owner. It does not retain temporary label buffers. For example,
+`Vehicle Menu / Repair vehicle` belongs to 123, not 37. Missing, duplicate or
+changed rows stay read-only. Link requests do not bypass `pad_enter` guards.
+Parent-dependent outfit links, patch pages and unbound selections are excluded.
+
 The loader samples `mdsl code/rows/source` from CTRL + `0x1b4/0x1b8/0x1bc`.
 `0x60` means loaded, `0x61` means rejected or timed out. Source 0 = unavailable,
 1 = embedded, 2 = file. An invalid override can thus report **0x61, 930, 1**.
 `mdsl seq/code/op` is a separate last-event word at `0x1c0` (16/8/8 bits):
 `0x62` stub, `0x63` accepted, `0x64` refused. Sampling may miss intermediate
 events. Neither channel overwrites VISE ticks, phase or heap statistics.
+
+### Console check after a separately authorized deployment
+
+Rebuild and verify **both** pinned ELFs with `bash tools/romp/vise-luau/build/build.sh`.
+Use that matched pair and initially leave the override absent. At startup expect
+`0x60 / 930 / 1`; to test a file, use the same build's `menu.bin`, restart and
+expect source 2. A previous full override containing old disabled opcodes will
+fail exact authorization and fall back (`0x61 / 930 / 1`). Wire v1 and IDs 0–13
+are unchanged; old decoders reject unknown opcodes. Do not mix builds.
+
+1. List virtual page 593 and locate `Nightclubs` (embedded row 3). Activate it
+   via `menu_run` or the pad. Check a fresh `0x63 / op 15`, page 13, the correct
+   category, then Back to the same virtual row. Do not activate a destination.
+2. On 527, **only with the grading controls at their defaults**, set Exposure
+   and Saturation to 20 and 65. Run `Reset defaults` (embedded row 8). Require
+   a new `0x63 / op 14` and, after a tick, read back 0 and 50. Restore the
+   controls manually on failure. [Check PostFX separately](MDSL-EFFECT.md);
+   an accepted event is not evidence of an effect. Restore any prior installation
+   and its matching override together.
 
 ## Reproduce and update
 
@@ -71,7 +102,7 @@ bash tests/menudsl/run.sh --db "$HOME/projects/openleonida-mcp/data/gta6_natives
 
 [Menu DSL CI](../.github/workflows/menudsl.yml) runs the first command and
 publishes `menu-dsl`: `menu.json`, `menu.bin`, `summary.json` and stack reports (`*.su`).
-The [integration fixture](../tests/menudsl/integrated.c) tests all 13 opcodes,
+The [integration fixture](../tests/menudsl/integrated.c) tests all 15 opcodes,
 malformed frames, authorization and fallback with recording pad/game boundaries.
 It also tests missing and multi-chunk files with the real C bridge, mailbox and
 file client under a temporary host root. This is not a console test.
@@ -113,19 +144,35 @@ picking the first match. For example `Weather Menu / Clouds` can be a choice or
 a preset; `Stats Menu / Max health` lacks the character identity. Both stay
 unresolved. `config` alone never implies a toggle.
 
-**656/930 (70.54%) classified; 274 `needs_new_action`.** The latter include
-70 without a table match, 8 ambiguous pairs and 196 without a supported
-mapping, including browse-only and external/dynamic destinations. The marker
-means “needs a mapping or new action type”, not 274 distinct new primitives.
-[Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
-a separate definition for **930/930** pairs in one run. For those 274 rows it
-emits 109 `menu_dispatch` descriptors, 11 `run_lua_script` descriptors and 154
-disabled `unresolved` descriptors with reasons. These are offline fallbacks,
-**not** additional MDSL v1 opcodes or native permissions. The wire marker
-remains disabled; the installed runtime does not load the sidecar.
+**750/930 (80.65%) classified; 180 `needs_new_action`.** The previous
+656/930 (70.54%) descriptors are unchanged. The regression test demotes only
+the 94 reviewed additions and checks the entire old v1 binary by SHA-256.
 
-The inferred graph reaches 89 pages (864 rows) from page zero ignoring visibility;
-`summary.json` names the other 12. They remain addressable by index. The counts
+| Original unclassified evidence (exact page/key) | Before | Promoted | Still disabled |
+|---|---:|---|---:|
+| Unique command (`type 0`) | 146 | 59 `owner_action` | 87 |
+| No source table match | 70 | 2 reviewed `submenu` links | 68 |
+| External or parameterized navigation (`type 1`) | 47 | 33 `owner_link` | 14 |
+| Conflicting candidates | 8 | none | 8 |
+| Explicit browse-only | 3 | none | 3 |
+
+These groups use `generate.controls()` on the unresolved pairs at `8e6f03a`.
+None had a **unique** type 2, 3 or 4 row.
+Among the 70 unmatched, Portgen suggested 11 sliders, 3 toggles and 2 choices;
+these are hints, not state owners or validated bounds. Other gaps include
+16 animation catalogue/status rows and XML entries needing a live selection.
+The two reviewed links are `Sky & Physics` → `World & sky` and `Old garage
+slots` → `Garage slot`. The marker means “needs a mapping or new action type”,
+not 180 distinct new primitives.
+
+[Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
+a separate definition for **930/930** pairs in one run. For the remaining 180
+it emits 27 `menu_dispatch`, one `run_lua_script` and 152 disabled `unresolved`
+descriptors with reasons. These are offline fallbacks, **not** additional MDSL
+permissions. The installed runtime does not load the sidecar.
+
+The inferred graph reaches 91 pages (877 rows) from page zero ignoring visibility;
+`summary.json` names the other 10. They remain addressable by index. The counts
 below describe **descriptor shapes**, not the [static parity gate](PARITY-CI.md)
 or verified effects. The 419 state descriptors are not a
 count of bound, writable controls. Binding depends on the live source rows.
@@ -162,8 +209,8 @@ Missing handlers and the explicit unresolved opcode always refuse dispatch.
 
 | ID | `action.op` | `args` in order | Rows |
 |---:|---|---|---:|
-| 0 | `needs_new_action` | none; disabled | 274 |
-| 1 | `submenu` | destination page name, compiled to a zero-based index | 94 |
+| 0 | `needs_new_action` | none; disabled | 180 |
+| 1 | `submenu` | destination page name, compiled to a zero-based index | 96 |
 | 2 | `toggle` | none; use the approved state binding | 219 |
 | 3 | `slider` | none; selected value comes from the host | 101 |
 | 4 | `choice` | none; selection comes from the host | 99 |
@@ -176,6 +223,8 @@ Missing handlers and the explicit unresolved opcode always refuse dispatch.
 | 11 | `weather` | preset index 0–13 | 13 |
 | 12 | `notify` | notification kind 1–10 | 10 |
 | 13 | `interior` | catalogue 0 (IPL, 0–11) or 1 (interior, 0–7), then item index; 255 unloads | 22 |
+| 14 | `owner_action` | none; compiled command and live owner required | 59 |
+| 15 | `owner_link` | none; compiled destination, category and live owner required | 33 |
 
 Only two native forms are admitted, in **both** the [packer](../tools/menudsl/pack.py)
 and the [decoder](../LeonidaMenu/src/menudsl.c). `0x04D21127C5AD3A60` is
@@ -200,10 +249,10 @@ row and argument offsets are **indices**, not byte offsets.
 | Header | `MDSL` (4 literal bytes), u16 format=1, pages, rows, word count; u32 total bytes | 16 |
 | Pages | u16 name offset, first row, row count | 606 |
 | Rows | u16 key offset, config offset (`0xffff` absent), first word; u8 op, when, word count, reserved=0 | 9,300 |
-| Words | u32 operands; native calls prepend the low then high u32 of the hash | 1,180 |
+| Words | u32 operands; native calls prepend the low then high u32 of the hash | 1,188 |
 | Strings | interned, NUL-terminated keys and identifiers | 18,006 |
 
-The **29,108-byte** file is borrowed in place. Hard caps: **64 KiB** per blob,
+The **29,116-byte** file is borrowed in place. Hard caps: **64 KiB** per blob,
 256 nonempty pages, 2,048 rows, four scalar arguments plus an optional hash.
 There is no heap, CRT initialization, recursive traversal, VLA or input-sized
 stack buffer. On arm64 macOS with Apple Clang 21 `-O2 -ffreestanding`, the view

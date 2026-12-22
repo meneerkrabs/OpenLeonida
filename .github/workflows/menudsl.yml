@@ -24,6 +24,9 @@ on:
       - 'tools/romp/vise-luau/menu-link/src-vise/vise_glue.c'
       - 'LeonidaMenu/src/world_rest_menu.h'
       - 'LeonidaMenu/src/camera_menu.c'
+      - 'LeonidaMenu/src/camera_effects.*'
+      - 'LeonidaMenu/tests/camera_host.c'
+      - 'LeonidaMenu/tests/fx_host_stub.c'
       - 'tools/menudsl/**'
       - 'tests/menudsl/**'
   pull_request:

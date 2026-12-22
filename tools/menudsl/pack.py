@@ -1,12 +1,13 @@
 """MDSL v1: little-endian records, scalar operands, external translations."""
 from contextlib import closing
 from pathlib import Path
+import re
 import sqlite3
 import struct
 
 OPS = ("needs_new_action", "submenu", "toggle", "slider", "choice", "teleport",
        "spawn", "set_stat", "give_weapon", "native_call", "run_script", "weather",
-       "notify", "interior")
+       "notify", "interior", "owner_action", "owner_link")
 WHEN = ("always", "on_foot", "in_vehicle", "scripts_enabled")
 # Inclusive bounds for single-argument primitives.
 RANGES = {"teleport": (0, 5), "spawn": (0, 75), "set_stat": (0, 0), "give_weapon": (0, 1),
@@ -16,6 +17,27 @@ CLEAR = "0xECE1B51627A201A3"
 NATIVES = {CLOCK: ("CLOCK", "SET_CLOCK_TIME", 4), CLEAR: ("MISC", "CLEAR_WEATHER_TYPE_PERSIST", 0)}
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 65536
+
+
+def owner_routes():
+    """Share the compiled, reviewed identities. C resolves symbolic constants."""
+    routes = {}
+    path = ROOT / "LeonidaMenu/src/mdsl_routes.inc"
+    for line in path.read_text(encoding="ascii").splitlines():
+        if not line or line.startswith(("/*", " *")):
+            continue
+        match = re.fullmatch(r'MD_(ACTION|LINK)\((\w+), "([^"\\]+)", "([^"\\]+)", '
+                             r'\d+, (\w+), (\w+)(, \w+)?\)', line)
+        if not match or (match[1] == "ACTION") != bool(match[7]):
+            raise ValueError(f"unexpected owner route: {line}")
+        kind, table, page, key, code, arg, _ = match.groups()
+        if (page, key) in routes:
+            raise ValueError(f"duplicate owner route: {line}")
+        routes[page, key] = ("owner_" + kind.lower(), table, code, arg)
+    return routes
+
+
+OWNERS = owner_routes()
 
 
 def native_index(db):
@@ -112,6 +134,10 @@ def encode(menu, db=None):
             seen.add(key)
             config = intern(row["config"]) if "config" in row else 0xffff
             action, when = row["action"], row["when"]
+            if action["op"] in ("owner_action", "owner_link"):
+                route = OWNERS.get((page["name"], row["key"]))
+                if not route or route[0] != action["op"]:
+                    raise ValueError("unapproved owner route")
             argv = operands(action, when, pages, natives)
             rows.extend(struct.pack("<HHHBBBB", key, config, len(words) // 4, OPS.index(action["op"]),
                                     WHEN.index(when), len(argv), 0))

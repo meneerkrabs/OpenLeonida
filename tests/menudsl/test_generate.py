@@ -1,5 +1,6 @@
 """The parity input is a set of placed page/key pairs, not a menu tree."""
 import copy
+import hashlib
 import json
 import sqlite3
 import struct
@@ -48,6 +49,8 @@ class Generation(unittest.TestCase):
             ("Self Menu", "Hunger & thirst"): ("submenu", ["Hunger & thirst"]),
             ("World Menu", "Chaos & Zombies"): ("submenu", ["Chaos & zombies"]),
             ("World Menu", "Clear area"): ("submenu", ["Clear area"]),
+            ("World Menu", "Sky & Physics"): ("submenu", ["World & sky"]),
+            ("Garage Menu", "Old garage slots"): ("submenu", ["Garage slot"]),
             ("World Menu", "Blackout"): ("choice", []),
             ("Misc Menu", "Mission Replay"): ("submenu", ["Mission Replay"]),
             ("View & Camera", "Post Effects Camera Menu"): ("submenu", ["Post Effects Camera Menu"]),
@@ -67,6 +70,54 @@ class Generation(unittest.TestCase):
         self.assertEqual(self.rows["Lua/Luau Plugins Menu", "Start script"]["when"], "scripts_enabled")
         self.assertGreater(sum(r["action"]["op"] != "needs_new_action" for r in self.rows.values()),
                            len(self.rows) / 2)
+
+    def test_previous_wire_image_except_promotions(self):
+        # Downgrading just the reviewed promotions must reproduce the complete
+        # old file: IDs, operands, predicates, config, labels and order included.
+        previous = copy.deepcopy(self.menu)
+        promoted = set(pack.OWNERS) | {("World Menu", "Sky & Physics"), ("Garage Menu", "Old garage slots")}
+        self.assertEqual(len(promoted), 94)
+        for page in previous["pages"]:
+            for row in page["rows"]:
+                pair = page["name"], row["key"]
+                if pair in promoted:
+                    self.assertEqual(row["action"]["op"], pack.OWNERS.get(pair, ("submenu",))[0])
+                    row["action"] = generate.action("needs_new_action")
+                    promoted.remove(pair)
+        self.assertFalse(promoted)
+        self.assertEqual(hashlib.sha256(pack.encode(previous)).hexdigest(),
+                         "d79f215c48acafb1310992b23d1cc9688e830741e030f0125935c29ffe0bad8a")
+
+    def test_owner_actions(self):
+        pair = ("Effects Menu", "Reset defaults")
+        self.assertEqual(self.rows[pair]["action"], generate.action("owner_action"))
+        self.assertEqual(self.rows["Vehicle Menu", "Repair vehicle"]["action"],
+                         generate.action("owner_action"))
+        self.assertEqual(self.rows["Mission Replay", "Restore"]["action"],
+                         generate.action("needs_new_action"))
+        for table, code in [("kCameraGrading", "59"), ("kCameraView", "69")]:
+            altered = [(table, {"type": "0", "action": code})]
+            self.assertEqual(generate.describe(pair, altered, {}, False)[0],
+                             generate.action("needs_new_action"))
+        with self.assertRaises(ValueError):
+            pack.operands(generate.action("owner_action", 69), "always", {}, {})
+
+    def test_owner_links(self):
+        pair = ("Teleport Menu", "Nightclubs")
+        self.assertEqual(self.rows[pair]["action"], generate.action("owner_link"))
+        self.assertEqual(self.rows["Vehicle Menu", "Handling"]["action"], generate.action("owner_link"))
+        self.assertEqual(self.rows["Outfit slot", "Ready outfits"]["action"],
+                         generate.action("needs_new_action"))  # static-parent guard
+        for target, arg in [("13", "0"), ("12", "1")]:
+            altered = [("kTeleport", {"type": "1", "page": target, "arg": arg})]
+            self.assertEqual(generate.describe(pair, altered, {}, False)[0],
+                             generate.action("needs_new_action"))
+        with self.assertRaises(ValueError):
+            pack.operands(generate.action("owner_link", 13), "always", {}, {})
+        for op in ("owner_link", "owner_action"):
+            with self.assertRaisesRegex(ValueError, "unapproved owner"):
+                pack.encode(dict(schema=1, version="test", pages=[dict(name="Untrusted", rows=[
+                    dict(key="Nightclubs", when="always", action=generate.action(op))])]))
 
     def test_native_descriptors(self):
         self.assertEqual(self.rows["Time Menu", "Sunset 19:00"]["action"],

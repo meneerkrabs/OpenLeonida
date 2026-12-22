@@ -148,9 +148,10 @@ The version numbers below refer to **Leonida menus used for comparison**,
 not Vicewave releases. The two lists cover different work. Don't add them up.
 
 - **v0.7.1:** The [menu definition format (MDSL)](docs/MENU-DSL.md) recognizes
-  656 of 930 entries. The other 274 are disabled in the MDSL menu.
+  750 of 930 entries. The other 180 are disabled in the MDSL menu. Recognized
+  entries still require a matching live handler.
   A separate [offline tool](docs/PORTING-PIPELINE.md) describes alternatives
-  for some of those 274, but **154 remain unresolved** even there. The console
+  for some of those 180, but **152 remain unresolved** even there. The console
   doesn't load those alternatives.
 - **v0.6:** The [worklist](tests/data/v06_rows.csv) tracks 269 entries.
   Developers have ported 69 for testing on a computer. **200 remain blocked**.

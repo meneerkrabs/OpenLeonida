@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools/portgen"
@@ -32,6 +33,17 @@ class DefinitionTest(unittest.TestCase):
         self.assertTrue((self.folder / "definition.json").is_file())
         self.rows = {pair(row): row for row in load(self.folder / "definition.json")["rows"]}
 
+    def without_owners(self):
+        # Exercise the original fallback adapters and recipes even when this
+        # release has a compiled binding. Keep them out of the shipped sidecar.
+        sys.path.insert(0, str(TOOLS))
+        self.addCleanup(sys.path.remove, str(TOOLS))
+        import portgen
+        dest = self.out / "fallback"
+        with patch.dict(portgen.definition.pack.OWNERS, clear=True):
+            portgen.definition.emit(dest, load(REF), portgen.parity.inventory(ROOT))
+        return dest, {pair(r): r for r in load(dest / "definition.json")["rows"]}
+
     def test_exact_release_even_without_delta(self):
         old = self.out / "old.json"
         old.write_text(REF.read_text().replace('"v0.7.1"', '"v0.7.0"'))
@@ -43,13 +55,16 @@ class DefinitionTest(unittest.TestCase):
         self.assertEqual([pair(x) for x in load(self.folder / "cases.json")], sorted(expected))
         report = load(self.folder / "coverage.json")
         self.assertEqual(report["rows"], 930)
-        self.assertEqual(report["kinds"]["mdsl"], 656)
+        self.assertEqual(report["kinds"]["mdsl"], 750)
+        self.assertEqual(report["mdsl"]["owner_action"], 59)
+        self.assertEqual(report["mdsl"]["owner_link"], 33)
         self.assertEqual(report["mdsl"]["native_call"], 8)
         self.assertEqual(sum(report["kinds"].values()), 930)
-        self.assertEqual(len(report["unreachable"]), 12)
+        self.assertEqual(len(report["unreachable"]), 10)
         self.assertEqual(self.rows["Settings", "Saved settings"]["action"]["mode"], "display")
         self.assertEqual(self.rows["Saved locations", "Save current position"]["action"]["action"], 206)
-        self.assertEqual(self.rows["Teleport Menu", "Save current position"]["action"]["action"], 6)
+        self.assertEqual(self.rows["Teleport Menu", "Save current position"]["action"],
+                         {"op": "owner_action", "args": []})
         for p, code in [(("Weather Menu", "Clouds"), "ambiguous"),
                         (("Mission Replay", "Chapter 1"), "blocked"),
                         (("Weapon Menu", "Give as pickup"), "new_action_type")]:
@@ -61,6 +76,7 @@ class DefinitionTest(unittest.TestCase):
 
     def test_scoped_dynamic_dispatch_and_macro_arguments(self):
         self.generate()
+        _, fallback = self.without_owners()
         for page, key, src, op, arg in [
                 ("Garage slot", "Clear this slot", 186, 51, 4),
                 ("Garage slot", "Save current car here", 186, 51, 2),
@@ -71,7 +87,9 @@ class DefinitionTest(unittest.TestCase):
                 ("Player Model Menu", "Back to my character", 136, 50, 2),
                 ("View & Camera", "Reset FOV", 98, 59, 0)]:
             with self.subTest(page=page, key=key):
-                a = self.rows[page, key]["action"]
+                a = fallback[page, key]["action"]
+                expected = "menu_dispatch" if page in ("Garage slot", "Player Model Menu") else "owner_action"
+                self.assertEqual(self.rows[page, key]["action"]["op"], expected)
                 self.assertEqual(a["op"], "menu_dispatch")
                 self.assertEqual((a["source"], a["action"], a["arg"]), (src, op, arg))
         binary = self.out / "dispatch"
@@ -81,7 +99,11 @@ class DefinitionTest(unittest.TestCase):
 
     def test_hash_recipes_are_scoped_and_disabled_on_missing_metadata(self):
         self.generate()
-        recipes = {p: r for p, r in self.rows.items() if r["kind"] == "run_lua_script"}
+        dest, fallback = self.without_owners()
+        recipes = {p: r for p, r in fallback.items() if r["kind"] == "run_lua_script"}
+        self.assertEqual(len(recipes), 11)
+        self.assertEqual([p for p, r in self.rows.items() if r["kind"] == "run_lua_script"],
+                         [("Vehicle Menu", "Fix engine")])
         self.assertIn(("Vehicle Menu", "Fix engine"), recipes)
         self.assertIn(("Body, look, sound", "Clear blood"), recipes)
         self.assertIn(("Wanted Level Menu", "Clear wanted level"), recipes)
@@ -90,7 +112,11 @@ class DefinitionTest(unittest.TestCase):
             with self.subTest(pair=p):
                 self.assertEqual(row["when"], "scripts_enabled")
                 a = row["action"]
-                code = (self.folder / a["source"]).read_text()
+                if p == ("Vehicle Menu", "Fix engine"):
+                    self.assertEqual(self.rows[p], row)
+                else:
+                    self.assertEqual(self.rows[p]["action"], {"op": "owner_action", "args": []})
+                code = (dest / a["source"]).read_text()
                 self.assertIn("vise.native.available()", code)
                 self.assertEqual(code.count("vise.native.call("), len(a["calls"]))
                 for call in a["calls"]:
@@ -158,13 +184,13 @@ class DefinitionTest(unittest.TestCase):
         definition = portgen.definition
         ref = load(REF)
         pages = definition.mdsl.classify(ref)["pages"]
-        source = self.folder / "scripts/wash.luau"
+        source = self.folder / "scripts/fix.luau"
         original = source.read_bytes()
         source.unlink()
         with self.assertRaises((ValueError, FileNotFoundError)):
             definition.verify(self.folder, ref, pages)
         source.write_bytes(original)
-        row = self.rows["Towing", "Tow hook"]
+        row = self.rows["Garage slot", "Clear this slot"]
         row["action"]["index"] = 0
         rows = list(self.rows.values())
         (self.folder / "definition.json").write_text(json.dumps(dict(schema=1, version=ref["version"], rows=rows)))
@@ -185,7 +211,7 @@ class DefinitionTest(unittest.TestCase):
         self.assertEqual(self.rows["Radio Menu", "Volume (%)"]["config"], "radioVolume")
         self.assertEqual(self.rows["Hunger & thirst", "Show bars"]["action"]["requires"], "toggle")
         self.assertEqual(load(self.folder / "coverage.json")["kinds"],
-                         {"mdsl": 656, "menu_dispatch": 109, "run_lua_script": 11, "unresolved": 154})
+                         {"mdsl": 750, "menu_dispatch": 27, "run_lua_script": 1, "unresolved": 152})
 
     def test_existing_operation_is_reusable_not_a_label_lookup(self):
         sys.path.insert(0, str(TOOLS))
