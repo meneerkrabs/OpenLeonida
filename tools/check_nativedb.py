@@ -74,9 +74,16 @@ def audit(table, conflicts, handlers, report):
     if actual != handlers or len({int(a, 16) for a in actual.values()}) != len(actual):
         raise ValueError('PS5 handler mapping is not one-to-one or differs from native_handlers.tsv')
 
-    pending = {h for h, row in by_hash.items() if 'name_conflict[' in row['opmerkingen']}
+    proof = {(r['hash'], r['handler'], r['naam']) for r in report['bewijs']}
+    verified = {(h, r['ps5_handler'], r['naam']) for h, r in by_hash.items()
+                if r['verificatie'] == 'console-bewezen'}
+    if verified != proof or Counter(r['verificatie'] for r in table) != report['verificatie']:
+        raise ValueError('Table differs from console proof')
+    pending = {h for h, row in by_hash.items() if 'name_conflict[' in row['opmerkingen']
+               or 'name_decision[' in row['opmerkingen']}
     counts = Counter(dict.fromkeys(report['conflicten'], 0))
-    reasons = {'label': Counter(), 'open': Counter()}
+    reasons = {s: Counter() for s in ('label', 'priority', 'open')}
+    unresolved = []
     seen = set()
     for row in conflicts:
         kind, key = row['type'], row['sleutel']
@@ -86,11 +93,18 @@ def audit(table, conflicts, handlers, report):
         seen.add((kind, key))
         counts[kind] += 1
         if kind == 'hash_name_conflict':
-            required = {f'name_decision[{status}:{reason}]',
-                        'name_conflict[' + row['waarden'].replace(',', '|') + ']'}
-            if (key not in pending or status not in reasons or row['keuze'] != by_hash[key]['naam']
-                    or not required.issubset(by_hash[key]['opmerkingen'].split(';'))):
+            labels = dict(pair.split('=', 1) for pair in row['waarden'].split(','))
+            source = 'json' if reason in ('json_signature', 'json_namespace_context') else 'vise'
+            required = [f'name_decision[{status}:{reason}]',
+                        'name_conflict[' + row['waarden'].replace(',', '|') + ']']
+            if key not in pending or status not in reasons or row['keuze'] != labels.get(source):
+                raise ValueError(f'Inconsistent name conflict source: {key}')
+            tags = [t for t in by_hash[key]['opmerkingen'].split(';')
+                    if t.startswith(('name_conflict[', 'name_decision['))]
+            if row['keuze'] != by_hash[key]['naam'] or sorted(tags) != sorted(required):
                 raise ValueError(f'Inconsistent name conflict: {key}')
+            if status == 'open':
+                unresolved.append([key, row['keuze'], reason])
             pending.remove(key)
             reasons[status][reason] += 1
         elif kind in ('name_multi_hash', 'name_multi_handler'):
@@ -98,7 +112,8 @@ def audit(table, conflicts, handlers, report):
                 raise ValueError(f'Ambiguous alias conflict: {key}')
         elif kind != 'hash_namespace_conflict' or (status, reason) != ('open', 'namespace_disagreement'):
             raise ValueError(f'Unexpected conflict: {kind} {key}')
-    if pending or dict(counts) != report['conflicten'] or reasons != report['naamkeuzes']:
+    if (pending or dict(counts) != report['conflicten'] or reasons != report['naamkeuzes']
+            or unresolved != report['open_namen']):
         raise ValueError('Missing conflict or mismatched conflict totals')
 
 
@@ -107,18 +122,32 @@ def read_tsv(path):
         return list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
 
 
+def check_status(doc, report, digest):
+    for status, reasons in report['naamkeuzes'].items():
+        rows = [line for line in doc.splitlines() if line.startswith(f'| `{status}`:')]
+        if len(rows) != 1 or rows[0].split('|')[-2].strip() != str(sum(reasons.values())):
+            raise ValueError(f'native-table-status.md: stale or missing {status} total')
+    if f'Actuele tabel-SHA-256: `{digest}`' not in doc:
+        raise ValueError('native-table-status.md: stale or missing table checksum')
+
+
 def summary(report):
     gg, builds = report['gta6.gg'], report['builds']
     conflicts, decisions = report['conflicten'], report['naamkeuzes']
+    raw = report['overlap']['json&vise']
     return '\n'.join([
         f"- Native table: {report['unie']} hashes, {report['unie'] - report['zonder_handler']} PS5 handlers, "
         f"{report['zonder_handler']} unmapped, {report['verificatie']['console-bewezen']} console-backed.",
         f"- Native sources: gta6.gg {builds['gta6-json']} / VISE {builds['vise']}; "
         f"{gg['met_naam']} names in {gg['namespaces']} namespaces, {gg['naam_gelijk']} equal to table, "
         f"{gg['naam_anders']} different, {gg['namespace_anders']} namespace differences.",
+        f"- Native gta6.gg vs VISE: {raw['gelijk']} equal, {raw['anders']} different, "
+        f"{raw['namespace_verschilt']} raw namespace differences.",
         f"- Native conflicts: {sum(conflicts.values())} raw, {conflicts['hash_name_conflict']} name conflicts "
-        f"({sum(decisions['label'].values())} labels reconciled, {sum(decisions['open'].values())} open), "
+        f"({sum(decisions['label'].values())} labels reconciled, {sum(decisions['priority'].values())} by priority, "
+        f"{sum(decisions['open'].values())} open), "
         f"{conflicts['name_multi_hash']} multi-hash and {conflicts['name_multi_handler']} multi-handler aliases.",
+        '- Native open reasons: ' + ', '.join(f'{k}={v}' for k, v in sorted(decisions['open'].items())),
     ])
 
 
@@ -132,14 +161,19 @@ def check(work, sources, db):
         source = TOOLS / 'game' if filename == 'native_handlers.tsv' else sources
         raw = checked_source(filename, (source / filename).read_bytes(), expected)
         (inputs / filename).write_bytes(raw)
+    shutil.copy(TABLE / 'inputs/game_code_reviews.tsv', inputs)
     shutil.copy(TABLE / 'data/native_verification_evidence.tsv', data)
     shutil.copy(TABLE / 'build_table.py', work)
     subprocess.run([sys.executable, work / 'build_table.py'], check=True)
     handlers = check_snapshot(inputs, db)
     report = json.loads((data / 'native_table_report.json').read_bytes())
+    if report['review_sha256'] != sha256((inputs / 'game_code_reviews.tsv').read_bytes()).hexdigest():
+        raise ValueError('Game code review checksum mismatch')
     if report['sha256'] != hashes:
         raise ValueError('Reported native checksums differ from inputs/SHA256SUMS')
     audit(read_tsv(data / 'native_table.tsv'), read_tsv(data / 'conflicts.tsv'), handlers, report)
+    check_status((TOOLS.parent / 'docs/native-table-status.md').read_text(encoding='utf-8'), report,
+                 sha256((data / 'native_table.tsv').read_bytes()).hexdigest())
     subprocess.run(['diff', '-ru', TABLE / 'data', data], check=True)
     for sdk in ('sdk-integratie', 'sdk-plugin2'):
         root = TOOLS / 'romp' / sdk

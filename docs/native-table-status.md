@@ -1,19 +1,22 @@
 # Native-tabel: stand van zaken
 
-Stand: 22-12-2026. **31 van de 205 naamverschillen zijn als label herleid; 174 blijven inhoudelijk open.** De offline vergelijking levert geen nieuwe PS5-adressen of namen voor voorheen naamloze hashes op. Geen consolecontact. [B] = bestand of bestaande consolewaarneming, [A] = afleiding, [O] = open.
+Stand: 22-12-2026. **174 → 13 open naamkeuzes** sinds [PR #22](https://github.com/meneerkrabs/Vicewave/pull/22) (`031ff3a`). Van de 174 zijn er vier spellingvarianten en 157 beslissingen op bronprioriteit. Slechts drie weergavenamen veranderen. Alle 205 betwiste hashes blijven kandidaat. Geen consolecontact. [B] = bestand of bestaande consolewaarneming, [A] = afleiding, [O] = open.
 
 ## Voor en na
 
-| Onderdeel | 20-12 | 22-12 |
+| Onderdeel | PR #22 | Nu |
 |---|---:|---:|
+| `label`: spelling of overeenstemming | 31 | 35 |
+| `priority`: bronkeuze zonder overeenstemming | 0 | 157 |
+| `open`: inhoudelijk geen doorslag | 174 | 13 |
+| `hash_name_conflict` met expliciete beslissing en reden | 205 van 205 | 205 van 205 |
+| `name_multi_hash` / `name_multi_handler` | 17 / 16 | 17 / 16 |
+| Ruwe conflictregels | 238 | 238 |
 | Unieke 64-bit hashes | 6.831 | 6.831 |
 | Met PS5-handler uit `tools/game/native_handlers.tsv` | 6.649 | 6.649 (97,34%) |
 | Zonder PS5-handler, wel een naam | 182 | 182 |
 | Echte naam / placeholder | 6.829 / 2 | 6.829 / 2 |
 | Console-bewezen / kandidaat | 6 / 6.825 | 6 / 6.825 |
-| Ruwe conflictregels | 238 | 238 |
-| `hash_name_conflict` met expliciete beslissing en reden | 0 van 205 | 205 van 205 |
-| `name_multi_hash` / `name_multi_handler` | 17 / 16 | 17 / 16 |
 | Tegenstrijdige hash-adreskoppelingen | 0 | 0 |
 
 [B] Van de 6.643 kandidaten met handler hebben er twee alleen een placeholder: `0x3F800000FFFFFFFF` en `0xAAAAAAAAAAAAAAAB`. Ook die rijen zijn behouden. Het veld `joaat-hash` is de oorspronkelijke native-hash, niet een joaat van de naam. Koppel uitsluitend op de hash; `vise_rva` is een Xbox-RVA, geen PS5-adres.
@@ -25,31 +28,49 @@ Stand: 22-12-2026. **31 van de 205 naamverschillen zijn als label herleid; 174 b
 | Vergelijking op dezelfde hash | Beide benoemd | Zelfde kale naam | Andere kale naam |
 |---|---:|---:|---:|
 | gta6.gg tegenover VISE | 1.809 | 1.643 | 166 |
-| gta6.gg tegenover de gekozen tabelnaam | 1.809 | 1.643 | 166 |
+| gta6.gg tegenover de gekozen tabelnaam | 1.809 | 1.646 | 163 |
 | gta6.gg tegenover de handler-TSV | 81 | 63 | 18 |
 | VISE tegenover de handler-TSV | 111 | 71 | 40 |
 
-De 4.989 lege gta6.gg-namen tellen niet als tegenspraak. Bij de 1.809 namen in 52 namespaces komen 1.803 namespaces overeen en verschillen er zes: vier keer `INVENTORY` tegenover `ITEMDATABASE`, één keer `PLAYER` tegenover `LAW` en één keer `ENTITY` tegenover `PED`. Alle zes verschillen óók van naam. Ze staan dus niet nogmaals onder `hash_namespace_conflict`.
+De 4.989 lege gta6.gg-namen tellen niet als tegenspraak. Tussen gta6.gg en VISE komen bij de 1.809 namen in 52 namespaces 1.803 namespaces overeen en verschillen er zes: vier keer `INVENTORY` tegenover `ITEMDATABASE`, één keer `PLAYER` tegenover `LAW` en één keer `ENTITY` tegenover `PED`. Alle zes verschillen óók van naam. Ze staan dus niet nogmaals onder `hash_namespace_conflict`. Tegenover de gekozen tabel zijn het nu 1.804 gelijke namespaces en vijf verschillen. Dit meet de naamkeuze, geen betere brondekking.
 
 Van de 1.809 namen hebben er 1.791 een PS5-handler. Daarvan vullen 1.710 een TSV-placeholder in, maar die hashes hadden al een VISE-naam. Ten opzichte van VISE + TSV zijn er dus **0 extra hashes, 0 extra benoemde hashes en 0 extra PS5-handlers**. De overige 18 namen zonder handler zijn geen aanwijzing voor een adres. Zie het [gegenereerde rapport](../tools/romp/sdk-native-table/data/native_table_report.md) en de [JSON-tellingen](../tools/romp/sdk-native-table/data/native_table_report.json).
 
 ## Beslisregel voor de 205 hashes
 
-[A] Voor de **weergavenaam** heeft VISE voorrang: het profiel bevat de canonieke, van een namespace voorziene labels voor één GTA VI-build. gta6.gg is de tweede keus en vermeldt ook vergelijkingen met andere games als herkomst. De eigen TSV is leidend voor PS5-adressen, maar pas de derde naambron: 40 van zijn 111 labels wijken op dezelfde hash af van VISE.[1][2] Lege namen en hex-placeholders stemmen niet mee. Bij bestaand consolebewijs moeten hash, adres en gekozen naam blijven kloppen, anders faalt de bouw.
+[A] Koppel uitsluitend op hash. Negeer lege namen en hex-placeholders. Neem altijd een **volledige bronnaam inclusief namespace**, nooit een zelf samengestelde variant. De standaardvolgorde is VISE, gta6.gg, TSV. VISE vermeldt canonieke rage.tools-namen voor één GTA VI-build. De TSV is leidend voor PS5-adressen, maar 40 van zijn 111 labels wijken op dezelfde hash af van VISE. De VISE-RVA bevestigt geen naam. Bestaand consolebewijs is een harde controle: wijkt hash, handler of naam af, dan faalt de bouw. Geen van de zes bewijzen valt onder de 205 conflicten.
 
-De voorkeur is niet hetzelfde als een inhoudelijk oordeel. `build_table.py` vergelijkt eerst de kale naam zonder onderscheid naar hoofdletters. Voor de beoordeling mag alleen **één** voorloopunderscore weg; interne underscores en achtervoegsels blijven staan. Een verschil tussen bekende namespaces gaat altijd voor. Alle 205 hashes hebben een handler en blijven kandidaat.
+1. **Verschillende bekende namespaces gaan vóór spelling.** Gebruik de contextregel hieronder. Bij onvoldoende context blijft de keuze `open`.
+2. **Spelling en overeenstemming.** Vergelijk kale namen zonder hoofdletterverschil. Verwijder hoogstens één voorloopunderscore. Bij twee verschillende externe namen in dezelfde namespace mag daarna één letterlijk herhaalde `NAMESPACE_` vooraan weg, bijvoorbeeld `_DATABINDING_READ_DATA_BOOL` naast `_READ_DATA_BOOL`. Verwijder geen interne underscores of suffixen. Tegen een afwijkende TSV-naam geldt externe overeenstemming alleen met twee bekende gelijke namespaces en gelijke namen na de eerste stap.
+3. **Alleen TSV tegenover VISE.** Kies het buildprofiel. Zoek het kale TSV-label ook op andere hashes, zonder spellingcorrecties. Bij acht labels noemen beide externe bronnen dezelfde andere hash, bij twee alleen VISE. Voorbeeld: `HAS_MODEL_LOADED` hoort volgens beide bij `0x622A2E49ED7C4747`, niet bij `0x8D3BF9249A7145EE`. Voor die laatste hash blijft `STREAMING::_REQUEST_MODEL_ASYNC` de kandidaat. Bij 24 van de 25 ontbreekt de gta6.gg-naam, bij één de hele rij.
+4. **Twee inhoudelijk verschillende externe namen in dezelfde namespace.** Bij een wederzijdse verwisseling van de genormaliseerde namen op twee hashes is er geen winnaar. Anders krijgt het buildprofiel voorrang boven vergelijking met `RDR3`, handmatige herkomst of een onbekende basis. Dat is een keuze voor de naam, geen bevestiging van het gedrag. Een onbekende nieuwe basis krijgt geen automatische voorrang.
+5. **`game code` is geen bewijs voor een naam.** Zo hebben ook 3.589 naamloze gta6.gg-rijen deze basis. De [23 afzonderlijke beoordelingen](../tools/romp/sdk-native-table/inputs/game_code_reviews.tsv) binnen één namespace toetsen of een expliciet argument, uitvoerpointer of terugkeertype één label beter beschrijft. Bij twee benamingen voor hetzelfde concept behoudt VISE voorrang. Verschillende effecten die de signatuur niet onderscheidt, tegengestelde polariteit of strijdige retourgegevens blijven open. De drie overige `game code`-verschillen tussen de externe bronnen vallen al onder stap 1.
 
-| Status | Reden in `conflicts.tsv` | Aantal | Beoordeling |
-|---|---|---:|---|
-| `label` | `leading_underscore` | 18 | Alle bronnen geven na die ene spellingcorrectie dezelfde naam, zoals `MAKE_PED_RELOAD` en `_MAKE_PED_RELOAD`. |
-| `label` | `external_agreement` | 13 | VISE en gta6.gg komen in naam en namespace overeen tegen de TSV in: 12 letterlijk, één na normalisatie (`CHANGE_PED_STAMINA` tegenover TSV `SET_ENTITY_HEALTH`). |
-| `open` | `external_disagreement` | 143 | De externe namen verschillen inhoudelijk bij dezelfde namespace. |
-| `open` | `namespace_disagreement` | 6 | Zowel naam als namespace verschilt. |
-| `open` | `tsv_disagreement` | 25 | VISE en TSV spreken elkaar tegen; gta6.gg geeft 24 keer geen naam en mist één hash. |
+| Status | Reden in `conflicts.tsv` | Aantal |
+|---|---|---:|
+| `label` | `leading_underscore` / `external_agreement` / `namespace_prefix` | 18 / 13 / 4 |
+| `priority` | `tsv_alias_in_both` / `tsv_alias_in_vise` / `vise_over_tsv` | 8 / 2 / 15 |
+| `priority` | `vise_over_rdr3` / `vise_over_hand` / `vise_over_unattributed` | 95 / 2 / 17 |
+| `priority` | `vise_profile` / `vise_signature` / `json_signature` | 7 / 5 / 2 |
+| `priority` | `vise_namespace_context` / `json_namespace_context` | 3 / 1 |
+| `open` | `ambiguous_effect` / `ambiguous_polarity` / `return_mismatch` | 6 / 2 / 1 |
+| `open` | `swapped_alias` / `namespace_boundary` | 2 / 2 |
 
-[O] Bij de 149 inhoudelijke verschillen tussen externe bronnen noemt gta6.gg als basis `RDR3` (103), `game code` (26), `hand` (2) of niets (18). Dat veld bewijst niet welk label het gedrag beschrijft. Bij 10 van de 25 TSV-verschillen staat het TSV-label elders in VISE, bij acht daarvan ook in gta6.gg. Dat maakt het label verdacht, maar bevestigt de functie van de betwiste handler niet. Zo is `HAS_MODEL_LOADED` bij `0x70d2750` nog open.
+### Namespacecontext en drie gewijzigde namen
 
-De [ruwe conflicten](../tools/romp/sdk-native-table/data/conflicts.tsv) blijven controleerbaar. De eerste vier kolommen zijn identiek; `keuze`, `status` en `reden` zijn toegevoegd. De tabel herhaalt de beoordeling als `name_decision[status:reden]`. De 33 omgekeerde zoekconflicten (`ambiguous_source_alias`) blijven apart open, zonder keuze op naam. Die regels zijn geen 33 extra betwiste hashes. De twee voertuiglabels hieronder vallen onder `external_agreement`, maar het verschil in gedrag moet nog op de console worden gemeten.
+[A] Sorteer de 1.625 PS5-handlers waarvoor de **volledige** externe namen letterlijk gelijk zijn op adres. Neem het dichtstbijzijnde anker onder en boven het betwiste adres. Alleen als beide binnen `0x800` bytes liggen en dezelfde betwiste namespace aanwijzen, kies je de bron met die namespace. `ns_context` bewaart beide hashes, namespaces en afstanden in bytes. Als controle is elk anker zelf één keer weggelaten: de regel gaf 1.076 keer een keuze, waarvan 1.066 overeenkwamen met de weggelaten namespace. Dit is een aanwijzing voor groepering in deze build, geen garantie of methode om adressen toe te wijzen. Drie gevallen blijven zo bij `ITEMDATABASE`; één gaat naar `ENTITY`.
+
+| Hash | Nieuwe gta6.gg-naam | Doorslag |
+|---|---|---|
+| `0xD043456D3733248E` | `ENTITY::_IS_TRACKED_ENTITY_VISIBLE` | Beide ankers zijn `ENTITY` (−1.680 en +976 bytes), niet `PED`. |
+| `0x10FE878A519C8447` | `PLAYER::_SPECIAL_ABILITY_SET_DISABLED` | `BOOL disabled` drukt een schakelaar uit, anders dan `DEACTIVATE`. |
+| `0x60660F2A720A095E` | `VEHICLE::_GET_TRAIN_MODEL_FROM_TRAIN_CONFIG_BY_CAR_INDEX` | `trainCarIndex` benoemt de wagenindex en beperkt de invoer niet tot een boxcar. |
+
+### Wat open blijft
+
+[O] De [volledige lijst van 13 hashes](../tools/romp/sdk-native-table/data/native_table_report.md#alle-open-naamkeuzes) behoudt VISE uitsluitend voor weergave. Bij negen staan de concurrerende effecten en de ontbrekende aanwijzing per hash in de signatuurbeoordelingen. Twee hashes wisselen `RESERVE_AMBIENT_PEDS` en `RESERVE_AMBIENT_PEDS_TOTAL` om (`0x2570FD4B126A7D4C` en `0xE01E29BB0FF71F45`); beide noemen `void(int numPeds)`. De twee grensgevallen hebben verschillende ankers: `ITEMDATABASE` en `LOCALIZATION` bij `0xA827E8BD9BAD4E2C`, `PLAYER` en `LAW` bij `0xC6E004E4798B2EC7`.
+
+De eerste vier kolommen van de [238 ruwe conflictregels](../tools/romp/sdk-native-table/data/conflicts.tsv) blijven identiek. `keuze`, `status` en `reden` horen bij de tag `name_decision[status:reden]`. De 33 omgekeerde zoekconflicten (`ambiguous_source_alias`) blijven apart open zonder keuze op naam. Die zijn geen extra betwiste hashes. Alleen een gedragsmeting kan op de PS5 aantonen wat de handler werkelijk doet, bijvoorbeeld welke waarde de generators inschakelt, welk aantal wordt gereserveerd of welke ped op een stoel wordt gerapporteerd. De twee voertuiglabels hieronder blijven `external_agreement`.
 
 ## Reproductie en CI
 
@@ -64,9 +85,11 @@ python3 tools/romp/sdk-integratie/tests/generator_test.py
 python3 tools/romp/sdk-plugin2/tests/generator_test.py
 ```
 
-De controle toetst de builds, het volledige manifest en de SQLite-rijprojectie. Ze herbouwt in een tijdelijke map met [build_table.py](../tools/romp/sdk-native-table/build_table.py), weigert ongeldige of dubbele bronrijen en gedeelde adressen, vergelijkt **alle** PS5-paren met de TSV en koppelt de redenen en tellingen terug aan de tabel. De hele `data/`-map, beide SDK-kopieën en beide gegenereerde C-bestanden moeten bytegelijk zijn. GitHub toont de tellingen in de jobsamenvatting.
+De controle toetst de builds, het volledige manifest en de SQLite-rijprojectie. `inputs/game_code_reviews.tsv` is een beslisbestand, geen vierde bron. De bouw controleert de hash, beide labels, de basis, het aantal terugkeerwaarden, het retourtype en de exacte signatuur. Ontbrekende, dubbele, ongebruikte of verouderde beoordelingen falen. Het rapport bevat een aparte SHA-256 voor dit bestand.
 
-De tabel-SHA-256 ging van `accd37b1e66d8a154e0f08c89ef4680cbe7b276c26b1fa743dbc01426fa79db8` naar `f44cdb36859d4567d52a4b8517c01b9167e547d69dabb727537afe1cfbe0c9d6`. Alleen de opmerkingen bij 205 rijen veranderden. In de C-bestanden veranderde alleen de checksumregel; de oude uitzondering voor een checksum van vóór padsanering is vervallen.
+De CI herbouwt in een tijdelijke map met [build_table.py](../tools/romp/sdk-native-table/build_table.py), weigert ongeldige of dubbele bronrijen en gedeelde adressen, vergelijkt **alle** PS5-paren met de TSV en koppelt de redenen en tellingen terug aan de tabel. De hele `data/`-map, beide SDK-kopieën en beide gegenereerde C-bestanden moeten bytegelijk zijn. De actuele tellingen voor `label`, `priority` en `open` en de tabelchecksum in dit document moeten ook overeenkomen. GitHub toont de tellingen in de jobsamenvatting.
+
+Ten opzichte van `031ff3a` veranderden 174 opmerkingen en drie namen. Actuele tabel-SHA-256: `21ce32023bed023cd9ec460f1123e1fba3865120c38f29f559aa03cb928c3d2b`. In de C-bestanden veranderde alleen de checksumregel.
 
 ## Console-bewezen (6)
 
@@ -128,7 +151,7 @@ Naast de vijf raken 31 andere handlers met een inhoudelijk naamconflict (aliasse
 | `0x6f62a10` | 3 | `_0xF6BAC47309907DF6` | `ENTITY::SET_ENTITY_COLLISION` | kandidaat | fun_world2.h, map_loader.c, nearby_more.h |
 | `0x7197c60` | 2 | `_0x355B131B1FAD3E4E` | `VEHICLE::IS_VEHICLE_SEAT_FREE` | kandidaat | bodyguard_attack2.c, weapon_gunmodes.c |
 | `0x717a720` | 2 | `_SET_INVENTORY_ITEM_COUNT` | `WEAPON::SET_PED_AMMO_BY_TYPE` | kandidaat | consumables_effects.c, weapon_effects.c |
-| `0x70826a0` | 2 | `_0x10FE878A519C8447` | `PLAYER::_SPECIAL_ABILITY_DEACTIVATE` | kandidaat | menu_self.c, self_focus.c |
+| `0x70826a0` | 2 | `_0x10FE878A519C8447` | `PLAYER::_SPECIAL_ABILITY_SET_DISABLED` | kandidaat | menu_self.c, self_focus.c; eerder `PLAYER::_SPECIAL_ABILITY_DEACTIVATE` |
 
 ## Wat dit niet is
 

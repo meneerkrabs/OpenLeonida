@@ -3,6 +3,7 @@ import csv
 import json
 import random
 import re
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from hashlib import sha256
 from itertools import combinations
@@ -116,6 +117,7 @@ def read_inputs(report, inputs=IN):
     rev = defaultdict(set)
     tags = defaultdict(list)
     report['bronnen'] = {}
+    gg = {}
     for s, rows in [('tsv', tsv), ('json', j['rows']), ('vise', v['natives'])]:
         c = dict(rijen=len(rows), misvormd=0, echt=0, leeg=0, placeholder=0)
         examples = {}
@@ -136,6 +138,8 @@ def read_inputs(report, inputs=IN):
                 n = ''
             names[s][h] = n
             tags[h].extend(extra)
+            if s == 'json':
+                gg[h] = (lookup(j['basis'], row[9]), str(row[4]), row[7], row[8])
             if a:
                 addr[h].add(a)
                 rev[a].add(h)
@@ -144,7 +148,7 @@ def read_inputs(report, inputs=IN):
         c['naamloos'] = c['leeg'] + c['placeholder']
         c['voorbeelden'] = examples
         report['bronnen'][s] = c
-    return names, addr, rev, tags
+    return names, addr, rev, tags, gg
 
 
 CHECKS = [
@@ -291,21 +295,107 @@ def crosswalk(names, best):
                 tsv_placeholder_met_naam=sum(not tsv[h] for h in named & tsv.keys()))
 
 
-def name_decision(labels):
-    """Classify a raw disagreement. Even a settled label is not behaviour evidence."""
-    if len({ns(n).upper() for n in labels.values() if ns(n)}) > 1:
-        return 'open', 'namespace_disagreement'
-    normalized = {s: bare(n).removeprefix('_') for s, n in labels.items()}
-    if len(set(normalized.values())) == 1:
-        return 'label', 'leading_underscore'
-    if 'vise' in labels and 'json' in labels:
-        if normalized['vise'] == normalized['json'] and ns(labels['vise']) and ns(labels['json']):
-            return 'label', 'external_agreement'
-        return 'open', 'external_disagreement'
-    return 'open', 'tsv_disagreement'
+# Manual judgments are not another native source or console evidence.
+REVIEWS = {
+    'vise_profile': ('vise', 'priority'),
+    'vise_signature': ('vise', 'priority'),
+    'json_signature': ('json', 'priority'),
+    'ambiguous_effect': ('vise', 'open'),
+    'ambiguous_polarity': ('vise', 'open'),
+    'return_mismatch': ('vise', 'open'),
+}
 
 
-def find_conflicts(names, best, aliases, addr, rev, tags):
+def read_reviews(path, names, gg):
+    reviews = {}
+    with path.open(encoding='utf-8') as f:
+        reader = csv.reader(f, delimiter='\t', quoting=csv.QUOTE_NONE)
+        if next(reader, []) != 'hash vise json returns ret signature reden onderbouwing'.split():
+            raise ValueError('Bad game code review header')
+        for i, row in enumerate(reader, 2):
+            if len(row) != 8:
+                raise ValueError(f'Bad game code review row {i}')
+            h, vise, index, returns, ret, signature, reason, note = row
+            if (h in reviews or not note.strip() or reason not in REVIEWS
+                    or names['vise'].get(h) != vise or names['json'].get(h) != index
+                    or gg.get(h) != ('game code', returns, ret, signature)):
+                raise ValueError(f'Duplicate, invalid or stale game code review at {i}: {h}')
+            reviews[h] = reason
+    return reviews
+
+
+def normalized(name):
+    return ns(name).upper(), bare(name).removeprefix('_')
+
+
+def namespace_hint(h, addr, anchors, tags):
+    """Use only the closest fully agreed PS5 label on either side, never an Xbox RVA."""
+    if not addr[h]:
+        return ''
+    here = int(next(iter(addr[h])), 16)
+    i = bisect_left(anchors, (here,))
+    if not 0 < i < len(anchors):
+        return ''
+    left, right = anchors[i-1:i+1]
+    tags[h].append('ns_context[' + '|'.join(f'{k}={prefix}:{a-here:+d}'
+                                            for a, k, prefix in (left, right)) + ']')
+    if left[2] == right[2] and max(here-left[0], right[0]-here) <= 0x800:
+        return left[2]
+    return ''
+
+
+def name_decision(h, labels, aliases, external_pairs, basis, hint, reviews):
+    """Return source, decision strength and reason. Never infer a PS5 address."""
+    default = next(iter(labels))  # PRIORITY, including when evidence is inconclusive
+    if hint is not None:
+        if hint and set(labels) == {'vise', 'json'}:
+            for source, name in labels.items():
+                if ns(name).upper() == hint:
+                    return source, 'priority', source + '_namespace_context'
+        return default, 'open', 'namespace_boundary'
+    words = {s: normalized(n)[1] for s, n in labels.items()}
+    if len(set(words.values())) == 1:
+        return default, 'label', 'leading_underscore'
+    if 'vise' not in labels or not ns(labels['vise']):
+        return default, 'open', 'missing_profile'
+    if 'json' not in labels:
+        others = [sources for key, sources in aliases[bare(labels['tsv'])].items()
+                  if key != h and 'vise' in sources]
+        if any('json' in sources for sources in others):
+            return 'vise', 'priority', 'tsv_alias_in_both'
+        if others:
+            return 'vise', 'priority', 'tsv_alias_in_vise'
+        return 'vise', 'priority', 'vise_over_tsv'
+    if not ns(labels['json']):
+        return default, 'open', 'missing_namespace'
+    if words['vise'] == words['json']:
+        return 'vise', 'label', 'external_agreement'
+    if 'tsv' in labels:
+        return default, 'open', 'three_way_disagreement'
+    prefix = ns(labels['vise']).upper() + '_'
+    if words['vise'].removeprefix(prefix) == words['json'].removeprefix(prefix):
+        return 'vise', 'label', 'namespace_prefix'
+    if (normalized(labels['json']), normalized(labels['vise'])) in external_pairs:
+        return default, 'open', 'swapped_alias'
+    if basis == 'game code':
+        if h not in reviews:
+            raise ValueError(f'Missing game code review: {h}')
+        reason = reviews.pop(h)
+        return *REVIEWS[reason], reason
+    reasons = {'RDR3': 'vise_over_rdr3', 'hand': 'vise_over_hand', '': 'vise_over_unattributed'}
+    if basis in reasons:
+        return 'vise', 'priority', reasons[basis]
+    return default, 'open', 'unreviewed_basis'
+
+
+def find_conflicts(names, best, aliases, addr, rev, tags, gg=None, reviews=None):
+    """Finalize best in place, keeping all aliases for reverse lookups."""
+    gg = gg or {}
+    reviews = dict(reviews or {})
+    external_pairs = {(normalized(n), normalized(names['json'][h]))
+                      for h, n in names['vise'].items() if n and names['json'].get(h)}
+    anchors = sorted((int(a, 16), h, ns(n).upper()) for h, n in names['vise'].items()
+                     if ns(n) and n == names['json'].get(h) for a in addr[h])
     conflicts = {k: [] for k in TYPES}
 
     def add(kind, key, values, origin='handlers-tsv', choice='-', status='open', reason=None):
@@ -313,15 +403,19 @@ def find_conflicts(names, best, aliases, addr, rev, tags):
 
     for h in best:
         d = {s: names[s][h] for s in PRIORITY if names[s].get(h)}
+        prefixes = {s: ns(n) for s, n in d.items() if ns(n)}
+        different_ns = len({v.upper() for v in prefixes.values()}) > 1
         different = len(set(map(bare, d.values()))) > 1
         if different:
             vals = [s+'='+n for s,n in d.items()]
             tags[h].append('name_conflict['+'|'.join(vals)+']')
-            status, reason = name_decision(d)
+            basis = gg[h][0] if h in gg else ''
+            hint = namespace_hint(h, addr, anchors, tags) if different_ns else None
+            source, status, reason = name_decision(h, d, aliases, external_pairs, basis, hint, reviews)
+            best[h] = d[source]
             tags[h].append(f'name_decision[{status}:{reason}]')
             add('hash_name_conflict', h, vals, label(d), best[h], status, reason)
-        prefixes = {s: ns(n) for s,n in d.items() if ns(n)}
-        if len({v.upper() for v in prefixes.values()}) > 1:
+        if different_ns:
             vals = [s+'='+v for s,v in prefixes.items()]
             tags[h].append('ns_conflict['+'|'.join(vals)+']')
             if not different:
@@ -329,6 +423,8 @@ def find_conflicts(names, best, aliases, addr, rev, tags):
         if len(addr[h]) > 1:
             tags[h].append('multi_handler['+','.join(hexsort(addr[h]))+']')
             add('hash_multi_handler', h, hexsort(addr[h]))
+    if reviews:
+        raise ValueError(f'Unused game code reviews: {sorted(reviews)}')
     for a in hexsort(rev):
         hs = rev[a]
         if len(hs) > 1:
@@ -427,17 +523,23 @@ def markdown(r):
     lines.extend('- '+x for x in r['opvallend'])
     lines.extend(['', '## Conflicten', '',
                   'Alle echte namen uit de bronnen tellen mee voor omgekeerde zoekacties, inclusief afgewezen aliassen. '
-                  'De tabel kiest VISE, dan gta6-json, dan TSV. De tag dup_name geldt voor de gekozen naam. '
+                  'Standaard geldt VISE, dan gta6-json, dan TSV. De tag dup_name geldt voor de gekozen naam. '
                   'handler_multi_name vereist verschillende hashes. hash_namespace_conflict telt uitsluitend '
                   'gelijke kale namen met andere namespaces. Bij een afwijkende naam én namespace telt de hash '
                   'eenmaal onder hash_name_conflict. Alle gevallen staan in [conflicts.tsv](conflicts.tsv).', ''])
     table(['Type','Aantal'], r['conflicten'].items())
-    lines.extend(['Bij `hash_name_conflict` onderscheidt `label` alleen een voorloopunderscore of '
-                  'overeenstemming tussen de twee externe namen en namespaces na die normalisatie. '
-                  '`open` houdt het voorkeurslabel aan zonder inhoudelijke beslissing. Geen van beide '
-                  'is consolebewijs. Omgekeerde aliassen hebben geen unieke keuze.', ''])
+    lines.extend(['`label` is overeenstemming na spellingcontrole of tussen beide externe bronnen. '
+                  '`priority` kiest de sterkste naambron zonder overeenstemming. `open` behoudt het '
+                  'profiel als weergavenaam, niet als oordeel. Geen van de drie is consolebewijs. '
+                  'Omgekeerde aliassen hebben geen unieke keuze.', '',
+                  'Zie de [beslisregels](../../../../docs/native-table-status.md) en '
+                  '[signatuurbeoordelingen](../inputs/game_code_reviews.tsv) '
+                  f"(SHA-256 `{r['review_sha256']}`). Alleen `json_signature` en `json_namespace_context` "
+                  'geven gta6.gg voorrang op VISE.', ''])
     table(['Status', 'Reden', 'Hashes'], [(status, reason, count) for status, reasons in r['naamkeuzes'].items()
                                           for reason, count in reasons.items()])
+    lines.extend(['### Alle open naamkeuzes', ''])
+    table(['Hash', 'Weergavenaam', 'Reden'], r['open_namen'])
     for k, examples in r['voorbeelden'].items():
         if examples:
             lines.extend(['### '+k, ''])
@@ -503,13 +605,17 @@ def main():
         'De oorspronkelijke documenten worden bij een herbouw niet opnieuw ingelezen. '
         'Controleer bij wijzigingen elk citaat letterlijk op de vermelde regel en beoordeel het effect opnieuw.'
     )}
-    names, addr, rev, tags = read_inputs(r)
+    names, addr, rev, tags, gg = read_inputs(r)
+    review_file = IN / 'game_code_reviews.tsv'
+    reviews = read_reviews(review_file, names, gg)
+    r['review_sha256'] = sha256(review_file.read_bytes()).hexdigest()
     union = overlaps(names, r)
     best, aliases, sources = index_names(union, names, tags)
-    conflicts = find_conflicts(names, best, aliases, addr, rev, tags)
+    conflicts = find_conflicts(names, best, aliases, addr, rev, tags, gg, reviews)
+    r['open_namen'] = [[row[1], row[4], row[6]] for row in conflicts['hash_name_conflict'] if row[5] == 'open']
     r['gta6.gg'] = crosswalk(names, best)
     r['naamkeuzes'] = {status: Counter(row[6] for row in conflicts['hash_name_conflict'] if row[5] == status)
-                       for status in ('label', 'open')}
+                       for status in ('label', 'priority', 'open')}
     proof = evidence(best, addr, r)
     rows = table_rows(best, sources, addr, rev, tags, proof)
     r.update(rijen=len(rows), bron=Counter(x[3] for x in rows), verificatie=Counter(x[4] for x in rows),
