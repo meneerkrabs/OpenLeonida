@@ -5,6 +5,7 @@
 #include <string.h>
 #include "consumables_effects.h"
 #include "consumables_menu.h"
+#include "tables.h"
 
 typedef struct FxHostCall { uint64_t handler; int slots; uint64_t args[12]; } FxHostCall;
 extern FxHostCall fx_host_calls[256];
@@ -104,6 +105,63 @@ static void t_tables(void)
 	printf("\nkinds");
 	for (int i = 0; i < CONS_ITEM_COUNT; ++i) printf(" %d", cons_item_kind(kConsumableItems[i]));
 	printf("\n");
+}
+
+static int rejected;
+static void sound_hash(uint32_t hash) { CHECK(hash == 0x45021b6f); ++rejected; }
+static void select_row(int g_page, const MenuItem* item)
+{
+	switch (item->action) {
+#include "consumables_pad.inc"
+	default: CHECK(0);
+	}
+}
+
+static void t_rows(void)
+{
+	const MenuItem* tables[] = {kConsFood, kConsDrinks, kConsMedical, kConsOther};
+	const int sizes[] = {22, 37, 8, 9};
+	int index = 0;
+	for (int p = 0; p < 4; ++p) {
+		for (int n = 0; n < sizes[p]; ++n, ++index) {
+			fresh();
+			const MenuItem* row = &tables[p][n];
+			int page = kConsumables[3 + p].page;
+			CHECK(page == 80 + p && row->type == 0 && row->action == 61 && row->arg == index);
+			rejected = 0;
+			select_row(79, row);                  /* settings page cannot give items */
+			select_row(80 + (p + 1) % 4, row);    /* wrong category */
+			CHECK(rejected == 2 && !g_consReq);
+			g_consAmount = 10; g_consHand = 2;
+			select_row(page, row);
+			CHECK(rejected == 2 && g_consReq == 10 && !s_giveCount);
+			g_consAmount = 1; g_consHand = 0;
+			select_row(80, &kConsFood[0]);        /* cannot replace an accepted give */
+			CHECK(rejected == 3 && g_consReq == 10);
+			rule(N_CAN, 1); rule(N_START, 1); rule(N_ARM_GET, 0x42c80000);
+			rule(N_HAS, 1); rule(N_AMMO_ITEM, 0xabcdef01); g_ammoMax = 25;
+			ticks(1);
+			CHECK(!g_consReq && s_giveCount == 1 && s_gives[0].item == kConsumableItems[index]);
+			CHECK(s_gives[0].amount == 10 && s_gives[0].inventory == s_inventory);
+			ticks(10);
+			CHECK(g_seenUses == 0);
+			ticks(1);
+			if (index == 12 || index == 74 || (index >= 31 && index <= 36)) {
+				CHECK(!fx_host_count && g_consFx.status == CONS_FX_GIVEN); /* no prop claim */
+			} else if (index >= 66 && index <= 68) {
+				CHECK(g_consFx.status == CONS_FX_REFILLED);
+				CHECK(calls_to(index == 66 ? N_ARM_SET : N_SET_COUNT) == (index == 66 ? 6 : index == 67 ? 56 : 4));
+			} else {
+				CHECK(g_seenUses == 2 && calls_to(N_START) == 1 && g_consFx.status == CONS_FX_USE_STARTED);
+				CHECK(g_seenUse[1].item == kConsumableItems[index] && g_seenUse[1].hand == 2);
+			}
+			int count = fx_host_count;
+			ticks(30);
+			CHECK(s_giveCount == 1 && fx_host_count == count);
+			if (failures) { printf("arg %d\n", index); return; }
+		}
+	}
+	printf("tested %d\n", index);
 }
 
 static void t_rejects(void)
@@ -254,6 +312,46 @@ static void t_failures(void)
 	fx_host_player = keep;
 }
 
+static void t_guards(void)
+{
+	fresh();
+	g_consAmount = 11;
+	CHECK(!consumables_effects_action(80, 61, 0));
+	g_consAmount = 0;
+	CHECK(!consumables_effects_action(80, 61, 0));
+	g_consAmount = 1; g_consHand = -1;
+	CHECK(!consumables_effects_action(80, 61, 0));
+	g_consHand = 0; g_consSpawnTo = 2;
+	CHECK(!consumables_effects_action(80, 61, 0) && !g_consReq);
+	g_consSpawnTo = 0;
+	/* A refused give must not launch hand use or refill equipment. */
+	s_txn = s_invalid;
+	for (int p = 0; p < 4; ++p) {
+		int index = (int[]){17, 31, 66, 67}[p];
+		CHECK(consumables_effects_action(80 + p, 61, index));
+		ticks(15);
+		CHECK(g_consFx.status == CONS_FX_REFUSED && !fx_host_count && !fx_host_ok);
+	}
+	CHECK(s_giveCount == 4 && fx_host_fail == 4);
+
+	for (int change = 0; change < 3; ++change) {
+		fresh();
+		CHECK(consumables_effects_action(80, 61, 17));
+		ticks(1);
+		CHECK(!consumables_effects_action(81, 61, 22));
+		if (change == 0) ++fx_host_player.slot[0];
+		if (change == 1) ++fx_host_player.slot[1];
+		if (change == 2) ++s_inventory;
+		rule(N_BUSY, 1);
+		ticks(100);
+		CHECK(!fx_host_count && s_giveCount == 1 && g_consFx.status != CONS_FX_GIVEN);
+		fx_host_player = (FxEntity){{0x1111, 0x2222}};
+		CHECK(consumables_effects_action(80, 61, 12)); /* slot released */
+		ticks(1);
+		CHECK(g_consFx.status == CONS_FX_GIVEN);
+	}
+}
+
 static void t_inventory_only(void)
 {
 	fresh();
@@ -357,7 +455,7 @@ static void t_ammo(void)
 	CHECK(s_giveCount == 1 && s_gives[0].item == 0xbfd0c5c4);
 	CHECK(calls_to(N_HAS) == want && calls_to(N_AMMO_ITEM) == want && calls_to(N_AMMO_MAX) == want);
 	CHECK(calls_to(N_SET_COUNT) == 0);
-	CHECK(g_consFx.status == CONS_FX_REFILLED && g_consFx.count == want);
+	CHECK(g_consFx.status == CONS_FX_NOTHING_TO_REFILL && !g_consFx.count && fx_host_fail == 1);
 
 	fresh();                                          /* owns nothing */
 	CHECK(consumables_effects_action(83, 61, 67) == 1);
@@ -382,9 +480,9 @@ int main(int argc, char** argv)
 {
 	const char* name = argc > 1 ? argv[1] : "";
 	static const struct { const char* name; void (*run)(void); } tests[] = {
-	    {"tables", t_tables}, {"rejects", t_rejects}, {"give_and_use", t_give_and_use},
+	    {"tables", t_tables}, {"rows", t_rows}, {"rejects", t_rejects}, {"give_and_use", t_give_and_use},
 	    {"use_tree", t_use_tree_fallback_and_no_anim}, {"busy", t_busy_is_bounded}, {"failures", t_failures},
-	    {"inventory_only", t_inventory_only}, {"sixpack", t_sixpack}, {"armour", t_armour},
+	    {"guards", t_guards}, {"inventory_only", t_inventory_only}, {"sixpack", t_sixpack}, {"armour", t_armour},
 	    {"explosives", t_explosives}, {"ammo", t_ammo}, {"ground", t_ground_stays_a_request}};
 	for (unsigned i = 0; i < sizeof tests / sizeof tests[0]; ++i)
 		if (!strcmp(tests[i].name, name)) { tests[i].run(); printf(failures ? "FAILED %d\n" : "ok\n", failures); return failures != 0; }

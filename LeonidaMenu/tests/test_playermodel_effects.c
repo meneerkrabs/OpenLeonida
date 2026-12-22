@@ -155,11 +155,11 @@ static void clear_slot(void)
 {
 	reset();
 	g_pmSlot = 5;
-	g_pmSlots[4] = (PmSlotRecord){0x6b13b6b43f959856ull, 7, 0, 3}; /* pretend slot 5 was saved */
+	g_pmSlots[4] = (PmSlotRecord){.model = 0x6b13b6b43f959856ull, .first = 1, .count = 7, .extra = 3}; /* pretend slot 5 was saved */
 	strcpy(g_pmSlotText, "Lucia Caminos (7 items)");
 	assert(playermodel_effects_action(OL_PM_PRESETS_PAGE, 52, 3) == 1);
 	assert(g_pmFx.status == PM_FX_SLOT_CLEARED && g_pmFx.cleared_slot == 4);
-	assert(g_pmSlots[4].model == 0 && g_pmSlots[4].items == 0 && g_pmSlots[4].first == 0 && g_pmSlots[4].extra == 0);
+	assert(g_pmSlots[4].model == 0 && g_pmSlots[4].count == 0 && g_pmSlots[4].first == 0 && g_pmSlots[4].extra == 0);
 	assert(!strcmp(g_pmSlotText, "empty"));
 	assert(sounds() == 1 && g_sndQueue[0] == 0x45021b6fu); /* v0.6 sound 3 */
 	/* the other slots and the undo slot are untouched */

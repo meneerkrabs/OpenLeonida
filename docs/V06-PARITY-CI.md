@@ -6,6 +6,59 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
+## Actuele werkvoorraad: 139 geport op de host, 130 geblokkeerd, 0 open
+
+De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) hebben elk hoogstens
+één **primaire** blokkade. `blocker` is de beoordeelde eerstvolgende stap voor
+`blocked`; `reason` blijft het letterlijke bewijs uit de C-annotatie. Het is geen
+zoekactie op het eerste hexgetal. Voor ref 128 telden vóór deze stap alle 76
+rijen als ontbrekende actieconsument (`consumable spawn path in game code`).
+
+| Blokkade | Vóór (4ca8db4) | Na | Afbakening |
+| --- | ---: | ---: | --- |
+| `native_missing` | 0 | 0 | Een geïdentificeerde, ontbrekende dispatcher-native is de enige blokkade. Geen rij toont dat aan. |
+| `handler_missing` | 111 | 41 | Uitvoerende menuroute, producent of consument ontbreekt of is onvolledig; niet hetzelfde als een ontbrekend adres in de PS5-tabel. |
+| `behavior_unknown` | 55 | 55 | Onder meer ABI, identiteit, selectie, grenzen en veilig herstel zijn niet bewezen. |
+| `ui_model_search` | 1 | 1 | 160: modelzoeker en omkeerbaar bitbeheer. |
+| `pose_data` | 1 | 1 | 163: pose en gedeelde Jetpack-besturing. |
+| `other` | 32 | 32 | Brondata (3), loader, sensoren en replay (60–83), opslag (129), sessie (150–153, 157) en consoleproef (195). |
+| **Totaal** | **200** | **130** | Geen nieuwe of verwijderde rijen. |
+
+### Ref 128 — Inventory, niet Ground
+
+De bestaande give/use/refill-code was er al, maar de pad-route postte ook
+vóór validatie. De pad en MDSL gebruiken nu dezelfde categorietoets. Actie 61
+accepteert één geldige opdracht tegelijk, bewaart de handkeuze en weigert een
+nieuwe opdracht tot ook het vertraagde gebruik klaar is. Bij een geweigerde
+transactie volgen geen gebruik of refill; bij een andere speler of inventory
+worden geen taken gewist. De munitietelling telt alleen uitgevoerde setters.
+Dit zijn bewuste veiligheidsgrenzen, geen claim van identiek foutgedrag.
+
+De C-hostproef doorloopt alle 76 echte tabelrijen, de switchtak uit `pad.c`
+en de tick met een spion aan de spelgrens. Hij controleert per index de give,
+hoeveelheid, hand na elf ticks of verwachte refill en het uitblijven van een
+tweede effect. De registry-digest staat los van de C-tabel. **70** rijen tellen
+mee: Food 22, Drinks 31, Medical & armor 8 en Other 9. De zes sixpacks (31–36)
+krijgen alleen de inventarisgift, niet het draagobject; ze blijven geblokkeerd.
+`Spawn to = Ground` heeft voor **alle 76** nog geen wereldobject en telt niet
+als port van die modus. De keuze zelf is geen actie-61-rij. Geen PS5-effect gemeten.
+
+De tien hand-, pantser- en munitiehandlers zijn aan hun exacte hash gekoppeld
+in zowel `native_handlers.tsv` als `native_table.tsv`. De scanner herkent de
+wrapper en de rechtstreekse dispatcher en meldt `candidate` alleen voor een
+uniek, uitgelijnd adres/hash-paar in beide bestanden. De naam bewijst geen ABI.
+Ped-create `0x1d07e80`, de wapengift `0x1edc2b0`, de objectmaker `0x1fd8210`
+en de inventarisgift `0x3afc1e0` zijn gewone gamefuncties; `0x5f39c` is een
+menu-offset. Geen daarvan is een PS5-native uit de tabel.
+
+Met een eigen referentie-ELF en LLVM kan de controle ook de instructies toetsen:
+
+```sh
+LEONIDA_V06_ELF="$REFERENCE_ELF" python3 tests/test_v06_parity.py Consumables -v
+python3 tools/v06_port.py --elf "$REFERENCE_ELF" --verify LeonidaMenu/src/consumables_effects.c
+# Vereist: de tien CONS_NATIVE_* in sites en een lege mismatches-lijst.
+```
+
 ## Uitvoeren
 
 Gebruik Python 3.9 of nieuwer met `clang` en `cc` op het pad. CI gebruikt macOS
@@ -131,15 +184,15 @@ rijen rood. De suite gebruikt geen `tools/v06_port.py --verify` of
        print(row.table, row.label, row.binding, row.marker)'
    ```
 
-3. Bij `open` of `blocked` blijven `module,handler,case` leeg. Schrijf vóór het
+3. Vul `blocker` alleen voor `blocked` in (zie tabel bovenaan). Bij `open` of `blocked` blijven `module,handler,case` leeg. Schrijf vóór het
    porteren een hosttest op de relevante invoer en verwachte uitkomst. Zet na
    implementatie `status` op `ported`, maak `reason` leeg, vul de module zonder
    `.c`, functienaam en testnaam in en werk `marker` bij volgens de bron. Voorbeeld:
 
    ```csv
-   158,menu_self.c,kSelf,First person (on foot),type=2 value=&g_selfFirstPerson,needs,ported,,self_camera,self_camera_tick,Camera.test_phase_3_applies_third_to_first
+   158,menu_self.c,kSelf,First person (on foot),type=2 value=&g_selfFirstPerson,needs,ported,,self_camera,self_camera_tick,Camera.test_phase_3_applies_third_to_first,
    ```
 
-4. Draai de volledige suite. Als negatieve proef kun je bij een geblokkeerde
+4. Werk de beoordeelde aantallen bij in `GateTests` en `tests/portgen/test_portgen.py`. Draai de volledige suite. Als negatieve proef kun je bij een geblokkeerde
    rij alleen `status` in `ported` veranderen: de test moet mislukken. Draai de
    wijziging daarna terug. `GateTests` toetst zulke inconsistenties ook in geheugen.

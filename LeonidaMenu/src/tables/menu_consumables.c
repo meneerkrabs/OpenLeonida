@@ -5,9 +5,8 @@
  * Types are the menu's own: 3 = slider, 4 = choice list, 1 = submenu, 0 = action. Every item row keeps v0.6's
  * action 61 and its global item index in .arg, so the menu code can stay a 1:1 dump of the reference.
  *
- * effect: needs a consumable spawn path in game code. Action 61 only records the request (consumables_menu.c
- * keeps the amount, the spawn target and the hand in g_consReq/g_consItem); giving the item to the player or
- * dropping it in the world needs the game's object/weapon natives, which this port does not have yet.
+ * effect: needs a Ground world-prop path, the six-pack carry queue (args 31..36) and console verification.
+ * Inventory uses the guarded give/use/refill tick in consumables_effects.c. Ground is never an inventory give.
  *
  * Hand written, same MenuItem layout as the generated tables (tools/gen_tables.py writes the others). */
 #include "tables.h"

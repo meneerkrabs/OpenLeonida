@@ -21,9 +21,29 @@ with FIXTURE.open(encoding="utf-8", newline="") as f:
 
 class GateTests(unittest.TestCase):
     def test_report_includes_zero_counts_and_failures(self):
-        report = parity.summary([dict(status="blocked", table="kDemo")], False)
+        report = parity.summary([dict(status="blocked", blocker="other", table="kDemo")], False)
         self.assertIn("FAIL", report)
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
+
+    def test_reviewed_worklist_and_primary_blockers(self):
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 139, "blocked": 130})
+        counts = parity.v06_worklist.counts(ROWS)
+        self.assertEqual(counts["blockers"], {
+            "native_missing": 0, "handler_missing": 41, "behavior_unknown": 55,
+            "ui_model_search": 1, "pose_data": 1, "other": 32,
+        })
+        for row in ROWS:
+            if row["ref"] == "128":
+                arg = re.search(r"arg=(\d+)", row["binding"])
+                if arg and int(arg[1]) in range(31, 37):
+                    self.assertEqual((row["status"], row["reason"]), ("blocked", "six-pack carry queue"))
+                else:
+                    self.assertEqual((row["status"], row["module"], row["handler"], row["case"]),
+                                     ("ported", "consumables_effects", "consumables_effects_tick",
+                                      "Effects.test_table_to_inventory"))
+        for status, blocker in [("blocked", ""), ("blocked", "typo"), ("ported", "other")]:
+            with self.subTest(status=status, blocker=blocker), self.assertRaises(ValueError):
+                parity.v06_worklist.counts([dict(status=status, blocker=blocker)])
 
     def test_missing_host_case_is_red(self):
         broken = [{"module": "self_camera", "case": "Camera.test_nonexistent_example"}]
@@ -80,6 +100,24 @@ const MenuItem kExample[] = {
                 ("kExample", "Launch", "needs"), ("kExample", "Switch", "open")])
             self.assertIn("action=55", items[0].binding)
             self.assertIn("arg=6", items[0].binding)
+
+
+class Consumables(unittest.TestCase):
+    def test_inventory_evidence_and_negative_paths(self):
+        # The CSV runs the positive table sweep. Refusals and partial effects are not ports.
+        cases = ["Source.test_every_native_cites_its_v06_call_site",
+                 "Effects.test_reject_invalid_settings_refused_give_and_changed_owner",
+                 "Effects.test_ground_is_left_as_a_request",
+                 "Effects.test_missing_inventory_item_or_player_gives_nothing",
+                 "Effects.test_give_then_hand_use_after_eleven_frames",
+                 "Effects.test_body_armor_refills_the_six_slots",
+                 "Effects.test_ammo_pack_walks_the_owned_firearms",
+                 "Effects.test_explosives_pack_sets_the_ammo_item_to_its_maximum",
+                 "Effects.test_a_busy_ped_is_cleared_at_most_three_times",
+                 "Effects.test_six_pack_is_given_without_the_carried_prop"]
+        targets = [dict(module="consumables_effects", case=c) for c in cases]
+        targets.append(dict(module="consumables_menu", case="MenuRows.test_action_61_and_the_page_titles_are_wired"))
+        self.assertEqual(asyncio.run(parity.run_hosts(targets)), {})
 
 
 class SelfW01(unittest.TestCase):

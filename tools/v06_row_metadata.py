@@ -38,7 +38,7 @@ import os
 import struct
 import sys
 
-DEFAULT_ELF = "/path/to/home/.hermes/cache/scratch/rea-parity/leonida06-menu.elf"
+DEFAULT_ELF = os.environ.get("LEONIDA_V06_ELF", os.path.expanduser("~/.hermes/cache/scratch/rea-parity/leonida06-menu.elf"))
 DEFAULT_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parity", "v06", "row-metadata.json")
 
 PAGE_TABLE_VADDR = 0xBE400

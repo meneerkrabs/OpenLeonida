@@ -19,6 +19,8 @@ class RootLinks(unittest.TestCase):
         valid = mcp[mcp.index('static int mm_page_ok('):mcp.index('/* Appends a decimal')]
         main = pages[pages.index('const MenuItem kMain['):pages.index('const MenuItem kDebug[')]
         entries = re.findall(r'\{ (\w+), (\d+)u \}', pages.split('const MenuPage kPages[')[1])
+        # This probe compiles the non-MDSL switch, not the extra virtual-page link.
+        pad = re.sub(r'^#ifdef OL_MDSL$.*?^#endif$', '', pad, flags=re.M | re.S)
         count = next(line for line in pad.splitlines() if 'return (int32_t)kPages[0].count' in line)
         switch = items[items.index('if (page == 0 && index >='):items.index('if ((page == COMMUNITY_GARAGE')]
         code = '#include <stdio.h>\n#include "tables.h"\n#include "consumables_menu.h"\n'

@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -52,6 +53,18 @@ class PortgenTest(unittest.TestCase):
         summary = (self.folder / "summary.md").read_text()
         self.assertIn("1672", summary)
         self.assertIn("63 row tasks", summary)
+        self.assertIn("139 ported, 130 blocked, 0 open", summary)
+        worklist = load(self.folder / "v06_worklist.json")
+        self.assertEqual(worklist["total"], 269)
+        self.assertEqual(sum(worklist["blockers"].values()), worklist["blocked"])
+        self.assertEqual(worklist["blockers"]["handler_missing"], 41)
+        pages = load(ROOT / "tools/parity/pages.json")
+        with (ROOT / "tests/data/v06_rows.csv").open(encoding="utf-8", newline="") as stream:
+            items = [r for r in csv.DictReader(stream) if r["ref"] == "128"]
+        self.assertEqual(len(items), 76)
+        for row in items:
+            wired = candidate["implemented"][pages[row["table"]]]
+            self.assertEqual(row["label"] in wired, row["status"] == "ported", row["label"])
         self.assertIn("1642 text reviews", summary)
         self.assertIn("Give all weapons: ", (self.folder / "delta.md").read_text())
 

@@ -1,12 +1,7 @@
 /* Consumables page state and the action-61 hand-off (menu_consumables.c holds the rows).
- *
- * The menu itself is complete: the slider and the two choice rows write their own globals and every item row
- * dispatches v0.6 action 61 with the item index in .arg. What is missing is the game side, so an item row only
- * records a request here; consumables_menu_take() is the interface a game tick uses to pick it up.
- *
- * effect: needs a consumable spawn path in game code - resolve the v0.6 item index to a consumable hash/model,
- * create the object (or the health/armor/snack effect for medical rows) and give it to the player's right or left
- * hand, or add it to the inventory when Spawn to = Inventory. None of those natives are recovered in this port. */
+ * consumables_effects_action() validates the category and reserves the slot before posting here.
+ * The Inventory tick consumes one request; a rejected Ground request never enters that tick.
+ * effect: needs the Ground world-prop path and carried six-pack objects. */
 #include "consumables_menu.h"
 
 int32_t g_consAmount = 1;  /* Amount: one at a time is the safe default */

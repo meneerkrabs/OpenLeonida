@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <string.h>
 
+int32_t g_selfGhostRider; /* shared particles consumer; Self is off in this harness */
 int world_extras_test_context = 1;
 static uint32_t object[32];
 
