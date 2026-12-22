@@ -20,8 +20,9 @@ Wait for [CI](CI.md) to pass on `main`. In **Actions → Release → Run workflo
 select `main` and enter a **new** `tag` such as `v0.1.0-alpha.2`. Do not push
 it first. Only a manual dispatch starts [Release](../.github/workflows/release.yml).
 
-- `prerelease` defaults to `true`. Tags ending in `-alpha.N` or `-pre.N` require
-  it. Only use `false` with a plain `vX.Y.Z` for an approved stable release.
+- `prerelease` defaults to `true`. Tags ending in `-alpha`, `-alpha.N` or
+  `-pre.N` require it. Only use `false` with a plain `vX.Y.Z` for an approved
+  stable release.
 - `dry-run` defaults to `false`. Turn it on to build and preview the notes in
   the run summary without creating a tag or release.
 
