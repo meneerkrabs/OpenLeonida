@@ -31,7 +31,7 @@ vise_status_t pm_shop_ready(const pm_shop *shop, pm_feature feature)
     unsigned bit = (unsigned)feature;
     if (!shop || !bit || (bit & (bit - 1))) return VISE_ERR_INVALID_ARG;
 #if !defined(PM_SHOP_HOST_TEST) || !PM_SHOP_HOST_TEST
-    /* No console evidence. Even an all-ones request grants nothing. */
+    /* Raw RPC observations do not qualify this bridge. All requests stay off. */
     return VISE_ERR_NOT_SUPPORTED;
 #else
     unsigned request = bit == PM_WRITE_MONEY ? MONEY_OPS : bit;
@@ -138,8 +138,14 @@ static vise_status_t current_inventory(const pm_shop *shop, pm_feature feature, 
     uint64_t value;
     status = invoke(shop, INVENTORY, args, COUNT(args), &value);
     if (status != VISE_OK) return status;
-    if (!value || value >= UINT32_MAX) return VISE_ERR_UNAVAILABLE;
-    *id = (uint32_t)value;
+    /* The PS5 relay returned 0xffffffffc0000003. Accept only canonical
+     * zero/sign extension of a 32-bit ID, not arbitrary high bits. */
+    uint32_t low = (uint32_t)value;
+    uint64_t sign_extended = (uint64_t)low | (UINT64_MAX << 32);
+    if (!low || low == UINT32_MAX ||
+        (value != low && (low <= INT32_MAX || value != sign_extended)))
+        return VISE_ERR_UNAVAILABLE;
+    *id = low;
     return VISE_OK;
 }
 

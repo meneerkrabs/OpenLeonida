@@ -92,6 +92,49 @@ class Transport(unittest.TestCase):
         self.assertIn('access denied', err['message'])
         self.assertEqual(len(self.calls), 4)
 
+    def test_startup_404_polls_only_the_missing_response(self):
+        missing = ('POST /api/ps5/fs/read-preview answered HTTP 404: payload rejected '
+                   'FS_READ(/data/openleonida-menu-rpc/response): fs_read_stat_failed')
+        def read(op, **kw):
+            value = self.fs(op, **kw)
+            if op == 'files_read' and len(self.calls) == 3:
+                raise ValueError(missing)
+            return value
+        self.reply = {'result': {'content': [{'text': 'lanes'}]}}
+        with patch.object(teleport, 'fs', read):
+            self.assertEqual(server.invoke('native_call', dict(handler='1')), 'lanes')
+        self.assertEqual([x[0] for x in self.calls],
+                         ['files_list', 'files_write', 'files_read', 'files_read'])
+        for message in (missing.replace('404', '403'), missing.replace('/response', '/other')):
+            self.calls.clear()
+            missing = message
+            with patch.object(teleport, 'fs', read):
+                self.error('native_call', dict(handler='1'), 'transport_error')
+            self.assertEqual(len(self.calls), 3)
+
+    def test_uncertain_native_write_is_not_a_status_challenge(self):
+        def lost(op, **kw):
+            value = self.fs(op, **kw)
+            if op == 'files_write':
+                raise ValueError('HTTP 502 connection lost')
+            return value
+        with patch.object(teleport, 'fs', lost):
+            self.error('native_call', dict(handler='1'), 'transport_error')
+        self.assertEqual([x[0] for x in self.calls], ['files_list', 'files_write'])
+
+    def test_status_ack_loss_still_obeys_deadline(self):
+        def lost(op, **kw):
+            value = self.fs(op, **kw)
+            if op == 'files_write':
+                raise ConnectionResetError('connection reset')
+            if op == 'files_read':
+                return {'text': '{'}
+            return value
+        with patch.object(menu_status, 'fs', lost), self.assertRaisesRegex(ValueError, 'timeout'):
+            menu_status.check(timeout=1.1)
+        self.assertEqual([x[0] for x in self.calls], ['files_list', 'files_write', 'files_read'])
+        self.assertAlmostEqual(self.now, 1.1)
+
     def test_bad_reply_does_not_count_as_accepted(self):
         for content in ([], [None], [dict(text=1)]):
             self.reply = {'result': {'content': content}}
