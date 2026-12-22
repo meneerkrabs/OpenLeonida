@@ -36,22 +36,42 @@ R|106|9|5|0|0|Back up your save first|the game autosaves"""
 
 SOURCES = [SRC / 'patches_menu.c', SRC / 'patches_menu.h', TABLES / 'menu_patches.c']
 CC = ['cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-g',
-      '-fsanitize=address,undefined', '-I', str(SRC), str(HERE / 'test_patches_menu.c'),
+      '-I', str(SRC), str(HERE / 'test_patches_menu.c'),
       str(SRC / 'mission_replay.c'), str(TABLES / 'mission_replay_data.c'),
       str(SRC / 'patches_menu.c'), str(SRC / 'patches_effects.c'), str(TABLES / 'menu_patches.c'),
       str(HERE / 'fx_host_stub.c')]
+
+
+def build_probe(tmp, extra):
+    exe = Path(tmp) / 'patches-menu'
+    # Compile the actual Post Effects table without pulling in unrelated page modules.
+    post = (TABLES / 'menu_pages.c').read_text().split('const MenuItem kPostFx[9]', 1)[1].split('\n};', 1)[0]
+    aliases = Path(tmp) / 'postfx.c'
+    aliases.write_text('#include "tables.h"\n#include "globals.h"\nconst MenuItem kPostFx[9]' + post + '\n};\n')
+    subprocess.run(CC + extra + [str(aliases), '-o', str(exe)], check=True, timeout=60)
+    return exe
+
+
+class ChapterBrowser(unittest.TestCase):
+    def test_read_only_chapters(self):
+        # Gate just the read-only path. The full sanitized probe below also
+        # executes chapters(), then exercises the unrelated code patch sites.
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = build_probe(tmp, [])
+            output = subprocess.run([probe, 'chapters'], capture_output=True, text=True,
+                                    check=True, timeout=20)
+            self.assertEqual(output.stdout.splitlines(), ['chapters OK'])
+        pad = (SRC / 'pad.c').read_text().split('int pad_enter(', 1)[1]
+        guard = pad.split('pad_remember_current();', 1)[0]
+        self.assertIn('page == OL_PATCHES_MISSION_LIST_PAGE', guard)
+        self.assertIn('g_depth >= 8 || !patches_menu_select_chapter(source >= 0 ? source : parent, arg)', guard)
 
 
 class PatchesMenu(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.exe = Path(cls.tmp.name) / 'patches-menu'
-        # Compile the actual Post Effects table without pulling in unrelated page modules.
-        post = (TABLES / 'menu_pages.c').read_text().split('const MenuItem kPostFx[9]', 1)[1].split('\n};', 1)[0]
-        aliases = Path(cls.tmp.name) / 'postfx.c'
-        aliases.write_text('#include "tables.h"\n#include "globals.h"\nconst MenuItem kPostFx[9]' + post + '\n};\n')
-        subprocess.run(CC + [str(aliases), '-o', str(cls.exe)], check=True, timeout=60)
+        cls.exe = build_probe(cls.tmp.name, ['-fsanitize=address,undefined'])
         cls.probe = subprocess.run([cls.exe], capture_output=True, text=True, timeout=20)
         cls.mirror = subprocess.run([cls.exe, 'mirror'], capture_output=True, text=True, timeout=20)
 
@@ -136,14 +156,6 @@ class PatchesMenu(unittest.TestCase):
         self.assertEqual(code.hex(), '81ffd7000000744581ffd90000007439')  # cmpl $0xd7 ; je +0x45 ; cmpl $0xd9
         self.assertEqual(image.read(0xa560b, 4).hex(), '6a0a58c3')  # push 10 ; pop rax ; ret
         self.assertIn('P|107|Other missions|5', rows)
-
-    def test_read_only_chapters(self):
-        self.rows()
-        self.assertIn('chapters OK', self.probe.stdout.splitlines())
-        pad = (SRC / 'pad.c').read_text().split('int pad_enter(', 1)[1]
-        guard = pad.split('pad_remember_current();', 1)[0]
-        self.assertIn('page == OL_PATCHES_MISSION_LIST_PAGE', guard)
-        self.assertIn('g_depth >= 8 || !patches_menu_select_chapter(source >= 0 ? source : parent, arg)', guard)
 
     def test_page_ids_are_the_assigned_block_only(self):
         pages = (TABLES / 'menu_pages.c').read_text()

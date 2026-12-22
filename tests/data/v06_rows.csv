@@ -72,12 +72,12 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 73,menu_patches.c,kPatchesOverlay,CPU temperature,type=2 value=&g_patchesOverlayCpu,needs,blocked,identified CPU sensor,,,,other
 74,menu_patches.c,kPatchesOverlay,GPU temperature,type=2 value=&g_patchesOverlayGpu,needs,blocked,independently identified GPU sensor,,,,other
 75,menu_patches.c,kPatchesOverlay,Fan speed,type=2 value=&g_patchesOverlayFan,needs,blocked,verified fan metric,,,,other
-76,menu_patches.c,kPatchesMission,Chapter 1,type=1 page=107 arg=1,needs,ported,,patches_menu,patches_menu_select_chapter,PatchesMenu.test_read_only_chapters,
-77,menu_patches.c,kPatchesMission,Chapter 2,type=1 page=107 arg=2,needs,ported,,patches_menu,patches_menu_select_chapter,PatchesMenu.test_read_only_chapters,
-78,menu_patches.c,kPatchesMission,Chapter 3,type=1 page=107 arg=3,needs,ported,,patches_menu,patches_menu_select_chapter,PatchesMenu.test_read_only_chapters,
-79,menu_patches.c,kPatchesMission,Chapter 4,type=1 page=107 arg=4,needs,ported,,patches_menu,patches_menu_select_chapter,PatchesMenu.test_read_only_chapters,
-80,menu_patches.c,kPatchesMission,Chapter 5,type=1 page=107 arg=5,needs,ported,,patches_menu,patches_menu_select_chapter,PatchesMenu.test_read_only_chapters,
-81,menu_patches.c,kPatchesMission,Other missions,type=1 page=107,needs,ported,,patches_menu,patches_menu_select_chapter,PatchesMenu.test_read_only_chapters,
+76,menu_patches.c,kPatchesMission,Chapter 1,type=1 page=107 arg=1,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+77,menu_patches.c,kPatchesMission,Chapter 2,type=1 page=107 arg=2,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+78,menu_patches.c,kPatchesMission,Chapter 3,type=1 page=107 arg=3,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+79,menu_patches.c,kPatchesMission,Chapter 4,type=1 page=107 arg=4,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+80,menu_patches.c,kPatchesMission,Chapter 5,type=1 page=107 arg=5,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+81,menu_patches.c,kPatchesMission,Other missions,type=1 page=107,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
 82,menu_patches.c,kPatchesMission,Replayed,type=5 text=none,needs,blocked,confirmed replayed-mission identity,,,,other
 83,menu_patches.c,kPatchesMission,Restore,type=0 action=72 arg=2,needs,blocked,validated replay transaction/restore preconditions,,,,other
 85,menu_vehsub.c,kVehsubPaint,"Paint types (pearl, flake)",type=1 page=41 arg=114,needs,ported,,paint_preview,paint_preview_fill,Preview.test_paint_links,
