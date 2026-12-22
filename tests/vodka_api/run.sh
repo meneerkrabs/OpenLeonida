@@ -4,9 +4,12 @@ cd "$(dirname "$0")/../.."
 out=$(mktemp -d "${TMPDIR:-/tmp}/vodka-api.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 python3 compat/vodka/native_ids.py > "$out/vw_native_ids.c"
+sdk=tools/romp/sdk-integratie
 "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -pedantic -pthread "$@" \
-    -Icompat/vodka -ILeonidaMenu/src tests/vodka_api/fake_mod.c \
-    tests/vodka_api/test.c compat/vodka/host.c compat/vodka/input.c compat/vodka/storage.c \
+    -I"$sdk/include" -I"$sdk/vendor/VISE/sdk/include" "$sdk/src/ps5_vise_host.c" \
+    -Icompat/vodka -ILeonidaMenu/src tests/vodka_api/fake_mod.c tests/vodka_api/fake_callbacks.c \
+    tests/vodka_api/test.c compat/vodka/host.c compat/vodka/common.c \
+    compat/vodka/events.c compat/vodka/input.c compat/vodka/rows.c compat/vodka/menu.c compat/vodka/storage.c \
     "$out/vw_native_ids.c" LeonidaMenu/src/native_call.c \
     -o "$out/test"
 umask 077

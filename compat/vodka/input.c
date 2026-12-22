@@ -4,7 +4,16 @@
 #include <limits.h>
 #include <string.h>
 
-enum { TILE_LIMIT = 14 };
+enum { TILE_LIMIT = 14, KEY_LIMIT = 64, HANDLERS = 32, OWNERS = 64 };
+typedef struct {
+    DWORD vk;
+    WORD repeats;
+    BYTE scan;
+    BOOL extended, alt, was, up;
+} Key;
+typedef struct { int id; KeyboardHandler fn; } Handler;
+typedef struct { int id; uint32_t mask; char name[101]; } Owner;
+
 typedef struct {
     uint32_t id;
     uint64_t icon, visible_icon;
@@ -13,6 +22,11 @@ typedef struct {
 
 static struct {
     Tile tiles[TILE_LIMIT];
+    Key keys[KEY_LIMIT];
+    Handler handlers[HANDLERS];
+    Owner owners[OWNERS];
+    unsigned queued, depth;
+    WORD previous;
     bool open, connected;
     uint32_t focus;
     VhPad pad;
@@ -102,4 +116,123 @@ bool vw_set_input(bool open, uint32_t focus, const VhPad *pad, int kind)
         input.kind = kind;
     }
     return true;
+}
+
+void keyboardHandlerRegister(KeyboardHandler handler)
+{
+    if (!vw_participant() || !handler) return;
+    Handler *slot = NULL;
+    for (unsigned i = 0; i < HANDLERS; ++i) {
+        Handler *h = &input.handlers[i];
+        if (h->fn == handler) return;
+        if (!slot && !h->fn) slot = h;
+    }
+    if (slot) {
+        int id = vw_next_id();
+        if (id) *slot = (Handler){id, handler};
+    }
+}
+
+void keyboardHandlerUnregister(KeyboardHandler handler)
+{
+    if (!vw_participant() || !handler) return;
+    for (unsigned i = 0; i < HANDLERS; ++i)
+        if (input.handlers[i].fn == handler) input.handlers[i] = (Handler){0};
+}
+
+bool vw_key(DWORD key, WORD repeats, BYTE scan, BOOL extended, BOOL alt, BOOL was, BOOL up)
+{
+    if (!vw_idle_driver() || !key || key >= 255 || !repeats || input.queued == KEY_LIMIT) return false;
+    input.keys[input.queued++] = (Key){key, repeats, scan, extended, alt, was, up};
+    return true;
+}
+
+typedef struct { KeyboardHandler fn; Key key; } KeyCall;
+static void key_call(void *arg)
+{
+    KeyCall *call = arg;
+    Key k = call->key;
+    call->fn(k.vk, k.repeats, k.scan, k.extended, k.alt, k.was, k.up);
+}
+
+static bool notify(const Handler *snapshot, Key k)
+{
+    bool ran = false;
+    for (unsigned i = 0; i < HANDLERS; ++i) {
+        if (!snapshot[i].id || snapshot[i].id != input.handlers[i].id) continue;
+        KeyCall call = {snapshot[i].fn, k};
+        vw_as_script(key_call, &call);
+        ran = true;
+    }
+    return ran;
+}
+
+bool vw_input_tick(void)
+{
+    Handler snapshot[HANDLERS];
+    memcpy(snapshot, input.handlers, sizeof snapshot);
+    bool ran = false;
+    for (unsigned i = 0; i < input.queued; ++i) ran |= notify(snapshot, input.keys[i]);
+    input.queued = 0;
+    /* In VK_GAMEPAD_A..RIGHT_THUMBSTICK_BUTTON order. Use the two
+     * unused XInput bits internally for the analog trigger edges. */
+    static const WORD bits[] = {
+        0x1000, 0x2000, 0x4000, 0x8000, 0x0200, 0x0100, 0x0400, 0x0800,
+        0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0080
+    };
+    WORD down = 0;
+    if (input.connected) {
+        down = input.pad.buttons & 0xf3ff;
+        if (input.pad.leftTrigger > 30) down |= 0x0400;
+        if (input.pad.rightTrigger > 30) down |= 0x0800;
+    }
+    for (unsigned i = 0; i < sizeof bits / sizeof *bits; ++i) {
+        if (!((input.previous ^ down) & bits[i])) continue;
+        BOOL up = !(down & bits[i]);
+        ran |= notify(snapshot, (Key){0xc3 + i, 1, 0, FALSE, FALSE, up, up});
+    }
+    input.previous = down;
+    return ran;
+}
+
+int inputOwnerPush(HMODULE module, const char *name, uint32_t block)
+{
+    if (!vw_owns(module) || input.depth == OWNERS || !vw_text(name, 100, true) || !*name) return 0;
+    int id = vw_next_id();
+    if (!id) return 0;
+    Owner *o = &input.owners[input.depth++];
+    o->id = id;
+    o->mask = block;
+    strcpy(o->name, name);
+    return id;
+}
+
+BOOL inputOwnerPop(int id)
+{
+    if (!vw_participant()) return FALSE;
+    for (unsigned i = 0; i < input.depth; ++i) {
+        Owner *o = &input.owners[i];
+        if (o->id != id) continue;
+        --input.depth;
+        memmove(o, o + 1, (input.depth - i) * sizeof *o);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+int inputOwnerTop(char *name, int cap)
+{
+    Owner *o = vw_participant() && input.depth ? &input.owners[input.depth - 1] : NULL;
+    vw_copy_text(name, cap, o ? o->name : "");
+    return o ? o->id : 0;
+}
+
+BOOL inputOwnerIsTop(int id)
+{
+    return id > 0 && id == inputOwnerTop(NULL, 0);
+}
+
+uint32_t vw_owner_block(void)
+{
+    return vw_idle_driver() && input.depth ? input.owners[input.depth - 1].mask : 0;
 }

@@ -12,6 +12,9 @@ on:
       - 'LeonidaMenu/src/natives.h'
       - 'tools/romp/sdk-native-table/data/native_table.tsv'
       - 'tools/romp/sdk-integratie/include/ol_action_native.h'
+      - 'tools/romp/sdk-integratie/include/ps5_vise_host.h'
+      - 'tools/romp/sdk-integratie/src/ps5_vise_host.c'
+      - 'tools/romp/sdk-integratie/vendor/VISE/sdk/include/vise.h'
   pull_request:
     paths: *inputs
   workflow_dispatch:
