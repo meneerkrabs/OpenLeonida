@@ -38,6 +38,13 @@ cc -std=c11 -ILeonidaMenu/src "$d/definition/test_dispatch.c" -o "$d/probe" && "
 python3 "$d/rust/test_rows.py"
 ```
 
+`v06_worklist.json` and the separate worklist line in `summary.md` count
+[host contracts](V06-PARITY-CI.md), not the release delta. Portgen reads the
+CSV; only the v0.6 gate actually runs those contracts. With 70 Inventory
+promotions the v0.7.1 static proposal moves from 473 to 543 pairs. The 63
+row tasks and 930 descriptors do not change: 76 MDSL spawn descriptors already
+existed, including six partial six-pack rows. No release baseline is rewritten.
+
 ## Full definition versus delta
 
 `definition/definition.json` (schema 1) keeps exact page, key, placement source,

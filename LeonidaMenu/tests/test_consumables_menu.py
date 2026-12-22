@@ -215,7 +215,9 @@ class MenuRows(unittest.TestCase):
     def test_action_61_and_the_page_titles_are_wired(self):
         pad = (SRC / 'pad.c').read_text()
         self.assertIn('#include "consumables_menu.h"', pad)
-        self.assertIn('case CONSUMABLES_MENU_SPAWN:\n\t\tconsumables_menu_action(item->action, item->arg);', pad)
+        self.assertNotIn('consumables_menu_action(', pad)  # no unvalidated second writer
+        self.assertIn('consumables_effects_action(g_page, item->action, item->arg)', pad)
+        self.assertIn('consumables_effects_tick();', (SRC / 'teleport.c').read_text())
         titles = (SRC / 'gfx_tick.c').read_text()
         for line in ('case CONSUMABLES_MENU_PAGE: return CONSUMABLES_MENU_TITLE;',
                      'case CONSUMABLES_FOOD_PAGE: return "Food";',

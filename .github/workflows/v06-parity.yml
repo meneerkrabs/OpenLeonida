@@ -10,6 +10,9 @@ on:
       - 'tests/data/v06_rows.csv'
       - 'tests/test_v06_parity.py'
       - 'tests/v06_parity.py'
+      - 'tools/parity/v06_worklist.py'
+      - 'tools/game/native_handlers.tsv'
+      - 'tools/romp/sdk-native-table/data/native_table.tsv'
       - 'docs/V06-PARITY-CI.md'
   pull_request:
     paths: *inputs

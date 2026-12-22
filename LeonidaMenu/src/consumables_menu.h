@@ -16,6 +16,14 @@
 #define CONSUMABLES_MENU_SPAWN 61
 #define CONSUMABLES_MENU_ITEMS 76
 
+/* The four category tables use global indices. Page 79 only holds settings and links. */
+static inline int consumables_item_page(int32_t index)
+{
+	if ((unsigned)index >= CONSUMABLES_MENU_ITEMS) return -1;
+	return index < 22 ? CONSUMABLES_FOOD_PAGE : index < 59 ? CONSUMABLES_DRINKS_PAGE :
+	       index < 67 ? CONSUMABLES_MEDICAL_PAGE : CONSUMABLES_OTHER_PAGE;
+}
+
 /* Page state, owned here so the sliders/choices stay menu data (settings.c serialises rows with a value). */
 extern int32_t g_consAmount;  /* Amount: how many to give, 1..10 */
 extern int32_t g_consSpawnTo; /* Spawn to: 0 = Inventory, 1 = Ground */

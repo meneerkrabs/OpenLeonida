@@ -380,7 +380,6 @@ void run_action(const MenuItem* item)
 		spooner_menu_action(item->action, item->arg);
 		return;
 	case CONSUMABLES_MENU_SPAWN:
-		consumables_menu_action(item->action, item->arg);
 		if (!consumables_effects_action(g_page, item->action, item->arg)) sound_hash(0x45021b6f);
 		return;
 	case 1:

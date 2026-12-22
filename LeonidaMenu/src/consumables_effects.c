@@ -22,7 +22,7 @@
 #define CONS_NATIVE_START_USE UINT64_C(0x7140c40)   /* 0x6d40c40 @ .text 0xbf0d: (ped, &ConsUseRequest), 3 slots */
 #define CONS_NATIVE_ARMOUR_GET UINT64_C(0x704b4a0)  /* 0x6c4b4a0 @ .text 0xabe2: (ped, slot), 3 slots, float */
 #define CONS_NATIVE_ARMOUR_SET UINT64_C(0x7043ac0)  /* 0x6c43ac0 @ .text 0xac13: (ped, float, slot), 4 slots */
-#define CONS_NATIVE_HAS_WEAPON UINT64_C(0x71791b0)  /* 0x6d791b0 @ FUN_00160ce9: (ped, weapon, 0, 0), 5 slots */
+#define CONS_NATIVE_HAS_WEAPON UINT64_C(0x71791b0)  /* 0x6d791b0 @ FUN_00160ce9 0x60d1c: (ped, weapon, 0, 0), 5 slots */
 #define CONS_NATIVE_AMMO_ITEM UINT64_C(0x7186020)   /* 0x6d86020 @ FUN_00168e48 0x68e8d: (ped, weapon), 3 slots */
 #define CONS_NATIVE_AMMO_MAX UINT64_C(0x7177200)    /* 0x6d77200 @ FUN_00168e48 0x68eae: (ped, int*, weapon), 4 slots */
 /* tsv 0x717a720 _SET_INVENTORY_ITEM_COUNT(Entity ped, Any item, int count); v0.6 passes a fifth slot 0 */
@@ -35,7 +35,12 @@
 ConsFxState g_consFx;
 
 static uint32_t s_frame;
-static int32_t s_accepted;   /* consumables_effects_action accepted the pending request */
+/* Pad and MDSL publish to one script-tick slot. Keep it until delayed use is finished. */
+enum { SLOT_FREE, SLOT_WRITING, SLOT_READY, SLOT_USING };
+static int32_t s_slot;
+static int32_t s_hand;
+static FxEntity s_usePed;
+static uintptr_t s_useInventory;
 static uint32_t s_useItem;   /* v0.6 0x14ed00: item waiting for its hand use, 0 = none */
 static uint32_t s_useStamp;  /* v0.6 0x14ed04 */
 static int32_t s_useTries;   /* v0.6 0x14ed08 */
@@ -91,7 +96,7 @@ static int cons_refill_armour(FxEntity ped)
 }
 
 /* FUN_00168e48: set the ammo item of one weapon to its maximum. */
-static void cons_refill_weapon(FxEntity ped, uint32_t weapon)
+static int cons_refill_weapon(FxEntity ped, uint32_t weapon)
 {
 	uint64_t out[4];
 	uint64_t args[5] = {ped.slot[0], ped.slot[1], weapon, 0, 0};
@@ -102,11 +107,12 @@ static void cons_refill_weapon(FxEntity ped, uint32_t weapon)
 	args[2] = (uint64_t)(uintptr_t)&s_ammoMax;
 	args[3] = weapon;
 	fx_native(CONS_NATIVE_AMMO_MAX, args, 4, out);
-	if (!ammo_item || s_ammoMax <= 0) return;
+	if (!ammo_item || s_ammoMax <= 0) return 0;
 	args[2] = ammo_item;
 	args[3] = (uint32_t)s_ammoMax;
 	args[4] = 0;
 	fx_native(CONS_NATIVE_SET_ITEM_COUNT, args, 5, out);
+	return 1;
 }
 
 /* FUN_00168cdb: every owned weapon of the pack's class. */
@@ -122,8 +128,7 @@ static int cons_refill_ammo(FxEntity ped, int explosives)
 		cons_zero4(out);
 		fx_native(CONS_NATIVE_HAS_WEAPON, has, 5, out);
 		if (!(out[0] & 1)) continue;
-		cons_refill_weapon(ped, weapon);
-		++count;
+		count += cons_refill_weapon(ped, weapon);
 	}
 	return count;
 }
@@ -161,8 +166,9 @@ static void cons_give(int32_t index, int32_t amount)
 
 	uint32_t invalid = 0;
 	uint32_t txn = cons_game_give(inventory, item, amount, &invalid);
-	int refused = txn == invalid;
 	g_consFx.txn = txn;
+	/* Fail closed even for rows where the original continued after refusal. */
+	if (txn == invalid) { cons_fail(CONS_FX_REFUSED); return; }
 
 	switch (g_consFx.kind) {
 	case CONS_KIND_ARMOUR: /* 0x14cdf sets 0x14ea04 = 5, consumed at 0xabae */
@@ -176,16 +182,18 @@ static void cons_give(int32_t index, int32_t amount)
 		return;
 	case CONS_KIND_SIXPACK:
 		/* v0.6 0x14cc2 also puts a carried six-pack prop in the hand through the spooner object queue
-		 * (FUN_001649b1 -> 0x1fd8210). That creator is not in this port: only the inventory give happens. */
+		 * (FUN_001649b1 -> 0x1fd8210). Carrying is not wired here: only the inventory give happens. */
 	case CONS_KIND_INVENTORY_ONLY: /* 0x14c94: "The game refused it" when txn is the invalid id */
-		if (refused) cons_fail(CONS_FX_REFUSED); else cons_done(CONS_FX_GIVEN);
+		cons_done(CONS_FX_GIVEN);
 		return;
 	}
 	/* 0x14cfc: remember the item, stamp the frame, success sound; the use block picks it up 11 frames later. */
+	s_usePed = ped;
+	s_useInventory = inventory;
 	s_useItem = item;
 	s_useStamp = s_frame;
 	s_useTries = 0;
-	cons_done(refused ? CONS_FX_REFUSED : CONS_FX_GIVEN);
+	cons_done(CONS_FX_GIVEN);
 }
 
 /* The use block, .text 0xbc1d..0xc00f, for slot 0 of "who = you". */
@@ -199,7 +207,10 @@ static void cons_use_tick(void)
 	uint32_t item = s_useItem;
 	FxEntity ped;
 	uintptr_t inventory = cons_game_inventory();
-	if (!inventory || !fx_player(&ped)) { /* FUN_00168a7b(0, 0, &ped) == 0 */
+	/* Never clear tasks or start use on a replacement character, including on retries. */
+	if (inventory != s_useInventory || !fx_player(&ped) ||
+	    ped.slot[0] != s_usePed.slot[0] || ped.slot[1] != s_usePed.slot[1]) {
+		g_consFx.status = CONS_FX_USE_GAVE_UP;
 		s_useItem = 0;
 		s_useTries = 0;
 		return;
@@ -229,7 +240,7 @@ static void cons_use_tick(void)
 	s_use.item = item;
 	s_use.minus1 = -1;
 	s_use.f28[0] = s_use.f28[1] = 0xbf800000u; /* vbroadcastss .rodata 0xd36fc = -1.0f */
-	s_use.hand = g_consHand;
+	s_use.hand = s_hand;
 	s_use.info = cons_game_use_info(ped, item);
 	if (!s_use.info) s_use.tree = cons_game_use_tree(item);
 
@@ -255,28 +266,36 @@ static void cons_use_tick(void)
 
 int consumables_effects_action(int32_t page, uint8_t action, int32_t arg)
 {
-	if (page < CONSUMABLES_MENU_PAGE || page > CONSUMABLES_OTHER_PAGE) return 0;
-	if (action != CONSUMABLES_MENU_SPAWN || arg < 0 || arg >= CONS_ITEM_COUNT) return 0;
-	consumables_menu_action(action, arg); /* records g_consItem / g_consReq */
-	if (g_consSpawnTo != CONS_SPAWN_INVENTORY) {
-		/* Ground needs the world-prop spawner; the request stays in g_consReq for consumables_menu_take(). */
-		s_accepted = 0;
+	if (action != CONSUMABLES_MENU_SPAWN || (unsigned)arg >= CONS_ITEM_COUNT ||
+	    page != consumables_item_page(arg)) return 0;
+	int32_t hand = g_consHand, target = g_consSpawnTo;
+	if ((unsigned)hand > 2 || (unsigned)target > CONS_SPAWN_GROUND ||
+	    g_consAmount < 1 || g_consAmount > 10) return 0;
+	int32_t empty = SLOT_FREE;
+	if (!__atomic_compare_exchange_n(&s_slot, &empty, SLOT_WRITING, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) return 0;
+	consumables_menu_action(action, arg);
+	if (target == CONS_SPAWN_GROUND) {
+		/* Legacy ground request only: never pass it to the inventory tick. */
 		g_consFx.status = CONS_FX_GROUND;
+		__atomic_store_n(&s_slot, SLOT_FREE, __ATOMIC_RELEASE);
 		return 0;
 	}
-	s_accepted = 1;
+	s_hand = hand;
 	g_consFx.status = CONS_FX_QUEUED;
+	__atomic_store_n(&s_slot, SLOT_READY, __ATOMIC_RELEASE);
 	return 1;
 }
 
 void consumables_effects_tick(void)
 {
 	++s_frame;
-	cons_use_tick(); /* v0.6 runs the use block before the give block */
-	if (!s_accepted) return;
-	s_accepted = 0;
-	int32_t item = -1, amount = 0;
-	if (!consumables_menu_take(&item, &amount)) return;
-	if (item < 0 || item >= CONS_ITEM_COUNT) return;
-	cons_give(item, amount);
+	int32_t slot = __atomic_load_n(&s_slot, __ATOMIC_ACQUIRE);
+	if (slot == SLOT_USING) {
+		cons_use_tick();
+	} else if (slot == SLOT_READY) {
+		int32_t item, amount;
+		if (consumables_menu_take(&item, &amount) && (unsigned)item < CONS_ITEM_COUNT && amount >= 1 && amount <= 10)
+			cons_give(item, amount);
+	} else return;
+	__atomic_store_n(&s_slot, s_useItem ? SLOT_USING : SLOT_FREE, __ATOMIC_RELEASE);
 }

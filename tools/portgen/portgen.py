@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Plan a release port from a ZIP or existing parity reference. Never run the archive."""
 import argparse
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/parity"))
 import check_parity as parity  # type: ignore[import-not-found]
 import import_reference as importer  # type: ignore[import-not-found]
+import v06_worklist  # type: ignore[import-not-found]
 import actions
 import c_menu
 import definition
@@ -135,6 +137,11 @@ def generate(args, dest):
         rust.emit(dest / "rust", spec)
     parity.save(dest / "delta.json", diff)
     summary, details = plan.reports(diff, report["totals"]["implemented"], spec)
+    with (ROOT / "tests/data/v06_rows.csv").open(encoding="utf-8", newline="") as stream:
+        stats = v06_worklist.counts(csv.DictReader(stream))
+    parity.save(dest / "v06_worklist.json", stats)
+    summary += (f"\nv0.6 worklist (separate host gate): {stats['ported']} ported, "
+                f"{stats['blocked']} blocked, {stats['open']} open.\n\n{v06_worklist.breakdown(stats)}\n")
     summary += definition.emit(dest / "definition", new, evidence, args.luau_compile)
     (dest / "summary.md").write_text(summary, encoding="utf-8")
     (dest / "delta.md").write_text(details, encoding="utf-8")

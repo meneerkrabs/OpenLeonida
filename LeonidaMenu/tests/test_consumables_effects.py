@@ -8,6 +8,7 @@ of the repo: set LEONIDA_V06_ELF, or keep it at the path the parity work uses. W
 is skipped and only the pinned SHA-256 of those same bytes is checked.
 """
 from pathlib import Path
+import csv
 import hashlib
 import os
 import re
@@ -68,7 +69,14 @@ class Effects(unittest.TestCase):
         subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
                         '-Dfx_native=fx_native_stub', '-c', str(HERE / 'fx_host_stub.c'),
                         '-o', str(Path(cls.tmp.name) / 'fx_host_stub.o')], check=True, timeout=60)
+        # Exercise the actual action-61 switch arm without pulling in unrelated page owners.
+        pad = (SRC / 'pad.c').read_text()
+        arm = re.search(r'case CONSUMABLES_MENU_SPAWN:.*?(?=\n\s*case )', pad, re.S)
+        if not arm:
+            raise AssertionError('missing action-61 pad route')
+        (Path(cls.tmp.name) / 'consumables_pad.inc').write_text(arm[0])
         subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
+                        '-D__attribute__(x)=', '-I', cls.tmp.name, str(SRC / 'tables/menu_consumables.c'),
                         str(HERE / 'test_consumables_effects.c'), str(Path(cls.tmp.name) / 'fx_host_stub.o'),
                         str(SRC / 'consumables_effects.c'), str(SRC / 'consumables_menu.c'),
                         str(SRC / 'tables' / 'consumable_items.c'), '-o', str(cls.exe)],
@@ -123,6 +131,12 @@ class Effects(unittest.TestCase):
                          {12: 5, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 66: 2, 67: 3, 68: 4, 74: 5})
         self.assertTrue(set(KINDS) <= set(items))  # every hash the function names is a registry item
 
+    def test_table_to_inventory(self):
+        items, _, _ = self.tables()
+        packed = struct.pack('<76I', *items)
+        self.assertEqual(hashlib.sha256(packed).hexdigest(), REGISTRY_SHA256)
+        self.assertIn('tested 76', self.run_case('rows'))
+
     def test_wrong_page_action_or_arg_is_refused(self):
         self.run_case('rejects')
 
@@ -137,6 +151,9 @@ class Effects(unittest.TestCase):
 
     def test_missing_inventory_item_or_player_gives_nothing(self):
         self.run_case('failures')
+
+    def test_reject_invalid_settings_refused_give_and_changed_owner(self):
+        self.run_case('guards')
 
     def test_inventory_only_items_and_the_refused_transaction(self):
         self.run_case('inventory_only')
@@ -157,6 +174,21 @@ class Effects(unittest.TestCase):
         self.run_case('ground')
 
 
+# Reviewed by hash, not by the conflicting names in the three source tables.
+NATIVES = {
+    'PED_BUSY':       ('0x0742F4121381B7F0', 0xbccc),
+    'PED_CLEAR':      ('0x73B08EDD443F0130', 0xbd6d),
+    'CAN_USE':        ('0x09D93418D2E643B2', 0xbec4),
+    'START_USE':      ('0xABA16E88DDC31078', 0xbf0d),
+    'ARMOUR_GET':     ('0x9B2B5774602469A3', 0xabe2),
+    'ARMOUR_SET':     ('0xC3357AF4A6E5DEC9', 0xac13),
+    'HAS_WEAPON':     ('0x770BD74372134FD0', 0x60d1c),
+    'AMMO_ITEM':      ('0xCD94608B80152C74', 0x68e8d),
+    'AMMO_MAX':       ('0x85DF36CC23E9EDD3', 0x68eae),
+    'SET_ITEM_COUNT': ('0xEE189281A02E1E0F', 0x68eea),
+}
+
+
 class Source(unittest.TestCase):
     def test_effects_call_the_game_only_through_fx_and_the_seam(self):
         text = (SRC / 'consumables_effects.c').read_text()
@@ -171,13 +203,22 @@ class Source(unittest.TestCase):
         text = (SRC / 'consumables_effects.c').read_text()
         defines = re.findall(r'#define (CONS_NATIVE_\w+) UINT64_C\((0x[0-9a-f]+)\)\s*/\* (0x[0-9a-f]+) @', text)
         self.assertEqual(len(defines), 10)
+        self.assertEqual({name[len('CONS_NATIVE_'):] for name, _, _ in defines}, set(NATIVES))
+        with (ROOT / 'tools/game/native_handlers.tsv').open() as stream:
+            handlers = {(r[1], r[0]) for r in csv.reader(stream, delimiter='\t') if r and not r[0].startswith('#')}
+        with (ROOT / 'tools/romp/sdk-native-table/data/native_table.tsv').open() as stream:
+            table = {(r['joaat-hash'], r['ps5_handler']) for r in csv.DictReader(stream, delimiter='\t')}
+        image = ELF.read_bytes() if ELF.exists() else None
         for name, runtime, offset in defines:
+            key, site = NATIVES[name[len('CONS_NATIVE_'):]]
+            self.assertIn((key, runtime), handlers, name)
+            self.assertIn((key, runtime), table, name)
             self.assertEqual(int(runtime, 16), int(offset, 16) + 0x400000, name)
-        tsv = ROOT / 'tools' / 'game' / 'native_handlers.tsv'
-        if tsv.exists():
-            handlers = {line.split('\t')[0] for line in tsv.read_text().splitlines()}
-            for name, runtime, _ in defines:
-                self.assertIn(runtime, handlers, name)
+            if image:
+                self.assertEqual(struct.unpack_from('<BI', image, site + 0x1000), (0xbf, int(offset, 16)), name)
+        if image:
+            # Plain inventory give is mov eax,imm32; no dispatcher bias.
+            self.assertEqual(struct.unpack_from('<BI', image, 0xc29e + 0x1000), (0xb8, 0x3afc1e0))
 
 
 if __name__ == '__main__':

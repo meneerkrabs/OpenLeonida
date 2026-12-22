@@ -302,8 +302,7 @@ static int command(void *ctx, const md_row *r)
         return 1;
     }
     case MD_SPAWN: {
-        int page = a < 22 ? CONSUMABLES_FOOD_PAGE : a < 59 ? CONSUMABLES_DRINKS_PAGE :
-                   a < 67 ? CONSUMABLES_MEDICAL_PAGE : CONSUMABLES_OTHER_PAGE;
+        int page = consumables_item_page(a);
         if (g_consSpawnTo || g_consAmount < 1 || g_consAmount > 10 || (unsigned)g_consHand > 2) return 0;
         return consumables_effects_action(page, CONSUMABLES_MENU_SPAWN, a);
     }

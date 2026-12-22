@@ -4,13 +4,15 @@ import json
 import re
 import subprocess
 import sys
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
 
 MENU = Path(__file__).resolve().parents[1] / "LeonidaMenu"
 SRC = MENU / "src"
+sys.path.insert(0, str(MENU.parent / "tools/parity"))
+import v06_worklist  # type: ignore[import-not-found]
+
 CASE = r"[A-Za-z_]\w*\.test_\w+"
 FIELDS = "type page action flags arg label value min max step reserved_24 names text".split()
 
@@ -58,7 +60,7 @@ async def run_hosts(rows):
 
 
 def summary(rows, success):
-    counts = Counter(r["status"] for r in rows)
+    counts = v06_worklist.counts(rows)
     ports = [r for r in rows if r["status"] == "ported"]
     host_cases = {(r["module"], r["case"]) for r in ports if r["module"] and r["case"]}
     return f"""## v0.6 menu parity: {'PASS' if success else 'FAIL'}
@@ -68,6 +70,8 @@ Inventory across {len({r['table'] for r in rows})} C tables (not a PS5 measureme
 | Ported | Blocked | Open | Total |
 | ---: | ---: | ---: | ---: |
 | {counts['ported']} | {counts['blocked']} | {counts['open']} | {len(rows)} |
+
+{v06_worklist.breakdown(counts)}
 
 Ported rows require a defined C handler and a passing host case
 ({len(host_cases)} distinct cases; shared workers run once).
@@ -157,7 +161,7 @@ def read_table(path):
             if not note.strip(", \t") and first > 1 and lines[first - 2].strip().startswith("/* effect:"):
                 note = lines[first - 2]
             if path.name == "menu_consumables.c" and values["action"] == "61" and "effect:" not in note:
-                # One file-level blocker covers the whole family of spawn requests.
+                # The shared annotation identifies the remaining Ground and carry gaps.
                 note = text.split("*/", 1)[0]
             match = re.search(r"effect:\s*(\w+)", note)
             marker = match[1] if match else ""

@@ -2,6 +2,11 @@
 
 **Start with Self, Spooner and Inventory.** First reconcile the import (W00), then ship one observable behavior at a time. The 18 work packages below cover the 198 records in the v0.6 worklist, not the whole game or every item in the menu. A port is not a working effect.
 
+For the current public CI inventory use [v0.6 parity](V06-PARITY-CI.md):
+269 concrete rows, 139 host ports and 130 blocked after the Inventory batch.
+The 198-record package and gate tables below are the original planning snapshot;
+ref 128 is now tested per action, not counted as one scanner comment.
+
 ## Which count to use
 
 | Scope | Records | Ported / blocked / open (P/B/O) | Interpretation |
