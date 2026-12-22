@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "menu_presentation.h"
 #include "gfx.h"
 #include "globals.h"
 #include "items.h"
@@ -220,7 +221,8 @@ void pv_layout(void* ui, int show)
 void draw_row(void* ui, uint32_t row, int show)
 {
 	int cap = settings_hotkeys_visible();
-	if (row >= (uint32_t)cap) return;
+	/* A smaller cap must hide the old fields too. Only reject non-slots. */
+	if (row >= 18) return;
 	int index = g_first + row, count = show ? page_items(g_page) : 0;
 	MenuItem item = {0};
 	char label[192], html[320], value[256] = {0};
@@ -228,23 +230,36 @@ void draw_row(void* ui, uint32_t row, int show)
 	const double row_h = (double)g_olRowHeight, middle_y = row_h * 0.5;
 	double y = settings_hotkeys_row_y((int)row);
 	if (valid) {
+		char caption[OL_CAPTION_BYTES];
+		/* Local copy only. Never change the row seen by the pad or MCP. */
+#ifdef OL_MDSL
+		mdsl_display(g_page, index, &item);
+#endif
+		if (item.type == 0 && ol_menu_link(g_page, &item)) item.type = 1;
+		OlRowColumns columns = ol_row_columns(&item);
 		int separator = item.type == 6;
 		if (separator) {
 			html_c(html, "center", g_font[2], 37, item.label);
 			center_text(ui, SLOT(UI_TEXT_FIELDS_ADDRESS, row), html, 2804, 805, y, row_h);
 		} else {
-			html_c(html, "left", g_font[2], 39, item.label);
-			center_text(ui, SLOT(UI_TEXT_FIELDS_ADDRESS, row), html, 2822, 769, y, row_h);
+			/* Page 41 builds an HTML paint swatch, not a plain caption. */
+			const char* name = g_page == 41 && item.label && *item.label == '<' ? item.label :
+			                   ol_caption(caption, item.label, columns.label_chars);
+			html_c(html, "left", g_font[2], 39, name);
+			center_text(ui, SLOT(UI_TEXT_FIELDS_ADDRESS, row), html, 2822, columns.label_width, y, row_h);
 		}
 		switch (item.type) {
 		case 1:
-			if (!item.value) break;
+			if (!item.value) {
+				if (!g_olRowIcons) append(value, "Open");
+				break;
+			}
 			if (item.page == 2) {
 				/* A font row shows the font's own name when it has one and the raw
 				   "$font<n>" tag otherwise (0x185e8-0x18648 / 0x18b34-0x18ba3). */
 				unsigned index = (unsigned)*item.value - 7u;
 				if (index < 24 && ((UINT32_C(0xffdfe1) >> index) & 1))
-					append(value, kFontNames[index]);
+					append(value, ol_caption(caption, kFontNames[index], columns.value_chars));
 				else
 					layout_iapp(append(value, "$font"), *item.value);
 			} else {
@@ -270,7 +285,7 @@ void draw_row(void* ui, uint32_t row, int show)
 			break;
 		}
 		case 4: {
-			char* p = append(value, item.names[*item.value]);
+			char* p = append(value, ol_caption(caption, item.names[*item.value], columns.value_chars));
 			p = append(p, "   ");
 			p = layout_iapp(p, *item.value + 1);
 			p = append(p, " <font color=\"");
@@ -279,23 +294,16 @@ void draw_row(void* ui, uint32_t row, int show)
 			layout_iapp(p, item.max + 1);
 			break;
 		}
-		case 5: append(value, item.text); break;
+		case 5: append(value, ol_caption(caption, item.text, columns.value_chars)); break;
 		/* Without row icons a toggle shows its state as text, so it stays readable. */
 		case 2: if (!g_olRowIcons && item.value) append(value, *item.value ? "On" : "Off"); break;
 		default: break;
 		}
 		if (*value) {
-			static const double left[] = {2822, 2822, 3498, 2822}, right[] = {3531, 3591, 3591, 3432};
-			unsigned type = item.type - 1;
-			double x = 2822, end = 3591;
-			const char* align = "right";
-			if (type < 4) {
-				x = left[type];
-				end = right[type];
-				if (type == 2) align = "center";
-			}
-			html_c(html, align, g_font[2], 39, value);
-			center_text(ui, SLOT(UI_VALUE_FIELDS_ADDRESS, row), html, x, end - x, y, row_h);
+			const char* align = item.type == 3 ? "center" : "right";
+			html_c(html, align, g_font[2], item.type == 5 ? 35 : 39, value);
+			center_text(ui, SLOT(UI_VALUE_FIELDS_ADDRESS, row), html, columns.value_x,
+			            columns.value_end - columns.value_x, y, row_h);
 		}
 	}
 	visible(ui, SLOT(UI_TEXT_FIELDS_ADDRESS, row), valid);

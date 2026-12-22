@@ -35,6 +35,8 @@ int mdsl_count(int page);
 int mdsl_shortcut(unsigned page, unsigned row, md_row *out);
 const char *mdsl_title(int page);
 int mdsl_item(int page, int row, MenuItem *out);
+/* Decorate only the renderer's copy; never use the result for activation. */
+void mdsl_display(int page, int row, MenuItem *item);
 int mdsl_enter(int parent, int row);
 int mdsl_run(int page, int row);
 int mdsl_step(int page, int row, int dir);

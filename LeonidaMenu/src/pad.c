@@ -1,4 +1,5 @@
 #include "pad_watch.h"
+#include "menu_confirm.h"
 #include "mdsl_runtime.h"
 #ifdef OL_PANDAMART
 #include "shop.h"
@@ -61,6 +62,13 @@
 #include "tables.h"
 #include "offsets.h"
 #include "settings.h"
+
+static OlDeletePrompt deletion;
+
+bool pad_confirming_delete(void)
+{
+	return ol_delete_pending(&deletion);
+}
 
 // 0x19be0
 double num_of(uintptr_t object, const void* movie, uintptr_t name)
@@ -201,6 +209,7 @@ static void pad_event(uint16_t detail)
 __attribute__((noinline)) void go(int32_t page, int32_t selection)
 {
 	int32_t old_page = g_page, old_first = g_first;
+	if (page != old_page || selection != g_sel) ol_delete_cancel(&deletion);
 	int32_t count = page_items(page);
 	/* The panel has 18 GFx slots; 19 stays a storable v0.6 value but is not a drawable row here. */
 	int32_t cap = g_maxVisible < 19 ? g_maxVisible : 18;
@@ -725,6 +734,7 @@ int pad_hook(int handle, uint32_t* pad)
 	int result = ((PadCallback)g_orig)(handle, pad);
 	int forced = pad_watch_call(&g_padWatch, (volatile uint32_t*)g_args, &g_handle0, handle);
 	if (handle != g_handle0 || result || !pad) {
+		if (handle == g_handle0) ol_delete_cancel(&deletion);
 #ifdef OL_PANDAMART
 		if (handle == g_handle0) pm_cancel();
 #endif
@@ -793,6 +803,7 @@ int pad_hook(int handle, uint32_t* pad)
 	const uint32_t hotkey_buttons = settings_hotkeys_pad(buttons,
 		g_open || g_ui_active || savedloc_osk_busy() || (buttons & 0x8002) == 0x8002);
 	*pad &= ~hotkey_buttons;
+	if (!g_open || g_ui_active) ol_delete_cancel(&deletion);
 	bool search_release = debug_search_release(buttons, g_open && !g_ui_active && g_debugSearchPage);
 	if (!g_open) (void)debug_search_take(-1, 0, 0);
 	if (!g_ui_active) {
@@ -800,6 +811,7 @@ int pad_hook(int handle, uint32_t* pad)
 		bool back_edge = back && !g_prevBack, ok_edge = ok && !g_prevOk;
 		int combo = (buttons & 0x8002) == 0x8002;
 		if (combo && !g_prevCombo) {
+			ol_delete_cancel(&deletion);
 			if (g_open) pad_remember_current();
 			g_open ^= 1;
 			g_reqUi = g_open;
@@ -826,7 +838,10 @@ int pad_hook(int handle, uint32_t* pad)
 			MenuItem item;
 			char label[256];
 			int valid = get_item(g_page, g_sel, &item, label);
-			if (back_edge) {
+			/* Pad-only guard: MCP run_action is deliberately unaffected. */
+			bool handled = ol_delete_filter(&deletion, g_page, g_sel, valid ? &item : NULL,
+			                                (uint32_t)g_frame, buttons, ok_edge, back_edge);
+			if (!handled && back_edge) {
 				pad_remember_current();
 				if (!g_depth) {
 					g_open = 0;
@@ -837,7 +852,7 @@ int pad_hook(int handle, uint32_t* pad)
 					sound_hash(0x37418674);
 				}
 				++g_rev;
-			} else if (ok_edge && valid) {
+			} else if (!handled && ok_edge && valid) {
 				if (item.type == 1)
 					pad_enter(&item, -1, 0);
 				else if ((item.type == 4 && item.action) || item.type == 0)

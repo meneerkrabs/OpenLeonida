@@ -71,6 +71,10 @@ int main(void)
     *fetch(177, 2)->value = 1;
     assert(debug_menu_hints(1, 1) && !debug_menu_hints(0, 1));
     assert(strstr(debug_menu_hints(1, 1), "R3"));
+    assert(strstr(debug_menu_hints(1, 1), "D-pad"));
+    assert(strstr(debug_menu_hints(1, 0), "L3+Square"));
+    assert(!strstr(debug_menu_hints(1, 0), "R3"));
+    assert(!debug_search_post(512, 0, 21));
     *fetch(177, 1)->value = 0;
     assert(!strstr(debug_menu_hints(1, 1), "R3"));
     assert(!debug_search_post(4, 2, 5));

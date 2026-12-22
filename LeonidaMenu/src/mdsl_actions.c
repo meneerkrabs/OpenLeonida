@@ -77,7 +77,9 @@ uint32_t mdsl_action_tick(bool scripts_ready, bool *refresh)
 {
     drain_owner();
     *refresh = scripts_ready && __atomic_exchange_n(&refresh_pending, 0, __ATOMIC_ACQ_REL);
-    __atomic_store_n(&scripts, scripts_ready && !*refresh, __ATOMIC_RELEASE);
+    unsigned enabled = scripts_ready && !*refresh;
+    if (__atomic_exchange_n(&scripts, enabled, __ATOMIC_ACQ_REL) != enabled && mdsl_page(g_page))
+        ++g_rev; /* refresh every script row, not just the current selection */
     return __atomic_load_n(&event, __ATOMIC_ACQUIRE);
 }
 
@@ -194,6 +196,38 @@ static int shop_ready(unsigned index, unsigned row)
 }
 #endif
 
+/* Keep unavailable labels recognizable without changing pad focus, RPC
+ * metadata or the guards in dispatch(). The renderer owns this copy. */
+void mdsl_display(int page, int row, MenuItem *item)
+{
+    if (!page && !item->type && item->action == MDSL_OPEN && !mdsl_view()) {
+        *item = (MenuItem){.type = 5, .label = item->label, .text = "Not ready"};
+        return;
+    }
+    if (!mdsl_page(page)) return;
+#ifdef OL_PANDAMART
+    /* Give long quotes the whole row, including balance and ownership. */
+    if (item->type == 5 && item->text == pm_status()) {
+        unsigned n = 0;
+        while (n <= 22 && item->text[n]) ++n;
+        if (n > 22) item->label = "";
+    }
+#endif
+    if (item->type != MENU_ITEM_BROWSE && (item->type || item->action != MD_RUN_SCRIPT)) return;
+    md_row r;
+    if (!md_row_at(mdsl_view(), page - MDSL_BASE, row, &r)) return;
+    if (item->type == MENU_ITEM_BROWSE) {
+        *item = (MenuItem){.type = 5, .label = r.key,
+                           .text = r.when == MD_SCRIPTS_ENABLED ? "Scripts not ready" : "Unavailable"};
+        return;
+    }
+#ifdef OL_PANDAMART
+    if (shop_action(&r)) return;
+#endif
+    if (r.args[0] != 3) /* command() accepts Refresh list only */
+        *item = (MenuItem){.type = 5, .label = r.key, .text = "Not supported"};
+}
+
 int mdsl_item(int page, int row, MenuItem *out)
 {
     md_row r;
@@ -231,10 +265,17 @@ int mdsl_item(int page, int row, MenuItem *out)
 
 static int enter(int parent, int row, int target)
 {
-    if ((unsigned)g_depth >= 8 || !mdsl_count(target)) return 0;
+    if ((unsigned)g_depth >= 8) return 0;
+    int count = mdsl_count(target);
+    if (!count) return 0;
+    /* Match pad navigation: skip notices on entry. An information-only
+     * page still opens at the top so its reasons can be read. */
+    int first = 0;
+    MenuItem item;
+    while (first < count && mdsl_item(target, first, &item) && item.type == 5) ++first;
     g_stackPage[g_depth] = parent;
     g_stackSel[g_depth++] = row;
-    go(target, 0);
+    go(target, first == count ? 0 : first);
     return 1;
 }
 

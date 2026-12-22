@@ -52,7 +52,8 @@ build the software and check what happened on the console.
   [what worked on a PS5](#what-worked-on-a-ps5).
 - **Reading the code?** [Architecture](docs/ARCHITECTURE.md) explains who
   handles each request. The [menu definition guide](docs/MENU-DSL.md) shows
-  how a label on a page connects to an action.
+  how a label on a page connects to an action. The [controller UX review](docs/UI-UX-REVIEW.md)
+  covers the two roots, button hints, status rows and bulk-delete confirmation.
 - **Checking a result?** The [engineering checklist](docs/ENGINEERING-CHECKLIST.md)
   covers console measurements. The [CI guide](docs/CI.md) covers the automated
   checks that run without a console.

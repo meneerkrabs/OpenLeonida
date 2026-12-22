@@ -63,7 +63,9 @@ int32_t debug_recalled_row(int32_t page, int32_t parent, int32_t arg, int32_t co
 const char* debug_menu_hints(int visible, int search_available)
 {
     if (!visible || !g_debugButtonHints) return 0;
-    return g_debugSearchPage && search_available ? "X: Select   O: Back   R3: Search" : "X: Select   O: Back";
+    return g_debugSearchPage && search_available ?
+           "D-pad: Move  X: Select  O: Back  R3: Find  L3+Square: Close" :
+           "D-pad: Move / adjust  X: Select  O: Back  L3+Square: Close";
 }
 
 bool debug_search_release(uint32_t buttons, int enabled)
