@@ -98,4 +98,46 @@ bool vw_game_input(VwGameInput *out);
 bool vw_set_mouse(const VhMouse *mouse);
 enum { VW_SHIFT = 1, VW_CTRL = 2, VW_ALT = 4 };
 bool vw_layout(unsigned vk, unsigned modifiers, const char *text);
+/* Start a synthetic world with one stock player. Destroyed on reload. */
+bool vw_world_start(Ped player);
+bool vw_retire(Entity entity);
+typedef struct { bool siren; float gas, brake; } VwControls;
+bool vw_controls(Vehicle v, VwControls *out);
+typedef struct { bool rotated, transformed; Vector3 rotation, offset, scale; } VwPose;
+bool vw_pose(Ped ped, int bone, VwPose *out);
+bool vw_modifier(uint32_t *key, float *strength);
+/* Metadata describes the synthetic host, never an actual PE or title. */
+typedef struct {
+    uint32_t timestamp, version;
+    const char *game, *build, *layer, *log_path, *plugin, *needs;
+    bool foreground, unobscured;
+} VwProfile;
+bool vw_profile(const VwProfile *profile);
+bool vw_update_source(const VhUpdate *rows, int count);
+/* Fictional story only. No calls to the native adapter, VM or game filesystem. */
+typedef struct {
+    VhFlow flow;
+    uint32_t nodes[16];
+    int64_t balances[4];
+    bool checking;
+    struct { uint32_t thread, program; uint64_t cells[16]; } scripts[8];
+    int count;
+} VwStory;
+bool vw_story(const VwStory *snapshot);
+/* Queue a fictional thread identity query, never a game or plugin call. */
+bool vw_story_identity(uint32_t thread);
+bool vw_save_request(uint32_t bits);
+uint32_t vw_saved(void);
+/* 64x64 headless surfaces, premultiplied RGBA. */
+bool vw_pixel(bool phone, unsigned x, unsigned y, uint32_t *rgba);
+bool vw_background(const uint32_t *pixels);
+/* Queue one synthetic presentation for the next frame commit. No GPU objects. */
+bool vw_queue_present(void);
+/* Named, copied mono 1 kHz PCM fixtures. No filesystem or device. */
+bool vw_pcm(const wchar_t *path, const int16_t *samples, int count);
+bool vw_listener(Vector3 pos, bool radio_on);
+bool vw_mix(int16_t *sample, uint64_t *icon);
+/* Inert store reads and mod manifests, not OS paths or archive data. */
+bool vw_store_read(const char *store, uint64_t offset, uint32_t stored, void *out, uint32_t size);
+bool vw_manifest(const char *path, const char *name, const VhStreamFile *stream);
 #endif

@@ -478,6 +478,7 @@ static void discriminator(void)
 }
 
 extern void shop_tests(const char *dir);
+extern void batch_tests(const char *dir);
 
 int main(int argc, char **argv)
 {
@@ -511,5 +512,6 @@ int main(int argc, char **argv)
     events();
     reload();
     shop_tests(argv[1]);
+    batch_tests(argv[1]);
     return 0;
 }

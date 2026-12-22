@@ -4,6 +4,7 @@
 #include "internal.h"
 #include "../../tools/romp/sdk-integratie/vendor/VISE/sdk/include/vise.h"
 #include "../../tools/romp/sdk-integratie/include/ol_action_native.h"
+#include "world.h"
 #include <limits.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -27,6 +28,7 @@ typedef struct {
 typedef struct {
     void (*fn)(void);
     pthread_t thread;
+    uint32_t id;
     bool started, ready;
     enum { PARKED, RUNNING, REQUEST, STOP } state;
     uint64_t yielded;
@@ -57,9 +59,19 @@ static struct {
     int root;
     Hook hooks[HOOK_LIMIT];
     Script scripts[VW_SCRIPT_LIMIT];
-    bool busy, has_frame;
+    bool busy, has_frame, discovered, palette;
     uint64_t frame, now;
 } mod;
+
+uint32_t vw_fiber(void)
+{
+    return current && staging == &current->call ? current->id : 0;
+}
+
+uint64_t vw_now(void)
+{
+    return vw_participant() ? mod.now : 0;
+}
 
 bool vw_in_script(void)
 {
@@ -97,6 +109,7 @@ void scriptRegister(HMODULE module, void (*fn)(void))
     for (unsigned i = 0; i < VW_SCRIPT_LIMIT; ++i) {
         Script *s = &mod.scripts[i];
         if (!s->fn && !s->started) {
+            s->id = (uint32_t)vw_next_id();
             s->fn = fn;
             s->ready = false; /* registrations during a slice wait for the next tick */
             return;
@@ -120,6 +133,7 @@ static void *run_script(void *arg)
     current = arg;
     staging = &current->call;
     current->fn();
+    layerEnd();
     pthread_mutex_lock(&lock);
     current->fn = NULL;
     current->state = STOP;
@@ -131,6 +145,7 @@ static void *run_script(void *arg)
 void scriptWait(DWORD ms)
 {
     if (!current || staging != &current->call) return;
+    layerEnd();
     pthread_mutex_lock(&lock);
     current->call.handler = 0;
     current->yielded = mod.now;
@@ -226,6 +241,14 @@ static void clear_callbacks(void)
     vw_capture_reset();
     vw_map_reset();
     vw_alerts_reset();
+    vw_world_reset();
+    vw_profile_reset();
+    vw_story_reset();
+    vw_canvas_reset();
+    vw_images_reset();
+    vw_type_reset();
+    vw_sound_reset();
+    vw_assets_reset();
     vw_hud_reset();
     mod.cleanups = 0;
     memset(mod.cleanup, 0, sizeof mod.cleanup);
@@ -263,6 +286,7 @@ bool vw_attach(const VwHost *host, HMODULE module, VwEntry entry, void (*on_load
     mod.module = module;
     mod.entry = entry;
     mod.on_load = on_load;
+    vw_profile_reset();
     mod.busy = true;
     mod.root = host->storage_dir ? vw_private_dir(host->storage_dir) : -1;
     vw_shortcuts_start();
@@ -317,7 +341,14 @@ static bool drive(uint64_t frame, uint64_t now_ms)
     mod.frame = frame;
     mod.now = now_ms;
     vw_gameui_tick();
+    vw_looks_tick();
     vw_map_tick();
+    vw_profile_tick(now_ms);
+    vw_canvas_tick(now_ms);
+    vw_images_tick(now_ms);
+    vw_type_tick(now_ms);
+    vw_sound_tick(now_ms);
+    vw_assets_tick(now_ms);
     vw_hud_tick(now_ms);
     reap();
     bool ran = false;
@@ -331,6 +362,10 @@ static bool drive(uint64_t frame, uint64_t now_ms)
         Script *s = &mod.scripts[i];
         if (s->ready && s->fn) ran |= resume(s);
     }
+    vw_profile_commit();
+    vw_story_commit();
+    vw_type_commit();
+    vw_canvas_commit();
     vw_input_commit();
     if (mod.reload) {
         unload(true);
@@ -480,8 +515,34 @@ BOOL memWrite(void *address, const void *in, size_t size)
     return TRUE;
 }
 
+/* Optional, driver-owned VWF1 color table. Never accept a replacement
+ * pointer or change the address range already approved by vw_attach. */
+bool vw_has_arena(void)
+{
+    return vw_participant() && mod.host->bytes;
+}
+
+bool vw_palette_pending(void)
+{
+    return vw_has_arena() && !mod.discovered && !mod.has_frame;
+}
+
+bool vw_palette_ready(void)
+{
+    return vw_participant() && mod.palette;
+}
+
+BOOL gameImageSet(void *base, uint64_t size)
+{
+    if (!vw_palette_pending() || base != mod.host->arena || size != mod.host->bytes ||
+        size < 9 || size > 4 + 32 * 5 || (size - 4) % 5 || memcmp(base, "VWF1", 4)) return FALSE;
+    mod.palette = mod.discovered = true;
+    return TRUE;
+}
+
 void *getGameImage(size_t *size)
 {
+    if (vw_participant()) mod.discovered = true;
     size_t bytes = vw_participant() ? mod.host->bytes : 0;
     if (size) *size = bytes;
     return bytes ? mod.host->arena : NULL;
