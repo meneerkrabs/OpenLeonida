@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: New tag on main (vX.Y.Z-alpha.N, vX.Y.Z-pre.N or vX.Y.Z)
+        description: New tag on main (vX.Y.Z-alpha, vX.Y.Z-alpha.N, vX.Y.Z-pre.N or vX.Y.Z)
         type: string
         required: true
       prerelease:
@@ -38,8 +38,8 @@ jobs:
             echo '::error::Run Release from main.'
             exit 1
           fi
-          if [[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|pre)\.[0-9]+)?$ ]]; then
-            echo '::error::Expected vX.Y.Z-alpha.N, vX.Y.Z-pre.N or vX.Y.Z.'
+          if [[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-alpha(\.[0-9]+)?|-pre\.[0-9]+)?$ ]]; then
+            echo '::error::Expected vX.Y.Z-alpha, vX.Y.Z-alpha.N, vX.Y.Z-pre.N or vX.Y.Z.'
             exit 1
           fi
           if [[ $PRERELEASE != true && $TAG == *-* ]]; then
