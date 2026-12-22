@@ -2,6 +2,109 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## Retest on `28d8bd8`: loader allocation failed before menu startup
+
+**The new pair did not reach the shop.** Three fresh game sessions produced
+`alloc failed` before `menu installed`. The logs contain no MDSL load result,
+VISE tick or shop receipt. In particular, zero `memory limit` messages in this
+interval say nothing about the [owned-quote fix](PANDAMART-PORT.md#owned-quotes-under-memory-pressure).
+The successful trades and stale quotes below belong to the **older** pair.
+
+### Build and delivery
+
+Two [opt-in builds](PANDAMART-PORT.md#wp4b-built-in-test-shop-offline) from
+`28d8bd8008693fdd696b4204617523609df4b3d3` in separate work directories
+matched each other byte for byte and passed both SHA-256 pins in
+[`build.sh`](../tools/romp/vise-luau/build/build.sh). Local artifacts:
+
+```text
+01b660cfc5ced72911b4b2a3849ba95eb5a55bfdd30e902cf88d09bcec2d5edc  LeonidaMenu.elf    2910640 bytes
+24f2537199cd72709a4a445e758a4610f50d2a5cb63215c1fde145571a81aaf1  LeonidaLoader.elf  3067192 bytes
+e4e1e7da70947b66f10974fe45731eacb6f5a016b841e89f2d0632eaa6a19bd3  menu.bin             29174 bytes
+```
+
+The loader contained exactly that menu. The menu contained one 932-row
+fallback and one 802-byte shop script. Removing the two shop rows restored
+the 930-row definition; the optional database check gave the same binary
+for each variant as its TSV-only build. These are **offline** checks. The
+transport reported 3,067,192 bytes sent each time, not an on-device hash.
+
+The old `48b83bf1` and new `01b660cf` menu images both round to `0x2f8000`
+with BSS, or `0x388000` with the 576 KiB heap. The old pair had run on this
+console. Neither the file sizes nor this calculation explain the failure.
+
+### Console record
+
+CET (UTC+01:00), 22 December 2026. Times below are **host readbacks**,
+not the pinned build timestamp or the PS5 clock. The continuous loader-log
+range `[4212083, 4212986)` was read back twice and compared byte for byte
+(903 bytes, SHA-256 `f28bd72e7c4c2da550d68614b197de710c3e4285a8b28f67c51adaaeec766ff2`).
+These are the relevant lines; unrelated startup diagnostics are omitted.
+
+```text
+18:34:03.834  loader build Dec 21 2026 12:43:46, pid 422, flags: BRIDGE NOPATCH LOCKHOOK
+18:34:03.834  pid 415, ps5debug ok
+18:34:03.834  IMAGE 0x0 T 0x4000 ext 0x8000 heap 0x0 ctrl 0x9200000000
+18:34:03.834  alloc failed
+18:37:08.087  loader build Dec 21 2026 12:43:46, pid 433, flags: BRIDGE NOPATCH LOCKHOOK
+18:37:08.087  pid 426, ps5debug ok
+18:37:08.087  IMAGE 0x0 T 0x4000 ext 0x8000 heap 0x0 ctrl 0x0
+18:37:08.087  alloc failed
+18:38:51.049  loader build Dec 21 2026 12:43:46, pid 446, flags: BRIDGE NOPATCH LOCKHOOK
+18:38:51.049  pid 437, ps5debug ok
+18:38:51.049  IMAGE 0x0 T 0x4000 ext 0x8000 heap 0x0 ctrl 0x9200000000
+18:38:51.049  alloc failed
+```
+
+On the first two attempts the loader was sent during startup. The first
+session showed a black game area; the second returned to PS5 home. On the
+third, we waited until the apartment and game HUD were visible. Remote Play crops:
+
+| [18:38:45, before delivery](ps5/pm-28d8bd8/apartment.webp) | [18:39:05, after failure](ps5/pm-28d8bd8/after-late.webp) | [18:40:02, PS5 home](ps5/pm-28d8bd8/end.webp) |
+| --- | --- | --- |
+| ![Apartment and game prompts](ps5/pm-28d8bd8/apartment.webp) | ![TV content changed; game prompts still visible](ps5/pm-28d8bd8/after-late.webp) | ![Play Game on the PS5 home screen](ps5/pm-28d8bd8/end.webp) |
+
+By 18:39:57 neither the game nor the loader was running. The captures do not
+establish why the game exited. No controller input was sent. The title strip,
+hints, `Info` counter, chevrons, group-delete prompt and its cancellation
+remain [unverified on this build](UI-UX-REVIEW.md). No quote or balance was
+observed. Before and after, the INI matched the 121,874-byte fixture and the
+20-byte test inventory read `PM01` + `(0, 0, 0, 0)`.
+
+### Save checks across the three launches
+
+Before **each** launch, two stable inventories of both profiles matched
+separate, independently hashed backups and a final live check. The original
+backup still matched the initial nine images at handoff. No saves were
+restored. No image was added, removed or resized. The comparisons use each
+file's name, size and BLAKE3, not the directory timestamp.
+
+| Compared with the final inventories (18:39:58, 18:40:00, 18:40:33) | A | B | Total identical |
+| --- | ---: | ---: | ---: |
+| Before first restart, 18:33:28 | 2/5 | 4/4 | **6/9** |
+| In the apartment, before third delivery, 18:38:46 | 4/5 | 4/4 | **8/9** |
+| After third delivery, 18:39:06 and 18:39:08 | 4/5 | 4/4 | **8/9** |
+
+`SAVEDATA00` and `sce_sdmemory` already differed from the initial inventory
+after the first restart. `SAVEDATAPlayer` also differed by the time the
+apartment appeared, **before** the third delivery. Only `sce_sdmemory`
+changed again between the apartment and the final home-screen checks.
+`save_equals_post_restart` was **false**. The three changed names match the
+pattern seen around earlier launches, but hashes alone cannot distinguish
+autosave activity from damage. No gameplay or restore test followed the exit.
+
+SHA-256 of profile A's manifests, in the [same format as the earlier trial](#gta-saves-separate-from-the-test-inventory):
+
+```text
+18:33:28  d7dbe57e67c19fd346a7a0f7ea80e09ae9d67c134f3a5c60a0ed4fa7b1043106
+18:36:32  70ce1811b959416a0b6a64adf254e72baf551dbf96f17392e5d438db3f312ed4
+18:37:53  b971bcaf37bba1f3b4a8638d0ffc7abdb8504b69ae948594758148b61f3d57ba
+18:38:46  07d14869021c486cc19146ec08bddb62e318b7e39d06dc8f67fc9271da0b8ecf
+18:40:33  d005ce74d9bb808972729cef2bdf8e1a7ce959434898a873d455776a0c1cf174
+```
+
+Profile B retained `7faacb0dd8e8ebb9c5cd493e7944e81180a47dce54c8291fb9826cdf830add26` throughout.
+
 ## WP4b: Remote Play on the opt-in build
 
 **The test shop bought and sold a cat. The status row was not reliable.**
