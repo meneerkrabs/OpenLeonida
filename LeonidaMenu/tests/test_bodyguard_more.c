@@ -173,8 +173,8 @@ static void scenario_pure(void)
 	printf("tennis|%d", bm_tennis_step(0, 500, &st, 0, 0)); printf("|%u", st);
 	printf("|%d", bm_tennis_step(0, 560, &st, 0, 0)); printf("|%u", st);
 	printf("|%d", bm_tennis_step(0, 700, &st, 0, 0)); printf("|%u", st);
-	st = 501; printf("|%d|%u", bm_tennis_step(0, 640, &st, 1, 0), st);
-	printf("|%d|%d\n", bm_tennis_step(1, 0, &st, 0, 0), bm_tennis_step(1, 0, &st, 0, 2));
+	st = 501; printf("|%d", bm_tennis_step(0, 640, &st, 1, 0)); printf("|%u", st);
+	printf("|%d", bm_tennis_step(1, 0, &st, 0, 0)); printf("|%d\n", bm_tennis_step(1, 0, &st, 0, 2));
 }
 
 static void scenario_convoy(void)
@@ -195,18 +195,26 @@ static void scenario_convoy(void)
 	w32(pool + 0xc, 3);
 	for (int i = 0; i < 3; ++i) w32(HEAP + 0x4100 + 4 * i, 0x1ffffu);
 	printf("nearest|%d", bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 1));
-	FxEntity h; int owned, rel; uint32_t st;
-	printf("|%d|%llx|%d|%d|%d|%s\n", bodyguard_more_convoy_slot(0, &h, &owned, &rel, &st), (unsigned long long)h.slot[0], owned, rel, bodyguard_more_convoy_count(), bodyguard_more_message());
+	FxEntity h = {{0}}; int owned = 0, rel = 0; uint32_t st = 0;
+	/* Read output slots and counters only after the call that updates them. */
+	int found = bodyguard_more_convoy_slot(0, &h, &owned, &rel, &st);
+	printf("|%d|%llx|%d|%d|%d|%s\n", found, (unsigned long long)h.slot[0], owned, rel, bodyguard_more_convoy_count(), bodyguard_more_message());
 	sounds("nearest_sound");
-	printf("nearest_again|%d|%d|%s\n", bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 1), bodyguard_more_convoy_count(), bodyguard_more_message());
+	int again = bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 1);
+	printf("nearest_again|%d|%d|%s\n", again, bodyguard_more_convoy_count(), bodyguard_more_message());
 	trace("nearest_trace");
 	/* add my car */
 	rule(0x719f040, OBJ(2), 1);
-	printf("mine|%d|%d|%s\n", bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 2), bodyguard_more_convoy_count(), bodyguard_more_message());
+	int mine = bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 2);
+	printf("mine|%d|%d|%s\n", mine, bodyguard_more_convoy_count(), bodyguard_more_message());
 	/* full + duplicate through the FUN_0016b7b8 transcription */
-	printf("add|%d|%d|%d\n", bodyguard_more_convoy_add(H(2), 0), bodyguard_more_convoy_add(H(1), 1), bodyguard_more_convoy_add(H(5), 0));
+	int duplicate = bodyguard_more_convoy_add(H(2), 0);
+	int owned_duplicate = bodyguard_more_convoy_add(H(1), 1);
+	int extra = bodyguard_more_convoy_add(H(5), 0);
+	printf("add|%d|%d|%d\n", duplicate, owned_duplicate, extra);
 	live[5] = 1; live[1] = 1;
-	printf("add_full|%d|%d\n", bodyguard_more_convoy_add(H(5), 0), bodyguard_more_convoy_count());
+	int full = bodyguard_more_convoy_add(H(5), 0);
+	printf("add_full|%d|%d\n", full, bodyguard_more_convoy_count());
 	/* remove: marks release + stamp, upkeep clears unowned, deletes owned with empty seats */
 	fx_host_count = 0; fx_call_n = 0;
 	printf("remove|%d", bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 3));
@@ -233,7 +241,10 @@ static void scenario_convoy(void)
 	/* pad-thread path: post then tick */
 	bodyguard_more_reset(); fx_host_rules = 0;
 	live[4] = 1; bodyguard_more_convoy_add(H(4), 0);
-	printf("post|%d|%d|%d\n", bodyguard_more_post(BODYGUARD_CONVOY_PAGE, 74, 3), bodyguard_more_post(BODYGUARD_CONVOY_PAGE, 74, 4), bodyguard_more_post(70, 74, 3));
+	int posted = bodyguard_more_post(BODYGUARD_CONVOY_PAGE, 74, 3);
+	int other_action = bodyguard_more_post(BODYGUARD_CONVOY_PAGE, 74, 4);
+	int other_page = bodyguard_more_post(70, 74, 3);
+	printf("post|%d|%d|%d\n", posted, other_action, other_page);
 	bodyguard_more_tick();
 	bodyguard_more_convoy_slot(0, &h, &owned, &rel, &st);
 	printf("post_tick|rel=%d|stamp=%u|count=%d\n", rel, st, bodyguard_more_convoy_count());
@@ -249,7 +260,8 @@ static void scenario_pet(void)
 		spawned = H(7); spawn_take_n = 1;
 		rule(0x6f5b4f0, 1, 0);
 		fx_host_count = 0;
-		printf("pet|%d|%d", bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2061), bodyguard_more_busy());
+		int accepted = bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2061);
+		printf("pet|%d|%d", accepted, bodyguard_more_busy());
 		bodyguard_more_tick(); bodyguard_more_tick();
 		printf("|model=%d|pets=%d|busy=%d\n", spawn_model, bodyguard_more_pets(), bodyguard_more_busy());
 		if (pet == 0) trace("pet_trace");
@@ -257,16 +269,20 @@ static void scenario_pet(void)
 	}
 	/* busy elsewhere */
 	bodyguard_more_reset(); effects_busy = 1; fx_host_fail = 0;
-	printf("pet_busy|%d|%d\n", bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2061), fx_host_fail);
+	int busy = bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2061);
+	printf("pet_busy|%d|%d\n", busy, fx_host_fail);
 	effects_busy = 0;
 	/* delete spawned removes the pet; dismiss does not */
 	bodyguard_more_reset(); live[7] = 1; spawned = H(7); spawn_take_n = 1; rule(0x6f5b4f0, 1, 0);
 	bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2061); bodyguard_more_tick(); bodyguard_more_tick();
-	printf("dismiss|%d|pets=%d\n", bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2063), bodyguard_more_pets());
-	printf("delete|%d|pets=%d|removed=%d|%llx\n", bodyguard_more_delete_spawned(), bodyguard_more_pets(), removed_n, (unsigned long long)removed[0].slot[0]);
+	int dismissed = bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2063);
+	printf("dismiss|%d|pets=%d\n", dismissed, bodyguard_more_pets());
+	int deleted = bodyguard_more_delete_spawned();
+	printf("delete|%d|pets=%d|removed=%d|%llx\n", deleted, bodyguard_more_pets(), removed_n, (unsigned long long)removed[0].slot[0]);
 	/* chauffeur stays inert */
 	bodyguard_more_reset(); fx_host_fail = 0; fx_host_count = 0;
-	printf("chauffeur|%d|fail=%d|natives=%d|blocker=%d\n", bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2062), fx_host_fail, fx_host_count,
+	int chauffeur = bodyguard_more_action(BODYGUARD_OTHER_PEDS_PAGE, 58, 2062);
+	printf("chauffeur|%d|fail=%d|natives=%d|blocker=%d\n", chauffeur, fx_host_fail, fx_host_count,
 	       bodyguard_more_blocker(BODYGUARD_OTHER_PEDS_PAGE, 58, 2062) != 0);
 }
 
@@ -276,7 +292,8 @@ static void scenario_typed(void)
 	/* Type facial animation */
 	osk_text = "  dict clip  "; osk_result = 1; osk_state = 1;
 	rule(0x70d1830, 1, 0); rule(0x70d1940, 1, 0);
-	printf("face|%d|%s|busy=%d\n", bodyguard_more_action(BODYGUARD_ANIMATIONS_PAGE, 53, 4), osk_title, bodyguard_more_keyboard_busy());
+	int face = bodyguard_more_action(BODYGUARD_ANIMATIONS_PAGE, 53, 4);
+	printf("face|%d|%s|busy=%d\n", face, osk_title, bodyguard_more_keyboard_busy());
 	bodyguard_more_tick();
 	bodyguard_more_tick();
 	trace("face_trace");
@@ -296,7 +313,8 @@ static void scenario_typed(void)
 	printf("anim_noclip|plays=%d|fail=%d\n", play_calls, fx_host_fail);
 	/* dialog already open elsewhere */
 	reset(); osk_state = 0;
-	printf("osk_busy|%d|opens=%d|fail=%d\n", bodyguard_more_action(BODYGUARD_ANIMATIONS_PAGE, 53, 3), osk_opens, fx_host_fail);
+	int busy = bodyguard_more_action(BODYGUARD_ANIMATIONS_PAGE, 53, 3);
+	printf("osk_busy|%d|opens=%d|fail=%d\n", busy, osk_opens, fx_host_fail);
 	/* cancel: no sound */
 	reset(); osk_result = -1;
 	bodyguard_more_action(BODYGUARD_ANIMATIONS_PAGE, 53, 3); bodyguard_more_tick();
@@ -308,7 +326,8 @@ static int guards_list(FxEntity* out, int max) { if (max < 1) return 0; out[0] =
 static void scenario_guard_weapon(void)
 {
 	reset();
-	printf("gw_unbound|%d|%d\n", bodyguard_more_action(BODYGUARD_MENU_PAGE, 53, 6), bodyguard_more_blocker(BODYGUARD_MENU_PAGE, 53, 6) != 0);
+	int unbound = bodyguard_more_action(BODYGUARD_MENU_PAGE, 53, 6);
+	printf("gw_unbound|%d|%d\n", unbound, bodyguard_more_blocker(BODYGUARD_MENU_PAGE, 53, 6) != 0);
 	bodyguard_more_bind_guards(guards_list);
 	live[9] = 1; w32(OBJ(9) + 0x9c, 0x109);
 	pending_inv = HEAP + 0x7000; w64(pending_inv + 0x18, HEAP + 0x7100);
@@ -319,7 +338,8 @@ static void scenario_guard_weapon(void)
 	osk_text = " tennis racket "; osk_result = 1;
 	fx_host_fail = 0;
 	rule(0x71791b0, 1, 0);
-	printf("gw|%d|%s\n", bodyguard_more_action(BODYGUARD_MENU_PAGE, 53, 6), osk_title);
+	int weapon = bodyguard_more_action(BODYGUARD_MENU_PAGE, 53, 6);
+	printf("gw|%d|%s\n", weapon, osk_title);
 	bodyguard_more_tick();
 	for (int i = 0; i < nwrites; ++i) printf("gw_write|%llx|%x\n", (unsigned long long)(writes[i].a - ctx), writes[i].v);
 	trace("gw_trace");
@@ -350,7 +370,8 @@ static void scenario_animal(void)
 	wf(OBJ(2) + 0x70, 11.0f);                                      /* ped 2 is the nearest animal (1 m), ped 1 is 3 m */
 	rule(0x707c7a0, 1, 0);
 	g_mdl.saved_ped_id[0] = g_mdl.saved_ped_id[1] = 0;
-	printf("animal|%d|%s\n", bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2065), bodyguard_more_message());
+	int animal = bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2065);
+	printf("animal|%d|%s\n", animal, bodyguard_more_message());
 	trace("animal_trace");
 	printf("animal_state|saved=%llx|prev=%llx|body=%d\n", (unsigned long long)g_mdl.saved_ped_id[0], (unsigned long long)g_mdl.previous_ped_id[0], bodyguard_more_animal_body());
 	sounds("animal_sound");
@@ -360,7 +381,8 @@ static void scenario_animal(void)
 	w64(pool, OBJ(0)); w32(pool + 8, 0x200); w32(pool + 0xc, 1); w64(pool + 0x20, HEAP + 0x4100); w32(HEAP + 0x4100, 0x1ffffu);
 	live[0] = 1; w32(OBJ(0) + 0x30, 3); fx_host_player = H(0);
 	fx_host_count = 0;
-	printf("animal_none|%d|%s|natives=%d\n", bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2065), bodyguard_more_message(), fx_host_count);
+	int missing = bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2065);
+	printf("animal_none|%d|%s|natives=%d\n", missing, bodyguard_more_message(), fx_host_count);
 }
 
 static void scenario_tennis(void)
@@ -368,14 +390,17 @@ static void scenario_tennis(void)
 	reset();
 	/* no racket: first press asks, second press inside the window is the (inert) grant path */
 	rule(0x71791b0, 0, 0);
-	printf("tennis1|%d|%s\n", bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067), bodyguard_more_message());
+	int first = bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067);
+	printf("tennis1|%d|%s\n", first, bodyguard_more_message());
 	g_frame += 10;
-	printf("tennis2|%d|natives=%d|fail=%d\n", bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067), fx_host_count, fx_host_fail);
+	int second = bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067);
+	printf("tennis2|%d|natives=%d|fail=%d\n", second, fx_host_count, fx_host_fail);
 	printf("tennis_blocker|%d\n", bodyguard_more_blocker(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067) != 0);
 	/* racket held: Play on != Me gives the message, Me plays the swing dictionary */
 	reset(); rule(0x71791b0, 1, 0); rule(0x70d1830, 1, 0); rule(0x70d1940, 1, 0);
 	g_bodyguard.play_on = 3;
-	printf("tennis_playon|%d|%s\n", bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067), bodyguard_more_message());
+	int play_on = bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067);
+	printf("tennis_playon|%d|%s\n", play_on, bodyguard_more_message());
 	g_bodyguard.play_on = 0; g_bodyguard.loop = 0; fx_host_count = 0;
 	printf("tennis_swing|%d\n", bodyguard_more_action(BODYGUARD_PLAYER_ACTIONS_PAGE, 58, 2067));
 	bodyguard_more_tick();

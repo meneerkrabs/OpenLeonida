@@ -8,6 +8,7 @@ This is a host test: it pins what the port does against a scripted fake game. It
 """
 import ctypes as C
 import json
+import os
 import pathlib
 import re
 import struct
@@ -164,7 +165,7 @@ class Stance(unittest.TestCase):
         stub = pathlib.Path(cls.tmp.name) / 'stub.c'
         stub.write_text(pad_input() + STUB)
         lib = pathlib.Path(cls.tmp.name) / 'stance.so'
-        p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
+        p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
                             '-D__attribute__(x)=', '-DSELF_EFFECTS_TEST', *MENU, str(SRC / 'self_effects.c'),
                             str(SRC / 'self_stance.c'), str(stub), '-o', str(lib)],
                            capture_output=True, text=True, timeout=60)

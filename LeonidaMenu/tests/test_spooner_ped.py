@@ -8,6 +8,7 @@ tables (rows 0xea750, categories 0xfb5e0), each instruction the module cites, th
 from pathlib import Path
 import hashlib
 import json
+import os
 import re
 import struct
 import subprocess
@@ -101,13 +102,13 @@ class SpoonerPed(unittest.TestCase):
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory()
         tmp = Path(cls._tmp.name)
-        cc = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC)]
+        cc = [os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC)]
         stub = tmp / 'stub.o'
         # the shared stub without its fx_native/fx_player: the worker serves both, plus fx_call and the memory reads
         subprocess.run(cc + ['-Dfx_native=stub_unused_native', '-Dfx_player=stub_unused_player', '-c',
                              str(HERE / 'fx_host_stub.c'), '-o', str(stub)], check=True, timeout=60)
         cls.exe = tmp / 'spooner_ped_worker'
-        subprocess.run(cc + [str(HERE / 'spooner_ped_worker.c'), str(MODULE), str(stub), '-o', str(cls.exe)],
+        subprocess.run(cc + [str(HERE / 'spooner_ped_worker.c'), str(MODULE), str(stub), '-lm', '-o', str(cls.exe)],
                        check=True, timeout=60)
         cls.run_out = subprocess.run([str(cls.exe)], capture_output=True, text=True, timeout=30)
         cls.elf = elf_path()

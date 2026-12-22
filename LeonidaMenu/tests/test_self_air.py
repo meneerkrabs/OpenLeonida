@@ -8,6 +8,7 @@ the surface tail 0x41559..0x43038. Choice words from the v0.6 row table
 timed requests 0x104/0x109 (menu action 58, args 260/265). Handler addresses are the
 runtime values (v0.6 image offset + 0x400000)."""
 import ctypes as C
+import os
 import pathlib
 import struct
 import subprocess
@@ -149,9 +150,9 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(STUB)
     lib = pathlib.Path(tmp) / 'air.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DSELF_AIR_TEST',
-                        str(SRC / 'self_air.c'), str(stub), '-o', str(lib)],
+                        str(SRC / 'self_air.c'), str(stub), '-lm', '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)
     if p.returncode:
         raise AssertionError(p.stderr)

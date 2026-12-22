@@ -1,5 +1,6 @@
 """No clip: the movement arithmetic and the exact game calls of self_noclip.c (host only)."""
 import ctypes as C
+import os
 import pathlib
 import struct
 import subprocess
@@ -25,7 +26,7 @@ int32_t g_ui_active;
 int32_t g_frame;
 uint32_t g_padButtons;
 
-FxEntity s_ped = {11, 22};
+FxEntity s_ped = {{11, 22}};
 FxVec3 s_pos = {100.0f, 200.0f, 30.0f};
 static float s_heading = 0.0f;
 
@@ -70,7 +71,7 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'noclip.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-I' + str(LOADER),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-I' + str(LOADER),
                         '-shared', '-fPIC', '-DSELF_NOCLIP_TEST', '-D__attribute__(x)=', *MENU, str(SRC / 'self_noclip.c'), str(stub),
                         '-o', str(lib)], capture_output=True, text=True, timeout=60)
     if p.returncode:

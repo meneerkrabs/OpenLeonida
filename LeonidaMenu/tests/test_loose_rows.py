@@ -5,6 +5,7 @@ present (~/.hermes/cache/scratch/leonida06-menu.elf) the pins are also checked a
 and tools/v06_port.py --verify must report 0 mismatches for loose_rows.h."""
 import ctypes as C
 import json
+import os
 import pathlib
 import re
 import struct
@@ -74,7 +75,9 @@ int ctx = 1; int ready = 1; uint64_t crouch_calls;
 void fx_native(uintptr_t h, const uint64_t* a, int n, uint64_t out[4])
 {
 	if (ncalls < 64) { ch[ncalls] = h; cs[ncalls] = n; memset(ca[ncalls], 0, sizeof ca[ncalls]);
-		for (int i = 0; i < n && i < 16; i++) ca[ncalls][i] = a ? a[i] : 0; ncalls++; }
+		for (int i = 0; i < n && i < 16; i++) ca[ncalls][i] = a ? a[i] : 0;
+		ncalls++;
+	}
 	if (!out) return;
 	memset(out, 0, 32);
 	if (h == 0x70393b0u) out[0] = (uint64_t)swimming;
@@ -142,9 +145,9 @@ class LooseRows(unittest.TestCase):
         stub = pathlib.Path(cls.tmp.name) / 'stub.c'
         stub.write_text(STUB)
         so = pathlib.Path(cls.tmp.name) / 'lr.so'
-        p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-I' + str(SRC),
+        p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-I' + str(SRC),
                             '-shared', '-fPIC', str(SRC / 'loose_rows.c'), str(SRC / 'weapon_inventory2.c'), str(stub),
-                            '-o', str(so)], capture_output=True, text=True, timeout=120)
+                            '-lm', '-o', str(so)], capture_output=True, text=True, timeout=120)
         if p.returncode:
             raise AssertionError(p.stderr)
         cls.lib = C.CDLL(str(so))

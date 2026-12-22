@@ -1,7 +1,7 @@
 """abilities_more.c (Ghost rider tint + vehicle check, Superman pose, Hulk punch consumers): addresses, slots, lanes and
 constants pinned against the host driver tests/test_abilities_more.c (recording fx stub) and, when the v0.6 menu-ELF is
 present, against its bytes. tools/v06_port.py --verify must report 0 mismatches for abilities_more.h / .c."""
-import json, math, pathlib, re, struct, subprocess, tempfile, unittest
+import json, math, os, pathlib, re, struct, subprocess, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
@@ -10,7 +10,7 @@ ELF = pathlib.Path.home() / '.hermes/cache/scratch/leonida06-menu.elf'
 OBJDUMP = '/opt/homebrew/opt/llvm@23/bin/llvm-objdump'
 BIAS = 0x400000
 SEGS = [(0x0, 4096, 773351), (0xbccf0, 777456, 371512), (0x118000, 1150976, 8988)]
-CC = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-D__attribute__(x)=', '-I' + str(SRC)]
+CC = [os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-D__attribute__(x)=', '-I' + str(SRC)]
 HAVE_ELF = ELF.exists()
 F = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
 
@@ -20,7 +20,7 @@ def run():
         exe = pathlib.Path(t) / 'am'
         subprocess.run(CC + [str(HERE / 'test_abilities_more.c'), str(SRC / 'abilities_more.c'), str(SRC / 'weapon_funguns.c'),
                              str(SRC / 'loose_rows.c'), str(SRC / 'weapon_inventory2.c'), str(HERE / 'fx_host_stub.c'),
-                             '-o', str(exe)], check=True, timeout=120)
+                             '-lm', '-o', str(exe)], check=True, timeout=120)
         return subprocess.run([str(exe)], capture_output=True, text=True, timeout=30).stdout.splitlines()
 
 

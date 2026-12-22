@@ -1,7 +1,7 @@
 """Bodyguard Menu, the eleven rows of bodyguard_more.c (v0.6 p159 / p237 / p63 / p238 / p66): addresses, slots, lanes and
 constants pinned against src/bodyguard_more.c (host driver tests/test_bodyguard_more.c on the recording fx stub) and, when
 the v0.6 menu-ELF is present, against its bytes. Inert / partial rows are pinned as inert / partial with their blocker."""
-import pathlib, re, struct, subprocess, tempfile, unittest
+import os, pathlib, re, struct, subprocess, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
@@ -11,7 +11,7 @@ BIAS = 0x400000
 SEGS = [(0x0, 4096, 773351), (0xbccf0, 777456, 371512), (0x118000, 1150976, 8988)]
 OBJDUMP = '/opt/homebrew/opt/llvm@23/bin/llvm-objdump'
 CLANG = pathlib.Path('/opt/homebrew/opt/llvm@23/bin/clang')
-CC = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I' + str(SRC)]
+CC = [os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I' + str(SRC)]
 MODULE = SRC / 'bodyguard_more.c'
 F = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
 HAVE_ELF = ELF.exists()

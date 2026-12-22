@@ -5,6 +5,7 @@ v0.6 source: leonida06-menu.elf .text 0x20a55..0x20f24 (explosion table), 0x97c5
 the dispatcher immediate + 0x400000. Tables and immediates are re-read from the ELF when it is present."""
 import ctypes as C
 import json
+import os
 import pathlib
 import struct
 import subprocess
@@ -102,7 +103,7 @@ class BulletsPaint(unittest.TestCase):
         tmp = pathlib.Path(t.name)
         (tmp / 'stub.c').write_text(STUB)
         lib = tmp / 'bp.so'
-        p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
+        p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
                             str(SRC / 'bullets_paint.c'), str(tmp / 'stub.c'), '-o', str(lib)],
                            capture_output=True, text=True, timeout=120)
         if p.returncode:

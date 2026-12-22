@@ -7,6 +7,7 @@ without the scratch file. Slider ranges, choice lists and defaults come from the
 (tools/v06_row_metadata.py --page N) and are checked against the row dump printed by the C probe.
 """
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -138,10 +139,10 @@ class VehsubMenu(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / 'vehsub-menu'
             subprocess.run([
-                'cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
+                os.getenv('CC', 'cc'), '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
                 '-I', str(SRC), str(HERE / 'test_vehsub_menu.c'),
                 str(SRC / 'vehsub_menu.c'), str(SRC / 'vehsub_effects.c'), str(TABLES / 'menu_vehsub.c'),
-                str(HERE / 'fx_host_stub.c'), '-o', str(exe),
+                str(HERE / 'fx_host_stub.c'), '-lm', '-o', str(exe),
             ], check=True, timeout=30)
             return subprocess.run([exe], capture_output=True, text=True, timeout=10)
 

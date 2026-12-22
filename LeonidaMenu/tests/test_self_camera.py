@@ -30,7 +30,7 @@ STUB = r"""
 
 void first_person(void) { select_row(84, 3, 1); }
 
-static FxEntity s_ped = {11, 22};
+static FxEntity s_ped = {{11, 22}};
 
 int calls;
 uint64_t call_handler[64];
@@ -68,7 +68,7 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'camera.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DSELF_CAMERA_TEST', '-D__attribute__(x)=', *MENU,
                         str(SRC / 'self_camera.c'), str(stub), '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)

@@ -65,7 +65,7 @@ STUB = r"""
 #define COMP0 0xCCCC0000ULL /* scripted component 0 */
 #define COMP1 0xDDDD0000ULL /* scripted component 1 */
 
-static FxEntity s_ped = {0x1111, 0x2222};
+static FxEntity s_ped = {{0x1111, 0x2222}};
 static uint64_t s_obj;        /* result of F_METER_OBJ; 0 = the game has no meter object */
 static uint64_t s_comp[2];    /* the two component pointers in the list */
 static uint32_t s_kind[2];    /* component + 0x78 */
@@ -218,7 +218,7 @@ class SelfFocus(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         exe = pathlib.Path(cls.tmp.name) / "self-focus"
         subprocess.run(
-            ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-DSELF_FOCUS_TEST",
+            [os.getenv("CC", "cc"), "-std=c17", "-Wall", "-Wextra", "-Werror", "-DSELF_FOCUS_TEST",
              "-D__attribute__(x)=", "-I", str(SRC), "-x", "c", "-", str(MODULE), *MENU, "-o", str(exe)],
             input=pad_input() + STUB, text=True, check=True, timeout=60)
         out = subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=20)

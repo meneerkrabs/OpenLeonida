@@ -5,6 +5,7 @@ The embedded C stub answers the game calls with scripted world state and records
 fx_native call; this file asserts the call sequences, the slot counts, the packed
 arguments and the numeric results, plus the handler/constant defines in the source.
 """
+import os
 import pathlib
 import re
 import struct
@@ -53,7 +54,7 @@ STUB = r"""
 
 static int s_players;
 
-static FxEntity s_ped = {0x1111, 0x2222};
+static FxEntity s_ped = {{0x1111, 0x2222}};
 static FxVec3 s_pos = {100.0f, 200.0f, 30.0f};
 static float s_speed[3] = {4.0f, 0.0f, 0.0f};
 static float s_above = 0.5f;
@@ -180,8 +181,8 @@ class SelfMove(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         exe = pathlib.Path(cls.tmp.name) / "self-move"
         subprocess.run(
-            ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
-             "-D__attribute__(x)=", "-x", "c", "-", str(MODULE), *MENU, "-o", str(exe)],
+            [os.getenv("CC", "cc"), "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
+             "-D__attribute__(x)=", "-x", "c", "-", str(MODULE), *MENU, "-lm", "-o", str(exe)],
             input=pad_input() + STUB, text=True, check=True, timeout=60)
         out = subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=20)
         cls.out = out.stdout

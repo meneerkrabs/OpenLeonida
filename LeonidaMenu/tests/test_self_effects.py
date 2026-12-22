@@ -47,10 +47,10 @@ class SelfEffects(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         exe = Path(cls.tmp.name) / 'self-effects'
         subprocess.run([
-            'cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-DSELF_EFFECTS_TEST', '-D__attribute__(x)=', '-I', str(SRC),
+            os.getenv('CC', 'cc'), '-std=c17', '-Wall', '-Wextra', '-Werror', '-DSELF_EFFECTS_TEST', '-D__attribute__(x)=', '-I', str(SRC),
             str(HERE / 'test_self_effects.c'), str(MODULE), str(SRC / 'self_menu.c'), str(SRC / 'self_stance.c'),
             str(SRC / 'tables' / 'menu_self.c'), str(SRC / 'fun_effects.c'), str(SRC / 'fun_menu.c'),
-            str(HERE / 'fx_host_stub.c'), '-o', str(exe),
+            str(HERE / 'fx_host_stub.c'), '-lm', '-o', str(exe),
         ], check=True, timeout=60)
         cls.run_result = subprocess.run([str(exe)], capture_output=True, text=True, timeout=20)
         cls.source = MODULE.read_text()

@@ -8,6 +8,7 @@ inertness of the four blocked rows (Forcefield, Hold Square to possess, Clone yo
 Delete clones), the #define values of the source, and tools/v06_port.py --verify against
 leonida06-menu.elf reporting zero mismatches.
 """
+import os
 import pathlib
 import re
 import struct
@@ -120,7 +121,7 @@ static void reset(void)
 
 int main(void)
 {
-    FxEntity possessed, original;
+    FxEntity possessed = {{0}}, original = {{0}};
     printf("SCENARIO wrong-page\n");                 /* another self page: rejected before any call */
     self_possess_action(86, 50, 1);
     printf("SCENARIO wrong-action\n");               /* action 43 of the same page: rejected */
@@ -131,7 +132,8 @@ int main(void)
     s_stateDead = 5;
     s_list[0] = s_dead; s_list[1] = s_near; s_listCount = 2;
     self_possess_action(89, 50, 1);
-    printf("LATCH %d %llx %llx %llx %llx\n", self_possess_latch(&possessed, &original),
+    int owned = self_possess_latch(&possessed, &original);
+    printf("LATCH %d %llx %llx %llx %llx\n", owned,
            (unsigned long long)possessed.slot[0], (unsigned long long)possessed.slot[1],
            (unsigned long long)original.slot[0], (unsigned long long)original.slot[1]);
     printf("SCENARIO return\n");                     /* back to the original character */
@@ -171,7 +173,7 @@ class SelfPossess(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         exe = pathlib.Path(cls.tmp.name) / "self-possess"
         subprocess.run(
-            ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
+            [os.getenv("CC", "cc"), "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
              "-x", "c", "-", str(MODULE), "-o", str(exe), "-DSELF_POSSESS_TEST"],
             input=STUB, text=True, check=True, timeout=60)
         out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=20)

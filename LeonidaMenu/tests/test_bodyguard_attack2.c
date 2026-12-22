@@ -78,29 +78,43 @@ int main(void)
 	dump_calls("eq", 0);
 	for (int i = 0; i < nw; ++i) printf("eqw|%lx|%x\n", (unsigned long)wlog[i].a, wlog[i].v);
 	printf("eq_restored|%llx|%llx\n", (unsigned long long)fx_read64(0x30000018), (unsigned long long)fx_read64(0x30000028));
-	reset(); ctx_setup(1); g_bodyguard.attacker_weapon = 0; printf("eq_none|%d|%d\n", bodyguard_attack2_equip(ped, 1), fx_host_count);
-	reset(); ctx_setup(1); g_bodyguard.attacker_weapon = 2; printf("eq_kind3|%d|%d\n", bodyguard_attack2_equip(ped, 3), fx_host_count);
-	reset(); ctx_setup(0); g_bodyguard.attacker_weapon = 2; printf("eq_animal|%d|%d\n", bodyguard_attack2_equip(ped, 1), fx_host_count);
-	reset(); g_bodyguard.attacker_weapon = 2; ctx_setup(1); put(0xc71ee80, 0); printf("eq_noctx|%d|%d\n", bodyguard_attack2_equip(ped, 1), fx_host_count);
+	reset(); ctx_setup(1); g_bodyguard.attacker_weapon = 0;
+	int none = bodyguard_attack2_equip(ped, 1);
+	printf("eq_none|%d|%d\n", none, fx_host_count);
+	reset(); ctx_setup(1); g_bodyguard.attacker_weapon = 2;
+	int kind3 = bodyguard_attack2_equip(ped, 3);
+	printf("eq_kind3|%d|%d\n", kind3, fx_host_count);
+	reset(); ctx_setup(0); g_bodyguard.attacker_weapon = 2;
+	int animal = bodyguard_attack2_equip(ped, 1);
+	printf("eq_animal|%d|%d\n", animal, fx_host_count);
+	reset(); g_bodyguard.attacker_weapon = 2; ctx_setup(1); put(0xc71ee80, 0);
+	int noctx = bodyguard_attack2_equip(ped, 1);
+	printf("eq_noctx|%d|%d\n", noctx, fx_host_count);
 	for (int w = 1; w < 7; ++w) { reset(); ctx_setup(1); g_bodyguard.attacker_weapon = w; bodyguard_attack2_equip(ped, 1); printf("eq_w|%d|%llx\n", w, (unsigned long long)fx_host_calls[0].handler); printf("eq_wh|%d|%x|%x\n", w, wlog[0].v, wlog[1].v); }
 
 	/* B: Spawn attackers job (model Security=2, count 2, weapon 3) */
 	reset(); ctx_setup(1); g_bodyguard.attacker_model = 2; g_bodyguard.attacker_count = 2; g_bodyguard.attacker_weapon = 3;
 	printf("b_action|%d\n", bodyguard_attack2_action(BODYGUARD_PED_SPAWN_ATTACKERS));
-	printf("b_again|%d|%d\n", bodyguard_attack2_action(BODYGUARD_PED_SPAWN_ATTACKERS), fx_host_fail);
+	int again = bodyguard_attack2_action(BODYGUARD_PED_SPAWN_ATTACKERS);
+	printf("b_again|%d|%d\n", again, fx_host_fail);
 	run_ticks(6); printf("b_model|%d|%d|%d|%d\n", h_req_model, h_req_count, ba2_owned(BA2_KIND_ATTACKER), ba2_busy());
 	dump_calls("b", 0);
 
 	/* C: passengers */
 	reset(); ctx_setup(1); g_bodyguard.attacker_model = 0; g_bodyguard.attacker_count = 1; g_bodyguard.attacker_weapon = 0;
-	printf("c_noveh|%d|%d|%d\n", bodyguard_attack2_action(BODYGUARD_PED_PASSENGERS), fx_host_fail, h_req_count);
+	int no_vehicle = bodyguard_attack2_action(BODYGUARD_PED_PASSENGERS);
+	printf("c_noveh|%d|%d|%d\n", no_vehicle, fx_host_fail, h_req_count);
 	rule(0x6eeeb50, 0x77, 0x88); rule(0x71ab1d0, 4, 0); rule(0x7197c60, 1, 0);
 	printf("c_action|%d\n", bodyguard_attack2_action(BODYGUARD_PED_PASSENGERS));
 	int pre = fx_host_count; run_ticks(4); printf("c_state|%d|%d|%d\n", h_req_model, ba2_owned(BA2_KIND_PASSENGER), ba2_busy());
 	dump_calls("c", pre);
 	reset(); rule(0x6eeeb50, 0x77, 0x88); rule(0x71ab1d0, 4, 0); rule(0x7197c60, 0, 0);
-	printf("c_full|%d|%d\n", bodyguard_attack2_action(BODYGUARD_PED_PASSENGERS), ba2_busy());
-	{ FxEntity v; reset(); rule(0x6eeeb50, 0x77, 0x88); rule(0x71ab1d0, 4, 0); rule(0x7197c60, 1, 0); printf("c_seat|%d|%llx|%llx\n", ba2_free_seat(ped, &v), (unsigned long long)v.slot[0], (unsigned long long)v.slot[1]); }
+	int full = bodyguard_attack2_action(BODYGUARD_PED_PASSENGERS);
+	printf("c_full|%d|%d\n", full, ba2_busy());
+	reset(); rule(0x6eeeb50, 0x77, 0x88); rule(0x71ab1d0, 4, 0); rule(0x7197c60, 1, 0);
+	FxEntity vehicle = {{0}};
+	int seat = ba2_free_seat(ped, &vehicle);
+	printf("c_seat|%d|%llx|%llx\n", seat, (unsigned long long)vehicle.slot[0], (unsigned long long)vehicle.slot[1]);
 
 	/* D: sentry */
 	reset(); ctx_setup(1); g_bodyguard.attacker_model = 1; g_bodyguard.attacker_weapon = 0;
@@ -112,7 +126,9 @@ int main(void)
 
 	/* E: inert rows */
 	reset();
-	printf("e_inert|%d|%d|%d|%d\n", bodyguard_attack2_action(BODYGUARD_PED_VEHICLE_ATTACKERS), bodyguard_attack2_action(BODYGUARD_PED_CLONE), fx_host_count, h_req_count);
+	int attackers = bodyguard_attack2_action(BODYGUARD_PED_VEHICLE_ATTACKERS);
+	int clone = bodyguard_attack2_action(BODYGUARD_PED_CLONE);
+	printf("e_inert|%d|%d|%d|%d\n", attackers, clone, fx_host_count, h_req_count);
 	printf("e_block|%d|%d|%d\n", bodyguard_attack2_blocker(BODYGUARD_PED_VEHICLE_ATTACKERS) != 0, bodyguard_attack2_blocker(BODYGUARD_PED_CLONE) != 0, bodyguard_attack2_blocker(BODYGUARD_PED_SENTRY) != 0);
 
 	/* F: pure helpers */
@@ -127,7 +143,9 @@ int main(void)
 		uint8_t before[8] = {1, 0, 1, 0, 0, 0, 1, 0}, now[8] = {1, 1, 1, 0, 1, 0, 1, 0}; int slots[8];
 		unsigned t = ba2_clone_begin(2, before, 1);
 		printf("f_clone|%u|%u|%u\n", t, ba2_clone_begin(1, before, 1), ba2_clone_begin(0, before, 1));
-		int n = ba2_clone_adopt(t, 1, now, slots); printf("f_adopt|%d|%d|%d|%d\n", n, n > 0 ? slots[0] : -1, n > 1 ? slots[1] : -1, ba2_clone_adopt(t, 0, now, slots));
+		int n = ba2_clone_adopt(t, 1, now, slots);
+		printf("f_adopt|%d|%d|%d", n, n > 0 ? slots[0] : -1, n > 1 ? slots[1] : -1);
+		printf("|%d\n", ba2_clone_adopt(t, 0, now, slots));
 	}
 
 	/* G: delete masks */
@@ -136,8 +154,10 @@ int main(void)
 	rule(0x6eeeb50, 0x77, 0x88); rule(0x71ab1d0, 4, 0); rule(0x7197c60, 1, 0);
 	bodyguard_attack2_action(BODYGUARD_PED_PASSENGERS); run_ticks(3);
 	printf("g_before|%d|%d\n", ba2_owned(BA2_KIND_ATTACKER), ba2_owned(BA2_KIND_PASSENGER));
-	printf("g_del42|%d|%d|%d\n", bodyguard_attack2_delete(0x42), ba2_owned(BA2_KIND_ATTACKER), ba2_owned(BA2_KIND_PASSENGER));
-	printf("g_del7e|%d|%d\n", bodyguard_attack2_delete(0x7e), ba2_owned(0));
+	int deleted = bodyguard_attack2_delete(0x42);
+	printf("g_del42|%d|%d|%d\n", deleted, ba2_owned(BA2_KIND_ATTACKER), ba2_owned(BA2_KIND_PASSENGER));
+	int remaining = bodyguard_attack2_delete(0x7e);
+	printf("g_del7e|%d|%d\n", remaining, ba2_owned(0));
 	printf("end\n");
 	return 0;
 }

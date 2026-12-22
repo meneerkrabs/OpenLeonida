@@ -4,6 +4,7 @@ The expected block is the reference (scratch/v06-areas/self.json: area "Self Men
 over v0.6 pages 49, 205, 206, 80, 207, 208, 111, 112) rewritten to this port's page ids and
 printed in menu order: page id, type, action, arg and label.
 """
+import os
 import re
 import subprocess
 import tempfile
@@ -115,7 +116,7 @@ class SelfMenu(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / 'self-menu'
             subprocess.run([
-                'cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
+                os.getenv('CC', 'cc'), '-std=c17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',
                 '-I', str(SRC), str(HERE / 'test_self_menu.c'),
                 str(SRC / 'self_menu.c'), str(TABLES / 'menu_self.c'), '-o', str(exe),
             ], check=True, timeout=30)
