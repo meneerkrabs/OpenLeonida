@@ -4,6 +4,7 @@
 #include "fs_frame.h"
 #include "globals.h"
 #include "mdsl_runtime.h"
+#include "menu_presentation.h"
 #include "rpc_box.h"
 #include "shop.h"
 #include "ps5_vise_host.h"
@@ -93,10 +94,16 @@ static void tick(uint32_t buttons) {
     ps5_vise_host_run_ticks(&host, 0.1);
     MenuItem item;
     assert(mdsl_item(PLUGINS, STATUS, &item) && item.type == 5 && !item.action && item.text);
-    if (line[0]) assert(!strcmp(item.text, line + strlen("PandaMart | ")));
+    if (line[0]) {
+        char expected[sizeof line];
+        const char *title = pm_heading();
+        snprintf(expected, sizeof expected, "PandaMart | %s%s%s", title ? title : "", title ? " | " : "", item.text);
+        assert(!strcmp(line, expected));
+    }
     const char *status = item.text;
     mdsl_display(PLUGINS, STATUS, &item);
     assert(item.text == status && item.type == 5);
+    assert(strlen(status) <= ol_row_columns(&item).value_chars);
     if (strlen(status) > 22) assert(!*item.label); /* whole line for quotes */
 }
 /* Inject loader replies the filesystem cannot reliably produce on demand. */
@@ -326,6 +333,98 @@ static void full_ready(void) {
     assert(!strcmp(pm_status(), "buy cat $1500 | $3000"));
 }
 
+static const char *heading(void) {
+    MenuItem item;
+    assert(mdsl_item(PLUGINS, OPEN, &item) && !strcmp(item.label, "PandaMart (test)"));
+    mdsl_display(PLUGINS, OPEN, &item);
+    assert(!item.type && item.action == MD_RUN_SCRIPT);
+    assert(strlen(item.label) <= ol_row_columns(&item).label_chars);
+    return item.label;
+}
+static void tap(uint32_t button) {
+    tick(button);
+    tick(0);
+}
+static void catalog_override(void) {
+    FILE *f = fopen("data/leonida/pandamart/pandamart.ini", "wb");
+    assert(f && fputs("cat=23\ncruise_ship=$1,234\ncruise_crew=0\n", f) >= 0 && !fclose(f));
+    ready();
+    assert(pm_pad_filter(0xc00) == 0xc00);
+    tick(0); tick(0); /* both shoulders: previous category wins */
+    assert(strstr(heading(), "dealer 1/171"));
+    tick(0x800); tick(0x800); tick(0); /* holding R1 is one step */
+    assert(strstr(heading(), "test 1/4"));
+    for (int i = 0; i < 5; ++i) tap(0x800);
+    assert(!strcmp(heading(), "cruise_ship 1/7 | quote"));
+    assert(!strcmp(pm_status(), "cruise_ship $1234"));
+    tick(0x4000);
+    assert(!ol_fs_busy() && !strcmp(pm_status(), "cruise_ship $1234"));
+    for (int i = 0; i < 3; ++i) tap(0x40);
+    assert(!strcmp(pm_status(), "cruise_crew $0"));
+    tick(0x4000);
+    assert(!ol_fs_busy() && !strcmp(pm_status(), "cruise_crew $0"));
+    stop();
+}
+
+static void catalog(void) {
+    full_ready();
+    for (int i = 0; i < 5; ++i) tap(0x800); /* R1: vehicles, homes, garages, yachts, cruise_ship */
+    assert(!strcmp(heading(), "cruise_ship 1/7 | insufficient"));
+    assert(!strcmp(pm_status(), "cruise_ship $15000000"));
+    tick(0x4000);
+    assert(!ol_fs_busy() && !strcmp(pm_status(), "cruise_ship $15000000"));
+    tap(0x10);
+    assert(!strcmp(heading(), "cruise_ship 7/7 | insufficient"));
+    assert(!strcmp(pm_status(), "cruise_stash $250000"));
+    tap(0x40);
+    assert(!strcmp(pm_status(), "cruise_ship $15000000"));
+    for (int i = 0; i < 3; ++i) tap(0x800);
+    assert(strstr(heading(), "furniture 1/662"));
+    tap(0x80); /* last partial page */
+    assert(strstr(heading(), "furniture 661/662"));
+    assert(!strcmp(pm_status(), "furniture_bath_toiletries $25"));
+    tap(0x20);
+    assert(strstr(heading(), "furniture 1/662"));
+    tap(0x20);
+    assert(strstr(heading(), "furniture 13/662"));
+    for (int i = 0; i < 8; ++i) tap(0x400);
+    assert(strstr(heading(), "test 1/4") && !strcmp(pm_status(), "buy cat $1500 | $3000"));
+    tap(0x400);
+    assert(strstr(heading(), "dealer 1/171") && !strcmp(pm_status(), "dealer_a0f6d6a7 $450"));
+    tap(0x4800); /* R1 + Cross cannot buy an unseen test item */
+    assert(!ol_fs_busy() && !strcmp(pm_status(), "buy cat $1500 | $3000"));
+    stop();
+}
+
+static void catalog_pressure(void) {
+    static const struct { const char *name; int rows; } sections[] = {
+        {"vehicles", 148}, {"homes", 21}, {"garages", 24}, {"yachts", 8}, {"cruise_ship", 7},
+        {"fixtures", 39}, {"staff", 6}, {"furniture", 662}, {"pets", 53}, {"businesses", 15},
+        {"business_upgrades", 42}, {"operations", 7}, {"operation_upgrades", 21},
+        {"bribes", 5}, {"bodyguards", 3}, {"insurance", 1}, {"dealer", 171}
+    };
+    int rev = g_scrollRev;
+    size_t baseline = requests;
+    /* Still under allocation denial, with the cat paid for in PM01. */
+    assert(pressure && strstr(heading(), "L1/R1"));
+    for (int pass = 0; pass < 4; ++pass) {
+        for (size_t i = 0; i < sizeof sections / sizeof sections[0]; ++i) {
+            for (int row = 1; row <= sections[i].rows; ++row) {
+                tap(row == 1 ? 0x800 : 0x40);
+                char prefix[48];
+                snprintf(prefix, sizeof prefix, "%s %d/%d | ", sections[i].name, row, sections[i].rows);
+                assert(!strncmp(heading(), prefix, strlen(prefix)) && strstr(pm_status(), " $"));
+                assert((strstr(heading(), "owned") != NULL) == !strcmp(pm_status(), "cat $1500"));
+                assert(!ol_fs_busy());
+            }
+        }
+        tap(0x800);
+        assert(!strcmp(pm_status(), "buy cat $1500 | $1500 | owned"));
+    }
+    assert(g_scrollRev - rev == 4 * (1233 + 1) && requests == baseline);
+    printf("Catalog: %d changes, allocation requests %zu\n", g_scrollRev - rev, requests - baseline);
+}
+
 static void owned_quotes(void) {
     full_ready();
     tick(0x40); tick(0x10);
@@ -352,6 +451,7 @@ static void owned_quotes(void) {
         assert(!strcmp(pm_status(), "buy cat $1500 | $1500 | owned"));
     }
     assert(g_scrollRev == rev + 4000 && !ol_fs_busy());
+    catalog_pressure();
     pressure = false;
     assert(vise_script_manager_status(manager, PM_SCRIPT, &after));
     printf("Owned quotes: memory %zu -> %zu, peak %zu -> %zu, allocation requests %zu\n",
@@ -428,7 +528,9 @@ int main(void) {
     isolation();
     busy_mailbox();
     read_failures();
+    catalog_override();
     load_and_restore();
+    catalog();
     owned_quotes();
     failed_tick();
     crash_recovery();

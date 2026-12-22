@@ -222,7 +222,11 @@ void mdsl_display(int page, int row, MenuItem *item)
         return;
     }
 #ifdef OL_PANDAMART
-    if (shop_action(&r)) return;
+    if (shop_action(&r)) {
+        const char *heading = pm_heading();
+        if (heading) item->label = heading; /* display only: preserve the action and RPC key */
+        return;
+    }
 #endif
     if (r.args[0] != 3) /* command() accepts Refresh list only */
         *item = (MenuItem){.type = 5, .label = r.key, .text = "Not supported"};

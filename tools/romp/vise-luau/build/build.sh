@@ -161,8 +161,8 @@ python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/Le
 MENU_SHA=61113f039fead35621874a07968b3cd36b320e828e2204c6b064b1f8c5ce2c01
 LOADER_SHA=349118ea17f01aec72ac1083d16b50bcb43448d39126623ff26310fda387547b
 if [[ ${PANDAMART:-0} == 1 ]]; then
-    MENU_SHA=01b660cfc5ced72911b4b2a3849ba95eb5a55bfdd30e902cf88d09bcec2d5edc
-    LOADER_SHA=24f2537199cd72709a4a445e758a4610f50d2a5cb63215c1fde145571a81aaf1
+    MENU_SHA=5f490fd756c7e53ce1bce4c0057830e1ea32ea2781a7103331f2ff85f89f5c7d
+    LOADER_SHA=c00688cb670019c32c3a6de3b8b6c37976aa5bc79d7d042fe5514ee855d412c9
 fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')

@@ -17,10 +17,18 @@
 /* C ABI of core.rs. The price sheet is opaque; no pointers enter Luau. */
 enum { PM_BAD_STATE = 1, PM_BAD_INI = 6 };
 typedef struct { unsigned char version[4]; uint32_t paid[4]; } State;
-typedef struct { uint32_t code; const char *name; uint32_t price, balance; State state; } Row;
+typedef struct {
+    uint32_t code, rows;
+    char category[20], name[36];
+    uint32_t owned, price, balance;
+    State state;
+} Row;
+_Static_assert(sizeof(Row) == 96, "menu/core.rs ResultRow");
 _Static_assert(sizeof(State) == 20, "PM01 disk format");
 uint32_t pm_load(uint64_t *prices, size_t capacity, const unsigned char *data, size_t len);
-Row pm_execute(const uint64_t *prices, size_t capacity, State state, uint32_t row, uint32_t op);
+uint32_t pm_categories(void);
+Row pm_execute(const uint64_t *prices, size_t capacity, State state,
+               uint32_t category, uint32_t row, uint32_t op);
 
 static enum { CLOSED, CONFIG, LIST, RESTORE, READY, SAVE, FAILED } phase;
 /* A posted callback outlives stop. Refuse re-init until it has drained. */
@@ -34,18 +42,20 @@ static unsigned used, total;
 extern volatile int32_t g_viseOn;
 static bool installed;
 static unsigned focus;
-enum { PM_CONTROLS = 0x60f0, LOST = 1 };
+enum { PM_CONTROLS = 0x6cf0, LOST = 1 };
 static uint32_t sample, held, taps;
 #define PREFIX "PandaMart | "
-enum { STATUS_CAP = 96 };
-static char message[sizeof PREFIX - 1 + STATUS_CAP] = PREFIX "Closed";
-static char *const status_line = message + sizeof PREFIX - 1;
+/* ol_row_columns: full-width action label, then a full-width status value. */
+enum { HEADING_CAP = 43, STATUS_CAP = 49 };
+static char heading[HEADING_CAP], status_line[STATUS_CAP] = "Closed";
+static char message[sizeof PREFIX + HEADING_CAP + STATUS_CAP + 3];
 static const vise_host_api_v1 *parent;
 
 bool pm_available(void) {
     return g_viseOn && __atomic_load_n(&installed, __ATOMIC_ACQUIRE);
 }
 const char *pm_status(void) { return status_line; }
+const char *pm_heading(void) { return *heading && pm_focused() ? heading : NULL; }
 
 /* The pad/MDSL side only requests ownership. Lua and the file service
  * remain confined to the script tick, including cancellation. */
@@ -94,7 +104,8 @@ void pm_sample(void) {
 static int pm_button(void *ctx, const char *name, size_t len) {
     (void)ctx;
     static const struct { const char *name; uint32_t mask; } buttons[] = {
-        {"up", 0x10}, {"right", 0x20}, {"down", 0x40}, {"left", 0x80}, {"cross", 0x4000}, {"circle", 0x2000}
+        {"up", 0x10}, {"right", 0x20}, {"down", 0x40}, {"left", 0x80},
+        {"l1", 0x400}, {"r1", 0x800}, {"cross", 0x4000}, {"circle", 0x2000}
     };
     if (!pm_focused()) return 0;
     for (unsigned i = 0; i < sizeof buttons / sizeof buttons[0]; ++i)
@@ -123,7 +134,7 @@ static int init(lua_State *L) {
     reset = false;
     used = 0;
     state = (State){.version = {'P', 'M', '0', '1'}};
-    lua_pushinteger(L, sizeof state.paid / sizeof state.paid[0]);
+    lua_pushinteger(L, pm_categories());
     return 1;
 }
 
@@ -179,7 +190,7 @@ static void done(const OlFsResult *r, void *ctx) {
         } else {
             State saved;
             memcpy(&saved, buffer, sizeof saved);
-            Row check = pm_execute(prices, sizeof prices, saved, 0, 0);
+            Row check = pm_execute(prices, sizeof prices, saved, 0, 0, 0);
             if (!check.code) state = saved;
             else if (check.code == PM_BAD_STATE) reset = true;
             else { failure = "error: prices unavailable"; phase = FAILED; return; }
@@ -203,22 +214,28 @@ static void pump(void) {
 }
 /* Keep the complete quote and the log prefix outside the VM. Even a short
  * concatenation can require another Luau size-class page in the shared arena. */
-static int status(lua_State *L, const char *text) {
-    if (text && strcmp(text, status_line)) {
-        size_t n = strlen(text);
-        if (n >= STATUS_CAP) {
+static int publish(lua_State *L, const char *title, const char *text) {
+    if (text && (strcmp(text, status_line) || strcmp(title, heading))) {
+        if (strlen(text) >= sizeof status_line || strlen(title) >= sizeof heading) {
             stop(L);
+            title = "";
             text = "error: status too long";
-            n = strlen(text);
         }
-        memcpy(status_line, text, n + 1);
+        memcpy(heading, title, strlen(title) + 1);
+        memcpy(status_line, text, strlen(text) + 1);
         ++g_scrollRev; /* g_valRev alone redraws only the selected row */
-        if (parent->log) parent->log(parent->ctx, VISE_LOG_INFO,
-                                     (vise_str_view_t){message, sizeof PREFIX - 1 + n});
+        if (parent->log) {
+            int n = snprintf(message, sizeof message, PREFIX "%s%s%s", title, *title ? " | " : "", text);
+            if (n > 0 && (size_t)n < sizeof message)
+                parent->log(parent->ctx, VISE_LOG_INFO, (vise_str_view_t){message, (size_t)n});
+        }
     }
     if (phase == CLOSED) return 0;
     lua_pushboolean(L, phase == READY);
     return 1;
+}
+static int status(lua_State *L, const char *text) {
+    return publish(L, "", text);
 }
 static int finish(lua_State *L, const char *reason) {
     stop(L);
@@ -232,11 +249,11 @@ static int update(lua_State *L) {
     return status(L, phase == READY ? NULL : phase == SAVE ? "saving" : "loading");
 }
 static int execute(lua_State *L) {
-    int row = luaL_checkinteger(L, 1), mode = luaL_checkinteger(L, 2);
-    if (phase != READY || !pm_focused() || (unsigned)row >= 4 || (mode != 1 && mode != 2))
+    unsigned category = luaL_checkinteger(L, 1), row = luaL_checkinteger(L, 2);
+    int mode = luaL_checkinteger(L, 3), op = lua_toboolean(L, 4) ? mode : 0;
+    if (phase != READY || !pm_focused() || (category && op) || (mode != 1 && mode != 2))
         return finish(L, "error: refused command");
-    int op = lua_toboolean(L, 3) ? mode : 0;
-    Row r = pm_execute(prices, sizeof prices, state, row, op);
+    Row r = pm_execute(prices, sizeof prices, state, category, row, op);
     if (r.code) {
         static const char *const errors[] = {NULL, NULL, "insufficient funds", "already owned", "not owned"};
         if (r.code >= sizeof errors / sizeof errors[0] || !errors[r.code])
@@ -249,12 +266,19 @@ static int execute(lua_State *L) {
         pump();
         return status(L, "saving");
     }
-    static char quote[STATUS_CAP];
-    int n = snprintf(quote, sizeof quote, "%s%s %s $%u | $%u%s",
-                     reset ? "inventory reset | " : "", mode == 1 ? "buy" : "sell",
-                     r.name, r.price, r.balance, state.paid[row] ? " | owned" : "");
-    if (n < 0 || (size_t)n >= sizeof quote) return finish(L, "error: quote unavailable");
-    return status(L, quote);
+    static char title[HEADING_CAP], quote[STATUS_CAP];
+    const char *hint = !category && reset ? "inventory reset" :
+                       !r.owned && r.price > r.balance ? "insufficient" :
+                       !category ? "L1/R1 category" : r.owned ? "owned" : "quote";
+    int h = snprintf(title, sizeof title, "%s %u/%u | %s", r.category, row + 1, r.rows, hint);
+    int n = category ? snprintf(quote, sizeof quote, "%s $%u", r.name, r.price) :
+            snprintf(quote, sizeof quote, "%s %s $%u | $%u%s", mode == 1 ? "buy" : "sell",
+                     r.name, r.price, r.balance, r.owned ? " | owned" : "");
+    if (h < 0 || (size_t)h >= sizeof title || n < 0 || (size_t)n >= sizeof quote)
+        return finish(L, "error: quote unavailable");
+    if (!publish(L, title, quote)) return 0;
+    lua_pushinteger(L, r.rows);
+    return 2;
 }
 /* Only this VM receives a pad; no game APIs. */
 static vise_status_t capability(void *ctx, vise_str_view_t key, int32_t *present) {
@@ -265,6 +289,7 @@ static vise_status_t capability(void *ctx, vise_str_view_t key, int32_t *present
 }
 void pm_installed(bool enabled) {
     if (!enabled) stop(NULL);
+    heading[0] = 0;
     memcpy(status_line, "Closed", sizeof "Closed");
     __atomic_store_n(&installed, enabled, __ATOMIC_RELEASE);
     ++g_scrollRev;
