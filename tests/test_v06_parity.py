@@ -27,12 +27,17 @@ class GateTests(unittest.TestCase):
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 183, "blocked": 86})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 184, "blocked": 85})
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
-            "native_missing": 0, "handler_missing": 28, "behavior_unknown": 31,
+            "native_missing": 0, "handler_missing": 28, "behavior_unknown": 30,
             "ui_model_search": 1, "pose_data": 1, "other": 25,
         })
+        forcefield, = [r for r in ROWS if r["ref"] == "168"]
+        self.assertEqual((forcefield["status"], forcefield["module"], forcefield["handler"],
+                          forcefield["case"], forcefield["blocker"]),
+                         ("ported", "fun_pinball", "fun_pinball_tick",
+                          "Pinball.test_forcefield_push_runs_the_walks_at_index_zero", ""))
         for row in ROWS:
             if row["ref"] == "128":
                 arg = re.search(r"arg=(\d+)", row["binding"])

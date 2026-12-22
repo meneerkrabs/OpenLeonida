@@ -3,7 +3,7 @@
 **Start with Self, Spooner and Inventory.** First reconcile the import (W00), then ship one observable behavior at a time. The 18 work packages below cover the 198 records in the v0.6 worklist, not the whole game or every item in the menu. A port is not a working effect.
 
 For the current public CI inventory use [v0.6 parity](V06-PARITY-CI.md):
-269 concrete rows, 183 host ports and 86 blocked (was 164/105 after #48).
+269 concrete rows, 184 host ports and 85 blocked (was 164/105 after #48 and 183/86 after round 2).
 The 19 additions cover inventory, gravity and melee, launch, aircraft spawn
 height, nearby gravity, local nickname selection, Hulk and hold-to-possess.
 The CI document lists all remaining refs and their evidence gates. A safe refusal,

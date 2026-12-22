@@ -121,7 +121,7 @@ const MenuItem kSelfStealth[5] __attribute__((section(".table.kSelfStealth"), us
 
 /* v0.6 p208: forcefield, then the Possess and Clone sections. */
 const MenuItem kSelfPossess[9] __attribute__((section(".table.kSelfPossess"), used)) = {
-    {.type = 4, .label = "Forcefield", .value = &g_selfForcefield, .min = 0, .max = 3, .names = kSelfForcefield}, /* effect: needs the target filters and separate Push/Destroy branches; the ragdoll exclusion is not the field (0x13e60e.c @ 0x3e766; self_effects.c act_ragdoll) */
+    {.type = 4, .label = "Forcefield", .value = &g_selfForcefield, .min = 0, .max = 3, .names = kSelfForcefield}, /* effect: needs a console run; fun_pinball_tick runs Push (value 1) through the shared machine at table index 0: 9 m radius, scale 1.0, the vehicle and ped walks; Destroy and Push + Destroy (value >= 2) stay inert, the object walk and tail are not ported; ragdoll exclusion in self_effects.c act_ragdoll (0xed0b..0xed34); test_fun_pinball */
     {.type = 6, .label = "Possess"},
     {.type = 3, .label = "Possess radius (m)", .value = &g_selfPossessRadius, .min = 10, .max = 500, .step = 10}, /* effect: needs a nearest-eligible-ped query applying the 10..500 m slider to a verified possession action */
     {.type = 0, .action = 50, .arg = 1, .label = "Possess nearest ped"}, /* effect: needs the action 50/1 consumer, candidate filters and ownership of the original character handle (self-weapon.md: action 50 dispatcher @ 0xabd47) */
