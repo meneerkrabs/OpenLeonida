@@ -120,14 +120,16 @@ These results apply to the versions tested. They don't cover every menu item.
 
 ## What's still open
 
-### Script execution
+### Script execution (verified)
 
 After a crash on the first script, the team added a check that prepares
-Luau's memory manager before use. The script manager now runs the example
-script (`example.luauc`) and reports increasing tick counts on the console
-(log code `0x25`). The [checklist](docs/ENGINEERING-CHECKLIST.md) still asks
-for the expected script result on the same PS5 build; that final check is
-open.
+Luau's memory manager before use. The script manager runs the example script
+(`example.luauc`) and the loader now relays its output to the console log:
+`vise log 2 1` through `vise log 19 18` appear on a clean start while
+`vise ticks/code` rises with code `37`. See
+[script output](docs/SCRIPT-OUTPUT.md) for the measured lines. The
+[checklist](docs/ENGINEERING-CHECKLIST.md) item for the expected script
+result is met; the engineering checklist itself still lists its manual boxes.
 
 ### Connection stability (fixed)
 
