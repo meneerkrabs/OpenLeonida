@@ -10,4 +10,5 @@ esac
 cargo test --locked --offline --target "$host"
 cargo test --locked --offline --target "$host" --manifest-path ship/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path wallet/Cargo.toml
+cargo test --locked --offline --target "$host" --manifest-path app/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path vehicles/Cargo.toml

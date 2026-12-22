@@ -44,6 +44,11 @@ const PILOT: Duration = Duration::from_millis(900 + 700 + 2500);
 const NEAR: f32 = 40.;
 
 impl Destination {
+    /// Fixed chart endpoint for the offline phone. Not a safe approach path.
+    pub fn endpoint(self) -> Point {
+        *self.route().last().expect("every fixed route has a stop")
+    }
+
     pub(crate) fn route(self) -> &'static [Point] {
         match self {
             Self::South => &[HOME],

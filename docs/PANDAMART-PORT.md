@@ -7,6 +7,7 @@ relies on game-specific inventory structures.[1][5] This offline review compares
 
 For gameplay beyond quotes and test purchases, see the [v7 behaviour roadmap](PANDAMART-V7-BEHAVIOUR-PORT.md), starting with the cruise ship.
 The [wallet and save-profile core](PANDAMART-WALLET-CORE.md) tests checkout, BuckMe and daily income separately on the host.
+The [app and navigation core](PANDAMART-APP-CORE.md) replays phone pages, wallet-dependent actions and explicit GPS requests offline.
 
 ## Workspace and platform split
 
