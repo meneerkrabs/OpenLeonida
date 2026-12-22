@@ -13,6 +13,8 @@
 /* Dynamic rows; label points to the caller's >= 191-byte menu scratch. */
 int community_presets_menu_count(int page);
 int community_presets_menu_item(int page, int row, MenuItem* item, char* label);
+/* Page-scoped reload only: no caller-supplied filename or selection. */
+bool community_presets_menu_reload(int page);
 void community_presets_menu_action(unsigned action, int index);
 void community_presets_menu_tick(void);
 

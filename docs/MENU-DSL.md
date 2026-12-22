@@ -43,7 +43,9 @@ owner, not inventory changes in the game.
 |---|---|
 | `submenu` | One `go` step on the existing eight-entry back stack. |
 | `owner_link` | One guarded `pad_enter` to an existing static or dynamic page, retaining the virtual parent and selection. No direct file selection. |
-| `owner_action` | One reviewed menu command via its own request API, not global `run_action`. The clock, FX, wash, vehicle deletion and position requests refuse a busy slot. |
+| `owner_action` | One reviewed menu command via its own request API, not global `run_action`. The clock, FX, wash, vehicle deletion, weapon and position requests refuse a busy slot. |
+| `owner_browser` | Enter the existing location, model favorites, car or outfit list through `pad_enter`. No filename, row index or automatic file activation. |
+| `owner_status` | Display the settings owner's live status text. Never runnable or writable, even if a dispatch callback is installed. |
 | `toggle`, `slider`, `choice` | Unique exact `get_item` match on a reviewed source page; `change` for pad input or checked `menu_set`. Missing state, ambiguous matches, patch pages and controls with a secondary action are read-only. |
 | `teleport` | `g_tpReq`: waypoint, objective, saved **position** (not an XML filename), forward, up, space. |
 | `spawn` | `consumables_effects_action` for inventory only, using the live amount and hand. |
@@ -54,12 +56,16 @@ owner, not inventory changes in the game.
 | `weather`, `notify` | `kWeather` → `g_wxReq`; notification kind → `g_nfReq`. |
 | `interior` | `ipl_menu_action` / `world_rest_menu_action` record requests; effects are still stubs. |
 
-Both owner operations have **zero operands**. The [compiled routes](../LeonidaMenu/src/mdsl_routes.inc)
+All four owner operations have **zero operands**. The [compiled routes](../LeonidaMenu/src/mdsl_routes.inc)
 are shared with the packer. Generation requires a unique source table match and
 checks the command or destination and argument against the reviewed record.
 At display and activation the runtime checks the exact page/key, opcode and
 one matching live `get_item` (type, action, destination and argument) on the
-specified owner. It does not retain temporary label buffers. For example,
+specified owner. `MD_ANCHOR` pairs a release key with an explicit source label:
+for instance, `Cross on a car` requires a unique `Reload folder` command but
+opens its **page**, not the command. Neither a filename nor a second matching
+label can acquire that authority. Status also requires the exact `g_settings_status`
+pointer. The resolver does not retain temporary label buffers. For example,
 `Vehicle Menu / Repair vehicle` belongs to 123, not 37. Missing, duplicate or
 changed rows stay read-only. Link requests do not bypass `pad_enter` guards.
 Parent-dependent outfit links, patch pages and unbound selections are excluded.
@@ -77,7 +83,7 @@ Rebuild and verify **both** pinned ELFs with `bash tools/romp/vise-luau/build/bu
 Use that matched pair and initially leave the override absent. At startup expect
 `0x60 / 930 / 1`; to test a file, use the same build's `menu.bin`, restart and
 expect source 2. A previous full override containing old disabled opcodes will
-fail exact authorization and fall back (`0x61 / 930 / 1`). Wire v1 and IDs 0–13
+fail exact authorization and fall back (`0x61 / 930 / 1`). Wire v1 and IDs 0–15
 are unchanged; old decoders reject unknown opcodes. Do not mix builds.
 
 1. List virtual page 593 and locate `Nightclubs` (embedded row 3). Activate it
@@ -102,7 +108,7 @@ bash tests/menudsl/run.sh --db "$HOME/projects/openleonida-mcp/data/gta6_natives
 
 [Menu DSL CI](../.github/workflows/menudsl.yml) runs the first command and
 publishes `menu-dsl`: `menu.json`, `menu.bin`, `summary.json` and stack reports (`*.su`).
-The [integration fixture](../tests/menudsl/integrated.c) tests all 15 opcodes,
+The [integration fixture](../tests/menudsl/integrated.c) tests all 17 classified opcodes,
 malformed frames, authorization and fallback with recording pad/game boundaries.
 It also tests missing and multi-chunk files with the real C bridge, mailbox and
 file client under a temporary host root. This is not a console test.
@@ -144,32 +150,58 @@ picking the first match. For example `Weather Menu / Clouds` can be a choice or
 a preset; `Stats Menu / Max health` lacks the character identity. Both stay
 unresolved. `config` alone never implies a toggle.
 
-**750/930 (80.65%) classified; 180 `needs_new_action`.** The previous
-656/930 (70.54%) descriptors are unchanged. The regression test demotes only
-the 94 reviewed additions and checks the entire old v1 binary by SHA-256.
+**788/930 (84.73%) classified; 142 `needs_new_action`.** This adds 38 to
+[the previous 750](https://github.com/meneerkrabs/Vicewave/pull/16) (80.65%).
+All 750 previous descriptors are unchanged. The regression test demotes only
+these 38, checks the previous v1 binary by SHA-256, then removes the earlier
+94 additions and checks the 656-row classification too. The new 29,116-byte
+`menu.bin` has SHA-256 `533d4386e183618f81c8a2fff95f6dad3e280e5e182cdf75aeaab897b797c27e`.
 
-| Original unclassified evidence (exact page/key) | Before | Promoted | Still disabled |
+| Previously disabled evidence | Before | Promoted | Still disabled |
 |---|---:|---|---:|
-| Unique command (`type 0`) | 146 | 59 `owner_action` | 87 |
-| No source table match | 70 | 2 reviewed `submenu` links | 68 |
-| External or parameterized navigation (`type 1`) | 47 | 33 `owner_link` | 14 |
+| Unique command (`type 0`) | 87 | 26 `owner_action` | 61 |
+| No source table match | 68 | 5 `owner_action`, 4 `owner_browser`, 1 `owner_status` | 58 |
+| External or parameterized navigation (`type 1`) | 14 | 2 `owner_link` | 12 |
 | Conflicting candidates | 8 | none | 8 |
 | Explicit browse-only | 3 | none | 3 |
+| **Total** | **180** | **38** | **142** |
 
-These groups use `generate.controls()` on the unresolved pairs at `8e6f03a`.
-None had a **unique** type 2, 3 or 4 row.
-Among the 70 unmatched, Portgen suggested 11 sliders, 3 toggles and 2 choices;
-these are hints, not state owners or validated bounds. Other gaps include
-16 animation catalogue/status rows and XML entries needing a live selection.
-The two reviewed links are `Sky & Physics` → `World & sky` and `Old garage
-slots` → `Garage slot`. The marker means “needs a mapping or new action type”,
-not 180 distinct new primitives.
+The groups use the exact `(page, key)` and old `evidence` at `e16ad21`
+(`no table match`, `ambiguous`, otherwise the source type in `generate.controls()`).
+`Saved settings` was unmatched, not one of the three browse-only Weapon rows.
+**Classified is not runnable**: one of the 38 is display-only, four are
+browser handoffs and two navigate to Paint lists. The remaining 31 submit
+commands. Their scope is deliberately narrow:
+
+- The 26 existing button rows cover models and outfit slots, animation and
+  guard input, player actions, attackers and convoys, chaos, garage slots,
+  map reveal, Preview, full heal, stance, ViceOnline and weapons. See the
+  [exact mapping](../LeonidaMenu/src/mdsl_routes.inc), [model](../LeonidaMenu/INTEGRATION-playermodel.md)
+  and [weapon](../LeonidaMenu/INTEGRATION-weapon.md) owners. A queued command
+  may still fail on the effect tick (for instance without a peer). An in-memory
+  slot clear does not delete a saved XML file. No keyboard text comes from MDSL.
+- The five previously unmatched commands reload four folders or ask to save
+  the current location. Reload can be refused while busy. File selection
+  still belongs to the live browser. `Paint` forwards only categories 114 and
+  115; unsupported wraps and trim (84 and 116) remain disabled.
+- The 58 unmatched rows include 16 animation entries and gaps in Radio,
+  Hunger & thirst and Bodyguard. The sidecar's 11 slider, 3 toggle and 2 choice
+  hints do not establish state ownership or bounds. The seven ambiguous Stats
+  keys, `Weather Menu / Clouds`, unbound selections and commands without a
+  confirmed consumer stay disabled. `needs_new_action` counts rows, not opcodes.
+
+An offline check of the built menu ELF found **130/130** compiled owner
+bindings (including all 38 additions) with one exact source row each. Resolve
+pointer slots via `.rela.dyn` relative addends, join `mdsl_resolve.bindings`
+(32-byte records) by page/key to the generated evidence table, and compare
+its source label, type, target, command and argument with the 56-byte `MenuItem`
+records. This checks compiled data, not live page registration or effects.
 
 [Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
-a separate definition for **930/930** pairs in one run. For the remaining 180
-it emits 27 `menu_dispatch`, one `run_lua_script` and 152 disabled `unresolved`
-descriptors with reasons. These are offline fallbacks, **not** additional MDSL
-permissions. The installed runtime does not load the sidecar.
+a separate definition for **930/930** pairs in one run. For the remaining 142
+it emits 7 `menu_dispatch`, one `run_lua_script` and 134 disabled `unresolved`
+descriptors with reasons. The 38 additions supersede 20 dispatch and 18 unresolved
+entries. The installed runtime does not load this sidecar.
 
 The inferred graph reaches 91 pages (877 rows) from page zero ignoring visibility;
 `summary.json` names the other 10. They remain addressable by index. The counts
@@ -209,7 +241,7 @@ Missing handlers and the explicit unresolved opcode always refuse dispatch.
 
 | ID | `action.op` | `args` in order | Rows |
 |---:|---|---|---:|
-| 0 | `needs_new_action` | none; disabled | 180 |
+| 0 | `needs_new_action` | none; disabled | 142 |
 | 1 | `submenu` | destination page name, compiled to a zero-based index | 96 |
 | 2 | `toggle` | none; use the approved state binding | 219 |
 | 3 | `slider` | none; selected value comes from the host | 101 |
@@ -223,8 +255,10 @@ Missing handlers and the explicit unresolved opcode always refuse dispatch.
 | 11 | `weather` | preset index 0–13 | 13 |
 | 12 | `notify` | notification kind 1–10 | 10 |
 | 13 | `interior` | catalogue 0 (IPL, 0–11) or 1 (interior, 0–7), then item index; 255 unloads | 22 |
-| 14 | `owner_action` | none; compiled command and live owner required | 59 |
-| 15 | `owner_link` | none; compiled destination, category and live owner required | 33 |
+| 14 | `owner_action` | none; compiled command and live owner required | 90 |
+| 15 | `owner_link` | none; compiled destination, category and live owner required | 35 |
+| 16 | `owner_browser` | none; enter the provider identified by its fixed command | 4 |
+| 17 | `owner_status` | none; read-only settings status | 1 |
 
 Only two native forms are admitted, in **both** the [packer](../tools/menudsl/pack.py)
 and the [decoder](../LeonidaMenu/src/menudsl.c). `0x04D21127C5AD3A60` is

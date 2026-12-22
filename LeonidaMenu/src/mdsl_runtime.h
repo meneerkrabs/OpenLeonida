@@ -16,12 +16,17 @@ enum mdsl_adapter {
     MD_BIND_LINK, MD_BIND_SELF, MD_BIND_CLEAR_FX, MD_BIND_EXTRA, MD_BIND_GUARD,
     MD_BIND_CAMERA, MD_BIND_LAYOUT, MD_BIND_PARTICLES, MD_BIND_REMOVE, MD_BIND_SETTINGS,
     MD_BIND_TYPE_OBJECT, MD_BIND_DELETE_LAST, MD_BIND_SAVE_POSITION, MD_BIND_CLOCK,
-    MD_BIND_TRAILER, MD_BIND_PARTS, MD_BIND_VEHX, MD_BIND_WASH, MD_BIND_WANTED
+    MD_BIND_TRAILER, MD_BIND_PARTS, MD_BIND_VEHX, MD_BIND_WASH, MD_BIND_WANTED,
+    MD_BIND_BROWSER, MD_BIND_STATUS, MD_BIND_RELOAD_LOCATIONS, MD_BIND_SAVE_LOCATION,
+    MD_BIND_RELOAD_FAVORITES, MD_BIND_RELOAD_PRESETS, MD_BIND_MODEL, MD_BIND_MODEL_INDEX,
+    MD_BIND_MORE, MD_BIND_CHAOS, MD_BIND_GARAGE, MD_BIND_FUN, MD_BIND_REVEAL,
+    MD_BIND_PREVIEW, MD_BIND_STANCE, MD_BIND_SESSION, MD_BIND_WEAPON
 };
 typedef struct {
     const char *page, *key;
     uint8_t owner, action, target, adapter;
     int32_t arg;
+    const char *label; /* exact source label; may differ from the release key */
 } mdsl_binding;
 const mdsl_binding *mdsl_resolve(const md_row *row);
 int mdsl_count(int page);

@@ -39,7 +39,7 @@ static int valid_action(const md_row *r, unsigned pages)
     uint32_t a = r->args[0], b = r->args[1];
     switch (r->op) {
     case MD_NEEDS_NEW_ACTION: case MD_TOGGLE: case MD_SLIDER: case MD_CHOICE:
-    case MD_OWNER_ACTION: case MD_OWNER_LINK:
+    case MD_OWNER_ACTION: case MD_OWNER_LINK: case MD_OWNER_BROWSER: case MD_OWNER_STATUS:
         return !n;
     case MD_SUBMENU:     return n == 1 && a < pages;
     case MD_TELEPORT:    return n == 1 && a <= 5;
@@ -162,7 +162,7 @@ int md_dispatch(const md_menu *m, unsigned page, unsigned index, md_env env,
 {
     md_row row;
     if (!handlers || !md_row_at(m, page, index, &row) || !md_visible(&row, env) ||
-        row.op == MD_NEEDS_NEW_ACTION || row.op >= MD_OP_COUNT) return 0;
+        row.op == MD_NEEDS_NEW_ACTION || row.op == MD_OWNER_STATUS || row.op >= MD_OP_COUNT) return 0;
     md_handler fn = handlers->by_op[row.op];
     return fn && fn(ctx, &row);
 }

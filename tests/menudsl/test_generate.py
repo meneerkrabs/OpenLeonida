@@ -71,11 +71,82 @@ class Generation(unittest.TestCase):
         self.assertGreater(sum(r["action"]["op"] != "needs_new_action" for r in self.rows.values()),
                            len(self.rows) / 2)
 
+    def test_browser_and_status_anchors(self):
+        for page, key in [("Saved locations", "Cross on a location"),
+                          ("Saved cars (XML files)", "Cross on a car"),
+                          ("Saved outfits (XML)", "Cross on an outfit"),
+                          ("Model favorites (XML)", "Cross on a list")]:
+            self.assertEqual(self.rows[page, key]["action"], generate.action("owner_browser"))
+            self.assertEqual(self.rows[page, "Reload folder"]["action"], generate.action("owner_action"))
+        self.assertEqual(self.rows["Saved locations", "Save current position"]["action"],
+                         generate.action("owner_action"))
+        self.assertEqual(self.rows["Settings", "Saved settings"]["action"], generate.action("owner_status"))
+        for key in ["Cross on a map", "Reload folder"]:
+            self.assertEqual(self.rows["Spooner maps", key]["action"], generate.action("needs_new_action"))
+        for op in ("owner_browser", "owner_status"):
+            with self.assertRaises(ValueError):
+                pack.operands(generate.action(op, 0), "always", {}, {})
+            with self.assertRaisesRegex(ValueError, "unapproved owner"):
+                pack.encode(dict(schema=1, version="test", pages=[dict(name="Saved locations", rows=[
+                    dict(key="Reload folder", when="always", action=generate.action(op))])]))
+
     def test_previous_wire_image_except_promotions(self):
         # Downgrading just the reviewed promotions must reproduce the complete
         # old file: IDs, operands, predicates, config, labels and order included.
         previous = copy.deepcopy(self.menu)
-        promoted = set(pack.OWNERS) | {("World Menu", "Sky & Physics"), ("Garage Menu", "Old garage slots")}
+        # Exact additions since #16. Read the independent list from the test,
+        # not from a guessed opcode range or a prefix of the production table.
+        additions = {
+            ("Alien & UFO", "Back to my character"),
+            ("Alien & UFO", "Ufo Abduction Cattle"),
+            ("Animations Menu", "Type animation (dict clip)"),
+            ("Bodyguard Menu", "Type weapon name for guards"),
+            ("Chaos & zombies", "Lightning strike (aim)"),
+            ("Garage slot", "Clear this slot"),
+            ("Garage slot", "Spawn saved car"),
+            ("Insanity", "Launch everything into the sky"),
+            ("Movement & height", "Reveal map (fog of war)"),
+            ("Outfit presets", "Clear this slot"),
+            ("Player Model Menu", "Back to my character"),
+            ("Player Model Menu", "Type model name"),
+            ("Player actions", "Become nearest animal"),
+            ("Preview", "Action (plays a sound)"),
+            ("Preview", "Reset preview values"),
+            ("Self Menu", "Full heal"),
+            ("Spawn and attackers", "Spawn attackers"),
+            ("Stance & wheels", "Reset to stock"),
+            ("Vehicle convoy", "Add my car (I take another)"),
+            ("Vehicle convoy", "Add nearest empty car"),
+            ("Vehicle convoy", "Remove convoy cars"),
+            ("ViceOnline Menu", "Leave session"),
+            ("ViceOnline Menu", "Send message"),
+            ("Weapon Menu", "Max ammo"),
+            ("Weapon Menu", "Refill clip"),
+            ("Weapon Menu", "Type weapon name"),
+            ("Paint", "Paint types (pearl, flake)"),
+            ("Paint", "Respray colours (by name)"),
+            ("Saved locations", "Cross on a location"),
+            ("Saved locations", "Reload folder"),
+            ("Saved locations", "Save current position"),
+            ("Model favorites (XML)", "Cross on a list"),
+            ("Model favorites (XML)", "Reload folder"),
+            ("Saved cars (XML files)", "Cross on a car"),
+            ("Saved cars (XML files)", "Reload folder"),
+            ("Saved outfits (XML)", "Cross on an outfit"),
+            ("Saved outfits (XML)", "Reload folder"),
+            ("Settings", "Saved settings"),
+        }
+        for page in previous["pages"]:
+            for row in page["rows"]:
+                pair = page["name"], row["key"]
+                if pair in additions:
+                    self.assertNotEqual(row["action"]["op"], "needs_new_action", pair)
+                    self.assertEqual(row["action"], generate.action(pack.OWNERS[pair][0]))
+                    row["action"] = generate.action("needs_new_action")
+        self.assertEqual(hashlib.sha256(pack.encode(previous)).hexdigest(),
+                         "e1a52330a979d748c441180053d358d0fdc7d3adf7138a2ca4d3ad74985913ee")
+        promoted = (set(pack.OWNERS) - additions) | {
+            ("World Menu", "Sky & Physics"), ("Garage Menu", "Old garage slots")}
         self.assertEqual(len(promoted), 94)
         for page in previous["pages"]:
             for row in page["rows"]:
@@ -101,6 +172,20 @@ class Generation(unittest.TestCase):
                              generate.action("needs_new_action"))
         with self.assertRaises(ValueError):
             pack.operands(generate.action("owner_action", 69), "always", {}, {})
+
+    def test_owner_cannot_fall_back_to_widget_or_inferred_link(self):
+        pair = ("Paint", "Respray colours (by name)")
+        controls = generate.controls()
+        source = controls[pair]
+        for matches in ([], source * 2, [("kVehsubPaint", {"type": "4"})]):
+            with self.subTest(matches=matches):
+                self.assertEqual(generate.describe(pair, matches, {pair[1]}, True)[0],
+                                 generate.action("needs_new_action"))
+        for pair in [("Saved locations", "Cross on a location"), ("Garage slot", "Clear this slot")]:
+            table, fields = controls[pair][0]
+            for change in ({"arg": "2"}, {"action": "202"}, {"page": "1"}):
+                self.assertEqual(generate.describe(pair, [(table, dict(fields, **change))], {}, False)[0],
+                                 generate.action("needs_new_action"))
 
     def test_owner_links(self):
         pair = ("Teleport Menu", "Nightclubs")

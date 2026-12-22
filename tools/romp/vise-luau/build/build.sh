@@ -128,8 +128,8 @@ if image.count(blob) != 1 or b"/data/leonida/menu/menu.bin\x00" not in image:
 print(f"MDSL: {len(blob)} bytes embedded, file-service path present")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=c29a353a6cf58603c0238e9e928d4ac06cdd74a8c267582a26e180a80b86c467
-LOADER_SHA=615a91650264e12bded96acc80623ff3326f36b8b78886c1a4b1d9e5128eae63
+MENU_SHA=6e00147dc8ecb2ad6d3189119555b6b7f5720b59d7c3c000eb1e4cb1067041c9
+LOADER_SHA=abd44eccd1f9f3d23fac2d2b75e4e9fcf276b94558889593626df1b879f70c2f
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"
