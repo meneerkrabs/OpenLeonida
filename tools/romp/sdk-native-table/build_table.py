@@ -4,6 +4,7 @@ import json
 import random
 import re
 from collections import Counter, defaultdict
+from hashlib import sha256
 from itertools import combinations
 from pathlib import Path
 
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 IN = ROOT / 'inputs'
 OUT = ROOT / 'data'
 SOURCES = {'tsv': 'handlers-tsv', 'json': 'gta6-json', 'vise': 'vise'}
+PRIORITY = ('vise', 'json', 'tsv')  # label only; PS5 addresses always come from TSV
 HEADER = 'joaat-hash naam ps5_handler bron verificatie opmerkingen'.split()
 TYPES = ('hash_multi_handler', 'handler_multi_hash', 'handler_multi_name',
          'hash_name_conflict', 'hash_namespace_conflict', 'name_multi_hash', 'name_multi_handler')
@@ -72,8 +74,9 @@ def parse(s, row, j):
     tags = []
     if s == 'tsv':
         addr, h, name, _, _ = row
-        if not re.fullmatch('0x[0-9a-fA-F]+', addr):
+        if not re.fullmatch('0x[0-9a-fA-F]{1,16}', addr) or not int(addr, 16):
             raise ValueError(addr)
+        addr = hex(int(addr, 16))
     elif s == 'json':
         h, ix, name, _, _, _, _, _, _, bi, _ = row
         prefix = lookup(j['ns'], ix)
@@ -96,15 +99,17 @@ def parse(s, row, j):
     return '0x%016X' % int(h, 16), addr.lower(), name.strip(), tags
 
 
-def read_inputs(report):
-    j = json.loads((IN / 'gta6_natives.json').read_text(encoding='utf-8'))
-    v = json.loads((IN / 'natives.1.0.2.1.json').read_text(encoding='utf-8'))
-    with (IN / 'native_handlers.tsv').open(encoding='utf-8') as f:
+def read_inputs(report, inputs=IN):
+    j = json.loads((inputs / 'gta6_natives.json').read_text(encoding='utf-8'))
+    v = json.loads((inputs / 'natives.1.0.2.1.json').read_text(encoding='utf-8'))
+    with (inputs / 'native_handlers.tsv').open(encoding='utf-8') as f:
         header, *tsv = csv.reader(f, delimiter='\t', quoting=csv.QUOTE_NONE)
     if header != ['# runtime_handler', 'hash', 'name', 'params', 'return']:
         raise ValueError('Onjuiste kop in native_handlers.tsv')
     if v['schema'] != 'vise.native_map.v1':
         raise ValueError('Onbekend VISE-profiel')
+    report['sha256'] = {name: sha256((inputs / name).read_bytes()).hexdigest()
+                        for name in ('native_handlers.tsv', 'gta6_natives.json', 'natives.1.0.2.1.json')}
     report['builds'] = {'gta6-json': j['build'], 'vise': v['build']}
     names = {s: {} for s in SOURCES}
     addr = defaultdict(set)
@@ -114,19 +119,22 @@ def read_inputs(report):
     for s, rows in [('tsv', tsv), ('json', j['rows']), ('vise', v['natives'])]:
         c = dict(rijen=len(rows), misvormd=0, echt=0, leeg=0, placeholder=0)
         examples = {}
-        for row in rows:
+        for index, row in enumerate(rows, 1):
             try:
                 h, a, n, extra = parse(s, row, j)
-            except (TypeError, ValueError, KeyError, IndexError):
-                c['misvormd'] += 1
-                continue
+            except (TypeError, ValueError, KeyError, IndexError) as error:
+                raise ValueError(f'{s}: invalid row {index}: {error}') from error
+            if h in names[s]:
+                raise ValueError(f'{s}: duplicate hash {h} at row {index}')
+            if a and a in rev:
+                raise ValueError(f'handler_multi_hash: {a} for {h} and {sorted(rev[a])}')
             kind = ('leeg' if not bare(n) else 'placeholder' if
                     re.fullmatch('_?0X[0-9A-F]+', bare(n)) else 'echt')
             c[kind] += 1
             if kind != 'echt':
                 examples.setdefault(kind, [h, n])
                 n = ''
-            names[s][h] = names[s].get(h) or n
+            names[s][h] = n
             tags[h].extend(extra)
             if a:
                 addr[h].add(a)
@@ -210,7 +218,7 @@ def sample(names, aliases, report):
             selection.extend(rng.sample(rest, min(len(rest), 50-len(selection))))
         for n in selection:
             # Bij een alias op meerdere hashes geldt dezelfde bronprioriteit.
-            h, name = next((h, names[s][h]) for s in reversed(names)
+            h, name = next((h, names[s][h]) for s in PRIORITY
                            for h in sorted(aliases[n]) if s in aliases[n][h])
             v = int(h, 16)
             values = [joaat(n), joaat(name) if ns(name) else None]
@@ -257,7 +265,7 @@ def index_names(union, names, tags):
     sources = {}
     for h in union:
         sources[h] = label([s for s in names if h in names[s]])
-        d = {s: names[s][h] for s in reversed(names) if names[s].get(h)}
+        d = {s: names[s][h] for s in PRIORITY if names[s].get(h)}
         best[h] = next(iter(d.values()), '')
         if not best[h]:
             tags[h].append('unnamed')
@@ -266,25 +274,58 @@ def index_names(union, names, tags):
     return best, aliases, sources
 
 
+def crosswalk(names, best):
+    """Measure gta6.gg against the chosen labels and the union without that index."""
+    gg, vise, tsv = names['json'], names['vise'], names['tsv']
+    named = {h for h, n in gg.items() if n}
+    comparable = {h for h in named if best.get(h)}
+    namespaces = {h for h in comparable if ns(gg[h]) and ns(best[h])}
+    same = sum(bare(gg[h]) == bare(best[h]) for h in comparable)
+    same_ns = sum(ns(gg[h]).upper() == ns(best[h]).upper() for h in namespaces)
+    return dict(in_tabel=len(gg.keys() & best.keys()), met_handler=len(gg.keys() & tsv.keys()),
+                met_naam=len(named), namespaces=len({ns(gg[h]) for h in named if ns(gg[h])}),
+                naam_gelijk=same, naam_anders=len(comparable) - same,
+                namespace_gelijk=same_ns, namespace_anders=len(namespaces) - same_ns,
+                nieuwe_hashes=len(gg.keys() - vise.keys() - tsv.keys()),
+                nieuwe_namen=sum(not (vise.get(h) or tsv.get(h)) for h in named),
+                tsv_placeholder_met_naam=sum(not tsv[h] for h in named & tsv.keys()))
+
+
+def name_decision(labels):
+    """Classify a raw disagreement. Even a settled label is not behaviour evidence."""
+    if len({ns(n).upper() for n in labels.values() if ns(n)}) > 1:
+        return 'open', 'namespace_disagreement'
+    normalized = {s: bare(n).removeprefix('_') for s, n in labels.items()}
+    if len(set(normalized.values())) == 1:
+        return 'label', 'leading_underscore'
+    if 'vise' in labels and 'json' in labels:
+        if normalized['vise'] == normalized['json'] and ns(labels['vise']) and ns(labels['json']):
+            return 'label', 'external_agreement'
+        return 'open', 'external_disagreement'
+    return 'open', 'tsv_disagreement'
+
+
 def find_conflicts(names, best, aliases, addr, rev, tags):
     conflicts = {k: [] for k in TYPES}
 
-    def add(kind, key, values, origin='handlers-tsv'):
-        conflicts[kind].append([kind, key, ','.join(values), origin])
+    def add(kind, key, values, origin='handlers-tsv', choice='-', status='open', reason=None):
+        conflicts[kind].append([kind, key, ','.join(values), origin, choice, status, reason or kind])
 
     for h in best:
-        d = {s: names[s][h] for s in reversed(names) if names[s].get(h)}
+        d = {s: names[s][h] for s in PRIORITY if names[s].get(h)}
         different = len(set(map(bare, d.values()))) > 1
         if different:
             vals = [s+'='+n for s,n in d.items()]
             tags[h].append('name_conflict['+'|'.join(vals)+']')
-            add('hash_name_conflict', h, vals, label(d))
+            status, reason = name_decision(d)
+            tags[h].append(f'name_decision[{status}:{reason}]')
+            add('hash_name_conflict', h, vals, label(d), best[h], status, reason)
         prefixes = {s: ns(n) for s,n in d.items() if ns(n)}
         if len({v.upper() for v in prefixes.values()}) > 1:
             vals = [s+'='+v for s,v in prefixes.items()]
             tags[h].append('ns_conflict['+'|'.join(vals)+']')
             if not different:
-                add('hash_namespace_conflict', h, vals, label(prefixes))
+                add('hash_namespace_conflict', h, vals, label(prefixes), best[h], reason='namespace_disagreement')
         if len(addr[h]) > 1:
             tags[h].append('multi_handler['+','.join(hexsort(addr[h]))+']')
             add('hash_multi_handler', h, hexsort(addr[h]))
@@ -301,13 +342,14 @@ def find_conflicts(names, best, aliases, addr, rev, tags):
         with_addr = [h for h in sorted(hs) if addr[h]]
         aa = {a for h in with_addr for a in addr[h]}
         if len(hs) > 1:
-            add('name_multi_hash', n, sorted(hs), ','.join(h+'='+label(hs[h]) for h in sorted(hs)))
+            add('name_multi_hash', n, sorted(hs), ','.join(h+'='+label(hs[h]) for h in sorted(hs)),
+                reason='ambiguous_source_alias')
             for h in hs:
                 if bare(best[h]) == n:
                     tags[h].append('dup_name[%d]' % len(hs))
         if len(aa) > 1:
             origin = ','.join(h+'='+label(hs[h]) for h in with_addr)
-            add('name_multi_handler', n, hexsort(aa), 'handlers-tsv,'+origin)
+            add('name_multi_handler', n, hexsort(aa), 'handlers-tsv,'+origin, reason='ambiguous_source_alias')
     return conflicts
 
 
@@ -359,6 +401,7 @@ def markdown(r):
         lines.append('')
 
     fields = ['rijen', 'uniek', 'dubbel', 'misvormd', 'echt', 'naamloos', 'leeg', 'placeholder']
+    table(['Invoer', 'SHA-256'], r['sha256'].items())
     table(['Bron']+fields, [[s]+[v[k] for k in fields] for s,v in r['bronnen'].items()])
     for s,v in r['bronnen'].items():
         for kind,(h,n) in v['voorbeelden'].items():
@@ -375,7 +418,12 @@ def markdown(r):
     fields = list(next(iter(r['overlap'].values())))
     table(['Paar']+fields, [[s]+[v[k] for k in fields] for s,v in r['overlap'].items()])
     table(['Naam voor TSV-hash', 'Hashes'], r['tsv_met_naam'].items())
-    lines.extend(['Extern betekent gta6-json of VISE.', '', '## Opvallende verschillen', ''])
+    lines.extend(['Extern betekent gta6-json of VISE.', '', '## gta6.gg tegenover de gekozen tabel', '',
+                  'gta6-json is de gta6.gg-index, geen extra stem. Nieuwe hashes en namen zijn gemeten '
+                  'ten opzichte van VISE + TSV; naam- en namespacevergelijkingen vereisen twee bekende waarden. '
+                  'De index levert geen PS5-adressen.', ''])
+    table(['Meting', 'Aantal'], r['gta6.gg'].items())
+    lines.extend(['## Opvallende verschillen', ''])
     lines.extend('- '+x for x in r['opvallend'])
     lines.extend(['', '## Conflicten', '',
                   'Alle echte namen uit de bronnen tellen mee voor omgekeerde zoekacties, inclusief afgewezen aliassen. '
@@ -384,6 +432,12 @@ def markdown(r):
                   'gelijke kale namen met andere namespaces. Bij een afwijkende naam én namespace telt de hash '
                   'eenmaal onder hash_name_conflict. Alle gevallen staan in [conflicts.tsv](conflicts.tsv).', ''])
     table(['Type','Aantal'], r['conflicten'].items())
+    lines.extend(['Bij `hash_name_conflict` onderscheidt `label` alleen een voorloopunderscore of '
+                  'overeenstemming tussen de twee externe namen en namespaces na die normalisatie. '
+                  '`open` houdt het voorkeurslabel aan zonder inhoudelijke beslissing. Geen van beide '
+                  'is consolebewijs. Omgekeerde aliassen hebben geen unieke keuze.', ''])
+    table(['Status', 'Reden', 'Hashes'], [(status, reason, count) for status, reasons in r['naamkeuzes'].items()
+                                          for reason, count in reasons.items()])
     for k, examples in r['voorbeelden'].items():
         if examples:
             lines.extend(['### '+k, ''])
@@ -429,7 +483,7 @@ def markdown(r):
 
 def summary(r):
     for k in ('bronnen','unie','alle_drie','alleen','overlap','tsv_met_naam','rijen','bron',
-              'verificatie','conflicten','joaat','bewijsfouten'):
+              'verificatie','conflicten','gta6.gg','naamkeuzes','joaat','bewijsfouten'):
         print(k, json.dumps(r[k], ensure_ascii=False))
     for k, group in r['voorbeelden'].items():
         for key, values, _ in group[:3]:
@@ -443,7 +497,7 @@ def summary(r):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    r = {'bewijsbeleid': (
+    r: dict = {'bewijsbeleid': (
         'De build vertrouwt de handmatig beoordeelde fragmenten in native_verification_evidence.tsv. '
         'Hij controleert het paar, de gekozen naam, de vorm van de verwijzing en de citaatlengte. '
         'De oorspronkelijke documenten worden bij een herbouw niet opnieuw ingelezen. '
@@ -453,17 +507,20 @@ def main():
     union = overlaps(names, r)
     best, aliases, sources = index_names(union, names, tags)
     conflicts = find_conflicts(names, best, aliases, addr, rev, tags)
+    r['gta6.gg'] = crosswalk(names, best)
+    r['naamkeuzes'] = {status: Counter(row[6] for row in conflicts['hash_name_conflict'] if row[5] == status)
+                       for status in ('label', 'open')}
     proof = evidence(best, addr, r)
     rows = table_rows(best, sources, addr, rev, tags, proof)
     r.update(rijen=len(rows), bron=Counter(x[3] for x in rows), verificatie=Counter(x[4] for x in rows),
              zonder_handler=sum(not x[2] for x in rows),
              conflicten={k: len(v) for k,v in conflicts.items()},
-             voorbeelden={k: [x[1:] for x in v[:10]] for k,v in conflicts.items()},
+             voorbeelden={k: [x[1:4] for x in v[:10]] for k,v in conflicts.items()},
              notities=check_notes(names, best, addr, rev, aliases))
     r['opvallend'] = findings(r)
     sample(names, aliases, r)
     write_tsv('native_table.tsv', HEADER, rows)
-    write_tsv('conflicts.tsv', ['type','sleutel','waarden','bronnen'],
+    write_tsv('conflicts.tsv', ['type','sleutel','waarden','bronnen','keuze','status','reden'],
               [x for group in conflicts.values() for x in group])
     (OUT / 'native_table_report.json').write_text(json.dumps(r, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
     (OUT / 'native_table_report.md').write_text(markdown(r), encoding='utf-8')

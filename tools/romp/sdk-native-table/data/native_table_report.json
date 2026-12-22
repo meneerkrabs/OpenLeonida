@@ -1,5 +1,10 @@
 {
   "bewijsbeleid": "De build vertrouwt de handmatig beoordeelde fragmenten in native_verification_evidence.tsv. Hij controleert het paar, de gekozen naam, de vorm van de verwijzing en de citaatlengte. De oorspronkelijke documenten worden bij een herbouw niet opnieuw ingelezen. Controleer bij wijzigingen elk citaat letterlijk op de vermelde regel en beoordeel het effect opnieuw.",
+  "sha256": {
+    "native_handlers.tsv": "2c6fa16f2d001ced9c6bf3cda53e01d429e9be8e1965fe4c17a89c31419139ee",
+    "gta6_natives.json": "74233ca908c0826149c5e422e7b7c33679326125f094d9f4044ed6c87beccb9d",
+    "natives.1.0.2.1.json": "3b6db1b775748ce3fd73008fefb1fd9264aeb4512bc00c2547292ecc4c1f18df"
+  },
   "builds": {
     "gta6-json": "20261129-0653901f-r2",
     "vise": "1.0.2.1"
@@ -97,6 +102,30 @@
     "vise": 6647,
     "extern": 6647,
     "nergens": 2
+  },
+  "gta6.gg": {
+    "in_tabel": 6798,
+    "met_handler": 6618,
+    "met_naam": 1809,
+    "namespaces": 52,
+    "naam_gelijk": 1643,
+    "naam_anders": 166,
+    "namespace_gelijk": 1803,
+    "namespace_anders": 6,
+    "nieuwe_hashes": 0,
+    "nieuwe_namen": 0,
+    "tsv_placeholder_met_naam": 1710
+  },
+  "naamkeuzes": {
+    "label": {
+      "leading_underscore": 18,
+      "external_agreement": 13
+    },
+    "open": {
+      "external_disagreement": 143,
+      "tsv_disagreement": 25,
+      "namespace_disagreement": 6
+    }
   },
   "bewijs": [
     {

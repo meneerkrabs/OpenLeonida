@@ -4,6 +4,12 @@ GTA6-index 20261129-0653901f-r2 en VISE Xbox 1.0.2.1. De sleutel `joaat-hash` be
 
 ## Dekking
 
+| Invoer | SHA-256 |
+|---|---|
+| native_handlers.tsv | 2c6fa16f2d001ced9c6bf3cda53e01d429e9be8e1965fe4c17a89c31419139ee |
+| gta6_natives.json | 74233ca908c0826149c5e422e7b7c33679326125f094d9f4044ed6c87beccb9d |
+| natives.1.0.2.1.json | 3b6db1b775748ce3fd73008fefb1fd9264aeb4512bc00c2547292ecc4c1f18df |
+
 | Bron | rijen | uniek | dubbel | misvormd | echt | naamloos | leeg | placeholder |
 |---|---|---|---|---|---|---|---|---|
 | tsv | 6649 | 6649 | 0 | 0 | 111 | 6538 | 0 | 6538 |
@@ -48,6 +54,24 @@ De naamdoorsnede telt unieke kale namen zonder onderscheid naar hoofdletters. De
 
 Extern betekent gta6-json of VISE.
 
+## gta6.gg tegenover de gekozen tabel
+
+gta6-json is de gta6.gg-index, geen extra stem. Nieuwe hashes en namen zijn gemeten ten opzichte van VISE + TSV; naam- en namespacevergelijkingen vereisen twee bekende waarden. De index levert geen PS5-adressen.
+
+| Meting | Aantal |
+|---|---|
+| in_tabel | 6798 |
+| met_handler | 6618 |
+| met_naam | 1809 |
+| namespaces | 52 |
+| naam_gelijk | 1643 |
+| naam_anders | 166 |
+| namespace_gelijk | 1803 |
+| namespace_anders | 6 |
+| nieuwe_hashes | 0 |
+| nieuwe_namen | 0 |
+| tsv_placeholder_met_naam | 1710 |
+
 ## Opvallende verschillen
 
 - 2 notitieparen wijken af van de gekozen naam.
@@ -72,6 +96,16 @@ Alle echte namen uit de bronnen tellen mee voor omgekeerde zoekacties, inclusief
 | hash_namespace_conflict | 0 |
 | name_multi_hash | 17 |
 | name_multi_handler | 16 |
+
+Bij `hash_name_conflict` onderscheidt `label` alleen een voorloopunderscore of overeenstemming tussen de twee externe namen en namespaces na die normalisatie. `open` houdt het voorkeurslabel aan zonder inhoudelijke beslissing. Geen van beide is consolebewijs. Omgekeerde aliassen hebben geen unieke keuze.
+
+| Status | Reden | Hashes |
+|---|---|---|
+| label | leading_underscore | 18 |
+| label | external_agreement | 13 |
+| open | external_disagreement | 143 |
+| open | tsv_disagreement | 25 |
+| open | namespace_disagreement | 6 |
 
 ### hash_name_conflict
 

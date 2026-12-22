@@ -1,9 +1,11 @@
 """Check both public JSON inputs, the offline SQLite snapshot and all native tables."""
 import argparse
+from collections import Counter
 import csv
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -12,15 +14,38 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parent
 TABLE = TOOLS / 'romp/sdk-native-table'
+BUILDS = {'gta6_natives.json': '20261129-0653901f-r2', 'natives.1.0.2.1.json': '1.0.2.1'}
+# Same gta6.gg build, with one unused basis label. Check both raw and normalized bytes.
+COMMUNITY_SHA = '63719c69b545fb0287f4a7d682558c59d43c967f5b0635c27400f71eb75abe74'
 # SHA-256 of compact JSON of the local gta6_natives.db query below, not the DB file.
 SNAPSHOT = '343af3cb629d73b85f9cc37d6688033d83849b580b46a2e85eaf6847ae2fb8b6'
 
 
+def parse_manifest(manifest):
+    hashes = {}
+    for line in manifest:
+        match = re.fullmatch(r'([0-9a-f]{64})  (\S+)', line)
+        if not match or match[2] in hashes:
+            raise ValueError(f'Bad or duplicate inputs/SHA256SUMS entry: {line!r}')
+        hashes[match[2]] = match[1]
+    if set(hashes) != {'native_handlers.tsv', *BUILDS}:
+        raise ValueError('Expected exactly the three native sources in inputs/SHA256SUMS')
+    return hashes
+
+
+def checked_source(filename, raw, expected):
+    if filename == 'gta6_natives.json' and sha256(raw).hexdigest() == COMMUNITY_SHA:
+        raw = raw.replace(b',"community"],"rows":', b'],"rows":', 1)
+    if sha256(raw).hexdigest() != expected:
+        raise ValueError(f'{filename} does not match inputs/SHA256SUMS')
+    if filename in BUILDS and json.loads(raw).get('build') != BUILDS[filename]:
+        raise ValueError(f'{filename}: expected build {BUILDS[filename]}')
+    return raw
+
+
 def check_snapshot(inputs, db):
     index = json.loads((inputs / 'gta6_natives.json').read_bytes())
-    with (inputs / 'native_handlers.tsv').open(encoding='utf-8') as f:
-        handlers = {r['hash'].lower(): r['# runtime_handler']
-                    for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
+    handlers = {r['hash'].lower(): r['# runtime_handler'] for r in read_tsv(inputs / 'native_handlers.tsv')}
     rows = []
     # The DB's historical 'funcs' and 'decoded' columns store scripts and return count.
     for key, ns, name, argc, returns, scripts, calls, ret, sig, basis, _flags in index['rows']:
@@ -37,6 +62,64 @@ def check_snapshot(inputs, db):
     if digest != SNAPSHOT:
         raise SystemExit(f'Offline SQLite snapshot mismatch: {digest}')
     print(f'SQLite snapshot OK: {len(rows)} hashes, {sum(r[1] is not None for r in rows)} PS5 handlers')
+    return handlers
+
+
+def audit(table, conflicts, handlers, report):
+    """Check the full PS5 projection (not just SQLite's subset) and the decision ledger."""
+    by_hash = {row['joaat-hash']: row for row in table}
+    if len({h.lower() for h in by_hash}) != len(table) or len(table) != report['unie']:
+        raise ValueError('Duplicate or missing table hash')
+    actual = {h.lower(): row['ps5_handler'] for h, row in by_hash.items() if row['ps5_handler']}
+    if actual != handlers or len({int(a, 16) for a in actual.values()}) != len(actual):
+        raise ValueError('PS5 handler mapping is not one-to-one or differs from native_handlers.tsv')
+
+    pending = {h for h, row in by_hash.items() if 'name_conflict[' in row['opmerkingen']}
+    counts = Counter(dict.fromkeys(report['conflicten'], 0))
+    reasons = {'label': Counter(), 'open': Counter()}
+    seen = set()
+    for row in conflicts:
+        kind, key = row['type'], row['sleutel']
+        status, reason = row['status'], row['reden']
+        if (kind, key) in seen or not reason or not reason.strip():
+            raise ValueError(f'Duplicate or unexplained conflict: {kind} {key}')
+        seen.add((kind, key))
+        counts[kind] += 1
+        if kind == 'hash_name_conflict':
+            required = {f'name_decision[{status}:{reason}]',
+                        'name_conflict[' + row['waarden'].replace(',', '|') + ']'}
+            if (key not in pending or status not in reasons or row['keuze'] != by_hash[key]['naam']
+                    or not required.issubset(by_hash[key]['opmerkingen'].split(';'))):
+                raise ValueError(f'Inconsistent name conflict: {key}')
+            pending.remove(key)
+            reasons[status][reason] += 1
+        elif kind in ('name_multi_hash', 'name_multi_handler'):
+            if (row['keuze'], status, reason) != ('-', 'open', 'ambiguous_source_alias'):
+                raise ValueError(f'Ambiguous alias conflict: {key}')
+        elif kind != 'hash_namespace_conflict' or (status, reason) != ('open', 'namespace_disagreement'):
+            raise ValueError(f'Unexpected conflict: {kind} {key}')
+    if pending or dict(counts) != report['conflicten'] or reasons != report['naamkeuzes']:
+        raise ValueError('Missing conflict or mismatched conflict totals')
+
+
+def read_tsv(path):
+    with path.open(encoding='utf-8') as f:
+        return list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
+
+
+def summary(report):
+    gg, builds = report['gta6.gg'], report['builds']
+    conflicts, decisions = report['conflicten'], report['naamkeuzes']
+    return '\n'.join([
+        f"- Native table: {report['unie']} hashes, {report['unie'] - report['zonder_handler']} PS5 handlers, "
+        f"{report['zonder_handler']} unmapped, {report['verificatie']['console-bewezen']} console-backed.",
+        f"- Native sources: gta6.gg {builds['gta6-json']} / VISE {builds['vise']}; "
+        f"{gg['met_naam']} names in {gg['namespaces']} namespaces, {gg['naam_gelijk']} equal to table, "
+        f"{gg['naam_anders']} different, {gg['namespace_anders']} namespace differences.",
+        f"- Native conflicts: {sum(conflicts.values())} raw, {conflicts['hash_name_conflict']} name conflicts "
+        f"({sum(decisions['label'].values())} labels reconciled, {sum(decisions['open'].values())} open), "
+        f"{conflicts['name_multi_hash']} multi-hash and {conflicts['name_multi_handler']} multi-handler aliases.",
+    ])
 
 
 def check(work, sources, db):
@@ -44,38 +127,27 @@ def check(work, sources, db):
     inputs.mkdir()
     data.mkdir()
     manifest = (TABLE / 'inputs/SHA256SUMS').read_text().splitlines()
-    hashes = {name: digest for digest, name in (line.split() for line in manifest)}
-    for filename in ('native_handlers.tsv', 'gta6_natives.json', 'natives.1.0.2.1.json'):
-        expected = hashes[filename]
+    hashes = parse_manifest(manifest)
+    for filename, expected in hashes.items():
         source = TOOLS / 'game' if filename == 'native_handlers.tsv' else sources
-        raw = (source / filename).read_bytes()
-        # gta6.gg appended one unused basis label to the same build. Require the exact
-        # original digest after removing only that suffix, never a changed native row.
-        if filename == 'gta6_natives.json' and sha256(raw).hexdigest() != expected:
-            raw = raw.replace(b',"community"],"rows":', b'],"rows":', 1)
-        if sha256(raw).hexdigest() != expected:
-            raise SystemExit(f'{filename} does not match inputs/SHA256SUMS')
+        raw = checked_source(filename, (source / filename).read_bytes(), expected)
         (inputs / filename).write_bytes(raw)
-    check_snapshot(inputs, db)
     shutil.copy(TABLE / 'data/native_verification_evidence.tsv', data)
     shutil.copy(TABLE / 'build_table.py', work)
     subprocess.run([sys.executable, work / 'build_table.py'], check=True)
+    handlers = check_snapshot(inputs, db)
+    report = json.loads((data / 'native_table_report.json').read_bytes())
+    if report['sha256'] != hashes:
+        raise ValueError('Reported native checksums differ from inputs/SHA256SUMS')
+    audit(read_tsv(data / 'native_table.tsv'), read_tsv(data / 'conflicts.tsv'), handlers, report)
     subprocess.run(['diff', '-ru', TABLE / 'data', data], check=True)
     for sdk in ('sdk-integratie', 'sdk-plugin2'):
         root = TOOLS / 'romp' / sdk
-        tsv, out = root / 'data/native_table.tsv', work / f'{sdk}.c'
+        tsv = root / 'data/native_table.tsv'
         subprocess.run(['diff', '-u', tsv, data / 'native_table.tsv'], check=True)
-        subprocess.run([sys.executable, root / 'tools/gen_native_table.py', '--tsv', tsv, '--out', out], check=True)
-        # docs/native-table-status.md: the C comments predate path sanitization.
-        # Allow only this exact digest pair, without skipping any other header bytes.
-        old = b'/* TSV sha256: f95cfc530486ecb6c22529ee3e2287d547b79af47eb3c6876b0b76bb4f4ef11a\n'
-        new = b'/* TSV sha256: accd37b1e66d8a154e0f08c89ef4680cbe7b276c26b1fa743dbc01426fa79db8\n'
-        committed = root / 'src/ol_native_table_data.c'
-        generated = out.read_bytes()
-        if committed.read_bytes().startswith(old) and generated.startswith(new):
-            out.write_bytes(generated.replace(new, old, 1))
-            print(f'{sdk}: matched documented pre-sanitization checksum comment')
-        subprocess.run(['diff', '-u', committed, out], check=True)
+        subprocess.run([sys.executable, root / 'tools/gen_native_table.py', '--tsv', tsv,
+                        '--out', root / 'src/ol_native_table_data.c', '--check'], check=True)
+    print(summary(report))
 
 
 if __name__ == '__main__':
@@ -84,4 +156,7 @@ if __name__ == '__main__':
     parser.add_argument('--db', type=Path, help='also compare directly with a local gta6_natives.db')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(Path(tmp), args.sources, args.db)
+        try:
+            check(Path(tmp), args.sources, args.db)
+        except ValueError as error:
+            parser.error(str(error))
