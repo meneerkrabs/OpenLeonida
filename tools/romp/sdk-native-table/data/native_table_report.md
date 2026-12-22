@@ -64,10 +64,10 @@ gta6-json is de gta6.gg-index, geen extra stem. Nieuwe hashes en namen zijn geme
 | met_handler | 6618 |
 | met_naam | 1809 |
 | namespaces | 52 |
-| naam_gelijk | 1643 |
-| naam_anders | 166 |
-| namespace_gelijk | 1803 |
-| namespace_anders | 6 |
+| naam_gelijk | 1646 |
+| naam_anders | 163 |
+| namespace_gelijk | 1804 |
+| namespace_anders | 5 |
 | nieuwe_hashes | 0 |
 | nieuwe_namen | 0 |
 | tsv_placeholder_met_naam | 1710 |
@@ -85,7 +85,7 @@ gta6-json is de gta6.gg-index, geen extra stem. Nieuwe hashes en namen zijn geme
 
 ## Conflicten
 
-Alle echte namen uit de bronnen tellen mee voor omgekeerde zoekacties, inclusief afgewezen aliassen. De tabel kiest VISE, dan gta6-json, dan TSV. De tag dup_name geldt voor de gekozen naam. handler_multi_name vereist verschillende hashes. hash_namespace_conflict telt uitsluitend gelijke kale namen met andere namespaces. Bij een afwijkende naam én namespace telt de hash eenmaal onder hash_name_conflict. Alle gevallen staan in [conflicts.tsv](conflicts.tsv).
+Alle echte namen uit de bronnen tellen mee voor omgekeerde zoekacties, inclusief afgewezen aliassen. Standaard geldt VISE, dan gta6-json, dan TSV. De tag dup_name geldt voor de gekozen naam. handler_multi_name vereist verschillende hashes. hash_namespace_conflict telt uitsluitend gelijke kale namen met andere namespaces. Bij een afwijkende naam én namespace telt de hash eenmaal onder hash_name_conflict. Alle gevallen staan in [conflicts.tsv](conflicts.tsv).
 
 | Type | Aantal |
 |---|---|
@@ -97,15 +97,49 @@ Alle echte namen uit de bronnen tellen mee voor omgekeerde zoekacties, inclusief
 | name_multi_hash | 17 |
 | name_multi_handler | 16 |
 
-Bij `hash_name_conflict` onderscheidt `label` alleen een voorloopunderscore of overeenstemming tussen de twee externe namen en namespaces na die normalisatie. `open` houdt het voorkeurslabel aan zonder inhoudelijke beslissing. Geen van beide is consolebewijs. Omgekeerde aliassen hebben geen unieke keuze.
+`label` is overeenstemming na spellingcontrole of tussen beide externe bronnen. `priority` kiest de sterkste naambron zonder overeenstemming. `open` behoudt het profiel als weergavenaam, niet als oordeel. Geen van de drie is consolebewijs. Omgekeerde aliassen hebben geen unieke keuze.
+
+Zie de [beslisregels](../../../../docs/native-table-status.md) en [signatuurbeoordelingen](../inputs/game_code_reviews.tsv) (SHA-256 `2bd8ef41e739ae0948a005a9496d9300ff12d8f4970fcb19b5307afed55b45a5`). Alleen `json_signature` en `json_namespace_context` geven gta6.gg voorrang op VISE.
 
 | Status | Reden | Hashes |
 |---|---|---|
 | label | leading_underscore | 18 |
 | label | external_agreement | 13 |
-| open | external_disagreement | 143 |
-| open | tsv_disagreement | 25 |
-| open | namespace_disagreement | 6 |
+| label | namespace_prefix | 4 |
+| priority | vise_over_rdr3 | 95 |
+| priority | vise_over_unattributed | 17 |
+| priority | tsv_alias_in_vise | 2 |
+| priority | vise_over_tsv | 15 |
+| priority | json_signature | 2 |
+| priority | vise_profile | 7 |
+| priority | tsv_alias_in_both | 8 |
+| priority | vise_namespace_context | 3 |
+| priority | vise_over_hand | 2 |
+| priority | vise_signature | 5 |
+| priority | json_namespace_context | 1 |
+| open | ambiguous_polarity | 2 |
+| open | ambiguous_effect | 6 |
+| open | swapped_alias | 2 |
+| open | return_mismatch | 1 |
+| open | namespace_boundary | 2 |
+
+### Alle open naamkeuzes
+
+| Hash | Weergavenaam | Reden |
+|---|---|---|
+| 0x0F2D2B4ABDB00346 | VEHICLE::_SET_ALL_VEHICLE_GENERATORS_ACTIVE_WITHIN_VOLUME | ambiguous_polarity |
+| 0x11C1E06D679085AE | CAMERA::_REGISTER_HEADSHOT_EXECUTE_SLOWCAM_PED | ambiguous_effect |
+| 0x2570FD4B126A7D4C | PED::RESERVE_AMBIENT_PEDS_TOTAL | swapped_alias |
+| 0x3C94A39B6A9AEF07 | LAW::_CREATE_INCIDENT_FOR_ENTITY_FIRE | return_mismatch |
+| 0x460656842075A7AA | TASK::_TASK_PUT_PED_DIRECTLY_INTO_COVER_FROM_TARGET | ambiguous_effect |
+| 0x9DB8A12CF2B48817 | LAW::_TRY_ADD_ENTITY_TO_GUARD_ZONE | ambiguous_effect |
+| 0xA827E8BD9BAD4E2C | ITEMDATABASE::_ITEMDATABASE_GET_DEFAULT_ITEM_SLOT | namespace_boundary |
+| 0xAD75FD1766BA5C1D | LAW::_HAS_BULLET_IMPACTED_FOUND_BY_LAW | ambiguous_effect |
+| 0xB59B3DEC8EFBB72B | LAW::_SUPPRESS_WITNESSES_FOR_PED | ambiguous_polarity |
+| 0xC0B8505228BC3BD6 | LAW::_IS_REGISTERED_WITH_LAW_INCIDENT | ambiguous_effect |
+| 0xC6E004E4798B2EC7 | LAW::_SET_WANTED_ACTION_IGNORED_FOR_PED | namespace_boundary |
+| 0xD7A5B49889717E51 | PLAYER::_OVERRIDE_SPECIAL_FOCUS_PRESET_FOR_PED | ambiguous_effect |
+| 0xE01E29BB0FF71F45 | PED::RESERVE_AMBIENT_PEDS | swapped_alias |
 
 ### hash_name_conflict
 
