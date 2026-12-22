@@ -41,6 +41,54 @@ for the JUnit report and available host log (seven days). Job summaries are
 on the run's **Summary** page. These are offline checks, not a console test or
 a deployment.
 
+## macOS runner and fallback
+
+`ci.yml` (host tests), `e2e.yml` (offline menu), `v06-parity.yml` (row
+verification) and `vodka-api.yml` (ThreadSanitizer) can use the repo-scoped
+`vicewave-mac-mini` runner. The labels `self-hosted`, `macOS`, `ARM64` and
+`vicewave-mac-mini` must **all** match. `macos-latest` remains the hosted
+fallback and the matrix display name, so required checks and artifact names
+stay stable. Linux jobs do not use the mini.
+
+Only owner-triggered runs, including PRs from this repository, opt in when
+the Actions repository variable `VICEWAVE_MAC_MINI` is `true`. Other runs,
+including fork PRs, use GitHub-hosted machines. This is a public repository:
+require approval for **all outside contributors** in Settings → Actions →
+General. Inspect workflow changes before approving a fork run. Labels and
+conditions in editable workflows are not access controls. Never approve a
+fork workflow that targets the self-hosted runner.
+
+Check for `online` before opting in. The mini runs one job at a time.
+GitHub does not fail over an already queued job if the runner goes offline.
+Set the variable to `false` (or delete it) and start a **new** dispatch or
+push a new PR commit. Restore `true` only after the runner is back online.
+
+```sh
+repo=meneerkrabs/Vicewave
+gh api "repos/$repo/actions/runners" --jq '.runners[] | [.name, .status, .busy, [.labels[].name]]'
+gh variable set VICEWAVE_MAC_MINI -R "$repo" --body false  # hosted fallback
+gh workflow run ci.yml -R "$repo" --ref main
+read -r id  # numeric ID of the new run
+gh api "repos/$repo/actions/runs/$id/jobs" --jq '.jobs[] | [.name, .runner_name, .conclusion, .html_url]'
+```
+
+The official ARM64 runner uses a separate `_work` checkout, not a developer
+clone. Verify the archive against the SHA-256 from the repository's runner
+downloads API before installation. Provision Xcode and its SDK, Python 3.12,
+CMake, ccache, pkg-config and libpng. On this mini, `ci-bin` in the runner's
+PATH selects Homebrew LLVM 22 for `clang` and `clang++`. With Xcode 26.3 on
+macOS 26.6.2, even an empty ASan program hung at startup and TSan crashed.
+Test both runtimes after a toolchain upgrade; do not skip the sanitizer tests.
+
+The `svc.sh` LaunchAgent runs at user login,
+not before login after a reboot. Manage it with `./svc.sh status`, `stop`
+and `start` in `~/actions-runner-vicewave` from the logged-in session.
+Use `GITHUB_ACTIONS_RUNNER_SERVICE_TEMPLATE="$PWD/ci.plist.template" ./svc.sh install`
+on reinstall. The template sets a separate HOME,
+runs under a local filesystem sandbox and invokes an owner/workflow/PR
+check before jobs. Update that allowlist when adding or renaming workflows.
+These precautions do not make a persistent runner safe for untrusted code.
+
 ## What runs automatically
 
 - **CI** runs on pushes to `main` and pull requests. The Linux and macOS host
