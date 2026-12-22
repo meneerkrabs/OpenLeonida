@@ -33,6 +33,8 @@
 #include "camera_menu.h"
 #include "particles_menu.h"
 #include "self_effects.h"
+#include "self_possess.h"
+#include "fun_vehicle.h"
 #include "settings.h"
 #include "settings_hotkeys_menu.h"
 #include "spooner_browser.h"
@@ -44,8 +46,33 @@
 
 static unsigned scripts, refresh_pending, event;
 
+/* Owners without a pad-safe request API run on the script tick. Only a
+ * pointer into the immutable compiled allowlist crosses threads. */
+static const mdsl_binding *pending;
+
+static bool slot_free(const mdsl_binding *b)
+{
+    return b->adapter != MD_BIND_CLONE_CAR ||
+           (g_vsIdx == -1 && !*(volatile uintptr_t *)&g_vsReq);
+}
+
+static void drain_owner(void)
+{
+    const mdsl_binding *b = __atomic_exchange_n(&pending, NULL, __ATOMIC_ACQ_REL);
+    if (!b) return;
+    md_row row = {.op = MD_OWNER_ACTION, .page = b->page, .key = b->key};
+    if (mdsl_resolve(&row, NULL) != b || !slot_free(b)) return;
+    switch (b->adapter) {
+    case MD_BIND_POSSESS: (void)self_possess_action(b->owner, b->action, b->arg); break;
+    case MD_BIND_CLONE_CAR: (void)vehsub_menu_action(b->owner, b->action, b->arg); break;
+    case MD_BIND_LAST_CAR: (void)fun_vehicle_action(b->owner, b->action, b->arg); break;
+    default: break;
+    }
+}
+
 uint32_t mdsl_action_tick(bool scripts_ready, bool *refresh)
 {
+    drain_owner();
     *refresh = scripts_ready && __atomic_exchange_n(&refresh_pending, 0, __ATOMIC_ACQ_REL);
     __atomic_store_n(&scripts, scripts_ready && !*refresh, __ATOMIC_RELEASE);
     return __atomic_load_n(&event, __ATOMIC_ACQUIRE);
@@ -97,6 +124,8 @@ static const struct { const char *name; uint8_t page; } owners[] = {
 
 static int control(const md_row *r, MenuItem *out)
 {
+    if (r->op == MD_TOGGLE && equal(r->page, "VI-Patches Menu"))
+        return mdsl_resolve(r, out) != NULL; /* Screen Effects aliases only */
     const int type = r->op == MD_SET_STAT ? 3 : r->op;
     int found = 0;
     for (unsigned i = 0; i < sizeof owners / sizeof *owners; ++i) {
@@ -130,7 +159,9 @@ static const char *notice(const md_row *row)
 {
     static const struct { const char *page, *key, *reason; uint8_t op; } notices[] = {
 #define MD_NOTICE(op, page, key, reason) {page, key, reason, MD_##op},
+#define MD_REFUSAL(page, key, evidence, reason) MD_NOTICE(DISABLED, page, key, reason)
 #include "mdsl_notices.inc"
+#undef MD_REFUSAL
 #undef MD_NOTICE
     };
     for (unsigned i = 0; i < sizeof notices / sizeof *notices; ++i)
@@ -152,11 +183,11 @@ int mdsl_item(int page, int row, MenuItem *out)
         return 1;
     }
     if (r.op == MD_OWNER_STATUS) {
-        if (mdsl_resolve(&r)) *out = (MenuItem){.type = 5, .label = r.key, .text = g_settings_status};
+        (void)mdsl_resolve(&r, out);
         return 1;
     }
     if ((r.op == MD_OWNER_ACTION || r.op == MD_OWNER_LINK || r.op == MD_OWNER_BROWSER) &&
-        !mdsl_resolve(&r)) return 1;
+        !mdsl_resolve(&r, NULL)) return 1;
     if (stateful(r.op)) {
         MenuItem bound;
         if (control(&r, &bound)) *out = bound;
@@ -227,11 +258,18 @@ static int keyboard_free(void)
 static int owner_request(void *ctx, const md_row *r)
 {
     Request *q = ctx;
-    const mdsl_binding *b = mdsl_resolve(r);
+    const mdsl_binding *b = mdsl_resolve(r, NULL);
     if (!b) return 0;
     int page = b->owner, arg = b->arg;
     uint8_t action = b->action;
     switch (b->adapter) {
+    case MD_BIND_POSSESS:
+    case MD_BIND_CLONE_CAR:
+    case MD_BIND_LAST_CAR: {
+        const mdsl_binding *empty = NULL;
+        return slot_free(b) && __atomic_compare_exchange_n(&pending, &empty, b, 0,
+                                                           __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+    }
     case MD_BIND_BROWSER:
     case MD_BIND_LINK: {
         /* A browser hands control to the live list. Only a subsequent selection

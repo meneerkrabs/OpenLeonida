@@ -119,7 +119,7 @@ static void effects(void)
     assert(!vehx_menu_action(VEHX_PAGE, 58, 525));
     g_vehxAllWindows = 0;
 
-    const uint64_t simple[][3] = {{33, 0x719a840, 0x3f800000}, {34, 0x71a6780, 0}, {35, 0x719a840, 0}};
+    const uint64_t simple[][3] = {{32, 0x71a6780, 0x3f800000}, {33, 0x719a840, 0x3f800000}, {34, 0x71a6780, 0}, {35, 0x719a840, 0}};
     for (unsigned i = 0; i < sizeof simple / sizeof *simple; ++i) {
         car(0x1234);
         command((int)simple[i][0]);

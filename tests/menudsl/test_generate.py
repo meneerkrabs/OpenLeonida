@@ -39,8 +39,7 @@ class Generation(unittest.TestCase):
         self.assertEqual(self.rows["Self Menu", "God mode"]["config"], "godMode")
         self.assertEqual(self.rows["Vehicle Menu", "God mode"]["config"], "vehicleGodMode")
         self.assertEqual(self.rows["Self Menu", "God mode"]["action"], {"op": "toggle", "args": []})
-        self.assertEqual(self.rows["Hotkeys", "Teleport to waypoint"]["action"],
-                         generate.action("needs_new_action"))
+        self.assertEqual(self.rows["Hotkeys", "Teleport to waypoint"]["action"]["op"], "disabled")
 
     def test_reviewed_non_actions(self):
         # Independent inventory: a missing/renamed row cannot become a fresh
@@ -62,7 +61,7 @@ class Generation(unittest.TestCase):
         for key in ["Give weapon", "All weapons & variants", "Weapon Editor (held gun)"]:
             expected["Weapon Menu", key] = "browse"
         notices = {p: r["action"] for p, r in self.rows.items()
-                   if r["action"]["op"] in ("disabled", "view_only")}
+                   if r["action"]["op"] in ("disabled", "view_only") and p not in pack.REFUSALS}
         self.assertEqual(set(notices), set(expected))
         self.assertEqual(len(notices), 23)
         controls = generate.controls()
@@ -92,6 +91,33 @@ class Generation(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     pack.encode(dict(schema=1, version="test", pages=[dict(name=key[0], rows=[
                         dict(key=key[1], when="always", action=dict(notice, **change))])]))
+
+    def test_reviewed_disabled_reasons_and_open_inventory(self):
+        disabled = {pair: r for pair, r in self.rows.items() if r["action"]["op"] == "disabled" and pair in pack.REFUSALS}
+        self.assertEqual(len(disabled), 83)
+        self.assertEqual(set(disabled), set(pack.REFUSALS))
+        self.assertEqual(sum(r["evidence"] == "no table match" for r in disabled.values()), 37)
+        self.assertFalse(any(row["action"]["op"] == "needs_new_action" for row in self.rows.values()))
+        for pair, row in disabled.items():
+            self.assertTrue(row["action"]["reason"].strip(), pair)
+            self.assertFalse(row["action"]["args"])
+        for change in ({"args": [1]}, {"reason": " "}, {"reason": None}, {"hash": pack.CLOCK}):
+            with self.assertRaises(ValueError):
+                pack.operands(dict(op="disabled", args=[], reason="no owner") | change, "always", {}, {})
+        # A reviewed disposition cannot swallow an unreviewed new release row.
+        changed = dict(self.source, rows=[dict(page="Radio Menu", key="New volume")])
+        self.assertEqual(generate.classify(changed)["pages"][0]["rows"][0]["action"],
+                         generate.action("needs_new_action"))
+
+    def test_refusals_do_not_cross_releases_or_grant_authority_on_drift(self):
+        pair = ("Weapon Menu", "Give as pickup")
+        sample = dict(self.source, rows=[dict(page=pair[0], key=pair[1])])
+        future = generate.classify(dict(sample, version="v999"))
+        self.assertEqual(future["pages"][0]["rows"][0]["action"], generate.action("needs_new_action"))
+        from unittest.mock import patch
+        with patch.object(generate, "controls", return_value={pair: [("unexpected", {"type": "2"})]}):
+            with self.assertRaisesRegex(ValueError, "reviewed refusal drift"):
+                generate.classify(sample)
 
     def test_scoped_actions(self):
         expected = {
@@ -132,7 +158,7 @@ class Generation(unittest.TestCase):
                          generate.action("owner_action"))
         self.assertEqual(self.rows["Settings", "Saved settings"]["action"], generate.action("owner_status"))
         for key in ["Cross on a map", "Reload folder"]:
-            self.assertEqual(self.rows["Spooner maps", key]["action"], generate.action("needs_new_action"))
+            self.assertEqual(self.rows["Spooner maps", key]["action"]["op"], "disabled")
         for op in ("owner_browser", "owner_status"):
             with self.assertRaises(ValueError):
                 pack.operands(generate.action(op, 0), "always", {}, {})
@@ -144,6 +170,61 @@ class Generation(unittest.TestCase):
         # Downgrading just the reviewed promotions must reproduce the complete
         # old file: IDs, operands, predicates, config, labels and order included.
         previous = copy.deepcopy(self.menu)
+        # Exact promotions after #18 (including display-only placeholders).
+        reviewed = {
+            ("Animations Menu", "Ambient &amp; scenarios (3319)"): "owner_status",
+            ("Animations Menu", "Animals (4276)"): "owner_status",
+            ("Animations Menu", "Combat (9311)"): "owner_status",
+            ("Animations Menu", "Cutscenes &amp; missions (7220)"): "owner_status",
+            ("Animations Menu", "Dances (1362)"): "owner_status",
+            ("Animations Menu", "Facial (182)"): "owner_status",
+            ("Animations Menu", "Gestures &amp; reactions (7972)"): "owner_status",
+            ("Animations Menu", "Movement (6925)"): "owner_status",
+            ("Animations Menu", "Other (5661)"): "owner_status",
+            ("Animations Menu", "Paired (ready)"): "owner_status",
+            ("Animations Menu", "Phone &amp; selfies (2018)"): "owner_status",
+            ("Animations Menu", "Playing now"): "owner_status",
+            ("Animations Menu", "Sitting &amp; lying (5127)"): "owner_status",
+            ("Animations Menu", "Smoking &amp; drinking (4393)"): "owner_status",
+            ("Animations Menu", "Vehicles (12065)"): "owner_status",
+            ("Animations Menu", "Workout (288)"): "owner_status",
+            ("Bodyguard Menu", "Consumables (guards use them)"): "owner_status",
+            ("Bodyguard Menu", "Outfit Changer (dress guards)"): "owner_status",
+            ("Bodyguard Menu", "Outfits per bodyguard"): "owner_status",
+            ("Bodyguard Menu", "Weapon Editor (guards' guns)"): "owner_status",
+            ("Other peds", "Dismiss chauffeur"): "owner_action",
+            ("Player actions", "Tennis swing (+racket, saved)"): "owner_action",
+            ("Possess, clone, forcefield", "Possess nearest ped"): "owner_action",
+            ("Possess, clone, forcefield", "Return to my character"): "owner_action",
+            ("Remove Entities", "Delete everything spawned"): "owner_action",
+            ("Remove Entities", "Delete spawned animals"): "owner_action",
+            ("Spawn and attackers", "Passengers in my car"): "owner_action",
+            ("Spawn and attackers", "Sentry here"): "owner_action",
+            ("VI-Patches Menu", "No Dark Edges"): "toggle",
+            ("VI-Patches Menu", "No Vignette"): "toggle",
+            ("VI-Patches Menu", "No depth of field"): "toggle",
+            ("VI-Patches Menu", "No lens flare"): "toggle",
+            ("Vehicle / Extras", "Clone last car (model)"): "owner_action",
+            ("Vehicle / Extras", "Last car: come to me"): "owner_action",
+            ("Vehicle Menu", "Fix engine"): "owner_action",
+            ("Vehicle convoy", "Spawn convoy car (vehicle list)"): "owner_status",
+        }
+        for page in previous["pages"]:
+            for row in page["rows"]:
+                pair = page["name"], row["key"]
+                if pair in pack.REFUSALS:
+                    self.assertEqual(row["action"]["op"], "disabled")
+                    row["action"] = generate.action("needs_new_action")
+                if pair in reviewed:
+                    self.assertEqual(row["action"], generate.action(reviewed[pair]), pair)
+                    row.pop("notice", None)
+                    row["action"] = generate.action("needs_new_action")
+        prior = pack.encode(previous)
+        self.assertEqual(hashlib.sha256(prior).hexdigest(),
+                         "9f73159e13ed5544c1e4ccab68785c935fd50ff3eeab0dbba7290ed702f9b0fc")
+        blob = pack.encode(self.menu)
+        self.assertEqual(len(blob), len(prior))
+        self.assertEqual(sum(a != b for a, b in zip(prior, blob)), 119)
         # Zero-word notices change only the 23 old opcode bytes, not even
         # operand offsets in later records. Reconstruct the full #18 binary.
         for page in previous["pages"]:
@@ -153,7 +234,7 @@ class Generation(unittest.TestCase):
         old = pack.encode(previous)
         self.assertEqual(hashlib.sha256(old).hexdigest(),
                          "533d4386e183618f81c8a2fff95f6dad3e280e5e182cdf75aeaab897b797c27e")
-        blob = pack.encode(self.menu)
+        blob = prior
         self.assertEqual(len(blob), len(old))
         self.assertEqual(sum(a != b for a, b in zip(old, blob)), 23)
         # Exact additions since #16. Read the independent list from the test,
@@ -207,7 +288,7 @@ class Generation(unittest.TestCase):
                     row["action"] = generate.action("needs_new_action")
         self.assertEqual(hashlib.sha256(pack.encode(previous)).hexdigest(),
                          "e1a52330a979d748c441180053d358d0fdc7d3adf7138a2ca4d3ad74985913ee")
-        promoted = (set(pack.OWNERS) - additions) | {
+        promoted = (set(pack.OWNERS) - additions - reviewed.keys()) | {
             ("World Menu", "Sky & Physics"), ("Garage Menu", "Old garage slots")}
         self.assertEqual(len(promoted), 94)
         for page in previous["pages"]:
@@ -221,13 +302,26 @@ class Generation(unittest.TestCase):
         self.assertEqual(hashlib.sha256(pack.encode(previous)).hexdigest(),
                          "d79f215c48acafb1310992b23d1cc9688e830741e030f0125935c29ffe0bad8a")
 
+    def test_reviewed_sources_fail_closed(self):
+        controls = generate.controls()
+        for pair in [("Animations Menu", "Animals (4276)"), ("VI-Patches Menu", "No Vignette")]:
+            table, fields = controls[pair][0]
+            for change in ({"arg": "9"}, {"action": "7"}, {"page": "1"}, {"type": "0"}):
+                self.assertEqual(generate.describe(pair, [(table, dict(fields, **change))], {}, False)[0],
+                                 generate.action("needs_new_action"))
+            self.assertEqual(generate.describe(pair, controls[pair] * 2, {}, False)[0],
+                             generate.action("needs_new_action"))
+        pair = ("Animations Menu", "Animals (4276)")
+        table, fields = controls[pair][0]
+        self.assertEqual(generate.describe(pair, [(table, dict(fields, text='"changed"'))], {}, False)[0],
+                         generate.action("needs_new_action"))
+
     def test_owner_actions(self):
         pair = ("Effects Menu", "Reset defaults")
         self.assertEqual(self.rows[pair]["action"], generate.action("owner_action"))
         self.assertEqual(self.rows["Vehicle Menu", "Repair vehicle"]["action"],
                          generate.action("owner_action"))
-        self.assertEqual(self.rows["Mission Replay", "Restore"]["action"],
-                         generate.action("needs_new_action"))
+        self.assertEqual(self.rows["Mission Replay", "Restore"]["action"]["op"], "disabled")
         for table, code in [("kCameraGrading", "59"), ("kCameraView", "69")]:
             altered = [(table, {"type": "0", "action": code})]
             self.assertEqual(generate.describe(pair, altered, {}, False)[0],
@@ -334,9 +428,10 @@ class Generation(unittest.TestCase):
             result = subprocess.run(cmd, check=True, capture_output=True, text=True)
             self.assertIn("classified", result.stdout)
             summary = json.loads((out / "summary.json").read_text())
-            self.assertEqual(summary["classified"] + summary["counts"]["needs_new_action"], 930)
+            self.assertEqual((summary["classified"], summary["disabled"], summary["open"]), (930, 103, 0))
+            self.assertEqual(summary["classified"] + summary["open"], 930)
             self.assertEqual(sum(summary["counts"].values()), 930)
-            self.assertEqual(summary["classified"], 811)
+            self.assertEqual(summary["counts"]["view_only"], 3)
             self.assertEqual(summary["unreachable"], [])
             self.assertEqual(len(summary["navigation"]), 9)
             self.assertEqual(summary["wire_unreachable"], [

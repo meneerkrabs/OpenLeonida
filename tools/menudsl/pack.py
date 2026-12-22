@@ -22,7 +22,7 @@ MAX_BYTES = 65536
 
 def owner_routes():
     """Share the compiled, reviewed identities. C resolves symbolic constants."""
-    routes = {}
+    routes, notices = {}, {}
     path = ROOT / "LeonidaMenu/src/mdsl_routes.inc"
     for line in path.read_text(encoding="ascii").splitlines():
         if not line or line.startswith(("/*", " *")):
@@ -35,27 +35,39 @@ def owner_routes():
         if (page, key) in routes:
             raise ValueError(f"duplicate owner route: {line}")
         if kind == "ANCHOR":
-            kind = adapter if adapter in ("BROWSER", "STATUS") else "ACTION"
-        routes[page, key] = ("owner_" + kind.lower(), table, code, arg, label)
-    return routes
+            if adapter == "NOTICE":
+                notices[page, key] = label
+                label, adapter = key, "STATUS"
+            kind = adapter if adapter in ("BROWSER", "STATUS", "TOGGLE") else "ACTION"
+        op = "toggle" if kind == "TOGGLE" else "owner_" + kind.lower()
+        routes[page, key] = (op, table, code, arg, label)
+    return routes, notices
 
 
 def notices():
     """The opcode is serialized; its explanation belongs to the compiled menu."""
-    result = {}
+    result, refusals = {}, {}
     path = ROOT / "LeonidaMenu/src/mdsl_notices.inc"
     for line in path.read_text(encoding="ascii").splitlines():
         if not line or line.startswith("/*"):
             continue
         match = re.fullmatch(r'MD_NOTICE\((DISABLED|VIEW_ONLY), "([^"\\]+)", "([^"\\]+)", "([^"\\]+)"\)', line)
-        if not match or not match[4].strip() or (match[2], match[3]) in result:
+        if not match:
+            refusal = re.fullmatch(r'MD_REFUSAL\("([^"\\]+)", "([^"\\]+)", "(\w+|no table match)", "([^"\\]+)"\)', line)
+            if not refusal or not refusal[4].strip() or (refusal[1], refusal[2]) in result:
+                raise ValueError(f"invalid or duplicate refusal: {line}")
+            page, key, evidence, reason = refusal.groups()
+            result[page, key] = ("disabled", reason)
+            refusals[page, key] = evidence
+            continue
+        if not match[4].strip() or (match[2], match[3]) in result:
             raise ValueError(f"invalid or duplicate notice: {line}")
         result[match[2], match[3]] = (match[1].lower(), match[4])
-    return result
+    return result, refusals
 
 
-OWNERS = owner_routes()
-NOTICES = notices()
+OWNERS, STATUS_TEXT = owner_routes()
+NOTICES, REFUSALS = notices()
 if OWNERS.keys() & NOTICES.keys():
     raise ValueError("a notice cannot be an owner route")
 
@@ -153,7 +165,10 @@ def encode(menu, db=None):
         page_table.extend(struct.pack("<HHH", intern(page["name"]), count, size))
         seen = set()
         for row in page["rows"]:
-            if set(row) - {"key", "config", "when", "action", "evidence"}:
+            if "notice" in row and (row["action"]["op"] != "owner_status" or
+                                    row["notice"] != STATUS_TEXT.get((page["name"], row["key"])) or not row["notice"]):
+                raise ValueError("unapproved status notice")
+            if set(row) - {"key", "config", "when", "action", "evidence", "notice"}:
                 raise ValueError("unexpected row field")
             key = intern(row["key"])
             if key in seen:
@@ -169,7 +184,8 @@ def encode(menu, db=None):
                 if NOTICES.get((page["name"], row["key"])) != (action["op"], action.get("reason")):
                     raise ValueError("unapproved notice")
             argv = operands(action, when, pages, natives)
-            rows.extend(struct.pack("<HHHBBBB", key, config, len(words) // 4, OPS.index(action["op"]),
+            opcode = OPS.index(action["op"])
+            rows.extend(struct.pack("<HHHBBBB", key, config, len(words) // 4, opcode,
                                     WHEN.index(when), len(argv), 0))
             for value in argv:
                 words.extend(struct.pack("<I", value))

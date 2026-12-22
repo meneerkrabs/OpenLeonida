@@ -57,17 +57,17 @@ reports installed reachability and counts the kinds:
 
 | Kind | Rows | Meaning |
 |---|---:|---|
-| `mdsl` | 788 | Includes 90 `owner_action`, 35 `owner_link`, 4 `owner_browser`, 1 `owner_status`, 8 `native_call` and 5 plugin `run_script` controls |
-| `menu_dispatch` | 19 | Offline pad routes: 10 `change`, 4 `pad_enter`, 5 `run_action` |
-| `run_lua_script` | 1 | `Vehicle Menu / Fix engine` lacks a matching live owner request |
-| `final-unresolved` | 122 | 47 `blocked`, 25 `needs_binding`, 34 `new_action_type`, 16 `parameterized` |
+| `mdsl` | 824 | Includes 101 `owner_action`, 35 `owner_link`, 4 `owner_browser`, 22 `owner_status`, 8 `native_call` and 5 plugin `run_script` controls |
+| `menu_dispatch` | 13 | Offline pad routes: 6 `change`, 4 `pad_enter`, 3 `run_action` |
+| `run_lua_script` | 0 | `Vehicle Menu / Fix engine` now has a matching vehicle owner request |
+| `final-unresolved` | 93 | 39 `blocked`, 25 `needs_binding`, 13 `new_action_type`, 16 `parameterized` |
 | `unresolved` | 0 | No open review decisions for this release |
 
-The 142 fallback slots cover 119 `needs_new_action` rows plus 23 notices.
-`mdsl_notice` records the installed opcode and reason on each of those 23
+The 106 fallback slots cover all 106 notices.
+`mdsl_notice` records the installed opcode and reason on each of those 106
 rows without replacing its offline `kind` or `action`. `coverage.json` counts
-those notices separately (`mdsl_notices`: 20 `disabled`, 3 `view_only`), so
-`mdsl_classified` is 811 while `kinds.mdsl` remains 788. A checked live pad
+those notices separately (`mdsl_notices`: 103 `disabled`, 3 `view_only`), so
+`mdsl_classified` is 930 while `kinds.mdsl` is 824. A checked live pad
 selection in this sidecar does not authorize dispatch from a virtual row.
 The fallback C table keeps scripts and refusals inert. Index into
 **`definition/menu_rows.h`**, never the delta header. `coverage.json` reports
@@ -75,11 +75,12 @@ handler and argument counts independently of the 63-row delta.
 
 ### v0.7.1 fallback decisions
 
-The seven fixed descriptors and the engine recipe are unchanged. Of the 134
-previously unresolved pairs, 12 can use existing handlers with a **live source
+Five fixed descriptors remain. Both last-car commands and engine repair now
+use compiled MDSL owners. Eight of the remaining routes require a **live source
 row**. Do not select a default character, row zero or a similarly named action:
 
-- Four VI-Patches toggles on page 104 use the `patches_menu_item` aliases of
+- Four former fallback toggles are now MDSL Screen Effects aliases. The
+  separate page 104 fallback test uses the `patches_menu_item` aliases of
   `kPostFx` with the original VI-Patches labels, not the label-only records.
 - `Weather Menu / Clouds` is the `CONFIG.md` setting `weatherClouds`. Only
   the page 30 choice backed by `g_wxClouds` qualifies, never weather preset 20/2.
@@ -112,8 +113,8 @@ the gate. A new unsupported pair stays `unresolved` until explicitly reviewed.
 [Recipes](../tools/portgen/recipes.py) require a unique page/key match and a
 reviewed table, command and argument. They cover clock offsets, clearing a
 post-effect, blood or wanted level, washing, engine health, boost and flipping.
-The MDSL owner routes supersede ten previous script descriptors. The VM gate
-still exercises the nine displaced programs separately in a temporary directory;
+The MDSL owner routes supersede eleven previous script descriptors. The VM gate
+still exercises the ten displaced programs separately in a temporary directory;
 they are not emitted as duplicate routes in the release.
 The `source` in each script action points to `scripts/<recipe>.luau`; `calls`
 records the ordered 64-bit hash **strings** and VISE signatures. The compiler

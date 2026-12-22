@@ -45,9 +45,9 @@ owner, not inventory changes in the game.
 | `owner_link` | One guarded `pad_enter` to an existing static or dynamic page, retaining the virtual parent and selection. No direct file selection. |
 | `owner_action` | One reviewed menu command via its own request API, not global `run_action`. The clock, FX, wash, vehicle deletion, weapon and position requests refuse a busy slot. |
 | `owner_browser` | Enter the existing location, model favorites, car or outfit list through `pad_enter`. No filename, row index or automatic file activation. |
-| `owner_status` | Display the settings owner's live status text. Never runnable or writable, even if a dispatch callback is installed. |
+| `owner_status` | Display the settings owner's live status or an exact reviewed type-5 notice. Never runnable or writable, even if a dispatch callback is installed. |
 | `disabled`, `view_only` | Display a compiled reason as a type-5 status. No handler, writable state, file text or destination. |
-| `toggle`, `slider`, `choice` | Unique exact `get_item` match on a reviewed source page; `change` for pad input or checked `menu_set`. Missing state, ambiguous matches, patch pages and controls with a secondary action are read-only. |
+| `toggle`, `slider`, `choice` | Unique exact `get_item` match on a reviewed source page; `change` for pad input or checked `menu_set`. Missing state, ambiguous matches, patch writers and controls with a secondary action are read-only. |
 | `teleport` | `g_tpReq`: waypoint, objective, saved **position** (not an XML filename), forward, up, space. |
 | `spawn` | `consumables_effects_action` for inventory only, using the live amount and hand. |
 | `set_stat` | Relationship points slider (`g_statsPoints`); a menu edit, not a confirmed save write. |
@@ -66,10 +66,10 @@ specified owner. `MD_ANCHOR` pairs a release key with an explicit source label:
 for instance, `Cross on a car` requires a unique `Reload folder` command but
 opens its **page**, not the command. Neither a filename nor a second matching
 label can acquire that authority. Status also requires the exact `g_settings_status`
-pointer. The resolver does not retain temporary label buffers. For example,
+pointer or an exact match to the compiled notice text. The resolver does not retain temporary label buffers. For example,
 `Vehicle Menu / Repair vehicle` belongs to 123, not 37. Missing, duplicate or
 changed rows stay read-only. Link requests do not bypass `pad_enter` guards.
-Parent-dependent outfit links, patch pages and unbound selections are excluded.
+Parent-dependent outfit links, patch writers and unbound selections are excluded.
 
 The loader samples `mdsl code/rows/source` from CTRL + `0x1b4/0x1b8/0x1bc`.
 `0x60` means loaded, `0x61` means rejected or timed out. Source 0 = unavailable,
@@ -149,24 +149,40 @@ A matching placed page can also supply an inferred root or reviewed link.
 Identical navigation records may agree; conflicting rows do not get resolved by
 picking the first match. `config` alone never implies a toggle.
 
-**811/930 (87.20%) classified; 119 `needs_new_action`.** The previous
-[788 descriptors](https://github.com/meneerkrabs/Vicewave/pull/18) are unchanged.
-The 23 additional classifications are **not new runnable commands**. Each has a
-[reviewed explanation](../LeonidaMenu/src/mdsl_notices.inc) in `action.reason`
-and in the installed UI. The packer checks it by exact page/key and opcode.
-Neither text nor a reason index is serialized: only 23 opcode bytes changed.
-The tests reconstruct the 788-, 750- and 656-classification wire images by
-SHA-256. The 29,116-byte `menu.bin` now has SHA-256
-`9f73159e13ed5544c1e4ccab68785c935fd50ff3eeab0dbba7290ed702f9b0fc`.
+**930/930 classified; zero `needs_new_action`.** These are 824 standard
+bindings (including 22 read-only statuses), 103 reviewed `disabled` reasons
+and 3 `view_only` rows. All 811 descriptors from [PR #29](https://github.com/meneerkrabs/Vicewave/pull/29)
+are unchanged, including the 788 from [PR #18](https://github.com/meneerkrabs/Vicewave/pull/18).
+Only 119 opcode bytes change relative to #29. The tests reconstruct the 811-, 788-,
+750- and 656-classification wire images by SHA-256. The 29,116-byte `menu.bin`
+has SHA-256 `1c56ea93790f057792a7b717d86556978d2a0f82a14c0aa8e11b501b4fc6929e`.
 
-| Previous `needs_new_action` evidence | Before | Decision | Remaining |
+| Evidence before binding | Before | Decision | Remaining |
 |---|---:|---|---:|
-| Unique command (`type 0`) | 61 | Outside this review | 61 |
-| No source table match | 58 | Outside this review | 58 |
+| Unique command (`type 0`) | 61 | 11 `owner_action`, 4 `toggle`, 46 `disabled` | 0 |
+| No source table match | 58 | 21 `owner_status`, 37 `disabled` | 0 |
 | External or parameterized navigation (`type 1`) | 12 | `disabled`, reason below | 0 |
 | Conflicting candidates | 8 | `disabled`, no guess between variants | 0 |
 | Weapon browse rows | 3 | `view_only`, no weapon selection | 0 |
-| **Total** | **142** | **23 classified** | **119** |
+| **Total since #18** | **142** | **142 classified** | **0** |
+
+Use the old evidence and exact `(page, key)` for this comparison. The 83
+[new refusals](../LeonidaMenu/src/mdsl_notices.inc) require matching evidence
+for v0.7.1. Changed evidence fails generation; a new release or key does not
+inherit these decisions. The packer checks `action.reason` against the
+compiled reason. Neither text nor a reason index is serialized.
+
+- The [route table](../LeonidaMenu/src/mdsl_routes.inc) reuses existing opcodes.
+  Four VI-Patches labels bind only to matching Screen Effects toggles. The
+  21 fixed notices (16 Animations, four Bodyguard, one convoy) expose the
+  owner's type-5 explanation, **not** animation playback or spawning.
+- Possession, return, clone-last-car and bring-last-car share a single pending
+  binding. The script tick rechecks its owner and slot before invoking the
+  handler. A busy slot refuses the request. Engine repair uses vehicle action
+  32, not full repair. Passenger and sentry requests share the spawn budget.
+- A request is not a game effect. Spooner removal is limited to adopted
+  objects and animals. Dismissal only sweeps owned chauffeurs (creation is
+  not connected); tennis needs an already held racket, not an automatic grant.
 
 - `Ready outfits` for Jason or Lucia would open **player** outfits. For
   `Outfit slot`, the [safety check](../LeonidaMenu/src/pad.c) needs a static
@@ -192,29 +208,19 @@ The owner routes added in [PR #18](https://github.com/meneerkrabs/Vicewave/pull/
   the current location. Reload can be refused while busy. File selection
   still belongs to the live browser. `Paint` forwards only categories 114 and
   115; unsupported wraps and trim (84 and 116) remain disabled.
-- The 58 unmatched rows include 16 animation entries and gaps in Radio,
-  Hunger & thirst and Bodyguard. The sidecar's 11 slider, 3 toggle and 2 choice
-  hints do not establish state ownership or bounds. The seven ambiguous Stats
-  keys, `Weather Menu / Clouds`, unbound selections and commands without a
-  confirmed consumer stay disabled. `needs_new_action` counts rows, not opcodes.
 
-An offline check of the built menu ELF found **130/130** compiled owner
-bindings with one exact source row each, plus all 23 notices and 9 navigation
-pairs. Resolve pointer slots via `.rela.dyn` relative addends, join
-`mdsl_resolve.bindings`
-(32-byte records) by page/key to the generated evidence table, and compare
-its source label, type, target, command and argument with the 56-byte `MenuItem`
-records. This checks compiled data, not live page registration or effects.
+An offline check of the built menu ELF found **166/166** exact bindings,
+including four toggle aliases, **106/106** compiled notices and **9/9**
+navigation pairs. Resolve pointers via `.rela.dyn`, join `mdsl_resolve.bindings`
+(32 bytes) by page/key to the evidence table, and check label, type, target,
+command and argument in each 56-byte `MenuItem`. Check the type-5 text or
+settings pointer and the aliased toggle's state pointer too. This does not
+prove live page registration or effects.
 
-[Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
-a separate definition for **930/930** pairs in one run. Its 142 fallback rows
-cover 119 unclassified pairs and all 23 notices. Each `mdsl_notice` retains
-its installed reason alongside the independent offline decision. The fallback
-rows comprise 19 `menu_dispatch`, one `run_lua_script` and 122 disabled
-`final-unresolved` descriptors with release-specific reasons (0 open `unresolved`).
-The sidecar resolves four VI-Patches aliases and the eight ambiguous pairs only
-with checked live selections. [Fallback decisions](PORTING-PIPELINE.md#v071-fallback-decisions)
-do not grant MDSL authority. The installed runtime does not load this sidecar.
+[Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) tests all 930
+pairs separately. Its 106 fallback slots preserve the installed `mdsl_notice`
+alongside 13 offline pad routes and 93 `final-unresolved` decisions. The
+installed runtime does not load these alternatives.
 
 ### Navigation from Main Menu
 
@@ -272,9 +278,9 @@ Missing handlers, notices, read-only status and the unresolved opcode always ref
 
 | ID | `action.op` | `args` in order | Rows |
 |---:|---|---|---:|
-| 0 | `needs_new_action` | none; disabled | 119 |
+| 0 | `needs_new_action` | none; disabled | 0 |
 | 1 | `submenu` | destination page name, compiled to a zero-based index | 96 |
-| 2 | `toggle` | none; use the approved state binding | 219 |
+| 2 | `toggle` | none; use the approved state binding | 223 |
 | 3 | `slider` | none; selected value comes from the host | 101 |
 | 4 | `choice` | none; selection comes from the host | 99 |
 | 5 | `teleport` | target 0–5: waypoint, objective, saved, forward, up, space | 6 |
@@ -286,11 +292,11 @@ Missing handlers, notices, read-only status and the unresolved opcode always ref
 | 11 | `weather` | preset index 0–13 | 13 |
 | 12 | `notify` | notification kind 1–10 | 10 |
 | 13 | `interior` | catalogue 0 (IPL, 0–11) or 1 (interior, 0–7), then item index; 255 unloads | 22 |
-| 14 | `owner_action` | none; compiled command and live owner required | 90 |
+| 14 | `owner_action` | none; compiled command and live owner required | 101 |
 | 15 | `owner_link` | none; compiled destination, category and live owner required | 35 |
 | 16 | `owner_browser` | none; enter the provider identified by its fixed command | 4 |
-| 17 | `owner_status` | none; read-only settings status | 1 |
-| 18 | `disabled` | none; reviewed refusal with compiled reason | 20 |
+| 17 | `owner_status` | none; read-only status or notice | 22 |
+| 18 | `disabled` | none; reviewed refusal with compiled reason | 103 |
 | 19 | `view_only` | none; browse-only status | 3 |
 
 Only two native forms are admitted, in **both** the [packer](../tools/menudsl/pack.py)

@@ -41,8 +41,15 @@ def controls():
     for pair, (_, table, _, _, label) in pack.OWNERS.items():
         if label:
             anchors[table, label].append(pair)
+    # The patch-page aliases are empty labels in kPatches. Use only a
+    # reviewed ordinary Screen Effects toggle, never a patch-page writer.
+    for pair, (op, table, _, _, label) in pack.OWNERS.items():
+        if op == "toggle":
+            original = found[pair]
+            if len(original) == 1 and original[0][0] == "kPatches" and set(original[0][1]) == {"label"}:
+                found[pair] = list(found["Screen Effects", label])
     for provider in ("items.c", "community_favorites_menu.c", "community_presets_menu.c",
-                     "tables/menu_settings.c"):
+                     "tables/menu_settings.c", "tables/menu_bodyguard.c"):
         text = (src / provider).read_text(encoding="utf-8")
         for table, key, row, _, _ in menu_source.rows(text, include_status=True):
             for pair in anchors.get((table, key), ()):
@@ -112,7 +119,7 @@ def describe(pair, matches, pages, reviewed):
         return action("run_script", SCRIPTS.index(key)), "reviewed plugin control"
     # A missing duplicate or a newly named page must never grant authority
     # to a reviewed non-action. Removing the notice requires explicit review.
-    if pair in pack.NOTICES:
+    if pair in pack.NOTICES and pair not in pack.REFUSALS:
         op, reason = pack.NOTICES[pair]
         basis = matches[0][0] if len(matches) == 1 else "ambiguous" if matches else "no table match"
         return dict(op=op, args=[], reason=reason), basis
@@ -133,7 +140,9 @@ def describe(pair, matches, pages, reviewed):
     if route:
         op, source, code, expected, _ = route
         link = op == "owner_link"
-        expected_kind = "1" if link else "5" if op == "owner_status" else "0"
+        expected_kind = {"owner_link": "1", "owner_status": "5", "toggle": "2"}.get(op, "0")
+        if pair in pack.STATUS_TEXT and row.get("text") != json.dumps(pack.STATUS_TEXT[pair]):
+            return action("needs_new_action"), "notice mismatch"
         if (kind == expected_kind and (table, arg) == (source, expected)
                 and row.get("page", "0") == (code if link else "0")
                 and row.get("action", "0") == ("0" if link else code)):
@@ -159,8 +168,15 @@ def classify(data):
         pair = row["page"], row["key"]
         descriptor, basis = describe(pair, evidence[pair], groups,
                                      row.get("source") == "reviewed hint")
+        refusal = pack.REFUSALS.get(pair) if data["version"] == "v0.7.1" else None
+        if refusal:
+            if descriptor["op"] != "needs_new_action" or basis != refusal:
+                raise ValueError(f"reviewed refusal drift: {pair!r}")
+            descriptor = dict(action("disabled"), reason=pack.NOTICES[pair][1])
         when = "scripts_enabled" if descriptor["op"] == "run_script" else "always"
         item = dict(key=row["key"], when=when, action=descriptor, evidence=basis)
+        if descriptor["op"] == "owner_status" and pair in pack.STATUS_TEXT:
+            item["notice"] = pack.STATUS_TEXT[pair]
         if "config" in row:
             item["config"] = row["config"]
         groups[row["page"]].append(item)
@@ -224,7 +240,8 @@ def main():
         counts = Counter(r["action"]["op"] for p in menu["pages"] for r in p["rows"])
         total = sum(counts.values())
         summary = dict(version=menu["version"], pages=len(menu["pages"]), rows=total, bytes=len(blob),
-                       classified=total - counts["needs_new_action"], counts=dict(sorted(counts.items())),
+                       classified=total - counts["needs_new_action"], open=counts["needs_new_action"],
+                       disabled=counts["disabled"], counts=dict(sorted(counts.items())),
                        wire_unreachable=unreachable(menu["pages"], wire_only=True),
                        navigation=navigation(menu["pages"]), unreachable=unreachable(menu["pages"]),
                        native_sources=["native_handlers.tsv"] + (["SQLite"] if args.db else []))
