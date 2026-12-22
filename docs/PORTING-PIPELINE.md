@@ -43,17 +43,17 @@ python3 "$d/rust/test_rows.py"
 `definition/definition.json` (schema 1) keeps exact page, key, placement source,
 optional label/config and the evidence, predicate, kind and action. The sidecar
 is **not** a `menu.bin` or a new wire format. On v0.7.1, all **930/930** pairs
-have a descriptor and a case. The [MDSL](MENU-DSL.md) graph still has 12
+have a descriptor and a case. The [MDSL](MENU-DSL.md) graph has 10
 unreachable pages. `definition/coverage.json` lists them and counts the kinds:
 
 | Kind | Rows | Meaning |
 |---|---:|---|
-| `mdsl` | 656 | Existing MDSL shapes, including 8 `native_call` and 5 plugin `run_script` controls |
-| `menu_dispatch` | 109 | 108 existing routes and one display; index into **`definition/menu_rows.h`** |
-| `run_lua_script` | 11 | 10 distinct Luau programs; two pages share Clear effect |
-| `unresolved` | 154 | 60 blocked, 35 missing adapters, 34 without a known operation, 17 needing live parameters, 8 ambiguous |
+| `mdsl` | 750 | Includes 59 `owner_action`, 33 `owner_link`, 8 `native_call` and 5 plugin `run_script` controls |
+| `menu_dispatch` | 27 | 26 existing routes and one display; index into **`definition/menu_rows.h`** |
+| `run_lua_script` | 1 | `Vehicle Menu / Fix engine` lacks a matching live owner request |
+| `unresolved` | 152 | 60 blocked, 34 missing adapters, 34 without a known operation, 16 needing live parameters, 8 ambiguous |
 
-Only the last three kinds replace the 274 `needs_new_action` **in the sidecar**.
+Only the last three kinds replace the 180 `needs_new_action` **in the sidecar**.
 The fallback C table keeps scripts and refusals inert. Never mix its indices or
 header with the delta adapter. An unresolved action has `enabled: false`, a
 `code` and a `reason`; e.g. the changelog describes placing a weapon as a pickup
@@ -64,6 +64,9 @@ over a plausible script. A bound host fixture is not a live state consumer.
 [Recipes](../tools/portgen/recipes.py) require a unique page/key match and a
 reviewed table, command and argument. They cover clock offsets, clearing a
 post-effect, blood or wanted level, washing, engine health, boost and flipping.
+The MDSL owner routes supersede ten previous script descriptors. The VM gate
+still exercises the nine displaced programs separately in a temporary directory;
+they are not emitted as duplicate routes in the release.
 The `source` in each script action points to `scripts/<recipe>.luau`; `calls`
 records the ordered 64-bit hash **strings** and VISE signatures. The compiler
 writes the sibling `.luauc`. Loading returns a function without calling a

@@ -11,6 +11,19 @@
 /* Virtual pages are int32_t, never truncated into the uint8_t MenuItem.page. */
 enum { MDSL_BASE = 512, MDSL_OPEN = 254 };
 static inline bool mdsl_page(int page) { return (unsigned)page - MDSL_BASE < 256u; }
+/* Trusted bindings, never serialized. A non-link has a typed request owner. */
+enum mdsl_adapter {
+    MD_BIND_LINK, MD_BIND_SELF, MD_BIND_CLEAR_FX, MD_BIND_EXTRA, MD_BIND_GUARD,
+    MD_BIND_CAMERA, MD_BIND_LAYOUT, MD_BIND_PARTICLES, MD_BIND_REMOVE, MD_BIND_SETTINGS,
+    MD_BIND_TYPE_OBJECT, MD_BIND_DELETE_LAST, MD_BIND_SAVE_POSITION, MD_BIND_CLOCK,
+    MD_BIND_TRAILER, MD_BIND_PARTS, MD_BIND_VEHX, MD_BIND_WASH, MD_BIND_WANTED
+};
+typedef struct {
+    const char *page, *key;
+    uint8_t owner, action, target, adapter;
+    int32_t arg;
+} mdsl_binding;
+const mdsl_binding *mdsl_resolve(const md_row *row);
 int mdsl_count(int page);
 const char *mdsl_title(int page);
 int mdsl_item(int page, int row, MenuItem *out);

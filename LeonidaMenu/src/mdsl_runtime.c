@@ -3,6 +3,12 @@
 #include "mdsl_runtime.h"
 #ifdef OL_MDSL
 #include "fs_client.h"
+#include "items.h"
+#include "bodyguard_menu.h"
+#include "bodyguard_model_picker.h"
+#include "spooner_browser.h"
+#include "spooner_menu.h"
+#include "vehx_menu.h"
 
 static const uint8_t builtin[] = {
 #include "mdsl_embedded.h"
@@ -26,6 +32,40 @@ static int same(const char *a, const char *b)
     if (!a || !b) return a == b;
     while (*a && *a == *b) { ++a; ++b; }
     return *a == *b;
+}
+
+/* Live source pages may be reordered or change shape. Bind only a unique
+ * exact row. Never retain get_item's temporary strings or dispatch by label
+ * alone. The extra lookup on activation is intentional (also for MCP). */
+const mdsl_binding *mdsl_resolve(const md_row *row)
+{
+    static const mdsl_binding bindings[] = {
+#define MD_ACTION(table, page, key, src, code, arg, adapter) {page, key, src, code, 0, MD_BIND_##adapter, arg},
+#define MD_LINK(table, page, key, src, target, arg) {page, key, src, 0, target, MD_BIND_LINK, arg},
+#include "mdsl_routes.inc"
+#undef MD_ACTION
+#undef MD_LINK
+    };
+    if (!row || (row->op != MD_OWNER_ACTION && row->op != MD_OWNER_LINK)) return NULL;
+    for (unsigned i = 0; i < sizeof bindings / sizeof *bindings; ++i) {
+        const mdsl_binding *b = &bindings[i];
+        if (!same(b->page, row->page) || !same(b->key, row->key)) continue;
+        int link = b->adapter == MD_BIND_LINK;
+        if (link != (row->op == MD_OWNER_LINK) || !(link ? b->target : b->action)) return NULL;
+        int count = page_items(b->owner), found = 0;
+        if (count < 1 || count > 256) return NULL;
+        for (int j = 0; j < count; ++j) {
+            MenuItem item;
+            char label[256];
+            if (!get_item(b->owner, j, &item, label)) return NULL;
+            if (!same(item.label, b->key)) continue;
+            if (found || item.type != link || item.page != b->target ||
+                item.action != b->action || item.arg != b->arg) return NULL;
+            found = 1;
+        }
+        return found ? b : NULL;
+    }
+    return NULL;
 }
 
 /* The decoder proves structure, not authority. The installed release is the

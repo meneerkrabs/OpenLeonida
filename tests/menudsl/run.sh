@@ -32,12 +32,16 @@ for unit in mdsl_runtime mdsl_actions; do
         -c "$src/$unit.c" -o "$out/$unit.o"
     cat "$out/$unit.su"
 done
-fixture=(tests/menudsl/integrated.c "$src/mcp_menu.c" "$src/consumables_menu.c")
+# The production camera table uses ELF sections, not Mach-O sections.
+"$cc" "${menu_flags[@]}" '-D__attribute__(x)=' -c "$src/tables/menu_camera.c" -o "$out/camera-table.o"
+fixture=(tests/menudsl/integrated.c "$src/mcp_menu.c" "$src/consumables_menu.c"
+         "$src/camera_menu.c" "$src/camera_effects.c" "$out/camera-table.o"
+         LeonidaMenu/tests/{camera_host,fx_host_stub}.c)
 "$cc" "${menu_flags[@]}" -O2 "${fixture[@]}" "$out"/{runtime,mdsl_runtime,mdsl_actions}.o -o "$out/integrated"
 "$cc" "${menu_flags[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
     -fno-omit-frame-pointer "${fixture[@]}" "$src"/{menudsl,mdsl_runtime,mdsl_actions}.c -o "$out/integrated-san"
 for bin in "$out/integrated" "$out/integrated-san"; do
-    for mode in file missing timeout corrupt oversize drift stalled overread config; do
+    for mode in file missing timeout corrupt oversize drift stalled overread config owner-spoof; do
         "$bin" "$mode" "$out/menu.bin"
     done
     for mode in file spoof duplicate redirect predicate; do

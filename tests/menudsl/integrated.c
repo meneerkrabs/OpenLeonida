@@ -11,6 +11,18 @@
 #include "consumables_effects.h"
 #include "consumables_menu.h"
 #include "stats_menu.h"
+#include "camera_menu.h"
+#include "bodyguard_extra.h"
+#include "self_effects.h"
+#include "particles_menu.h"
+#include "settings.h"
+#include "settings_hotkeys_menu.h"
+#include "spooner_browser.h"
+#include "spooner_effects.h"
+#include "spooner_trailer.h"
+#include "vehsub_parts.h"
+#include "vehx_menu.h"
+#include "wanted_menu.h"
 #include "ipl_menu.h"
 #include "world_rest_menu.h"
 #include "fs_client.h"
@@ -51,7 +63,8 @@ static uint8_t bytes[MD_MAX_BYTES + 1];
 /* Replace the pad and game-facing callbacks. The existing consumable request
  * owner is linked, so a recorded spawn must be observable through its API. */
 int32_t g_tpReq, g_tmReq, g_wxReq, g_nfReq, g_tpAutoWp;
-int32_t g_stackPage[8], g_stackSel[8], g_page, g_sel, g_depth, g_valRev, g_rev;
+int32_t g_stackPage[8], g_stackSel[8], g_page, g_sel, g_depth, g_rev;
+int32_t g_vWash, g_vsDelete;
 int32_t g_statsPoints = -1, g_maxVisible = 18;
 const WeatherRow kWeather[14] = {[9] = {.hash = 12345}};
 static int parachute, guards, ipl, interior;
@@ -69,19 +82,69 @@ int spooner_browser_page(int p) { (void)p; return 0; }
 int spooner_browser_enter(int p, int a) { (void)p; (void)a; return 0; }
 int self_menu_page(int32_t p) { (void)p; return 0; }
 int anim_effects_quick(int g, int r, int t) { (void)g; (void)r; (void)t; return 0; }
-int pad_enter(const MenuItem *item, int p, int r) { (void)item; (void)p; (void)r; return 0; }
+/* Navigation must use the virtual origin, but the live target and category. */
+static int enters, refuse_entry, duplicate;
+static MenuItem club = {.type = 1, .page = 13, .arg = 1, .label = "Nightclubs"};
+static MenuItem save = {.action = 6, .label = "Save current position"};
+int pad_enter(const MenuItem *item, int p, int r)
+{
+    assert(item->type == 1 && item->page == 13 && item->arg == 1);
+    assert(p == MDSL_BASE + 81 && r == 3 && g_depth < 8);
+    ++enters;
+    return !refuse_entry;
+}
+#define UNEXPECTED(type, fn) type fn(int32_t page, uint8_t action, int32_t arg) { \
+    (void)page; (void)action; (void)arg; assert(0 && #fn); return 0; }
+UNEXPECTED(int, bodyguard_extra_post)
+UNEXPECTED(int, self_effects_request)
+UNEXPECTED(int, spooner_browser_action)
+UNEXPECTED(int, spooner_effects_action)
+UNEXPECTED(int, spooner_trailer_action)
+static int parts_calls, repairs;
+int vehsub_parts_post(int32_t page, uint8_t action, int32_t arg)
+{
+    assert(page == 131 && action == 58 && arg == 514);
+    return ++parts_calls == 1 ? -1 : 1;
+}
+bool vehx_menu_action(int32_t page, uint8_t action, int32_t arg)
+{
+    assert(page == 123 && action == 31 && !arg);
+    ++repairs;
+    return true;
+}
+UNEXPECTED(bool, particles_menu_action)
+UNEXPECTED(bool, wanted_menu_action)
+UNEXPECTED(bool, settings_hotkeys_menu_action)
+int settings_save(void) { assert(0); return 0; }
+int settings_load(void) { assert(0); return 0; }
 void run_action(const MenuItem *item) { (void)item; assert(0 && "untyped dispatch"); }
 const char *menu_page_title(int page) { return mdsl_title(page); }
 int32_t page_items(int32_t page)
 {
     if (mdsl_page(page)) return mdsl_count(page);
-    return page == 79 ? 2 : page == 97 || page == 11;
+    if (camera_menu_page(page)) return camera_menu_count(page);
+    if (page == 11) return 3 + duplicate;
+    if (page == 37 || page == 123 || page == 131) return 1;
+    return page == 79 ? 2 : page == 97;
 }
 int get_item(int page, int i, MenuItem *out, char *label)
 {
     if (mdsl_page(page)) return mdsl_item(page, i, out);
-    (void)label;
+    if (camera_menu_page(page)) return camera_menu_item(page, i, out, label);
     assert(i >= 0 && i < page_items(page));
+    if (page == 37 || page == 123) {
+        /* Same parity group, different owners. Page 37 is not the repair owner. */
+        *out = (MenuItem){.action = page == 37 ? 29 : 31, .label = "Repair vehicle"};
+        return 1;
+    }
+    if (page == 131) {
+        *out = (MenuItem){.action = 58, .arg = 514, .label = "Next seat"};
+        return 1;
+    }
+    if (page == 11 && i > 0) {
+        *out = i == 2 ? save : club;
+        return 1;
+    }
     *out = controls[page == 79 ? i + 1 : page == 97 ? 3 : 0];
     return 1;
 }
@@ -127,6 +190,58 @@ static const char *rpc(const char *tool, const char *args)
     return buf;
 }
 
+static void owner_routes(void)
+{
+    MenuItem item;
+    const int tp = MDSL_BASE + 81, grading = MDSL_BASE + 15;
+    /* Real menu and tick owner: reset is queued, not run on the input thread. */
+    assert(mdsl_set(grading, 3, 20) && g_cameraExposure == 20);
+    assert(mdsl_set(grading, 9, 65) && g_cameraSaturation == 65);
+    assert(mdsl_item(grading, 8, &item) && item.action == MD_OWNER_ACTION);
+    assert(!mdsl_set(grading, 8, 1) && !mdsl_step(grading, 8, 1));
+    assert(strstr(rpc("\"menu_run\"", "{\"page\":527,\"row\":8}"), "ran action=14"));
+    assert(g_cameraExposure == 20 && g_cameraSaturation == 65);
+    camera_menu_tick();
+    assert(g_cameraExposure == 0 && g_cameraSaturation == 50);
+    assert(!mdsl_tick(ctrl, true) && (ctrl[0x1c0 / 4] & 0xffff) == 0x630e);
+    assert(mdsl_run(601, 50) && repairs == 1);
+    assert(!mdsl_run(600, 14) && parts_calls == 1); /* -1 is busy, not success */
+    assert(mdsl_run(600, 14) && parts_calls == 2);
+    assert(!mdsl_run(tp, 5) && g_tpReq == 7); /* busy */
+    g_tpReq = 0;
+    save.action = 7; /* same label cannot retarget the request */
+    assert(mdsl_item(tp, 5, &item) && item.type == MENU_ITEM_BROWSE);
+    assert(!mdsl_run(tp, 5) && !g_tpReq);
+    save.action = 6;
+    assert(mdsl_run(tp, 5) && g_tpReq == 6);
+    /* No corresponding live row in this host: fail closed at render and use. */
+    assert(mdsl_item(tp, 4, &item) && item.type == MENU_ITEM_BROWSE && !mdsl_run(tp, 4));
+    assert(mdsl_item(MDSL_BASE + 84, 0, &item) && item.type == MENU_ITEM_BROWSE);
+    assert(!mdsl_run(MDSL_BASE + 84, 0));
+    assert(mdsl_item(tp, 3, &item) && item.action == MD_OWNER_LINK);
+    assert(!mdsl_step(tp, 3, 1) && !mdsl_set(tp, 3, 13));
+    club.type = MENU_ITEM_BROWSE;
+    assert(!mdsl_run(tp, 3));
+    club.type = 1;
+    club.arg = 0;
+    assert(!mdsl_run(tp, 3));
+    club.arg = 1;
+    club.page = 12;
+    assert(!mdsl_run(tp, 3));
+    club.page = 13;
+    duplicate = 1;
+    assert(!mdsl_run(tp, 3));
+    duplicate = 0;
+    g_depth = 8;
+    assert(!mdsl_run(tp, 3) && !enters);
+    g_depth = 0;
+    refuse_entry = 1;
+    assert(!mdsl_run(tp, 3) && enters == 1);
+    refuse_entry = 0;
+    assert(strstr(rpc("\"menu_run\"", "{\"page\":593,\"row\":3}"), "ran action=15"));
+    assert(enters == 2 && !mdsl_tick(ctrl, true) && (ctrl[0x1c0 / 4] & 0xffff) == 0x630f);
+}
+
 static void dispatch_release(void)
 {
     const int base = MDSL_BASE;
@@ -163,7 +278,8 @@ static void dispatch_release(void)
     assert(!mdsl_run(base + 34, 2));
     assert(!mdsl_tick(ctrl, false) && (ctrl[0x1c0 / 4] & 0xffff) == 0x620a);
     assert(!mdsl_run(base + 34, 0) && !mdsl_tick(ctrl, true));
-    assert(!mdsl_run(base + 81, 5) && !mdsl_run(base - 1, 0));
+    assert(!mdsl_run(base - 1, 0));
+    owner_routes();
     assert(!mdsl_item(base, -1, &item) && !mdsl_item(base, 20, &item));
     assert(strstr(rpc("\"menu_page\"", "{\"page\":523}"), "title=Consumables Menu count=7"));
     assert(strstr(rpc("\"menu_set\"", "{\"page\":523,\"row\":0,\"value\":7}"), "value=7"));
@@ -171,7 +287,7 @@ static void dispatch_release(void)
     assert(strstr(rpc("\"menu_run\"", "{\"page\":529,\"row\":1}"), "ran action=6"));
     assert(consumables_menu_take(&what, &amount) && what == 17 && amount == 7);
     assert(strstr(rpc("\"menu_run\"", "{\"page\":546,\"row\":2}"), "isError"));
-    puts("MDSL: 13 opcodes, MCP, real consumable handoff, guards and script stub checked");
+    puts("MDSL: 15 opcodes, MCP, camera reset, consumable handoff, guards and script stub checked");
 }
 
 #ifdef TEST_REAL_FS
@@ -245,7 +361,14 @@ int main(int argc, char **argv)
     } else {
         if (!strcmp(mode, "file")) { source = 2; code = 0x60; rows = input.row_count; }
         else if (!strcmp(mode, "corrupt")) bytes[0] = 0;
-        else if (!strcmp(mode, "config")) {
+        else if (!strcmp(mode, "owner-spoof")) {
+            /* Still a valid zero-word operation, but not approved for this key. */
+            unsigned i = 0;
+            while (i < input.row_count && input.rows[i * 10 + 6] != MD_OWNER_LINK) ++i;
+            assert(i < input.row_count);
+            bytes[input.rows - bytes + i * 10 + 6] = MD_OWNER_ACTION;
+            assert(md_open(&input, bytes, n));
+        } else if (!strcmp(mode, "config")) {
             md_row r;
             assert(md_row_at(&input, 11, 0, &r) && r.config);
             bytes[(const uint8_t *)r.config - bytes] = 'X';
