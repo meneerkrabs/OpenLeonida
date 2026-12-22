@@ -2,6 +2,7 @@
  * thread ever calls the menu adapter; it dispatches local test handlers. */
 #include "host.h"
 #include "internal.h"
+#include "../../tools/romp/sdk-integratie/vendor/VISE/sdk/include/vise.h"
 #include "../../tools/romp/sdk-integratie/include/ol_action_native.h"
 #include <limits.h>
 #include <pthread.h>
@@ -30,10 +31,10 @@ typedef struct {
     enum { PARKED, RUNNING, REQUEST, STOP } state;
     uint64_t yielded;
     DWORD delay;
-    Call call;
+    Call call, *pending;
 } Script;
 
-enum { HOOK_LIMIT = 16 };
+enum { HOOK_LIMIT = 16, UNLOAD_LIMIT = 64 };
 typedef struct {
     int id;
     void *target, *token;
@@ -41,10 +42,18 @@ typedef struct {
 
 static int last_hook_id; /* don't recycle stale IDs across attachments */
 static _Thread_local Script *current;
+static _Thread_local Call *staging;
 static struct {
     const VwHost *host;
+    const vise_host_api_v1 *vise;
+    const VwClock *clock;
+    vise_handle_t tick;
     HMODULE module;
     VwEntry entry;
+    void (*on_load)(void);
+    void (*cleanup[UNLOAD_LIMIT])(void);
+    unsigned cleanups;
+    bool reload, transitioning;
     int root;
     Hook hooks[HOOK_LIMIT];
     Script scripts[VW_SCRIPT_LIMIT];
@@ -54,7 +63,7 @@ static struct {
 
 bool vw_in_script(void)
 {
-    return current != NULL;
+    return staging != NULL;
 }
 
 bool vw_idle_driver(void)
@@ -65,6 +74,21 @@ bool vw_idle_driver(void)
 bool vw_participant(void)
 {
     return driver || current;
+}
+
+bool vw_owns(void *module)
+{
+    return vw_participant() && module == mod.module;
+}
+
+/* A callback gets isolated native staging, even inside a script. Only the
+ * original worker frame can yield. Driver callbacks already own dispatch. */
+void vw_as_script(void (*fn)(void *), void *ctx)
+{
+    Call local = {0}, *saved = staging;
+    staging = &local;
+    fn(ctx);
+    staging = saved;
 }
 
 void scriptRegister(HMODULE module, void (*fn)(void))
@@ -94,6 +118,7 @@ void scriptUnregister(HMODULE module)
 static void *run_script(void *arg)
 {
     current = arg;
+    staging = &current->call;
     current->fn();
     pthread_mutex_lock(&lock);
     current->fn = NULL;
@@ -105,7 +130,7 @@ static void *run_script(void *arg)
 
 void scriptWait(DWORD ms)
 {
-    if (!current) return;
+    if (!current || staging != &current->call) return;
     pthread_mutex_lock(&lock);
     current->call.handler = 0;
     current->yielded = mod.now;
@@ -159,7 +184,7 @@ static bool resume(Script *s)
         while (s->state == RUNNING) pthread_cond_wait(&changed, &lock);
         if (s->state != REQUEST) break;
         pthread_mutex_unlock(&lock);
-        dispatch(&s->call);
+        dispatch(s->pending);
         pthread_mutex_lock(&lock);
         s->state = RUNNING;
         pthread_cond_broadcast(&changed);
@@ -190,13 +215,35 @@ int vw_storage_root(void)
     return vw_participant() ? mod.root : -1;
 }
 
+static void clear_callbacks(void)
+{
+    vw_events_reset(false);
+    vw_input_reset();
+    vw_rows_reset();
+    vw_menu_reset();
+    mod.cleanups = 0;
+    memset(mod.cleanup, 0, sizeof mod.cleanup);
+    memset(mod.hooks, 0, sizeof mod.hooks);
+}
+
 static void reset(void)
 {
-    vw_input_reset();
+    if (mod.vise) mod.vise->unregister_tick(mod.vise->ctx, mod.tick);
+    clear_callbacks();
     if (mod.root >= 0) close(mod.root);
     memset(&mod, 0, sizeof mod);
     driver = false;
     atomic_flag_clear(&occupied);
+}
+
+static bool load(void)
+{
+    vw_events_reset(true);
+    mod.transitioning = true;
+    if (mod.entry && !mod.entry(mod.module, DLL_PROCESS_ATTACH, NULL)) return false;
+    if (mod.on_load) mod.on_load();
+    mod.transitioning = false;
+    return true;
 }
 
 bool vw_attach(const VwHost *host, HMODULE module, VwEntry entry, void (*on_load)(void))
@@ -208,19 +255,53 @@ bool vw_attach(const VwHost *host, HMODULE module, VwEntry entry, void (*on_load
     mod.host = host;
     mod.module = module;
     mod.entry = entry;
+    mod.on_load = on_load;
     mod.busy = true;
     mod.root = host->storage_dir ? vw_private_dir(host->storage_dir) : -1;
-    if ((host->storage_dir && mod.root < 0) ||
-        (entry && !entry(module, DLL_PROCESS_ATTACH, NULL))) {
+    if ((host->storage_dir && mod.root < 0) || !load()) {
         reset();
         return false;
     }
-    if (on_load) on_load();
     mod.busy = false;
     return true;
 }
 
-bool vw_script_tick(uint64_t frame, uint64_t now_ms)
+void unloadHandlerRegister(HMODULE module, void (*handler)(void))
+{
+    if (vw_owns(module) && handler && mod.cleanups < UNLOAD_LIMIT)
+        mod.cleanup[mod.cleanups++] = handler;
+}
+
+void requestPluginReload(void)
+{
+    if (vw_participant() && !mod.transitioning) mod.reload = true;
+}
+
+void pluginsReload(void)
+{
+    requestPluginReload();
+}
+
+static void cleanup(void *slot)
+{
+    void (**handler)(void) = slot;
+    (*handler)();
+}
+
+static void unload(bool reload)
+{
+    mod.transitioning = true;
+    mod.reload = false;
+    if (reload) {
+        unsigned count = mod.cleanups;
+        for (unsigned i = 0; i < count; ++i) vw_as_script(cleanup, &mod.cleanup[i]);
+    }
+    scriptUnregister(mod.module);
+    reap();
+    if (mod.entry) mod.entry(mod.module, DLL_PROCESS_DETACH, NULL);
+}
+
+static bool drive(uint64_t frame, uint64_t now_ms)
 {
     if (!driver || mod.busy || (mod.has_frame && frame <= mod.frame) || now_ms < mod.now)
         return false;
@@ -233,13 +314,55 @@ bool vw_script_tick(uint64_t frame, uint64_t now_ms)
         Script *s = &mod.scripts[i];
         s->ready = s->fn && now_ms - s->yielded >= s->delay;
     }
+    ran |= vw_events_tick();
+    ran |= vw_input_tick();
     for (unsigned i = 0; i < VW_SCRIPT_LIMIT; ++i) {
         Script *s = &mod.scripts[i];
         if (s->ready && s->fn) ran |= resume(s);
     }
-    reap();
+    if (mod.reload) {
+        unload(true);
+        clear_callbacks();
+        memset(mod.scripts, 0, sizeof mod.scripts);
+        if (!load()) {
+            reset();
+            return false;
+        }
+        ran = true;
+    } else {
+        reap();
+    }
     mod.busy = false;
     return ran;
+}
+
+static void VISE_CALL vise_tick(void *user, double dt_seconds)
+{
+    /* Don't integrate a float delta: use the same frame and clock gates as
+     * the manual driver, including repeated frames and backwards time. */
+    (void)dt_seconds;
+    if (vw_idle_driver() && mod.vise == user && mod.clock)
+        drive(mod.clock->frame, mod.clock->now_ms);
+}
+
+bool vw_bind_vise(const vise_host_api_v1 *api, const VwClock *clock)
+{
+    if (!vw_idle_driver() || mod.vise || !clock || !vise_host_compatible(api) ||
+        !api->ctx || !api->register_tick || !api->unregister_tick) return false;
+    vise_handle_t handle = {0};
+    mod.busy = true;
+    vise_status_t status = api->register_tick(api->ctx, vise_tick, (void *)api, &handle);
+    mod.busy = false;
+    if (status != VISE_OK || !vise_handle_valid(handle)) return false;
+    mod.tick = handle;
+    mod.clock = clock;
+    mod.vise = api;
+    return true;
+}
+
+bool vw_script_tick(uint64_t frame, uint64_t now_ms)
+{
+    return driver && !mod.vise && drive(frame, now_ms);
 }
 
 bool vw_tick(uint64_t now_ms)
@@ -247,13 +370,20 @@ bool vw_tick(uint64_t now_ms)
     return driver && vw_script_tick(mod.has_frame ? mod.frame + 1 : 0, now_ms);
 }
 
+bool vw_pick_row(int id)
+{
+    if (!vw_idle_driver()) return false;
+    mod.busy = true;
+    bool picked = vw_rows_pick(id);
+    mod.busy = false;
+    return picked;
+}
+
 void vw_detach(void)
 {
     if (!driver || mod.busy) return;
     mod.busy = true;
-    scriptUnregister(mod.module);
-    reap();
-    if (mod.entry) mod.entry(mod.module, DLL_PROCESS_DETACH, NULL);
+    unload(false);
     reset();
 }
 
@@ -283,29 +413,38 @@ BOOL nativeExists(uint64_t id)
 
 void nativeInit(uint64_t id)
 {
-    if (!current) return;
-    current->call.handler = lookup(id);
-    current->call.count = 0;
-    memset(current->call.args, 0, sizeof current->call.args);
+    if (!staging) return;
+    staging->handler = lookup(id);
+    staging->count = 0;
+    memset(staging->args, 0, sizeof staging->args);
 }
 
 void nativePush64(uint64_t cell)
 {
-    if (!current || !current->call.handler) return;
-    Call *call = &current->call;
+    Call *call = staging;
+    if (!call || !call->handler) return;
     if (call->count == 8) call->handler = 0; /* poison, don't truncate */
     else call->args[call->count++] = cell;
 }
 
 uint64_t *nativeCall(void)
 {
-    if (!current || !current->call.handler) return NULL;
+    Call *call = staging;
+    if (!call || !call->handler) return NULL;
+    if (driver) {
+        staging = NULL;
+        dispatch(call);
+        staging = call;
+        return call->ok ? call->result : NULL;
+    }
     pthread_mutex_lock(&lock);
+    current->pending = call;
     current->state = REQUEST;
     pthread_cond_broadcast(&changed);
     while (current->state == REQUEST) pthread_cond_wait(&changed, &lock);
+    current->pending = NULL;
     pthread_mutex_unlock(&lock);
-    return current->call.ok ? current->call.result : NULL;
+    return call->ok ? call->result : NULL;
 }
 
 static bool in_arena(const void *p, size_t n)
@@ -384,4 +523,19 @@ BOOL hookRemove(int id)
 void logLine(const char *msg)
 {
     if (msg && vw_participant() && mod.host->log) mod.host->log(msg);
+}
+
+VwCandidate vw_classify_vicehook(const char *const *names, size_t count)
+{
+    static const char *const required[] = {"scriptRegister", "scriptWait", "nativeInit", "nativeCall"};
+    enum { NAMES = sizeof required / sizeof *required };
+    unsigned mask = 0;
+    if (!names) return VW_INCOMPLETE;
+    for (size_t i = 0; i < count; ++i) {
+        if (!names[i]) continue;
+        if (!strcmp(names[i], "vise_compat_vicehook_init")) return VW_VISE_BRIDGE;
+        for (unsigned j = 0; j < NAMES; ++j)
+            if (!strcmp(names[i], required[j])) mask |= 1u << j;
+    }
+    return mask == (1u << NAMES) - 1 ? VW_STANDALONE : VW_INCOMPLETE;
 }
