@@ -82,7 +82,7 @@ def render(cats, rows):
         ' * v0.6 loader spawn.bin (LSP1 at file offset 0xd27e70),',
         ' * intersected by uint64 model hash and ASCII case-folded name with game named.tsv.',
         ' * Categories are represented by contiguous ranges rather than repeating an ID per entry.',
-        ' * Compact layout: 12-byte packed {hash, name_off} entries plus one NUL-separated name blob.',
+        ' * Compact layout: packed {hash, name_off} entries plus one NUL-separated name blob.',
         ' * This keeps the menu image small enough for the console loader budget; decode with',
         ' * objectbrowser_model_name(index) in objectbrowser.h. */',
         '#include "objectbrowser.h"', '',
@@ -95,9 +95,16 @@ def render(cats, rows):
     for model, name, _ in rows:
         offsets.append(len(blob))
         blob += name.encode('ascii') + b'\0'
-    for (model, _, _), off in zip(rows, offsets):
-        lines.append(f'    {{UINT64_C(0x{model:016x}), {off}}},')
-    lines.extend(['};', '', 'const char kObjectBrowserModelNames[] ='])
+    for i, ((model, _, _), off) in enumerate(zip(rows, offsets)):
+        base = offsets[i & ~255]
+        if off - base >= 1 << 16:
+            raise ValueError('object name block exceeds 16-bit offset')
+        lines.append(f'    {{UINT64_C(0x{model:016x}), OBJECT_NAME_OFFSET({off}, {off - base})}},')
+    lines.extend(['};', '', '#ifdef OL_PANDAMART',
+                  'const uint32_t kObjectBrowserNameBases[] = {'])
+    for i in range(0, len(offsets), 256):
+        lines.append(f'    {offsets[i]},')
+    lines.extend(['};', '#endif', '', 'const char kObjectBrowserModelNames[] ='])
     chunks, cur = [], ''
     for _, name, _ in rows:
         tok = name + '\\0'
