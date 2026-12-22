@@ -41,7 +41,10 @@ python3 "$d/rust/test_rows.py"
 
 `v06_worklist.json` and the separate worklist line in `summary.md` count
 [host contracts](V06-PARITY-CI.md), not the release delta. Portgen reads the
-CSV; only the v0.6 gate actually runs those contracts. The v0.7.1
+CSV (183 ported, 86 blocked, 0 open); only the v0.6 gate actually runs those
+contracts. A new classic consumer does not authorize an MDSL adapter. For
+example, `Next carried gun`, `Restore loadout` and `Launch vehicle up` remain
+disabled on the v0.7.1 virtual pages. The v0.7.1
 [static proposal](PARITY-CI.md#static-wiring-versus-mdsl) covers **544** pairs:
 473 pinned, 70 more from Inventory and one from `Vehicle Menu / Fix engine`.
 The 63 row tasks and 930 descriptors do not change: 76 MDSL spawn descriptors

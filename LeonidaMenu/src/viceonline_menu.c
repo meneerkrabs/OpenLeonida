@@ -5,6 +5,7 @@
  * 0x100000); parity/v06/viceonline-protocol.md has the quotes. What v0.6 does and this file does not is listed
  * in REPORT.md: above all there is no ped for the other player here (no "ghost"). */
 #include "viceonline_menu.h"
+#include "loose_rows.h"
 #include "vo_net.h"
 #include "vo_wire.h"
 #include "fx.h"
@@ -855,9 +856,21 @@ int viceonline_effects_action(int32_t page, uint8_t action, int32_t arg)
 		fx_sound_ok();
 		return 1;
 	}
-	case 4:   /* v0.6 depends on the loader supplying a console name; do not overwrite the nickname. */
+	case 4: { /* Explicit local command only. Do not probe a running session or clear a typed nickname on failure. */
+		if ((g_voState == VO_OFFLINE || g_voState == VO_FAILED) && !viceonline_osk_busy()) {
+			uintptr_t ped = fx_read64(GAME_LOCAL_PED_POINTER);
+			LrConsole c;
+			lr_console_command4(&c, s_tick);
+			if (ped >= 0x10000 && ped < 0x800000000000ull && !(ped & 7) &&
+			    lr_console_probe(&c, s_tick, ped) && fx_read64(GAME_LOCAL_PED_POINTER) == ped &&
+			    viceonline_set_nick(lr_console_name_effective(&c))) {
+				fx_sound_ok();
+				return 1;
+			}
+		}
 		note2("ViceOnline: console name unavailable", "", "");
 		break;
+	}
 	case 100: if (kb_open(1)) return 1; break;
 	case 101:
 		if ((g_voState == VO_OFFLINE || g_voState == VO_FAILED) && kb_open(4)) return 1;

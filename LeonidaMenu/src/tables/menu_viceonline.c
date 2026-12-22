@@ -31,7 +31,7 @@ const MenuItem kViceOnline[23] __attribute__((section(".table.kViceOnline"), use
     {.type = 6, .label = "You"},
     {.type = 5, .label = "Nickname", .text = g_voTextNick},
     {.type = 0, .action = 57, .arg = 100, .label = "Change nickname"}, /* effect: keyboard, cleaned like v0.6 */
-    {.type = 0, .action = 57, .arg = 4, .label = "Use console name"}, /* effect: needs a console run; command 4, probe and sanitiser are built (lr_console_command4/lr_console_probe/lr_console_sanitize, name at +0x14c); needs a call from viceonline_menu.c case 4 (built in loose_rows.c) */
+    {.type = 0, .action = 57, .arg = 4, .label = "Use console name"}, /* effect: needs a console run; viceonline_menu_tick: explicit command 4, local probe and sanitized nickname only (0x8ac7a) */
     {.type = 6, .label = "Options"},
     {.type = 1, .page = OL_VICEONLINE_OPTIONS_PAGE, .label = "Session options"},
     {.type = 6, .label = "Privacy"},

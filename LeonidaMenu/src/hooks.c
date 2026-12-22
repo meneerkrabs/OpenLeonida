@@ -290,8 +290,9 @@ void script_hook(void)
 	xhair_style_tick((uint32_t)g_scriptFrame);
 	weapon_loadout_tick();
 	weapon_handling_tick();
+	fx2_nearby_gravity();
 	fx2_hole_tick();
-	self_powers_ghost_tick();
+	self_powers_tick();
 	fun_pinball_tick();
 	fun_bloodgore_tick();
 	chaos_more_tick(); /* v0.6 0x130dca.c: planner, ped chaos, massacre, waypoint blasts */

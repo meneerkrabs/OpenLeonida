@@ -83,7 +83,7 @@ const MenuItem kWeaponMenu[WEAPON_MENU_ROWS] __attribute__((section(".table.kWea
 
 /* v0.6 p220 Inventory: what the player owns and carries, the loadout slots and the parachute. */
 const MenuItem kWeaponInventory[WEAPON_INVENTORY_ROWS] __attribute__((section(".table.kWeaponInventory"), used)) = {
-    /* effect: needs follow .text 0x18977 into functions/0x13831f.c and recover the queued grant consumer, capacity guard and callback lifetime. */
+    /* effect: needs a console run; weapon_loadout_tick: bounded standard grant queue with receipt and ownership check (0x3896f..0x38c10) */
     {0, 0, 41, 0, 3, "Give all weapons", 0, 0, 0, 0, 0, 0, 0},
     /* effect: needs trace .text 0x189ed to the list of moved handles and the source of their original transforms. */
     {0, 0, 41, 0, 5, "Put moved weapons back", 0, 0, 0, 0, 0, 0, 0},
@@ -94,12 +94,12 @@ const MenuItem kWeaponInventory[WEAPON_INVENTORY_ROWS] __attribute__((section(".
     {6, 0, 0, 0, 0, "Guns on you", 0, 0, 0, 0, 0, 0, 0},
     /* effect: needs a console run; weapon_loadout_tick saves both limits and restores only the same owner (.text 0x38512/0x38534) */
     {2, 0, 0, 0, 0, "Carry every gun", (int32_t *)&g_weapon.carryEveryGun, 0, 0, 0, 0, 0, 0},
-    /* effect: needs recover the inventory scan stride and the equip argument slots at .text 0x18eb9 and 0x18ee4. */
+    /* effect: needs a console run; weapon_loadout_tick: current owner list and eight-slot equip (0x18a3b, 0x18ed6) */
     {0, 0, 41, 0, 6, "Next carried gun", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Loadout", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs a console run; weapon_loadout_tick saves the owned bitset after a stable model check (0x3eefe..0x3ef3b); no restore */
+    /* effect: needs a console run; weapon_loadout_tick: save nonempty owned bitset after a stable model check (0x3eefe..0x3ef3b) */
     {0, 0, 58, 0, 774, "Save loadout", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs prove the script context and completion signalling through functions/0x160d4f.c, reached from functions/0x195f54.c on the missing-weapon path. */
+    /* effect: needs a console run; weapon_loadout_tick: restore missing saved items only, via 0x6e25d rather than a context swap */
     {0, 0, 58, 0, 775, "Restore loadout", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Parachute", 0, 0, 0, 0, 0, 0, 0},
     /* v0.6 functions/0x13e60e.c category 3/sub 2 calls functions/0x19b6b6.c, .text 0x9b6b6..0x9b739. */
@@ -157,31 +157,31 @@ const MenuItem kWeaponFunGuns[WEAPON_FUNGUNS_ROWS] __attribute__((section(".tabl
     {2, 0, 0, 0, 0, "Teleport gun", (int32_t *)&g_weapon.teleportGun, 0, 0, 0, 0, 0, 0},
     /* effect: needs recover the model selection, streaming and spawn completion after the hit branch at .text 0x1974e. */
     {2, 0, 0, 0, 0, "Shoot vehicles", (int32_t *)&g_weapon.shootVehicles, 0, 0, 0, 0, 0, 0},
-    /* effect: needs trace acquisition versus hold/release at .text 0x39432 and prove entity lifetime and cleanup. */
+    /* effect: needs a console run; weapon_gameplay_tick: R2 acquisition, held identity check and release (0x39432) */
     {2, 0, 0, 0, 0, "Gravity gun (hold R2)", (int32_t *)&g_weapon.gravityGun, 0, 0, 0, 0, 0, 0},
-    /* effect: needs follow .text 0x39b85 to the field lifetime, target enumeration and force call. */
+    /* effect: needs a console run; fx2_hole_tick: share one bounded field with Fun (0x39b85) */
     {2, 0, 0, 0, 0, "Black hole", (int32_t *)&g_weapon.blackHole, 0, 0, 0, 0, 0, 0},
-    /* effect: needs recover the force scaling and bounds at .text 0x39c89..0x39cb6 after the pull field is ported. */
+    /* effect: needs a console run; fx2_hole_tick: 1..10 via fx2_bh_step on the weapon field (0x39c89..0x39cb6) */
     {3, 0, 0, 0, 0, "Black hole strength", (int32_t *)&g_weapon.blackHoleStrength, 1, 10, 1, 0, 0, 0},
     /* effect: needs recover the choice-to-model table and the streaming/spawn completion paths at .text 0x39fc6 and 0x3a939. */
     {4, 0, 0, 0, 0, "Shoot peds", (int32_t *)&g_weapon.shootPeds, 0, 9, 0, 0, kShootPeds, 0},
     /* effect: needs distinguish ground hits from projected endpoints at .text 0x3a94b/0x3ab81 and trace shared aim-state read at 0x96341. */
     {2, 0, 0, 0, 0, "Shoot anywhere", (int32_t *)&g_weapon.shootAnywhere, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Gravity gun", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs recover the slider-to-release impulse conversion at .text 0x39b40 and the validated entity handle. */
+    /* effect: needs a console run; weapon_gameplay_tick: release impulse on the retained handle (0x39b40) */
     {3, 0, 0, 0, 0, "Launch power", (int32_t *)&g_weapon.launchPower, 1, 20, 1, 0, 0, 0},
-    /* effect: needs prove where .text 0x3952c and 0x39a16 cap acquisition versus holding distance. */
+    /* effect: needs a console run; weapon_gameplay_tick: acquisition cap, separate hold distance (0x3952c, 0x39a16) */
     {3, 0, 0, 0, 0, "Grab reach (m)", (int32_t *)&g_weapon.grabReach, 20, 300, 10, 0, 0, 0},
-    /* effect: needs recover button edge/hold, game input suppression and distance clamps from .text 0x394fc and 0x4952b. */
+    /* effect: needs a console run; weapon_gravity_filter: suppress L1/R1 only during a grab; raw input drives distance (0x394fc, 0x4952b) */
     {2, 0, 0, 0, 0, "Pull in / out (L1 / R1)", (int32_t *)&g_weapon.pullInOut, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "Melee", 0, 0, 0, 0, 0, 0, 0},
-    /* effect: needs prove the melee event gate and the force native arguments at .text 0x3a439/0x3b4bb. */
+    /* effect: needs a console run; weapon_gameplay_tick: attributed melee damage and ped impulse (0x3a439/0x3b4bb) */
     {2, 0, 0, 0, 0, "Super punch", (int32_t *)&g_weapon.superPunch, 0, 0, 0, 0, 0, 0},
-    /* effect: needs recover scaling and clamps at .text 0x3a4a6/0x3b54d after the melee force path is available. */
+    /* effect: needs a console run; weapon_gameplay_tick: bounded melee impulse (0x3a4a6/0x3b54d) */
     {3, 0, 0, 0, 0, "Punch power", (int32_t *)&g_weapon.punchPower, 1, 10, 1, 0, 0, 0},
-    /* effect: needs trace .text 0x3a442/0x3b4a2 to the damage event, position and explosion args, including any repeated-event guard. */
+    /* effect: needs a console run; weapon_gameplay_tick: one owned explosion per attributed damage event (0x3a442/0x3b4a2) */
     {2, 0, 0, 0, 0, "Explosive punch", (int32_t *)&g_weapon.explosivePunch, 0, 0, 0, 0, 0, 0},
-    /* effect: needs trace .text 0x3a41d/0x3b456 to the kill target and validate that the event owner is the local player. */
+    /* effect: needs a console run; weapon_gameplay_tick: kill only the attributed melee target (0x3a41d/0x3b456) */
     {2, 0, 0, 0, 0, "One hit kill (melee)", (int32_t *)&g_weapon.oneHitMelee, 0, 0, 0, 0, 0, 0},
 };
 

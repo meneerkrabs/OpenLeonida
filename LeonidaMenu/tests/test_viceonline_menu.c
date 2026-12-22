@@ -7,6 +7,23 @@
 #include "viceonline_menu.h"
 #include "vo_wire.h"
 #include <string.h>
+#include <assert.h>
+
+int vo_test_user, vo_test_probes;
+uint64_t fx_call(uintptr_t fn, const uint64_t *a, int n)
+{
+    assert(fn == 0x478880 && n == 1 && a[0] == 123);
+    ++vo_test_probes;
+    return 0x30000;
+}
+void fx_write16(uintptr_t a, uint16_t b) { (void)a; (void)b; assert(0); }
+void fx_write32(uintptr_t a, uint32_t b) { (void)a; (void)b; assert(0); }
+uintptr_t fx_entity_from_handle(const uint64_t *h) { (void)h; assert(0); return 0; }
+int fx_ray(float a, float b, float c, float d, float e, float f, const uint64_t *g, uint32_t h, float *i)
+{
+    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; (void)i;
+    assert(0); return 0;
+}
 
 /* Scripted keyboard. */
 char osk_host_title[8][64]; int osk_host_opens;
@@ -37,12 +54,18 @@ float vo_test_waypoint[2];
 int vo_test_waypoint_present, vo_test_waypoint_disabled;
 uint64_t fx_read64(uintptr_t addr)
 {
+    if (addr == GAME_LOCAL_PED_POINTER) return vo_test_user ? 0x20000 : 0;
 	if (addr == GAME_WAYPOINT_BLIP) return vo_test_waypoint_present ? 0x1000 : 0;
 	return addr == 0x10d0 ? fx_xy(vo_test_waypoint[0], vo_test_waypoint[1]) : 0;
 }
 uint32_t fx_read32(uintptr_t addr)
 {
-	return addr == 0x1148 && vo_test_waypoint_disabled ? 1u << 16 : 0;
+    if (addr == 0x2009c) return 123;
+    if (addr == 0xe827340) return 1;
+    if (addr == 0xe826d80) return 2;
+    if (addr >= 0x3014c && addr < 0x3014c + 41)
+        return vo_test_user == 3 ? 'x' : (vo_test_user == 2 ? "*hidden" : "  A&B~  ")[addr-0x3014c];
+    return addr == 0x1148 && vo_test_waypoint_disabled ? 1u << 16 : 0;
 }
 
 /* Row dump for the comparison with the v0.6 list. */

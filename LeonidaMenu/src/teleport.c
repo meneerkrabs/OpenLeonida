@@ -6,6 +6,8 @@
 #include "playermodel_effects.h"
 #include "self_effects.h"
 #include "self_noclip.h"
+#include "self_possess.h"
+#include "weapon_give.h"
 #include "walk_task.h"
 #include "ship_link.h"
 #include "ship_deck.h"
@@ -622,7 +624,9 @@ void teleport_tick(void)
 	 * single writer of the time scale (shared Self/Fun preset); the visible-menu ESP
 	 * option (25 %) wins while the menu is open, the preset returns after closing. */
 	const int weaponBlocked = g_open || g_ui_active || savedloc_osk_busy() || viceonline_osk_busy() ||
-	                         bodyguard_extra_keyboard_busy() || debug_search_busy() || g_pmFx.typing;
+	                         bodyguard_extra_keyboard_busy() || debug_search_busy() || g_pmFx.typing ||
+	                         weapon_give_keyboard_busy() || spooner_browser_keyboard_busy();
+	self_possess_hold_tick(g_padButtons, weaponBlocked);
 	self_effects_set_weapon_slow(weapon_gameplay_tick((uint32_t)g_scriptFrame, weaponBlocked,
 		g_cameraNightVision || g_funDrunkMode || g_fxReq));
 	weapon_ballistics_tick((uint32_t)g_scriptFrame, weaponBlocked);

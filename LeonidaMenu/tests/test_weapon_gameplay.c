@@ -26,7 +26,8 @@ uint32_t g_padButtons;
 static uint32_t held_hash;
 static int shooting, aiming, ray_status = 2, hit = 1, ray_id = 17;
 static float hit_y = 40;
-static int reads;
+static int reads, hp, damaged;
+static uint32_t generation = 0x1234;
 static uint8_t object_type = 3;
 static uint64_t object_link = 0x12345000;
 static int resolve_ok = 1, model_ok = 1, ped_ok = 1;
@@ -40,7 +41,7 @@ uint64_t fx_call(uintptr_t h, const uint64_t* a, int n)
         assert(entity->slot[0] == target.slot[0] && entity->slot[1] == target.slot[1]);
         return resolve_ok ? 0x100000 : 0;
     }
-    assert(a[0] == 0x1234);
+    assert(a[0] == generation);
     if (h == 0x4226d0u) return model_ok;
     assert(h == 0x897140u);
     return ped_ok;
@@ -55,7 +56,7 @@ uint64_t fx_read64(uintptr_t addr)
 uint32_t fx_read32(uintptr_t addr)
 {
     if (addr == 0x100030) return 0xabcd0000u | object_type;
-    if (addr == 0x10009c) return 0x1234;
+    if (addr == 0x10009c) return generation;
     assert(addr == 0xdc26980u + (uint32_t)(reads++ % 3) * 4);
     return (uint32_t)fx_float(addr == 0xdc26984u ? 1.0f : 0.0f);
 }
@@ -69,6 +70,10 @@ void fx_native(uintptr_t h, const uint64_t* a, int n, uint64_t out[4])
     }
     if (!out) return;
     switch (h) {
+    case 0x7046ca0: assert(n == 2 && a[0] == 0x1111); out[0] = target.slot[0]; out[1] = target.slot[1]; break;
+    case 0x6f5d3f0: assert(n == 2 && a[0] == 33); out[0] = hp; break;
+    case 0x6f6fcf0: assert(n == 6 && a[0] == 33 && a[1] == 44 && a[2] == 0x1111 && a[3] == 0x2222);
+                    out[0] = damaged; break;
     case CAM: out[0] = fx_xy(1.0f, 2.0f); out[1] = fx_float(3.0f); break;
     case SHOT: out[0] = shooting; break;
     case AIM: out[0] = aiming; break;
@@ -198,6 +203,67 @@ static void test_rapid_fire(void)
     g_weapon.rapidFire = 0;
 }
 
+static void test_gravity(void)
+{
+    g_weapon = (WeaponMenuState){.gravityGun=1, .grabReach=20, .launchPower=5, .pullInOut=1};
+    g_padButtons = 0x200; hit = 1; ray_status = 2; hit_y = 40;
+    target = (FxEntity){{33,44}}; vehicle = (FxEntity){{0,0}};
+    object_type = 3; resolve_ok = model_ok = ped_ok = 1;
+    fx_host_player_pos = (FxVec3){1,40,3};
+    tick(70,0,4); /* no acquisition beyond selected reach */
+    g_weapon.grabReach = 100;
+    tick(71,0,0); /* no retarget until a new R2 edge */
+    g_padButtons = 0; tick(72,0,0);
+    g_padButtons = 0x200; tick(73,0,5);
+    call(4,0x6f61490,4,(uint64_t[]){33,44,0,0});
+    assert(weapon_gravity_filter(0xe01, 0) == 0x201 && weapon_gravity_filter(0xe01, 1) == 0xe01);
+    g_padButtons |= 0x800; tick(74,0,3);
+    call(2,0x6f61490,4,(uint64_t[]){33,44,fx_xy(0,2),0});
+    g_padButtons = 0x600; tick(75,0,3);
+    call(2,0x6f61490,4,(uint64_t[]){33,44,0,0});
+    g_padButtons = 0; tick(76,0,3);
+    call(2,0x6f61490,4,(uint64_t[]){33,44,fx_xy(0,50),fx_float(2)});
+    tick(77,0,0);
+    g_padButtons = 0x200; tick(78,0,5);
+    resolve_ok = 0; tick(79,0,2); /* stale handle: no force */
+    g_padButtons = 0; tick(80,0,0); resolve_ok = 1;
+    g_padButtons = 0x200; tick(81,0,5);
+    tick(82,1,0); g_padButtons = 0; tick(83,0,0); /* no release on menu */
+    g_padButtons = 0x200; tick(84,0,5);
+    fx_host_player.slot[1]++; g_padButtons = 0; tick(85,0,0);
+    fx_host_player.slot[1]--;
+    g_padButtons = 0x200; vehicle = target; tick(86,0,1); /* occupied */
+    g_weapon.gravityGun = 0; tick(87,0,0);
+}
+
+static void test_melee(void)
+{
+    g_weapon = (WeaponMenuState){.superPunch=1, .punchPower=15, .explosivePunch=1, .oneHitMelee=1};
+    g_padButtons = 0; vehicle = (FxEntity){{0,0}}; hp = 100;
+    held_hash = 0xa2719263;
+    tick(90,0,3); /* only the target and health baseline */
+    hp = 95; tick(91,0,4); /* another damage owner */
+    damaged = 1; tick(92,0,3); /* no new health loss */
+    hp = 85; held_hash = 0x12345678; tick(93,0,5); /* not melee */
+    hp = 75; held_hash = 0xa2719263; tick(94,0,7);
+    call(5,0x6f5e690,7,(uint64_t[]){33,44,0,0x1111,0x2222,0,0});
+    call(6,EXPLODE,9,(uint64_t[]){0x1111,0x2222,fx_xy(1,40),fx_float(3),0,fx_float(1),1,0,fx_float(.4f)});
+    for (unsigned i = 95; i < 99; ++i) {
+        tick(i,0,4); /* same damage is never re-applied */
+        call(3,0x6f61490,4,(uint64_t[]){33,44,0,fx_float(12)});
+    }
+    tick(99,0,3);
+    hp = 65; tick(100,1,0); tick(101,0,3);
+    ++generation; hp = 61; tick(102,0,3); /* reused handle: establish fresh baseline */
+    g_weapon.explosivePunch = g_weapon.oneHitMelee = 0;
+    g_weapon.punchPower = 1;
+    hp = 60; tick(103,0,5);
+    tick(104,0,4);
+    call(3,0x6f61490,4,(uint64_t[]){33,44,0,fx_float(3)});
+    target = fx_host_player; tick(105,0,2); /* ignore self */
+    g_weapon = (WeaponMenuState){0}; tick(106,0,0);
+}
+
 int main(void)
 {
     fx_host_player_pos = (FxVec3){1,2,3};
@@ -250,5 +316,7 @@ int main(void)
     fx_host_reset(); assert(weapon_gameplay_tick(34,0,0) == 0 && fx_host_count == 0);
     test_new_impact_rows();
     test_rapid_fire();
+    test_gravity();
+    test_melee();
     return 0;
 }

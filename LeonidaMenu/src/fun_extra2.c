@@ -5,6 +5,7 @@
  * Fly UFO and Pinball have separate tick owners (fun_ufo.c, fun_pinball.c). */
 #include "fun_extra2.h"
 #include "fun_menu.h"
+#include "weapon_menu.h"
 #include "loose_rows.h"
 
 const uint8_t fx2_blood_bones[3] = {0x27, 0xf5, 0xf6}; /* rodata 0xfbcf4 */
@@ -153,6 +154,90 @@ void fx2_grav_tick(Fx2Grav* g, int on, uint32_t frame, float radius, const float
 }
 
 /* ===================== Black hole (0x13831f.c:879-1010, FUN_0016e844 / FUN_0016c56f / FUN_0016b112) ===================== */
+/* Nearby gravity: reuse the v0.6 physics bits with resolved handles, not
+ * the unbounded raw pool walker. No world props. Keep each original
+ * scalar until the matching entity leaves the selection. */
+typedef struct {
+    FxEntity handle;
+    uintptr_t obj, flags, scalar;
+    uint32_t id, type, mask, saved;
+} GravitySlot;
+
+static int gravity_slot(GravitySlot *s, FxEntity h)
+{
+    uint64_t obj = fx_entity_from_handle(h.slot);
+    if (!ptr_ok(obj)) return 0;
+    uint32_t id = rd32(obj + 0x9c), type = rd8(obj + 0x30);
+    if (type != 2 && type != 3) return 0;
+    uint64_t ph = type == 3 ? call1(FX2_F_PED_PHYS, id) : rd64(obj + 0x38);
+    if (!ptr_ok(ph)) return 0;
+    uint64_t v = type == 2 ? call1(FX2_F_VEH_PHYS, id) : 0;
+    if (type == 2 && !ptr_ok(v)) return 0;
+    *s = (GravitySlot){h, obj, ph + (type == 3 ? 0x228 : 0x18), v ? v + 0x438 : 0,
+                       id, type, type == 3 ? FX2_GRAV_PED_BIT : FX2_GRAV_OBJ_BIT, 0};
+    return 1;
+}
+
+static int matches(const GravitySlot *a, const GravitySlot *b)
+{
+    return a->obj == b->obj && a->type == b->type && a->id == b->id &&
+           a->flags == b->flags && a->scalar == b->scalar;
+}
+
+void fx2_nearby_gravity(void)
+{
+    enum { LIMIT = 32 };
+    static GravitySlot active[LIMIT];
+    static int count;
+    if (!g_funNoGravity && !count) return;
+    FxEntity ped, list[LIMIT];
+    FxVec3 pos;
+    int n = 0, radius = g_funNearbyRadius;
+    uintptr_t me = 0, car = 0;
+    if (g_funNoGravity && radius >= 5 && radius <= 300 && fx_player(&ped) && fx_coords(ped, &pos)) {
+        me = fx_entity_from_handle(ped.slot);
+        uint64_t q[3] = {ped.slot[0], ped.slot[1], 3}, out[4] = {0};
+        fx_native(FX2_N_IN_VEHICLE, q, 3, out);
+        if (out[0] | out[1]) car = fx_entity_from_handle(out);
+        if (ptr_ok(me) && (!(out[0] | out[1]) || ptr_ok(car))) {
+            n = fx_nearby_peds(radius, list, LIMIT / 2);
+            n += fx_nearby_vehicles(radius, list + n, LIMIT / 2);
+        }
+    }
+    for (int i = count - 1; i >= 0; --i) {
+        GravitySlot *s = &active[i], now;
+        if (gravity_slot(&now, s->handle) && matches(s, &now)) {
+            int j = 0;
+            while (j < n && (list[j].slot[0] != s->handle.slot[0] || list[j].slot[1] != s->handle.slot[1])) ++j;
+            if (j < n && s->obj != me && s->obj != car &&
+                fx2_grav_in_range(radius, s->obj, (float[]){pos.x,pos.y,pos.z})) continue;
+            uint32_t bits = rd32(s->flags);
+            /* Restore each field only while its forced value remains. */
+            if (bits & s->mask) fx_write32(s->flags, bits & ~s->mask);
+            if (s->scalar && !rd32(s->scalar)) fx_write32(s->scalar, s->saved);
+        }
+        active[i] = active[--count];
+    }
+    for (int j = 0; j < n && count < LIMIT; ++j) {
+        GravitySlot s;
+        if (!gravity_slot(&s, list[j]) || s.obj == me || s.obj == car ||
+            !fx2_grav_in_range(radius, s.obj, (float[]){pos.x,pos.y,pos.z})) continue;
+        int i = 0;
+        while (i < count && active[i].obj != s.obj) ++i;
+        if (i != count || (s.type == 2 && veh_pool_check(s.obj)) ||
+            (s.type == 3 && (rd8(s.flags - 0x13) & 0x10))) continue;
+        uint32_t bits = rd32(s.flags);
+        if (bits & s.mask) continue;
+        if (s.scalar) {
+            s.saved = rd32(s.scalar);
+            if (!__builtin_isfinite(u2f(s.saved)) || !(u2f(s.saved) > 0)) continue;
+            fx_write32(s.scalar, 0);
+        }
+        fx_write32(s.flags, bits | s.mask);
+        active[count++] = s;
+    }
+}
+
 float fx2_bh_step(int32_t strength)
 {
 	if (strength > 0 && strength < 0xb) return (float)strength * FX2_BH_STEP_MUL + FX2_BH_STEP_MUL;
@@ -167,7 +252,13 @@ void fx2_hole_tick(void)
 	static FxEntity owner;
 	FxEntity player;
 	FxVec3 centre;
-	if (!g_funBlackHole || !fx_player(&player) || !fx_coords(player, &centre)) {
+	/* Both v0.6 pages feed 0x1585f8. Our distinct owners must never
+	 * double the force; prefer Fun and re-anchor when control changes. */
+	static int previous;
+	int source = g_funBlackHole ? 1 : g_weapon.blackHole ? 2 : 0;
+	if (source != previous) fx2_bh_off(&hole);
+	previous = source;
+	if (!source || !fx_player(&player) || !fx_coords(player, &centre)) {
 		fx2_bh_off(&hole);
 		return;
 	}
@@ -186,7 +277,7 @@ void fx2_hole_tick(void)
 	for (int i = 0; i < 3; ++i)
 		if (!__builtin_isfinite(pos[i]) || !__builtin_isfinite(dir[i])) return;
 	fx2_bh_init(&hole, pos, dir);
-	if (g_funBlackHoleAim) fx2_bh_aim(&hole, player.slot, FX2_BH_AIM_SOFT);
+	if (source == 1 && g_funBlackHoleAim) fx2_bh_aim(&hole, player.slot, FX2_BH_AIM_SOFT);
 	for (int i = 0; i < 3; ++i)
 		if (!__builtin_isfinite(hole.target[i])) { fx2_bh_off(&hole); return; }
 
@@ -204,7 +295,7 @@ void fx2_hole_tick(void)
 		hole.cache[used][0] = pair[0];
 		hole.cache[used++][1] = pair[1];
 	}
-	fx2_bh_frame(&hole, fx2_bh_step(g_funBlackHoleStrength), pos, excl);
+	fx2_bh_frame(&hole, fx2_bh_step(source == 1 ? g_funBlackHoleStrength : g_weapon.blackHoleStrength), pos, excl);
 }
 
 void fx2_bh_off(Fx2Hole* h)

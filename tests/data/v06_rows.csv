@@ -9,14 +9,14 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 8,menu_spooner.c,kSpoonerExtras,Drop stash bag,type=0 action=SPOONER_MENU_ACTION_DROP_STASH arg=3,needs,blocked,BLOCKED_BAG_CONSUMER,,,,handler_missing
 9,menu_spooner.c,kSpoonerExtras,Spawn animal,type=0 action=SPOONER_MENU_ACTION_SPAWN_ANIMAL arg=4,needs,blocked,BLOCKED_PED_CREATE,,,,handler_missing
 11,menu_weapon.c,kWeaponMenu,Crosshair style,type=4 value=(int32_t*)&g_weapon.crosshairStyle max=10 names=kCrosshairStyle,needs,ported,,xhair_style,xhair_style_tick,XhairStyle.test_harness_reports_no_failures,
-12,menu_weapon.c,kWeaponInventory,Give all weapons,type=0 action=41 arg=3,needs,blocked,queued grant consumer,,,,handler_missing
+12,menu_weapon.c,kWeaponInventory,Give all weapons,type=0 action=41 arg=3,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
 13,menu_weapon.c,kWeaponInventory,Put moved weapons back,type=0 action=41 arg=5,needs,blocked,list of moved handles,,,,behavior_unknown
 14,menu_weapon.c,kWeaponInventory,Remove all weapons (reset owned),type=0 action=41 arg=4,needs,blocked,owned-set mutation,,,,behavior_unknown
 15,menu_weapon.c,kWeaponInventory,Reset owned weapons,type=0 action=41 arg=7,needs,blocked,source of the original owned set,,,,behavior_unknown
 16,menu_weapon.c,kWeaponInventory,Carry every gun,type=2 value=(int32_t*)&g_weapon.carryEveryGun,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
-17,menu_weapon.c,kWeaponInventory,Next carried gun,type=0 action=41 arg=6,needs,blocked,inventory scan stride,,,,behavior_unknown
+17,menu_weapon.c,kWeaponInventory,Next carried gun,type=0 action=41 arg=6,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
 18,menu_weapon.c,kWeaponInventory,Save loadout,type=0 action=58 arg=774,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
-19,menu_weapon.c,kWeaponInventory,Restore loadout,type=0 action=58 arg=775,needs,blocked,script context and completion signalling,,,,behavior_unknown
+19,menu_weapon.c,kWeaponInventory,Restore loadout,type=0 action=58 arg=775,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
 20,menu_weapon.c,kWeaponAimbot,Aimbot (hold L2),type=2 value=(int32_t*)&g_weapon.aimbotHold,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_aim_write_lanes,
 21,menu_weapon.c,kWeaponAimbot,Silent aim,type=2 value=(int32_t*)&g_weapon.silentAim,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_projectile_lanes,
 22,menu_weapon.c,kWeaponAimbot,Silent aim mode,type=4 value=(int32_t*)&g_weapon.silentAimMode max=1 names=kSilentAimMode,needs,ported,,weapon_aimbot2,knockdown_tick,Aimbot2.test_knockdown_lock_and_force_lanes,
@@ -31,18 +31,18 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 31,menu_weapon.c,kWeaponBullets,Fire ammo (hit point burns),type=2 value=(int32_t*)&g_weapon.fireAmmo,needs,ported,,bullets_paint,bp_fire_ammo_entity,BulletsPaint.test_fire_ammo_entity_ignite,
 32,menu_weapon.c,kWeaponBullets,Bullet type,type=4 value=(int32_t*)&g_weapon.bulletType max=5 names=kBulletType,needs,ported,,bullets_paint,bp_bullet_type,BulletsPaint.test_bullet_type_projectile,
 33,menu_weapon.c,kWeaponFunGuns,Shoot vehicles,type=2 value=(int32_t*)&g_weapon.shootVehicles,needs,blocked,"model selection, streaming and spawn completion",,,,behavior_unknown
-34,menu_weapon.c,kWeaponFunGuns,Gravity gun (hold R2),type=2 value=(int32_t*)&g_weapon.gravityGun,needs,blocked,acquisition versus hold/release,,,,behavior_unknown
-35,menu_weapon.c,kWeaponFunGuns,Black hole,type=2 value=(int32_t*)&g_weapon.blackHole,needs,blocked,"field lifetime, target enumeration and force call",,,,behavior_unknown
-36,menu_weapon.c,kWeaponFunGuns,Black hole strength,type=3 value=(int32_t*)&g_weapon.blackHoleStrength min=1 max=10 step=1,needs,blocked,force scaling and bounds,,,,behavior_unknown
+34,menu_weapon.c,kWeaponFunGuns,Gravity gun (hold R2),type=2 value=(int32_t*)&g_weapon.gravityGun,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+35,menu_weapon.c,kWeaponFunGuns,Black hole,type=2 value=(int32_t*)&g_weapon.blackHole,needs,ported,,fun_extra2,fx2_hole_tick,FunExtra2.test_bh_menu_cache_and_cleanup,
+36,menu_weapon.c,kWeaponFunGuns,Black hole strength,type=3 value=(int32_t*)&g_weapon.blackHoleStrength min=1 max=10 step=1,needs,ported,,fun_extra2,fx2_hole_tick,FunExtra2.test_bh_menu_cache_and_cleanup,
 37,menu_weapon.c,kWeaponFunGuns,Shoot peds,type=4 value=(int32_t*)&g_weapon.shootPeds max=9 names=kShootPeds,needs,blocked,choice-to-model table,,,,behavior_unknown
 38,menu_weapon.c,kWeaponFunGuns,Shoot anywhere,type=2 value=(int32_t*)&g_weapon.shootAnywhere,needs,blocked,distinguish ground hits from projected endpoints,,,,behavior_unknown
-39,menu_weapon.c,kWeaponFunGuns,Launch power,type=3 value=(int32_t*)&g_weapon.launchPower min=1 max=20 step=1,needs,blocked,slider-to-release impulse conversion,,,,behavior_unknown
-40,menu_weapon.c,kWeaponFunGuns,Grab reach (m),type=3 value=(int32_t*)&g_weapon.grabReach min=20 max=300 step=10,needs,blocked,acquisition versus holding distance,,,,behavior_unknown
-41,menu_weapon.c,kWeaponFunGuns,Pull in / out (L1 / R1),type=2 value=(int32_t*)&g_weapon.pullInOut,needs,blocked,game input suppression and distance clamps,,,,behavior_unknown
-42,menu_weapon.c,kWeaponFunGuns,Super punch,type=2 value=(int32_t*)&g_weapon.superPunch,needs,blocked,melee event gate,,,,behavior_unknown
-43,menu_weapon.c,kWeaponFunGuns,Punch power,type=3 value=(int32_t*)&g_weapon.punchPower min=1 max=10 step=1,needs,blocked,scaling and clamps,,,,behavior_unknown
-44,menu_weapon.c,kWeaponFunGuns,Explosive punch,type=2 value=(int32_t*)&g_weapon.explosivePunch,needs,blocked,"damage event, position and explosion args",,,,behavior_unknown
-45,menu_weapon.c,kWeaponFunGuns,One hit kill (melee),type=2 value=(int32_t*)&g_weapon.oneHitMelee,needs,blocked,kill target,,,,behavior_unknown
+39,menu_weapon.c,kWeaponFunGuns,Launch power,type=3 value=(int32_t*)&g_weapon.launchPower min=1 max=20 step=1,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+40,menu_weapon.c,kWeaponFunGuns,Grab reach (m),type=3 value=(int32_t*)&g_weapon.grabReach min=20 max=300 step=10,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+41,menu_weapon.c,kWeaponFunGuns,Pull in / out (L1 / R1),type=2 value=(int32_t*)&g_weapon.pullInOut,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+42,menu_weapon.c,kWeaponFunGuns,Super punch,type=2 value=(int32_t*)&g_weapon.superPunch,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+43,menu_weapon.c,kWeaponFunGuns,Punch power,type=3 value=(int32_t*)&g_weapon.punchPower min=1 max=10 step=1,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+44,menu_weapon.c,kWeaponFunGuns,Explosive punch,type=2 value=(int32_t*)&g_weapon.explosivePunch,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
+45,menu_weapon.c,kWeaponFunGuns,One hit kill (melee),type=2 value=(int32_t*)&g_weapon.oneHitMelee,needs,ported,,weapon_gameplay,weapon_gameplay_tick,WeaponGameplayTests.test_native_trace,
 46,menu_weapon.c,kWeaponGunModes,Tenfold bullets,type=2 value=(int32_t*)&g_weapon.tenfoldBullets,needs,ported,,weapon_gunmodes,gm_tenfold_fire,GunModes.test_row0_tenfold_fires_nine_projectiles,
 47,menu_weapon.c,kWeaponGunModes,Guided rocket,type=2 value=(int32_t*)&g_weapon.guidedRocket,needs,ported,,weapon_gunmodes,gm_guided_spawn,GunModes.test_row1_guided_spawn_and_timer,
 48,menu_weapon.c,kWeaponGunModes,Gun mode,type=4 value=(int32_t*)&g_weapon.gunMode max=13 names=kGunMode,needs,ported,,weapon_gunmodes,gm_mode_arm,GunModes.test_row2_arm_fresh_and_held,
@@ -54,7 +54,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 54,menu_weapon.c,kWeaponGunModes,Impact FX,type=4 value=(int32_t*)&g_weapon.impactFx max=11 names=kImpactFx,needs,ported,,weapon_gunmodes,gm_impact_fx,GunModes.test_row8_impact_lifecycle_ready_and_request,
 55,menu_weapon.c,kWeaponGunModes,Flamethrower (R2),type=2 value=(int32_t*)&g_weapon.flamethrower,needs,ported,,weapon_gunmodes,gm_flame_tick,GunModes.test_row9_flame_r2_gate_and_native,
 56,menu_weapon.c,kWeaponGunModes,Firework muzzle,type=2 value=(int32_t*)&g_weapon.fireworkMuzzle,needs,ported,,weapon_gunmodes,gm_firework_muzzle,GunModes.test_row10_firework_muzzle_uses_entry_one_at_the_muzzle,
-57,menu_teleport_rest.c,kTeleportRestVehicles,Launch vehicle up,type=0 action=55 arg=6,needs,blocked,proven action-55/6 consumer,,,,handler_missing
+57,menu_teleport_rest.c,kTeleportRestVehicles,Launch vehicle up,type=0 action=55 arg=6,needs,ported,,teleport_rest_menu,teleport_rest_menu_tick,TeleportRest.test_filter_and_unresolved_requests,
 58,menu_tp_move.c,kTpMove,Reveal map (fog of war),type=0 action=55 arg=8,needs,ported,,spooner_more,spooner_more_reveal_tick,SpoonerMore.test_host_worker,
 60,menu_patches.c,kPatches,FPS,type=4 value=&g_patchesFps max=3 names=kPatchesFps,needs,blocked,loader to publish OL_PATCHES_FPS_MAGIC_OFFSET,,,,other
 61,menu_patches.c,kPatches,Resolution (restart),type=4 value=&g_patchesResolution max=2 names=kPatchesResolution,needs,blocked,loader startup caller of patches_resolution_boot,,,,other
@@ -94,7 +94,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 96,menu_vehsub.c,kVehsubExtras,Spin,type=2 value=&g_vehsubSpin,partial,ported,,fun_vehicle,spin_tick,FunVehicle.test_fun_vehicle_rows,
 97,menu_vehsub.c,kVehsubExtras,Carry nearest car,type=4 value=&g_vehsubCarry max=3 names=kVehsubCarry,partial,ported,,fun_vehicle,carry_tick,FunVehicle.test_fun_vehicle_rows,
 98,menu_vehsub.c,kVehsubExtras,Last car: come to me,type=0 action=58 arg=534,partial,ported,,fun_vehicle,lastcar_tick,FunVehicle.test_fun_vehicle_rows,
-99,menu_vehsub.c,kVehsubSpawnOptions,Aircraft spawn in the air,type=2 value=&g_vehsubAircraftAir,needs,blocked,aircraft class predicate,,,,behavior_unknown
+99,menu_vehsub.c,kVehsubSpawnOptions,Aircraft spawn in the air,type=2 value=&g_vehsubAircraftAir,needs,ported,,vehsub_effects,vehsub_spawn_height,VehsubEffects.test_effects,
 100,menu_vehsub.c,kVehsubSpawnOptions,Random style,type=2 value=&g_vehsubRandomStyle,needs,blocked,style timer target and eligible token pool,,,,behavior_unknown
 101,menu_vehsub.c,kVehsubSpawnOptions,Spawn customized,type=2 value=&g_vehsubSpawnCustom,needs,blocked,"timer consumer, category order and exclusion of XML restores",,,,handler_missing
 102,menu_vehsub.c,kVehsubFunny,Disguise,type=4 value=&g_vehsubDisguise max=11 names=kVehsubDisguise,needs,blocked,exact 12-index mapping,,,,behavior_unknown
@@ -115,7 +115,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 118,menu_fun.c,kFunNearby,Strip everyone (loop),type=2 value=(int32_t*)&g_funStripLoop,needs,blocked,bounded outfit update cycle,,,,handler_missing
 119,menu_fun.c,kFunInsanity,Pinball mode,type=2 value=(int32_t*)&g_funPinballMode,needs,ported,,fun_pinball,fun_pinball_tick,Pinball.test_a_living_ped_gets_a_blast_once_per_20_frames_and_the_recapture_clears_the_table,
 120,menu_fun.c,kFunInsanity,Blood & gore,type=4 value=(int32_t*)&g_funBloodGore max=2 names=kFunBloodGore,needs,ported,,fun_bloodgore,fun_bloodgore_tick,BloodGore.test_extra_gore_calls_blood_once_per_dead_ped_within_40_metres,
-121,menu_fun.c,kFunWorld,No gravity (nearby),type=2 value=(int32_t*)&g_funNoGravity,needs,blocked,identity-checked per-entity gravity snapshots,,,,behavior_unknown
+121,menu_fun.c,kFunWorld,No gravity (nearby),type=2 value=(int32_t*)&g_funNoGravity,needs,ported,,fun_extra2,fx2_nearby_gravity,FunExtra2.test_nearby_gravity,
 122,menu_fun.c,kFunWorld,Meteor shower,type=2 value=(int32_t*)&g_funMeteorShower,connected,ported,,spawn_moving,spawn_moving_meteor,SpawnMovingTest.test_meteor_uses_first_model_and_keeps_the_position,
 123,menu_fun.c,kFunWorld,Money rain,type=2 value=(int32_t*)&g_funMoneyRain,connected,ported,,spawn_moving,spawn_moving_money,SpawnMovingTest.test_money_rain_position_and_model,
 124,menu_fun.c,kFunWorld,Black hole,type=2 value=(int32_t*)&g_funBlackHole,needs,ported,,fun_extra2,fx2_hole_tick,FunExtra2.test_bh_menu_cache_and_cleanup,
@@ -218,7 +218,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 146,menu_playermodel.c,kPmSoftSwap,Lucia plays as this model,type=2 value=&g_pmLuciaPlays,needs,blocked,soft-swap lifecycle,,,,behavior_unknown
 147,menu_playermodel.c,kPmSoftSwap,Jason plays as this model,type=2 value=&g_pmJasonPlays,needs,blocked,soft-swap lifecycle,,,,behavior_unknown
 148,menu_playermodel.c,kPmSoftSwap,Keep the model's walk & voice,type=2 value=&g_pmKeepWalkVoice,needs,blocked,model-info copy lifetime,,,,behavior_unknown
-149,menu_viceonline.c,kViceOnline,Use console name,type=0 action=57 arg=4,needs,blocked,call from viceonline_menu.c case 4,,,,handler_missing
+149,menu_viceonline.c,kViceOnline,Use console name,type=0 action=57 arg=4,needs,ported,,viceonline_menu,viceonline_menu_tick,ViceOnline.test_explicit_console_name,
 150,menu_viceonline.c,kViceOnlineOptions,Host the world,type=2 value=&g_voHostWorld,needs,blocked,role transition plus authority,,,,other
 151,menu_viceonline.c,kViceOnlineOptions,Sync area (peds + traffic),type=2 value=&g_voSyncArea,needs,blocked,encode/decode and lifecycle for mirrored peds and vehicles,,,,other
 152,menu_viceonline.c,kViceOnlineOptions,Shared world up to (m),type=3 value=&g_voSharedRadius min=100 max=1000 step=50,needs,blocked,radius consumer and out-of-range retirement,,,,other
@@ -235,13 +235,13 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 163,menu_self.c,kSelfAbilities,"Superman (R1 up, L1 down, L3 fast)",type=2 value=&g_selfSuperman,needs,blocked,pose id word,,,,pose_data
 164,menu_self.c,kSelfAbilities,Fast swim,type=4 value=&g_selfFastSwim max=3 names=kSelfFastSwim,needs,ported,,self_swim,self_swim_tick,Swim.test_free_swim_step_probe_and_place,
 165,menu_self.c,kSelfAbilities,Ghost rider,type=2 value=&g_selfGhostRider,needs,ported,,self_powers,self_powers_ghost_tick,Powers.test_ghost_rider_starts_the_fire_loop_on_three_ped_bones,
-166,menu_self.c,kSelfAbilities,"Hulk: god, jump, punch",type=2 value=&g_selfHulk,needs,blocked,punch consumers,,,,handler_missing
+166,menu_self.c,kSelfAbilities,"Hulk: god, jump, punch",type=2 value=&g_selfHulk,needs,ported,,self_powers,self_powers_tick,Powers.test_hulk_through_the_tick_drives_the_port_toggles_without_game_calls,
 167,menu_self.c,kSelfStealth,Undetectable (NPCs and police can't see you),type=2 value=&g_selfUndetectable,needs,ported,,self_stealth,self_stealth_tick,Stealth.test_arm_sends_flag_get_ignore_once_and_ignore_player,
 168,menu_self.c,kSelfPossess,Forcefield,type=4 value=&g_selfForcefield max=3 names=kSelfForcefield,needs,blocked,target filters and separate Push/Destroy branches,,,,behavior_unknown
 169,menu_self.c,kSelfPossess,Possess radius (m),type=3 value=&g_selfPossessRadius min=10 max=500 step=10,needs,ported,,self_possess,possess_radius,SelfPossess.test_slider_clamps_to_the_v06_bounds_10_and_500,
 170,menu_self.c,kSelfPossess,Possess nearest ped,type=0 action=50 arg=1,needs,ported,,self_possess,possess_nearest,SelfPossess.test_dead_nearest_is_skipped_and_alive_is_possessed,
 171,menu_self.c,kSelfPossess,Return to my character,type=0 action=50 arg=2,needs,ported,,self_possess,possess_return,SelfPossess.test_return_swaps_back_to_the_original_and_clears_the_latch,
-172,menu_self.c,kSelfPossess,Hold Square to possess,type=2 value=&g_selfHoldSquare,needs,blocked,game-side Square hold threshold,,,,behavior_unknown
+172,menu_self.c,kSelfPossess,Hold Square to possess,type=2 value=&g_selfHoldSquare,needs,ported,,self_possess,self_possess_hold_tick,SelfPossess.test_square_boundaries,
 173,menu_self.c,kSelfPossess,Clone yourself,type=0 action=50 arg=3,needs,blocked,clone creation ABI,,,,behavior_unknown
 174,menu_self.c,kSelfPossess,Delete clones,type=0 action=50 arg=4,needs,blocked,cleanup limited to still-valid handles,,,,handler_missing
 175,menu_self.c,kSelfLook,Stance,type=4 value=&g_selfStance max=2 names=kSelfStance,needs,ported,,self_stance,self_stance_crouch,Stance.test_menu_crouch_to_action_and_off,

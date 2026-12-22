@@ -3,8 +3,8 @@ against src/self_possess.c.
 
 The embedded C stub answers the game calls with scripted world state and records every
 fx_native call; this file asserts the call sequences, slot counts and packed arguments of
-the three built rows (Possess radius, Possess nearest ped, Return to my character), the
-inertness of the four blocked rows (Forcefield, Hold Square to possess, Clone yourself,
+the four built rows (Possess radius, Possess nearest ped, Hold Square, Return to my character), the
+inertness of the three blocked rows (Forcefield, Clone yourself,
 Delete clones), the #define values of the source, and tools/v06_port.py --verify against
 leonida06-menu.elf reporting zero mismatches.
 """
@@ -160,8 +160,21 @@ int main(void)
     printf("SCENARIO delete-inert\n");               /* row 7: no clone roster to clean up */
     self_possess_action(89, 50, 4);
     printf("SCENARIO forcefield-inert\n");           /* rows 1 and 5: stored toggles, no game calls */
-    g_selfForcefield = 3; g_selfHoldSquare = 1;
+    g_selfForcefield = 3; /* separate from the hold path */ g_selfHoldSquare = 1;
     self_possess_action(89, 50, 3);
+    printf("SCENARIO hold-cancel\n");
+    s_list[0] = s_near; s_listCount = 1;
+    for (int i=0; i<29; ++i) self_possess_hold_tick(0x8000, 0);
+    self_possess_hold_tick(0x8002, 0); /* menu combo */
+    for (int i=0; i<40; ++i) self_possess_hold_tick(0x8000, 1);
+    self_possess_hold_tick(0, 0);
+    for (int i=0; i<29; ++i) self_possess_hold_tick(0x8000, 0);
+    printf("SCENARIO hold-once\n");
+    for (int i=0; i<70; ++i) self_possess_hold_tick(0x8000, 0);
+    printf("LATCH %d\n", self_possess_latch(&possessed, &original));
+    self_possess_hold_tick(0, 0);
+    g_selfHoldSquare = 0;
+    for (int i=0; i<40; ++i) self_possess_hold_tick(0x8000, 0);
     return 0;
 }
 """
@@ -197,8 +210,14 @@ class SelfPossess(unittest.TestCase):
     def calls(self, name):
         return self.scenarios[name]["calls"]
 
+    def test_square_boundaries(self):
+        self.assertEqual(self.scenarios["hold-cancel"]["scans"], [])
+        self.assertEqual(self.scenarios["hold-once"]["scans"], [150.0])
+        self.assertEqual([c[0] for c in self.calls("hold-once")], [H_PED_STATE,H_CHANGE_PED])
+        self.assertEqual(self.scenarios["hold-once"]["latches"], [[1]])
+
     def test_scenarios_ran(self):
-        self.assertEqual(len(self.scenarios), 12)
+        self.assertEqual(len(self.scenarios), 14)
         for name in self.scenarios:
             self.assertTrue(name)
 

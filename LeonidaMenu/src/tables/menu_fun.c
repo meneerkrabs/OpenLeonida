@@ -99,7 +99,7 @@ const MenuItem kFunInsanity[6] __attribute__((section(".table.kFunInsanity"), us
 };
 
 const MenuItem kFunWorld[8] __attribute__((section(".table.kFunWorld"), used)) = {
-    {2, 0, 0, 0, 0, "No gravity (nearby)", (int32_t *)&g_funNoGravity, 0, 0, 0, 0, 0, 0}, /* effect: needs identity-checked per-entity gravity snapshots and Off/out-of-range restoration (0x130dca.c:1366-1416) */
+    {2, 0, 0, 0, 0, "No gravity (nearby)", (int32_t *)&g_funNoGravity, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; fx2_nearby_gravity: restore tracked ped/vehicle fields on exit and Off (0x130dca.c:1366-1416) */
     {2, 0, 0, 0, 0, "Meteor shower", (int32_t *)&g_funMeteorShower, 0, 0, 0, 0, 0, 0}, /* effect: connected 12-2026 via spawn_moving.c: Spooner-creator 0x1fd8210 then SET_ENTITY_VELOCITY 0x6f61490, meteor every 20 ticks above the player; console run pending */
     {2, 0, 0, 0, 0, "Fireworks", (int32_t *)&g_funFireworks, 0, 0, 0, 0, 0, 0}, /* effect: ported by fun_extra.c; v0.6 VMA 0x33845 -> FUN_0016c95b / 0x6f55d00 */
     {2, 0, 0, 0, 0, "Money rain", (int32_t *)&g_funMoneyRain, 0, 0, 0, 0, 0, 0}, /* effect: connected 12-2026 via spawn_moving.c: money model 0xcc8b2ec5037e818d at player+offset, z+12, falling -1 m/s, cadence 45 frames; console run pending */

@@ -8,6 +8,13 @@
 #include "tables.h"  /* kVeh: the 327 vehicle rows, the same table v0.6 has at .rodata 0xf1e30 */
 #include "globals.h" /* g_rgbR/G/B/Req/Zone, g_vsIdx, g_vsReq, g_frame: the open menu's own paint and spawn path */
 
+/* .text 0x6a90: +400. Use the actual kVeh class byte (+0xd, bit 2),
+ * not the entire table suffix after the first aircraft (also contains props). */
+float vehsub_spawn_height(float z, unsigned flags, int indexed)
+{
+    return indexed && g_vsInside && g_vehsubAircraftAir && (flags & 5u) == 4u ? z + 400.f : z - .9f;
+}
+
 /* Natives, runtime handler = v0.6 constant + 0x400000. */
 #define VEHSUB_NATIVE_VEHICLE_OF_PED UINT64_C(0x6eeeb50) /* 0x6aeeb50 @ .text 0x15500: GET_VEHICLE_PED_IS_IN (ped, includeLast), 3 slots -> Entity */
 #define VEHSUB_NATIVE_SET_VELOCITY UINT64_C(0x6f61490)   /* 0x6b61490 @ FUN_0019c7ce 0x9c803: SET_ENTITY_VELOCITY (veh, 0, 0), 4 slots */

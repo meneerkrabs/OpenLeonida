@@ -1,11 +1,14 @@
-/* Inventory save is a local snapshot, not an inventory write. Restore (58/775)
- * remains separate: no grants or destructive inventory reset on partial evidence. */
+/* Local snapshots, additive grants and carry limits. Never remove inventory. */
 #include "weapon_loadout.h"
 #include "inventory_more.h"
 #include "weapon_menu.h"
+#include "weapon_effects.h"
+
+#define WL_HELD 0x717d7e0u /* v0.6 0x5c1c2, 5 slots */
+#define WL_EQUIP 0x717ebc0u /* v0.6 0x18ed6, 8 slots */
 
 _Static_assert(WI_N_WEAPONS == WIM_N, "bitset and weapon table must agree");
-static volatile WiOwned loadout; /* retained under LTO before restore is integrated */
+static WiOwned loadout;
 static uintptr_t carry_owner;
 static uint32_t limits[2];
 
@@ -37,13 +40,118 @@ static int save(void)
     return 1;
 }
 
+/* .text 0x18a3b..0x18a60 and 0x18dac..0x18ee4. This is the
+ * info+0x3b8 list, NOT the unrelated 0x120-byte array at 0x18d5c.
+ * Do not change the separate allow-drop flag to select an owned gun. */
+static int next_carried(void)
+{
+    FxEntity ped, after;
+    if (!fx_player(&ped)) return 0;
+    uintptr_t info = wim_ped_info();
+    if (!info) return 0;
+    uint32_t count = fx_read32(info + 0x3b4), owner = fx_read32(info + 8);
+    uintptr_t list = fx_read64(info + 0x3b8);
+    if (!owner || !count || count > WIM_N || list < 0x10000 || list >= 0x800000000000ull || (list & 7)) return 0;
+    uint32_t held = 0, first = 0, next = 0;
+    uint64_t args[8] = {ped.slot[0], ped.slot[1], (uintptr_t)&held};
+    fx_native(WL_HELD, args, 5, 0);
+    int seen = 0;
+    for (unsigned i = 0; i < count; ++i) {
+        uintptr_t obj = fx_read64(list + 8*i);
+        if (obj < 0x10000 || obj >= 0x800000000000ull || (obj & 7) || fx_read32(obj + 0x58) != owner) continue;
+        uint32_t hash = wim_owner_id(obj);
+        int idx = wim_index_of_hash(hash);
+        if (idx < 0 || (kWeaponList[idx].flags & 0x13)) continue;
+        if (hash == held) { seen = 1; continue; }
+        if (!first) first = hash;
+        if (seen) { next = hash; break; }
+    }
+    if (!next) next = first;
+    if (!next || !wim_has_weapon(ped, next) || !fx_player(&after) || after.slot[0] != ped.slot[0] ||
+        after.slot[1] != ped.slot[1] || wim_ped_info() != info || fx_read32(info + 8) != owner) return 0;
+    wi_give_args(args, ped.slot, next);
+    fx_native(WL_EQUIP, args, 8, 0);
+    return 1;
+}
+
+/* 0x3896f..0x38c10: at most eight entries per pass, at most one
+ * transaction, four ticks between passes. 0x40..0x67 except 0x49
+ * are not ordinary grants. 0x68..0x6e are excluded entirely.
+ * Restore uses this same bounded path, not the script proxy: add only
+ * missing saved weapons, never drop extras. A receipt without ownership
+ * is not a success, and a delayed receipt is never retried as a grant. */
+static struct {
+    FxEntity ped;
+    uint64_t model;
+    uintptr_t info;
+    unsigned next, wait, pending, polls;
+    int restore;
+} queue;
+
+static int owner_matches(void)
+{
+    FxEntity now;
+    return fx_player(&now) && now.slot[0] == queue.ped.slot[0] && now.slot[1] == queue.ped.slot[1] &&
+           identity(now) == queue.model && wim_ped_info() == queue.info;
+}
+
+static int start_grants(int restore)
+{
+    if (!fx_player(&queue.ped)) return 0;
+    uint64_t model = identity(queue.ped);
+    if (!model || (restore && !wi_owned_can_restore(&loadout, model))) return 0;
+    queue.info = wim_ped_info();
+    if (!queue.info) return 0;
+    queue.model = model;
+    queue.next = queue.pending = queue.wait = 0;
+    queue.restore = restore;
+    return 1;
+}
+
+/* -1 aborted, 0 still running, 1 complete. */
+static int grant_step(void)
+{
+    if (!owner_matches()) return -1;
+    if (queue.wait) { --queue.wait; return 0; }
+    queue.wait = 3;
+    if (queue.pending) {
+        if (!wim_has_weapon(queue.ped, kWiHash[queue.pending - 1])) return --queue.polls ? 0 : -1;
+        queue.pending = 0;
+    }
+    for (unsigned budget = 8; budget && queue.next < WIM_N; --budget) {
+        unsigned i = queue.next++;
+        if (queue.restore && !wi_owned_test(&loadout, i)) continue;
+        int supported = i < 0x40 || i == 0x49;
+        if (!queue.restore && !supported) continue;
+        if (wim_has_weapon(queue.ped, kWiHash[i])) continue;
+        if (!supported) return -1;
+        unsigned amount = wim_grant_amount(i);
+        if (!amount || !owner_matches() || !wim_give(i, amount)) return -1;
+        queue.pending = i + 1;
+        queue.polls = 15;
+        return 0;
+    }
+    return queue.next == WIM_N;
+}
+
 void weapon_loadout_tick(void)
 {
-    if (__atomic_load_n(&g_weapon.request, __ATOMIC_ACQUIRE) == WEAPON_REQ_SAVE_LOADOUT) {
-        int32_t expect = WEAPON_REQ_SAVE_LOADOUT;
-        if (__atomic_compare_exchange_n(&g_weapon.request, &expect, WEAPON_REQ_NONE, 0,
-                                        __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
-            if (save()) fx_sound_ok();
+    int32_t req = __atomic_load_n(&g_weapon.request, __ATOMIC_ACQUIRE);
+    if ((req == WEAPON_REQ_SAVE_LOADOUT || req == WEAPON_REQ_RESTORE_LOADOUT ||
+         req == WEAPON_REQ_GIVE_ALL || req == WEAPON_REQ_NEXT_CARRIED) &&
+        __atomic_compare_exchange_n(&g_weapon.request, &req, WEAPON_REQ_NONE, 0,
+                                    __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
+        if (queue.model) fx_sound_fail();
+        else if (req == WEAPON_REQ_SAVE_LOADOUT || req == WEAPON_REQ_NEXT_CARRIED) {
+            if (req == WEAPON_REQ_SAVE_LOADOUT ? save() : next_carried()) fx_sound_ok();
+            else fx_sound_fail();
+        } else if (!start_grants(req == WEAPON_REQ_RESTORE_LOADOUT)) fx_sound_fail();
+    }
+    if (queue.model) {
+        int result = grant_step();
+        if (result) {
+            queue.model = 0;
+            if (result > 0) fx_sound_ok();
             else fx_sound_fail();
         }
     }

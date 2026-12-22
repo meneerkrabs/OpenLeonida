@@ -460,6 +460,17 @@ static void test_commands(void)
 
 int main(void)
 {
+	CHECK(vehsub_spawn_height(10.f, 4, 1) == 9.1f);
+	g_vehsubAircraftAir = 1;
+	CHECK(vehsub_spawn_height(10.f, 4, 1) == 410.f);
+	g_vsInside = 0;
+	CHECK(vehsub_spawn_height(10.f, 4, 1) == 9.1f);
+	g_vsInside = 1;
+	CHECK(vehsub_spawn_height(10.f, 0, 1) == 9.1f);
+	CHECK(vehsub_spawn_height(10.f, 8, 1) == 9.1f);
+	CHECK(vehsub_spawn_height(10.f, 5, 1) == 9.1f);
+	CHECK(vehsub_spawn_height(10.f, 4, 0) == 9.1f);
+	g_vehsubAircraftAir = 0;
 	test_gradient_and_alpha();
 	test_freeze();
 	test_fire();

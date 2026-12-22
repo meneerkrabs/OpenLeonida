@@ -99,7 +99,7 @@ const MenuItem kVehsubExtras[27] __attribute__((section(".table.kVehsubExtras"),
  * they point at the same globals (g_vsInside, g_vsReplace) and the same action id (26, pad.c run_action). */
 const MenuItem kVehsubSpawnOptions[6] __attribute__((section(".table.kVehsubSpawnOptions"), used)) = {
     {.type = 2, .label = "Spawn inside", .value = &g_vsInside}, /* werkt: same global as page 37 row 1 (veh_spawn_tick) */
-    {.type = 2, .label = "Aircraft spawn in the air", .value = &g_vehsubAircraftAir}, /* effect: needs the aircraft class predicate, Z delta and spawn-inside guard from ELF .text 0x6034 */
+    {.type = 2, .label = "Aircraft spawn in the air", .value = &g_vehsubAircraftAir}, /* effect: needs a console run; vehsub_spawn_height: indexed aircraft with spawn-inside only (0x6a90) */
     {.type = 2, .label = "Delete previous spawn", .value = &g_vsReplace}, /* werkt: same global as page 37 row 2 (veh_retire_last) */
     {.type = 2, .label = "Random style", .value = &g_vehsubRandomStyle}, /* effect: needs the .text 0x16ec6 style timer target and eligible token pool for the new car only */
     {.type = 2, .label = "Spawn customized", .value = &g_vehsubSpawnCustom}, /* effect: needs the .text 0x16ee6 timer consumer, category order and exclusion of XML restores. */

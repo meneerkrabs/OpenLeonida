@@ -107,7 +107,7 @@ const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"
     {.type = 6, .label = "Powers"},
     {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs a console run; self_powers_ghost_tick owns the fire bit and effect groups (0x99239..0x99b79); no Hulk activation */
     {.type = 4, .action = 58, .arg = 1285, .label = "Explode myself (deadly)", .value = &g_selfExplode, .min = 0, .max = 28, .names = kSelfExplosion}, /* effect: connected; v0.6 0x1959e2.c @ 0x95e05; test_explode_myself */
-    {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs a console run; god, jump and no-ragdoll built (lr_hulk_tick, bitset 0x182d24/28); needs the punch consumers 0x3a439/0x3b4bb (kWeaponFunGuns) for the melee and impulse part (built in loose_rows.c) */
+    {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs a console run; self_powers_tick: ownership mask (0x182d24/28) and ped punches via weapon_gameplay_tick */
 };
 
 /* v0.6 p207: ignoring, then the Invisible section. */
@@ -126,7 +126,7 @@ const MenuItem kSelfPossess[9] __attribute__((section(".table.kSelfPossess"), us
     {.type = 3, .label = "Possess radius (m)", .value = &g_selfPossessRadius, .min = 10, .max = 500, .step = 10}, /* effect: needs a nearest-eligible-ped query applying the 10..500 m slider to a verified possession action */
     {.type = 0, .action = 50, .arg = 1, .label = "Possess nearest ped"}, /* effect: needs the action 50/1 consumer, candidate filters and ownership of the original character handle (self-weapon.md: action 50 dispatcher @ 0xabd47) */
     {.type = 0, .action = 50, .arg = 2, .label = "Return to my character"}, /* effect: needs the action 50/2 possession restore path, not the Player Model reset with the same pair (self-weapon.md: action 50 dispatcher @ 0xabd47; playermodel_effects.c page gate) */
-    {.type = 2, .label = "Hold Square to possess", .value = &g_selfHoldSquare}, /* effect: needs the game-side Square hold threshold and gating tied to the verified possession target */
+    {.type = 2, .label = "Hold Square to possess", .value = &g_selfHoldSquare}, /* effect: needs a console run; self_possess_hold_tick: release-gated local threshold and existing nearest-ped action (0x2d6da) */
     {.type = 6, .label = "Clone"},
     {.type = 0, .action = 50, .arg = 3, .label = "Clone yourself"}, /* effect: needs the action 50/3 consumer, clone creation ABI and tracking of the returned clone; TSV CLONE_PED name alone is insufficient (self-weapon.md: action 50 @ 0xabd47; self_effects.c evidence rule) */
     {.type = 0, .action = 50, .arg = 4, .label = "Delete clones"}, /* effect: needs the action 50/4 consumer and cleanup limited to still-valid handles owned by the clone action (self-weapon.md: action 50 @ 0xabd47) */

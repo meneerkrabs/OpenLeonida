@@ -55,6 +55,8 @@ STUB = r"""
 #include <stdio.h>
 #include <assert.h>
 #include "fun_menu.h"
+#include "weapon_menu.h"
+WeaponMenuState g_weapon;
 #include <math.h>
 #include "fun_extra2.h"
 #include "loose_rows.h"
@@ -90,15 +92,18 @@ int fx_ray(float ax, float ay, float az, float bx, float by, float bz, const uin
 void bind(uint64_t h, uintptr_t o) { ent_for[nent][0] = h; ent_for[nent][1] = o; nent++; }
 void mkobj(uint64_t o, int type, int id, float x, float y, float z) { W32(o + 0x30, type); W32(o + 0x9c, id); WF(o + 0x70, x); WF(o + 0x74, y); WF(o + 0x78, z); W32(o + 0x7c, 0); W32(o + 0x38, 0); }
 static uint32_t f32(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
-int32_t g_funBlackHole, g_funBlackHoleAim, g_funBlackHoleStrength;
-static int missing, scan_count;
+int32_t g_funBlackHole, g_funBlackHoleAim, g_funBlackHoleStrength, g_funNoGravity, g_funNearbyRadius = 30;
+static int missing, scan_count, nearby_ped;
 int fx_player(FxEntity* e) { *e = (FxEntity){{71,72}}; return !missing; }
 int fx_coords(FxEntity e, FxVec3* p) { *p = (FxVec3){0,0,0}; return e.slot[0] == 71; }
 int fx_nearby_peds(float r, FxEntity* dst, int max) {
     assert(max > 0 && r > 0);
     dst[0] = (FxEntity){{71,72}}; /* local must be excluded */
     ++scan_count;
-    return 1;
+    if (!nearby_ped) return 1;
+    assert(max >= 2);
+    dst[1] = (FxEntity){{77,78}};
+    return 2;
 }
 int fx_nearby_vehicles(float r, FxEntity* dst, int max) {
     assert(max >= 3 && r > 0);
@@ -139,7 +144,64 @@ static void hole(void) {
     ncalls = 0; nent = 2; /* disappeared car */
     fx2_hole_tick();
     assert(ncalls == 1);
+    ncalls = 0; nent = 3;
+    g_weapon.blackHole = 1; g_weapon.blackHoleStrength = 1;
+    fx2_hole_tick(); /* Fun still owns the field: one pull, not two. */
+    assert(ncalls == 3 && fx_vec3(calls[2].a + 2).x < -32);
+    g_funBlackHole = 0; ncalls = 0; WF(FX2_G_CAM_DIR, 1);
+    fx2_hole_tick(); /* handoff starts a new field using the weapon slider */
+    assert(ncalls == 3 && fx_vec3(calls[2].a + 2).x > 5.9f && fx_vec3(calls[2].a + 2).x < 6);
+    g_weapon.blackHoleStrength = 10; ncalls = 0;
+    fx2_hole_tick();
+    assert(ncalls == 3 && fx_vec3(calls[2].a + 2).x > 32);
+    g_weapon.blackHole = 0; ncalls = 0;
+    fx2_hole_tick();
+    assert(!ncalls);
     puts("hole OK");
+    W64(0x200038, 0x600000);
+    WF(0x400438, 9.5f);
+    W32(0x500018, 2);
+    fx2_nearby_gravity();
+    assert(!ncalls && fx_read32(0x500018) == 2);
+    g_funNoGravity = 1;
+    fx2_nearby_gravity();
+    assert(fx_read32(0x500018) == 0x42 && !fx_read32(0x400438));
+    assert(!fx_read32(0x600018)); /* own car */
+    fx2_nearby_gravity(); /* do not save forced state */
+    WF(0x300078, 60.f); /* outside radius */
+    fx2_nearby_gravity();
+    assert(fx_read32(0x500018) == 2 && fx_read32(0x400438) == f32(9.5f));
+    WF(0x300078, 10.f);
+    fx2_nearby_gravity();
+    assert(fx_read32(0x500018) == 0x42);
+    WF(0x400438, 7.f); /* another writer owns scalar */
+    g_funNoGravity = 0;
+    fx2_nearby_gravity();
+    assert(fx_read32(0x500018) == 2 && fx_read32(0x400438) == f32(7.f));
+    nearby_ped = 1;
+    bind(77, 0x700000);
+    mkobj(0x700000, 3, 7, 0, 0, 5);
+    W32(0x300228, 4);
+    g_funNoGravity = 1;
+    fx2_nearby_gravity();
+    assert(fx_read32(0x300228) == 0x10000004);
+    /* Restore owned fields independently. A later flags update must
+       neither block the scalar restore nor lose unrelated bits. */
+    W32(0x500018, 6);
+    missing = 1;
+    fx2_nearby_gravity();
+    assert(fx_read32(0x300228) == 4 && fx_read32(0x500018) == 6);
+    assert(fx_read32(0x400438) == f32(7.f));
+    missing = 0;
+    W32(0x300228, 0x10000004); /* pre-existing bit, never ours */
+    W32(0x500018, 2);
+    fx2_nearby_gravity();
+    W32(0x30009c, 99); /* reused handle */
+    g_funNoGravity = 0;
+    fx2_nearby_gravity();
+    assert(fx_read32(0x500018) == 0x42 && !fx_read32(0x400438));
+    assert(fx_read32(0x300228) == 0x10000004);
+    puts("nearby gravity OK");
 }
 int main(void) {
 	/* ---- bh step table */
@@ -265,6 +327,10 @@ class FunExtra2(unittest.TestCase):
     def test_bh_menu_cache_and_cleanup(self):
         self.assertEqual(self.rc, 0, self.out)
         self.assertIn("hole OK", self.out)
+
+    def test_nearby_gravity(self):
+        self.assertIn("nearby gravity OK", self.out)
+        self.assertEqual(self.rc, 0, self.out)
 
     def test_bh_force(self):
         self.assertIn('force 5.9940 0.0000 1.0000 calls 2', self.out)  # d = 10.01, k = 6/10.01, x = 10k, z lift 1.0
