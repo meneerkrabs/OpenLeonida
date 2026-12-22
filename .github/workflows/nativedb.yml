@@ -6,6 +6,7 @@ on:
     paths: &inputs
       - '.github/workflows/nativedb.yml'
       - 'tools/check_nativedb.py'
+      - 'tools/test_check_nativedb.py'
       - 'tools/game/native_handlers.tsv'
       - 'tools/romp/sdk-native-table/**'
       - 'tools/romp/sdk-*/data/native_table.tsv'
@@ -44,6 +45,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test conflict rules, source pins and handler consistency
+        run: python3 -B -m unittest -v tools/test_check_nativedb.py
       - name: Fetch pinned native indexes
         working-directory: ${{ runner.temp }}
         run: |
@@ -70,4 +73,4 @@ jobs:
         if: always()
         run: |
           echo "### Native DB: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
-          grep '^SQLite snapshot OK:' "$RUNNER_TEMP/check.log" >> "$GITHUB_STEP_SUMMARY" || true
+          grep -E '^(SQLite snapshot OK:|- Native )' "$RUNNER_TEMP/check.log" >> "$GITHUB_STEP_SUMMARY" || true
