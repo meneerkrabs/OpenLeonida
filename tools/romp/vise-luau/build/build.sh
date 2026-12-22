@@ -145,24 +145,27 @@ if shop.is_file():
     if image.count(code) != 1 or b"/data/leonida/pandamart/test-state.bin\x00" not in image:
         raise SystemExit("PandaMart: missing built-in script or file-service path")
     print(f"PandaMart: {len(code)} bytecode bytes embedded")
-    # Match the loader's 16 KiB PT_LOAD rounding, not the ELF file size.
-    # Stay below the failed 0x390000 allocation with the current 576 KiB heap.
-    from struct import unpack_from
-    phoff, = unpack_from("<Q", image, 32)
-    stride, count = unpack_from("<HH", image, 54)
-    segments = (unpack_from("<IIQQQQQQ", image, phoff + i * stride) for i in range(count))
-    end = max(p[3] + p[6] for p in segments if p[0] == 1)
-    mapped = (end + 0x3fff) & ~0x3fff
-    print(f"PandaMart: {mapped:#x} mapped, {mapped + 576 * 1024:#x} with heap")
-    if mapped >= 0x300000:
-        raise SystemExit("PandaMart: menu image exceeds offline budget")
+# Match the loader's 16 KiB PT_LOAD rounding, for both build variants.
+# Ceiling from the installed 0505f4c control on 22 Dec: mapped 0x2f8000, 0x388000 with the 576 KiB heap.
+# The 3910fc0 candidate mapped 0x2fc000 (0x38c000 with heap) and failed the control-page allocation.
+from struct import unpack_from
+phoff, = unpack_from("<Q", image, 32)
+stride, count = unpack_from("<HH", image, 54)
+segments = (unpack_from("<IIQQQQQQ", image, phoff + i * stride) for i in range(count))
+end = max(p[3] + p[6] for p in segments if p[0] == 1)
+mapped = (end + 0x3fff) & ~0x3fff
+with_heap = mapped + 576 * 1024
+print(f"Menu budget: {mapped:#x} mapped, {with_heap:#x} with 576 KiB heap")
+if mapped > 0x2f8000 or with_heap > 0x388000:
+    raise SystemExit(f"Menu budget exceeded: mapped {mapped:#x} (limit 0x2f8000), "
+                     f"image + 576 KiB heap {with_heap:#x} (limit 0x388000)")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
 MENU_SHA=899648825753798ae62c5d8c277590f00d26dbddd24b360b6b9e9159c08a88c6
 LOADER_SHA=a9cd2d9c3b93b42fd5a119d57d464c20ec4a9454ee3a027305d58a968b945601
 if [[ ${PANDAMART:-0} == 1 ]]; then
-    MENU_SHA=146e185da5cbbfa408fb147580d48163981470746a17cbb8d36cb7ab0c03b51e
-    LOADER_SHA=20d12278c18e88756475a8fbe2f791cb5cef43e5424f3e0eef478b746216ea0c
+    MENU_SHA=720b3b33444776db985f13539a2be87e64a88b4c81f0ddb8be2bb2dfcabf4eb0
+    LOADER_SHA=36485a12e46d69b9a42441db12f7e9dc3d95dbe96e888657d429450a25380ddc
 fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')

@@ -11,17 +11,34 @@ typedef struct {
     uint16_t first, count;
 } ObjectBrowserCategory;
 
-/* Compact: hashes + 32-bit offsets into one packed name blob (was 56 B/entry, now 12 B). */
+/* The opt-in shop uses block-relative offsets; release keeps its pinned bytes. */
 typedef struct __attribute__((packed)) {
     uint64_t hash;
+#ifdef OL_PANDAMART
+    uint16_t name_off;
+#else
     uint32_t name_off;
+#endif
 } ObjectBrowserModel;
+
+#ifdef OL_PANDAMART
+#define OBJECT_NAME_OFFSET(absolute, relative) (relative)
+#else
+#define OBJECT_NAME_OFFSET(absolute, relative) (absolute)
+#endif
 
 extern const ObjectBrowserCategory kObjectBrowserCategories[];
 extern const ObjectBrowserModel kObjectBrowserModels[];
 extern const char kObjectBrowserModelNames[];
+#ifdef OL_PANDAMART
+extern const uint32_t kObjectBrowserNameBases[];
+#endif
 static inline const char *objectbrowser_model_name(int index) {
+#ifdef OL_PANDAMART
+    return kObjectBrowserModelNames + kObjectBrowserNameBases[(unsigned)index >> 8] + kObjectBrowserModels[index].name_off;
+#else
     return kObjectBrowserModelNames + kObjectBrowserModels[index].name_off;
+#endif
 }
 extern const int kObjectBrowserCategoryCount, kObjectBrowserModelCount;
 

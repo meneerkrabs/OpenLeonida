@@ -2,6 +2,67 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## Offline image budget investigation
+
+The loader prints addresses for `IMAGE` and `heap`, not allocation lengths.
+For the installed control, `0x310000 - 0x18000 = 0x2f8000` mapped bytes.
+For the failed candidate, `0x314000 - 0x18000 = 0x2fc000` mapped bytes.
+With the 576 KiB (`0x90000`) heap, the respective allocation requests are
+`0x388000` and `0x38c000`. The difference is 16 KiB. These observations do
+not prove that image size caused the separate control allocation to fail.
+
+Offline builds of both historical revisions matched their published SHA-256
+pins. Section sizes explain the accumulated growth:
+
+| Section | `0505f4c` | `3910fc0` | Change (bytes) |
+| --- | ---: | ---: | ---: |
+| `.text` | `0xe283a` | `0xe110a` | -5936 |
+| `.data.rel.ro` | `0x8ba0` | `0x95d8` | +2616 |
+| `.rodata` | `0xc2cf4` | `0xc38fc` | +3080 |
+| `.rela.dyn` | `0x2b2c0` | `0x2b410` | +336 |
+| `.data` | `0x13950` | `0xbd84` | -31692 |
+| `.bss` | `0x6abe0` | `0x75f30` | +45904 |
+
+The PT_LOAD end grew from `0x2f5ce0` to `0x2f9430` (+14,160 bytes).
+This crossed one 16 KiB boundary. Browser state moved from the initialized
+31,648-byte `browsers` object to BSS buffers including `garage_names` and
+`outfit_names` (16,384 bytes each), plus `map_names` and `vehicle_names`
+(2,048 bytes each). UI changes and shop catalog changes also accumulated;
+the 16-slot native-call change alone does not explain the growth.
+
+The candidate uses lossless block-relative object name offsets only with
+`OL_PANDAMART`: 13,407 records save two bytes each, with 53 four-byte block
+bases, a net data saving of 26,602 bytes. All hashes and names are retained.
+The resulting PT_LOAD end is `0x2f5430`, mapped `0x2f8000`, total allocation
+`0x388000`. Section alignment makes the mapped saving 16,384 bytes.
+
+Candidate menu SHA-256:
+`720b3b33444776db985f13539a2be87e64a88b4c81f0ddb8be2bb2dfcabf4eb0`.
+Candidate loader SHA-256:
+`36485a12e46d69b9a42441db12f7e9dc3d95dbe96e888657d429450a25380ddc`.
+The release ELF pins remain unchanged. The 932-row blob matches pristine
+main byte for byte; the unchanged release pins also preserve the 930-row
+blob. All 17 generated loader symbol addresses match the candidate ELF,
+and both loader blob checks pass. No separate current-image address-check
+script was found in `tools/romp/vise-luau/scripts`.
+
+**Budget gate:** the build now enforces the measured control-equivalent
+limits: mapped at most `0x2f8000` and mapped + 576 KiB heap at most
+`0x388000`. The installed control and the unchanged standard build
+(`0x2c4000` mapped) both fit; the 16 KiB-reduced candidate sits exactly on
+the control figure. This is an observation from the one installed control,
+not proof of allocator safety.
+
+The allocation sequence in `LeonidaLoader/source/main.c` remains unchanged.
+Moving the control allocation first changes the debug server's allocation
+history; no offline test establishes that this preserves the successful
+control route. A different hint would violate the fixed `CTRL_ADDR` contract
+shared by the loader, menu and host tools. The current request is already
+one 16 KiB page, so requesting less has no demonstrated page saving and
+would no longer reserve the declared control-page extent. No reordered
+allocation, alternate hint or smaller request is included. Console testing
+is still required to establish whether the new pair installs.
+
 ## Post-restart retest: `0505f4c` installed, `6d22234` stopped at `ctrl 0x0`
 
 **The image allocation succeeded on both builds. Only the control installed.**

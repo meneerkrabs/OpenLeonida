@@ -39,12 +39,19 @@ class ObjectDBTest(unittest.TestCase):
 
     def test_emitted_hashes_are_unique_and_in_both_sources(self):
         text = OUT.read_text()
-        matches = re.findall(r'\{UINT64_C\(0x([0-9a-f]{16})\), ([0-9]+)\}', text)
+        matches = re.findall(r'\{UINT64_C\(0x([0-9a-f]{16})\), OBJECT_NAME_OFFSET\(([0-9]+), ([0-9]+)\)\}', text)
         blob_match = re.search(r'const char kObjectBrowserModelNames\[\] =\n((?:    "[^"]*"[;\n])+)', text)
         assert blob_match is not None
         blob_c = ''.join(re.findall(r'"([^"]*)"', blob_match.group(1)))
         names_blob = blob_c.encode('ascii').replace(b'\\0', b'\0')
-        emitted = [(int(h, 16), names_blob[int(off):].split(b'\0', 1)[0].decode('ascii')) for h, off in matches]
+        bases_match = re.search(r'const uint32_t kObjectBrowserNameBases\[\] = \{([^}]+)\}', text)
+        assert bases_match is not None
+        bases = [int(n) for n in re.findall(r'\d+', bases_match.group(1))]
+        self.assertEqual(bases, [int(matches[i][1]) for i in range(0, len(matches), 256)])
+        for i, (_, absolute, relative) in enumerate(matches):
+            self.assertEqual(int(absolute), bases[i // 256] + int(relative))
+            self.assertLess(int(relative), 1 << 16)
+        emitted = [(int(h, 16), names_blob[int(off):].split(b'\0', 1)[0].decode('ascii')) for h, off, _ in matches]
         self.assertEqual(emitted, [(h, n) for h, n, _ in self.kept])
         source = set(struct.iter_unpack('<Q40s', self.blob[3360:]))
         self.assertEqual(len(emitted), len({h for h, _ in emitted}))
@@ -69,9 +76,10 @@ class ObjectBrowserTest(unittest.TestCase):
         tests = Path(__file__).resolve().parent
         with tempfile.TemporaryDirectory() as work:
             exe = Path(work) / 'objectbrowser_test'
-            subprocess.run([
-                'cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-I', str(src),
-                str(src / 'objectbrowser.c'), str(OUT), str(tests / 'fx_host_stub.c'),
-                str(tests / 'objectbrowser_worker.c'), '-o', str(exe),
-            ], check=True)
-            subprocess.run([str(exe)], check=True)
+            for flags in ([], ['-DOL_PANDAMART']):
+                subprocess.run([
+                    'cc', '-std=c17', '-Wall', '-Wextra', '-Werror', *flags, '-I', str(src),
+                    str(src / 'objectbrowser.c'), str(OUT), str(tests / 'fx_host_stub.c'),
+                    str(tests / 'objectbrowser_worker.c'), '-o', str(exe),
+                ], check=True)
+                subprocess.run([str(exe)], check=True)
