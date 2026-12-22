@@ -2,6 +2,7 @@
 import importlib
 import json
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -126,7 +127,7 @@ class DefinitionTest(unittest.TestCase):
                 self.assertEqual(a["op"], "menu_dispatch")
                 self.assertEqual((a["source"], a["action"], a["arg"]), (src, op, arg))
         binary = self.out / "dispatch"
-        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "LeonidaMenu/src",
+        subprocess.run([os.getenv("CC", "cc"), "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "LeonidaMenu/src",
                         self.folder / "test_dispatch.c", "-o", binary], check=True)
         subprocess.run([binary], check=True)
 
@@ -176,7 +177,7 @@ class DefinitionTest(unittest.TestCase):
                 start = text.index(f" {name}[")
                 f.write(text[text.rindex("\n", 0, start):text.index("\n};", start) + 3] + "\n")
         probe = self.out / "owners"
-        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-D__attribute__(x)=",
+        subprocess.run([os.getenv("CC", "cc"), "-std=c11", "-Wall", "-Wextra", "-Werror", "-D__attribute__(x)=",
                         "-I", dest, "-I", src, Path(__file__).with_name("live_owners.c"), tables,
                         src / "stats_menu.c", src / "tables/menu_stats.c", src / "patches_menu.c",
                         src / "tables/menu_patches.c", src / "patches_effects.c",

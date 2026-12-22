@@ -7,6 +7,7 @@ ped config flag 57, wanted request word 0x14ee30) and the NPC register
 0xd39b0, flush square radius 1600 = 40 m from rodata 0xd3950). Handler addresses are the
 runtime values (v0.6 image offset + 0x400000)."""
 import ctypes as C
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -42,7 +43,7 @@ STUB = r"""
 void undetectable(void) { select_row(88, 1, 1); }
 int player_reads;
 
-static FxEntity s_ped = {11, 22};
+static FxEntity s_ped = {{11, 22}};
 
 int calls;
 uint64_t call_handler[128];
@@ -102,7 +103,7 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'stealth.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DSELF_STEALTH_TEST', '-D__attribute__(x)=', *MENU,
                         str(SRC / 'self_stealth.c'), str(stub), '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)

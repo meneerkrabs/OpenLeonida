@@ -5,6 +5,7 @@ v0.6 source pinned here: leonida06-menu.elf, the reader of menu global 0x153648 
 values (v0.6 image offset + 0x400000); data addresses and raw functions carry no bias. Every address the module
 defines is read back from the v0.6 binary in test_every_game_address_matches_the_v06_binary."""
 import ctypes as C
+import os
 import pathlib
 import struct
 import subprocess
@@ -185,7 +186,7 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(STUB)
     lib = pathlib.Path(tmp) / 'storm.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DFUN_STORM_TEST',
                         str(SRC / 'fun_storm.c'), str(stub), '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)

@@ -57,6 +57,14 @@ static Rec g_rec[512];
 static int g_rec_n, g_ok, g_fail;
 static struct { uintptr_t a; uint64_t v; } g_mem[256];
 static int g_mem_n;
+/* Python buffers may live below 0x10000000 on Linux. Only read registered storage. */
+static struct { uintptr_t base; size_t size; } regions[5];
+void st_region(unsigned i, uintptr_t base, size_t size)
+{
+	if (i >= sizeof regions / sizeof regions[0]) return;
+	regions[i].base = base;
+	regions[i].size = size;
+}
 static int g_has_player = 1, g_ray_hit;
 static FxVec3 g_pos = {10.0f, 20.0f, 30.0f};
 static FxVec3 g_cam = {1.0f, 2.0f, 3.0f};
@@ -67,6 +75,7 @@ static float g_ground_z = 5.0f;
 
 void st_reset(void)
 {
+	memset(regions, 0, sizeof regions);
 	g_rec_n = g_ok = g_fail = g_mem_n = 0; g_has_player = 1; g_ray_hit = 0;
 	g_pos = (FxVec3){10.0f, 20.0f, 30.0f}; g_frame = 0; g_wxReq = 0;
 	memset(g_group_of, 0, sizeof g_group_of); g_ground_status = 2; g_ground_z = 5.0f;
@@ -100,8 +109,20 @@ static int known(uintptr_t a, uint64_t* v)
 	for (int i = 0; i < g_mem_n; ++i) if (g_mem[i].a == a) { *v = g_mem[i].v; return 1; }
 	return 0;
 }
-uint32_t fx_read32(uintptr_t a) { uint64_t v; if (known(a, &v)) return (uint32_t)v; return a < 0x10000000u ? 0 : *(uint32_t*)a; }
-uint64_t fx_read64(uintptr_t a) { uint64_t v; if (known(a, &v)) return v; return a < 0x10000000u ? 0 : *(uint64_t*)a; }
+static uint64_t read_value(uintptr_t a, size_t size)
+{
+	uint64_t v = 0;
+	if (known(a, &v)) return v;
+	for (unsigned i = 0; i < sizeof regions / sizeof regions[0]; ++i) {
+		if (regions[i].size >= size && a - regions[i].base <= regions[i].size - size) {
+			memcpy(&v, (const void*)a, size);
+			break;
+		}
+	}
+	return v;
+}
+uint32_t fx_read32(uintptr_t a) { return (uint32_t)read_value(a, sizeof(uint32_t)); }
+uint64_t fx_read64(uintptr_t a) { return read_value(a, sizeof(uint64_t)); }
 void fx_write32(uintptr_t a, uint32_t v) { st_mem(a, v); }
 uintptr_t fx_entity_from_handle(const uint64_t* h)
 {
@@ -157,7 +178,7 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(STUB)
     lib = pathlib.Path(tmp) / 'chaos.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DCHAOS_MORE_TEST', str(SRC / 'chaos_more.c'), str(stub),
                         '-o', str(lib)], capture_output=True, text=True, timeout=90)
     if p.returncode:
@@ -184,6 +205,8 @@ class Chaos(unittest.TestCase):
         lib.st_find.argtypes = [C.c_uint64, C.c_int]
         lib.st_num.argtypes = [C.c_uint64]
         lib.st_mem.argtypes = [C.c_size_t, C.c_uint64]
+        lib.st_region.argtypes = [C.c_uint, C.c_void_p, C.c_size_t]
+        lib.st_region.restype = None
         lib.st_pos.argtypes = [C.c_float] * 3
         lib.st_ray.argtypes = [C.c_int, C.c_float, C.c_float, C.c_float]
         lib.st_ground.argtypes = [C.c_uint32, C.c_float]
@@ -388,6 +411,8 @@ class Chaos(unittest.TestCase):
         self.headroom = (C.c_uint32 * 8)()
         self.headroom[3] = 1000   # +0xc capacity, +0x10 used = 0 -> 0 + 400 < 1000
         L.st_mem(0xdc27100, C.addressof(self.headroom))
+        for i, buf in enumerate((self.pool, self.slots, self.peds, self.arch, self.headroom)):
+            L.st_region(i, buf, C.sizeof(buf))
         for i in range(n):
             o = C.cast(base + i * 0x100, C.POINTER(C.c_uint32))
             o[0x30 // 4] = 3
@@ -465,6 +490,7 @@ class Chaos(unittest.TestCase):
         C.cast(C.addressof(wp) + 0xd0, C.POINTER(C.c_float))[0] = 100.0
         C.cast(C.addressof(wp) + 0xd4, C.POINTER(C.c_float))[0] = 120.0
         C.cast(C.addressof(wp) + 0x14a, C.POINTER(C.c_uint8))[0] = 0
+        self.lib.st_region(0, wp, C.sizeof(wp))
         self.lib.st_mem(0xb392958, C.addressof(wp))
         self.lib.st_ground(2, 5.0)
         i32(self.lib, 'g_funWaypointBlasts').value = 2
@@ -486,6 +512,7 @@ class Chaos(unittest.TestCase):
         wp = (C.c_uint32 * 0x60)()
         C.cast(C.addressof(wp) + 0xd0, C.POINTER(C.c_float))[0] = 100.0
         C.cast(C.addressof(wp) + 0xd4, C.POINTER(C.c_float))[0] = 120.0
+        self.lib.st_region(0, wp, C.sizeof(wp))
         self.lib.st_mem(0xb392958, C.addressof(wp))
         self.lib.st_ground(0, 5.0)
         i32(self.lib, 'g_funWaypointBlasts').value = 1

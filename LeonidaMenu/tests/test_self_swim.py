@@ -5,6 +5,7 @@ v0.6 source pinned here: leonida06-menu.elf FUN_0013e60e, block .text 0x404ac..0
 (v0.6 image offset + 0x400000); the constants 0.5 / 1.0 / 1.5 / step come from the v0.6
 rodata words 0xd3790 / 0xd3650 / 0xd36e4 / 0xd4ab8."""
 import ctypes as C
+import os
 import pathlib
 import struct
 import subprocess
@@ -43,7 +44,7 @@ STUB = r"""
 
 void swim_next(void) { select_row(87, 2, 1); }
 
-static FxEntity s_ped = {11, 22};
+static FxEntity s_ped = {{11, 22}};
 
 int calls;
 uint64_t call_handler[32];
@@ -107,9 +108,9 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(pad_input() + STUB)
     lib = pathlib.Path(tmp) / 'swim.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DSELF_SWIM_TEST', '-D__attribute__(x)=', *MENU,
-                        str(SRC / 'self_swim.c'), str(stub), '-o', str(lib)],
+                        str(SRC / 'self_swim.c'), str(stub), '-lm', '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)
     if p.returncode:
         raise AssertionError(p.stderr)

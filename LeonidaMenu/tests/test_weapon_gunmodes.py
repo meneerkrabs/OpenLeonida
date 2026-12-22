@@ -6,6 +6,7 @@ runtime values (v0.6 dispatcher immediate + 0x400000). The rodata tables and eve
 are re-read from the ELF when it is present, and tools/v06_port.py --verify must report 0 mismatches."""
 import ctypes as C
 import json
+import os
 import pathlib
 import re
 import struct
@@ -66,7 +67,9 @@ void st_reset(void) {
 static uint64_t pk(float a, float b) { uint32_t x, y; memcpy(&x, &a, 4); memcpy(&y, &b, 4); return x | ((uint64_t)y << 32); }
 void fx_native(uintptr_t h, const uint64_t* a, int n, uint64_t out[4]) {
   if (calls < 96) { ch[calls] = h; cs[calls] = n; cx[calls] = out != 0; memset(ca[calls], 0, sizeof ca[calls]);
-    for (int i = 0; i < n && i < 12; ++i) ca[calls][i] = a[i]; ++calls; }
+    for (int i = 0; i < n && i < 12; ++i) ca[calls][i] = a[i];
+    ++calls;
+  }
   if (h == 0x717d7e0u) *(uint32_t*)(uintptr_t)a[2] = held_hash;
   if (!out) return;
   out[0] = out[1] = out[2] = out[3] = 0;
@@ -102,7 +105,9 @@ int fx_valid(FxEntity e) { return (e.slot[0] | e.slot[1]) != 0; }
 int fx_player(FxEntity* o) { o->slot[0] = no_ped ? 0 : 0x11; o->slot[1] = 0; return !no_ped; }
 int fx_coords(FxEntity e, FxVec3* o) { (void)e; (void)o; return 1; }
 uint32_t fx_read32(uintptr_t a) { if (a == 0xdc26980u) return *(uint32_t*)&fwd[0]; if (a == 0xdc26984u) return *(uint32_t*)&fwd[1];
-  if (a == 0xdc26988u) return *(uint32_t*)&fwd[2]; return 0; }
+  if (a == 0xdc26988u) return *(uint32_t*)&fwd[2];
+  return 0;
+}
 uint64_t fx_read64(uintptr_t a) { (void)a; return 0; }
 """
 
@@ -161,9 +166,9 @@ class GunModes(unittest.TestCase):
         tmp = pathlib.Path(t.name)
         (tmp / 'stub.c').write_text(STUB)
         lib = tmp / 'gm.so'
-        p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
+        p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
                             str(SRC / 'weapon_gunmodes.c'), str(SRC / 'tables/weapon_list.c'), str(tmp / 'stub.c'),
-                            '-o', str(lib)], capture_output=True, text=True, timeout=120)
+                            '-lm', '-o', str(lib)], capture_output=True, text=True, timeout=120)
         if p.returncode:
             raise AssertionError(p.stderr)
         L = cls.L = C.CDLL(str(lib))

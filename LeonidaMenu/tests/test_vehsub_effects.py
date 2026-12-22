@@ -5,6 +5,7 @@ The harness (test_vehsub_effects.c) switches every implemented row on and off an
 calls with the ones v0.6 makes at its call sites: handler, slot count and slot values (FUN_0019c7ce for the "Car"
 toggles, .text 0x4213b for the speed limiter, .text 0x1555c for Finish, .text 0x4545f for Clone last car).
 """
+import os
 import subprocess
 import tempfile
 import unittest
@@ -13,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
 TABLES = SRC / 'tables'
-CC = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I', str(SRC)]
+CC = [os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I', str(SRC)]
 
 
 class VehsubEffects(unittest.TestCase):
@@ -22,7 +23,7 @@ class VehsubEffects(unittest.TestCase):
             exe = Path(tmp) / 'vehsub-effects'
             build = subprocess.run(CC + [
                 str(HERE / 'test_vehsub_effects.c'), str(SRC / 'vehsub_effects.c'), str(SRC / 'vehsub_menu.c'),
-                str(TABLES / 'menu_vehsub.c'), str(HERE / 'fx_host_stub.c'), '-o', str(exe),
+                str(TABLES / 'menu_vehsub.c'), str(HERE / 'fx_host_stub.c'), '-lm', '-o', str(exe),
             ], capture_output=True, text=True, timeout=60)
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([exe], capture_output=True, text=True, timeout=20)

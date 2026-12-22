@@ -313,7 +313,7 @@ class Harness(unittest.TestCase):
         (root / 'harness.c').write_text(HARNESS)
         cls.exe = root / 'consumables'
         # Mach-O has no ".table.*" sections; the harness strips attributes and links only the two page files.
-        subprocess.run(['cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
+        subprocess.run([os.getenv('CC', 'cc'), '-std=c17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
                         '-D__attribute__(x)=', str(root / 'harness.c'), str(SRC / 'consumables_menu.c'),
                         str(TABLES / 'menu_consumables.c'), '-o', str(cls.exe)],
                        check=True, timeout=60)

@@ -5,6 +5,7 @@ tools/v06_port.py --verify applies; plain functions are absolute and not shifted
 """
 from pathlib import Path
 import hashlib
+import os
 import re
 import subprocess
 import tempfile
@@ -89,7 +90,7 @@ class SpoonerMore(unittest.TestCase):
     def test_host_worker(self):
         with tempfile.TemporaryDirectory() as temp:
             exe = Path(temp) / 'spooner_more'
-            subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(ROOT / 'src'),
+            subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(ROOT / 'src'),
                             'tests/spooner_more_worker.c', 'tests/fx_host_stub.c', 'tests/fx_write_stub.c',
                             'src/spooner_more.c', '-lm', '-o', str(exe)], cwd=ROOT, check=True, timeout=60)
             r = subprocess.run([exe], capture_output=True, text=True, timeout=15)

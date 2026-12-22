@@ -1,7 +1,7 @@
 """Bodyguard > Spawn and attackers (v0.6 p181): addresses, slots, lanes and constants of the group-8 rows pinned
 against src/bodyguard_attack2.c (host driver tests/test_bodyguard_attack2.c on tests/fx_host_stub.c) and, when the
 v0.6 menu-ELF is present, against its bytes. Inert rows (Vehicle attackers, Clone of me as) are pinned as inert."""
-import pathlib, re, struct, subprocess, tempfile, unittest
+import os, pathlib, re, struct, subprocess, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parent / 'src'
@@ -9,7 +9,7 @@ REPO = HERE.parent.parent
 ELF = pathlib.Path.home() / '.hermes/cache/scratch/leonida06-menu.elf'
 BIAS = 0x400000
 SEGS = [(0x0, 4096, 773351), (0xbccf0, 777456, 371512), (0x118000, 1150976, 8988)]
-CC = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I' + str(SRC)]
+CC = [os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-I' + str(SRC)]
 CLANG = pathlib.Path('/opt/homebrew/opt/llvm@23/bin/clang')
 F = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
 

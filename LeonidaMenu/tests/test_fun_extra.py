@@ -1,5 +1,6 @@
 """Exact Fun batch native traces, using the existing recorder (no game binary)."""
 import ctypes as C
+import os
 import pathlib
 import struct
 import subprocess
@@ -51,9 +52,9 @@ class FunExtra(unittest.TestCase):
         lib = pathlib.Path(tmp.name) / 'fun_extra.so'
         spawn_stub = pathlib.Path(tmp.name) / 'spawn_moving_stub.c'
         spawn_stub.write_text(SPAWN_STUB)
-        subprocess.run(['cc', '-shared', '-fPIC', '-std=gnu17', '-Wall', '-Wextra', '-Werror',
+        subprocess.run([os.getenv('CC', 'cc'), '-shared', '-fPIC', '-std=gnu17', '-Wall', '-Wextra', '-Werror',
                         '-I', str(SRC), str(SRC / 'fun_extra.c'), str(SRC / 'fun_menu.c'),
-                        str(HERE / 'fx_host_stub.c'), str(spawn_stub), '-o', str(lib)],
+                        str(HERE / 'fx_host_stub.c'), str(spawn_stub), '-lm', '-o', str(lib)],
                        check=True, capture_output=True, text=True, timeout=60)
         cls.lib = C.CDLL(str(lib))
         cls.lib.fun_extra_action.argtypes = [C.c_int32, C.c_uint8, C.c_int32]

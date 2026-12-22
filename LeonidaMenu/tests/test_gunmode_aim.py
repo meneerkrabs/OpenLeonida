@@ -8,6 +8,7 @@ call is recorded with its slots."""
 import ctypes as C
 import json
 import math
+import os
 import pathlib
 import re
 import struct
@@ -313,9 +314,9 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(STUB)
     lib = pathlib.Path(tmp) / 'aim.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared',
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared',
                         '-fPIC', '-DGUNMODE_AIM_TEST', '-DGUNMODE_PTFX_TEST', str(SRC / 'gunmode_aim.c'),
-                        str(SRC / 'gunmode_ptfx.c'), str(stub), '-o', str(lib)], capture_output=True, text=True,
+                        str(SRC / 'gunmode_ptfx.c'), str(stub), '-lm', '-o', str(lib)], capture_output=True, text=True,
                        timeout=60)
     if p.returncode:
         raise AssertionError(p.stderr)

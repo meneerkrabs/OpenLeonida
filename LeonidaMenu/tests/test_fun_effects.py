@@ -24,7 +24,7 @@ class FunEffectsTests(unittest.TestCase):
             ], cwd=MENU, check=True)
             subprocess.run(cc + flags + [
                 "tests/test_fun_effects.c", "src/fun_effects.c", "src/fun_menu.c",
-                str(stub), "-o", str(exe),
+                str(stub), "-lm", "-o", str(exe),
             ], cwd=MENU, check=True)
             result = subprocess.run([exe], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

@@ -6,6 +6,7 @@ Handler addresses are the runtime values (v0.6 image offset + 0x400000); pointer
 bias. Every address the module defines is read back from the v0.6 binary in the last two tests."""
 import ctypes as C
 import math
+import os
 import pathlib
 import struct
 import subprocess
@@ -102,7 +103,7 @@ static int g_in_veh[N], g_flagged[N];
 static _Alignas(8) uint64_t g_statobj[0x118 / 8], g_statblock[0x160 / 8];
 static _Alignas(8) uint64_t g_flagobj[0x38 / 8], g_flagblock[0x600 / 8];
 static uint8_t g_slots6[6], g_row;
-static uint32_t g_entry_bits[64];
+static struct { uint8_t pad[0x5ac]; uint32_t bits; } g_entries[64];
 
 typedef struct { uint64_t kind, handler, args[12]; int slots; } Rec;
 static Rec g_rec[1024];
@@ -121,13 +122,13 @@ void stub_reset(void)
 	for (int i = 0; i < 16; ++i) *(float*)((uint8_t*)g_statblock + 0xe4 + 12 * i) = 1.0f;
 	*(float*)((uint8_t*)g_statblock + 0xe4 + 12 * 7) = 0.5f;   /* stat 7 */
 	*(float*)((uint8_t*)g_statblock + 0xe4 + 12 * 8) = 1.25f;  /* stat 8 */
-	memset(g_slots6, 0x1e, 6); g_slots6[2] = 9; g_row = 3; g_entry_bits[9] = 0x6;   /* bit 1 set */
+	memset(g_slots6, 0x1e, 6); g_slots6[2] = 9; g_row = 3; g_entries[9].bits = 0x6;   /* bit 1 set */
 	g_rec_n = 0; g_has_player = 1; g_ppool_on = g_vpool_on = g_stat_on = 1;
 	g_second.slot[0] = g_second.slot[1] = 0; g_player_veh.slot[0] = g_player_veh.slot[1] = 0;
 	g_pos.x = 10.0f; g_pos.y = 20.0f; g_pos.z = 30.0f;
 	g_statobj[0x110 / 8] = (uintptr_t)g_statblock;
 	g_flagobj[0x30 / 8] = (uintptr_t)g_flagblock;
-	for (int s = 0; s < 64; ++s) g_flagblock[(0xa0 + 8 * s) / 8] = (uintptr_t)&g_entry_bits[s];
+	for (int s = 0; s < 64; ++s) g_flagblock[(0xa0 + 8 * s) / 8] = (uintptr_t)&g_entries[s];
 	memcpy((uint8_t*)g_flagblock + 0x18 + 6 * g_row, g_slots6, 6);
 	g_ppool.entries = (uintptr_t)g_peds; g_ppool.stride = sizeof(Obj); g_ppool.count = 600; g_ppool.flags = (uintptr_t)g_pslots;
 	g_vpool.entries = (uintptr_t)g_vehs; g_vpool.stride = sizeof(Obj); g_vpool.count = 700; g_vpool.flags = (uintptr_t)g_vslots;
@@ -154,7 +155,7 @@ uint32_t fx_read32(uintptr_t a) { uint64_t v; return special(a, &v) ? (uint32_t)
 uint64_t fx_read64(uintptr_t a) { uint64_t v; return special(a, &v) ? v : *(uint64_t*)a; }
 void fx_write16(uintptr_t a, uint16_t v) { (void)a; (void)v; }
 void fx_write32(uintptr_t a, uint32_t v) { (void)a; (void)v; }
-void stub_flag(int bit) { g_entry_bits[9] = bit ? 2u : 0u; }
+void stub_flag(int bit) { g_entries[9].bits = bit ? 2u : 0u; }
 void stub_slot_row(int empty) { memset(g_slots6, empty ? 0x1e : 3, 6); memcpy((uint8_t*)g_flagblock + 0x18 + 6 * g_row, g_slots6, 6); }
 
 /* a ped in pool slot `slot` (the player's own object when slot == 16), `d` metres from the player */
@@ -279,9 +280,9 @@ def build(tmp):
     stub = pathlib.Path(tmp) / 'stub.c'
     stub.write_text(STUB)
     lib = pathlib.Path(tmp) / 'pinball.so'
-    p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
+    p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC),
                         '-shared', '-fPIC', '-DFUN_PINBALL_TEST',
-                        str(SRC / 'fun_pinball.c'), str(stub), '-o', str(lib)],
+                        str(SRC / 'fun_pinball.c'), str(stub), '-lm', '-o', str(lib)],
                        capture_output=True, text=True, timeout=60)
     if p.returncode:
         raise AssertionError(p.stderr)

@@ -66,7 +66,7 @@ class Effects(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.exe = Path(cls.tmp.name) / 'consumables_effects'
-        subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
+        subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
                         '-Dfx_native=fx_native_stub', '-c', str(HERE / 'fx_host_stub.c'),
                         '-o', str(Path(cls.tmp.name) / 'fx_host_stub.o')], check=True, timeout=60)
         # Exercise the actual action-61 switch arm without pulling in unrelated page owners.
@@ -75,7 +75,7 @@ class Effects(unittest.TestCase):
         if not arm:
             raise AssertionError('missing action-61 pad route')
         (Path(cls.tmp.name) / 'consumables_pad.inc').write_text(arm[0])
-        subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
+        subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
                         '-D__attribute__(x)=', '-I', cls.tmp.name, str(SRC / 'tables/menu_consumables.c'),
                         str(HERE / 'test_consumables_effects.c'), str(Path(cls.tmp.name) / 'fx_host_stub.o'),
                         str(SRC / 'consumables_effects.c'), str(SRC / 'consumables_menu.c'),

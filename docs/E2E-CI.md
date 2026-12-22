@@ -19,6 +19,22 @@ gh run list --workflow e2e.yml --branch main --json databaseId,headSha,status,co
 gh run view RUN_ID --log
 ```
 
+## Repository pytest suite
+
+Run the separate host tests from the repository root with Python, pytest,
+Clang (also used for the v0.6 AST dump) and a C compiler. Install `rustc`
+with C string literal support (tested with 1.85.1) for the two Rust probes.
+Without `rustc` only those probes skip; the C dispatch checks still run.
+
+```sh
+python3 -m pytest -q tests           # system cc (GCC on Ubuntu 24.04)
+CC=clang python3 -m pytest -q tests
+```
+
+In new host probes, honor `CC`, put `-lm` after sources or objects that use
+math builtins, and call state-changing functions before printing their results.
+C does not specify the evaluation order of `printf` arguments.
+
 ## What the boundary covers
 
 [The Python driver](../tests/e2e/menu_e2e.py) builds a host executable once

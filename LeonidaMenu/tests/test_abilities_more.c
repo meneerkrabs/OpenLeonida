@@ -83,7 +83,9 @@ int main(void)
 		live[1] = live[2] = 1;
 		w32(OBJ(1) + 0x30, 2); w64(OBJ(1) + 0x38, 0x20000040ull); w32(OBJ(1) + 0x9c, 5);
 		w32(OBJ(2) + 0x30, 3); w64(OBJ(2) + 0x38, 0x20000040ull);
-		printf("vv|%d|%d|%d|%d\n", am_vehicle_valid(OBJ(1)), am_vehicle_valid(OBJ(2)), am_vehicle_valid(0), (layout_ret = 0, am_vehicle_valid(OBJ(1))));
+		printf("vv|%d|%d|%d", am_vehicle_valid(OBJ(1)), am_vehicle_valid(OBJ(2)), am_vehicle_valid(0));
+		layout_ret = 0;
+		printf("|%d\n", am_vehicle_valid(OBJ(1)));
 		layout_ret = 1;
 		w64(OBJ(1) + 0x38, 0x20000041ull);
 		printf("vv_unaligned|%d\n", am_vehicle_valid(OBJ(1)));
@@ -150,7 +152,8 @@ int main(void)
 		w64(HEAP + 0x1100, HEAP + 0x1200);
 		w32(HEAP + 0x1200, 0x11); w64(HEAP + 0x1200 + 0x10, HEAP + 0x1220); w32(HEAP + 0x1220, 0x44e21c90u); w64(HEAP + 0x1220 + 0x10, 0);
 		uint32_t b[4] = {0};
-		printf("collect|%d|%x\n", am_registry_collect(HEAP + 0x1000, b, 4), b[0]);
+		int count = am_registry_collect(HEAP + 0x1000, b, 4);
+		printf("collect|%d|%x\n", count, b[0]);
 		printf("has|%d|%d\n", am_registry_has(HEAP + 0x1000, 0x44e21c90u), am_registry_has(HEAP + 0x1000, 0x99));
 	}
 

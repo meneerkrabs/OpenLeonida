@@ -8,6 +8,7 @@ arguments and the numeric results, plus the handler/constant defines in the sour
 recoil/sway write half is the documented fx.h write blockage: the tests pin the decision
 matrix and the dropped-write counts instead of memory effects.
 """
+import os
 import pathlib
 import re
 import struct
@@ -560,8 +561,8 @@ class Aimbot2(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         exe = pathlib.Path(cls.tmp.name) / "weapon-aimbot2"
         subprocess.run(
-            ["cc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
-             "-DWEAPON_AIMBOT2_TEST", "-x", "c", "-", str(MODULE), "-o", str(exe)],
+            [os.getenv("CC", "cc"), "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(SRC),
+             "-DWEAPON_AIMBOT2_TEST", "-x", "c", "-", str(MODULE), "-lm", "-o", str(exe)],
             input=STUB, text=True, check=True, timeout=60)
         out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=20)
         cls.out = out.stdout

@@ -2,6 +2,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
@@ -220,7 +221,7 @@ class PortgenTest(unittest.TestCase):
 
     def dispatch(self):
         binary = self.root / "dispatch"
-        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "LeonidaMenu/src",
+        subprocess.run([os.getenv("CC", "cc"), "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "LeonidaMenu/src",
                         self.folder / "test_dispatch.c", "-o", binary], check=True)
         subprocess.run([binary], check=True)
         items = load(self.folder / "todo.json")["items"]
@@ -249,9 +250,14 @@ class PortgenTest(unittest.TestCase):
         self.assertEqual(pickup["mode"], "new_action_type")
         self.assertIn("MenuItem", pickup["signature"])
         self.assertEqual(len(actions), 63)
+
+    @unittest.skipUnless(shutil.which("rustc"), "rustc not installed")
+    def test_rust_release_dispatches(self):
+        self.cli("--previous", "v0.6", "--emit", "rust")
+        items = load(self.folder / "todo.json")["items"]
         probe = subprocess.run([sys.executable, self.folder / "rust/test_rows.py"],
                                check=True, text=True, capture_output=True)
-        routed = sum(1 for a in actions.values() if a["mode"] == "auto")
+        routed = sum(1 for item in items if item["action"]["mode"] == "auto")
         self.assertIn(f"{routed} dispatches", probe.stdout)
 
     def test_routing_is_not_based_on_similar_words(self):

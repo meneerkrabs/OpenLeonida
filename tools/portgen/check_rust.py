@@ -1,6 +1,7 @@
 """Compile the emitted no_std crate, then compare actual host output with the reference."""
 import json
 from pathlib import Path
+import os
 import struct
 import subprocess
 import tempfile
@@ -57,7 +58,7 @@ def main():
         lib = Path(work) / "libmenu_rows.rlib"
         probe = Path(work) / "probe"
         obj = Path(work) / "dispatch.o"
-        subprocess.run(["cc", "-std=c11", "-I", "LeonidaMenu/src", "-DPORTGEN_LINKED", "-c",
+        subprocess.run([os.getenv("CC", "cc"), "-std=c11", "-I", "LeonidaMenu/src", "-DPORTGEN_LINKED", "-c",
                         HERE.parent / "test_dispatch.c", "-o", obj], check=True)
         subprocess.run([*rustc, "--crate-type=rlib", HERE / "menu_rows.rs", "-o", lib], check=True)
         subprocess.run([*rustc, "--extern", f"menu_rows={lib}", "-C", f"link-arg={obj}", "-", "-o", probe],

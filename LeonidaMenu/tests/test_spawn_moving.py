@@ -3,6 +3,7 @@
 Draait met python3 (geen pytest nodig). De stubs loggen elke fx_native en elke Spooner-aanroep,
 zodat de test de slots en de volgorde kan controleren zonder de console.
 """
+import os
 import pathlib
 import struct
 import subprocess
@@ -34,7 +35,7 @@ static int g_state;
 
 uint64_t fx_xy(float a, float b) { uint64_t w; float v[2] = {a, b}; memcpy(&w, v, 8); return w; }
 uint64_t fx_float(float a) { uint64_t w = 0; memcpy(&w, &a, 4); return w; }
-void fx_native(uintptr_t h, const uint64_t* a, int n, uint64_t* out)
+void fx_native(uintptr_t h, const uint64_t* a, int n, uint64_t out[4])
 {
     (void)out;
     g_calls++; g_last_handler = h; g_last_n = n;
@@ -111,7 +112,7 @@ class SpawnMovingTest(unittest.TestCase):
         (tmp / 'stub.c').write_text(STUB)
         exe = tmp / 'probe'
         cc = subprocess.run(
-            ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
+            [os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', str(SRC),
              str(SRC / 'spawn_moving.c'), str(tmp / 'stub.c'), '-o', str(exe)],
             capture_output=True, text=True)
         assert cc.returncode == 0, cc.stderr

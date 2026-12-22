@@ -13,8 +13,11 @@ int calls; uint64_t ch[16]; uint64_t ca[16][8]; int cs[16]; uint64_t ret0, ret1;
 int pcalls; uint64_t pfn[8]; uint64_t pa[8][4];
 void fx_native(uintptr_t h, const uint64_t* a, int n, uint64_t out[4]) {
   if (calls < 16) { ch[calls] = h; cs[calls] = n; memset(ca[calls],0,sizeof ca[calls]);
-    for (int i=0;i<n&&i<8;++i) ca[calls][i]=a[i]; ++calls; }
-  if (!out) return; out[0]=ret0; out[1]=ret1; out[2]=out[3]=0; }
+    for (int i=0;i<n&&i<8;++i) ca[calls][i]=a[i];
+    ++calls;
+  }
+  if (!out) return;
+  out[0]=ret0; out[1]=ret1; out[2]=out[3]=0; }
 uint64_t fx_float(float v){uint32_t u;memcpy(&u,&v,4);return u;}
 uint64_t fx_xy(float x,float y){return fx_float(x)|(fx_float(y)<<32);}
 FxPair fx_call_pair(uintptr_t fn,const uint64_t*a,int n){(void)n;pfn[pcalls]=fn;pa[pcalls][0]=a[0];pa[pcalls][1]=a[1];pcalls++;FxPair r={0x1234,0xffff00000007ull};return r;}
@@ -38,9 +41,9 @@ class FunGuns2(unittest.TestCase):
         d = pathlib.Path(t.name)
         (d / 'stub.c').write_text(STUB)
         lib = d / 'fg2.so'
-        p = subprocess.run(['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
+        p = subprocess.run([os.getenv('CC', 'cc'), '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I' + str(SRC), '-shared', '-fPIC',
                             str(SRC / 'weapon_funguns2.c'), str(SRC / 'weapon_funguns.c'), str(d / 'stub.c'),
-                            '-o', str(lib)], capture_output=True, text=True, timeout=60)
+                            '-lm', '-o', str(lib)], capture_output=True, text=True, timeout=60)
         if p.returncode:
             raise AssertionError(p.stderr)
         cls.L = L = C.CDLL(str(lib))
