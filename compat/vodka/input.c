@@ -1,4 +1,4 @@
-/* Inert phone and pad snapshots. No renderer, system events or VISE slots. */
+/* Shared phone and pad snapshots. No renderer or system events. */
 #include "host.h"
 #include "internal.h"
 #include <limits.h>
@@ -35,6 +35,7 @@ static struct {
 
 void vw_input_reset(void)
 {
+    vw_phone_reset();
     memset(&input, 0, sizeof input);
 }
 
@@ -47,7 +48,7 @@ static Tile *find_tile(uint32_t id)
 
 BOOL phoneAppAdd(uint32_t id, uint64_t icon)
 {
-    if (!vw_in_script() || !id) return FALSE;
+    if (!vw_in_script() || !id || vw_gameui_app(id) || vw_stock_slot(id) >= 0) return FALSE;
     Tile *tile = find_tile(id);
     if (!tile) tile = find_tile(0);
     if (!tile) return FALSE;
@@ -61,7 +62,10 @@ BOOL phoneAppRemove(uint32_t id)
     Tile *tile = vw_participant() && id ? find_tile(id) : NULL;
     if (!tile) return FALSE;
     *tile = (Tile){0};
-    if (id == input.focus) input.focus = 0;
+    if (id == input.focus) {
+        input.focus = 0;
+        vw_gameui_home(input.open, 0, -1);
+    }
     return TRUE;
 }
 
@@ -73,7 +77,7 @@ int phoneAppShown(uint32_t id)
 
 uint32_t phoneFocusedApp(void)
 {
-    return vw_participant() ? input.focus : 0;
+    return vw_participant() ? vw_gameui_focus() : 0;
 }
 
 BOOL getPadState(VhPad *out)
@@ -91,7 +95,8 @@ int getPadKind(void)
 
 bool vw_tile_icon(uint32_t id, uint64_t *icon)
 {
-    if (!vw_idle_driver() || !input.open || !icon || phoneAppShown(id) < 1) return false;
+    if (!vw_idle_driver() || !input.open || !icon) return false;
+    if (phoneAppShown(id) < 1) return vw_gameui_icon(id, icon);
     *icon = find_tile(id)->visible_icon;
     return true;
 }
@@ -105,11 +110,14 @@ bool vw_set_input(bool open, uint32_t focus, const VhPad *pad, int kind)
             Tile *tile = &input.tiles[i];
             if (!tile->id) continue;
             if (tile->shown < INT_MAX) ++tile->shown;
-            tile->visible_icon = tile->icon;
+            tile->visible_icon = vw_ui_picture(tile->icon);
         }
     }
+    vw_phone_open(open);
     input.open = open;
     input.focus = open && phoneAppShown(focus) > 0 ? focus : 0;
+    int slot = input.focus ? (int)(find_tile(focus) - input.tiles) : vw_stock_slot(focus);
+    vw_gameui_home(open, focus, open ? slot : -1);
     input.connected = pad != NULL;
     if (pad) {
         input.pad = *pad;
@@ -157,6 +165,15 @@ static void key_call(void *arg)
 
 static bool notify(const Handler *snapshot, Key k)
 {
+    if (k.vk == (DWORD)getHookKey(VH_KEY_RELOAD) || k.vk == (DWORD)getHookKey(VH_KEY_CONSOLE)) {
+        vw_capture_key(k.vk, true);
+        if (!k.was && !k.up) {
+            if (k.vk == (DWORD)getHookKey(VH_KEY_RELOAD)) requestPluginReload();
+            else vw_console_toggle();
+        }
+        return true;
+    }
+    vw_capture_key(k.vk, k.up != 0);
     bool ran = false;
     for (unsigned i = 0; i < HANDLERS; ++i) {
         if (!snapshot[i].id || snapshot[i].id != input.handlers[i].id) continue;
@@ -230,6 +247,12 @@ int inputOwnerTop(char *name, int cap)
 BOOL inputOwnerIsTop(int id)
 {
     return id > 0 && id == inputOwnerTop(NULL, 0);
+}
+
+void vw_input_commit(void)
+{
+    vw_capture_commit(input.connected ? &input.pad : NULL,
+                      input.depth ? input.owners[input.depth - 1].mask : 0);
 }
 
 uint32_t vw_owner_block(void)

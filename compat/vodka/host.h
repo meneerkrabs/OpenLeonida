@@ -39,7 +39,9 @@ bool vw_bind_vise(const struct vise_host_api_v1 *api, const VwClock *clock);
 /* Inject a host snapshot between slices. A closed -> open edge rebuilds tiles. */
 bool vw_set_input(bool open, uint32_t focus, const VhPad *pad, int kind);
 bool vw_tile_icon(uint32_t id, uint64_t *icon);
-/* Queue a key transition; the top owner's mask is observable, not enforced. */
+bool vw_phone_launch(uint32_t id);
+bool vw_picture_pixel(uint64_t key, uint32_t x, uint32_t y, uint8_t out[4]);
+/* Queue a transition. The top mask affects only the offline game view. */
 bool vw_key(DWORD key, WORD repeats, BYTE scan, BOOL extended, BOOL alt, BOOL was, BOOL up);
 uint32_t vw_owner_block(void);
 /* Owner-only UI fixture: section zero is pause, positive is a settings tab. */
@@ -47,4 +49,53 @@ bool vw_open_rows(int section);
 bool vw_pick_row(int id);
 /* Resolve an inert data token for the test driver. Never a code address. */
 void *vw_hook_token(void *target);
+/* Driver copies snapshots. Threads newest first; messages oldest first.
+ * sim_mask bit i selects sims[i]. The host derives totals and newest IDs. */
+typedef struct { uint32_t id, flags; } VwStockTile;
+typedef struct {
+    unsigned sim_count, contact_count, thread_count, message_count;
+    VhPhoneSim sims[8];
+    VhPhoneContact contacts[64];
+    struct { uint32_t id, sim_mask; } threads[64];
+    struct { uint32_t thread, key; int flags; } messages[256];
+} VwPhoneBook;
+bool vw_phone_book(const VwPhoneBook *book);
+bool vw_stock_home(const VwStockTile *tiles, unsigned count);
+/* Headless UI readback and input. Timing uses accepted ticks only. */
+enum { VW_HINT = 7, VW_SUBTITLE = 12, VW_PROMPT = 13 };
+typedef struct {
+    int kind;
+    uint32_t action;
+    char title[256], text[512];
+} VwHudItem;
+bool vw_hud_item(int id, VwHudItem *out);
+bool vw_hint_status(int id, int status);
+bool vw_prompt_press(uint32_t action);
+bool vw_stock_objective(const char *text);
+bool vw_stock_label(uint32_t label, const char *text);
+typedef struct { char heading[128], body[4096], buttons[256]; } VwAlert;
+bool vw_alert_read(int id, VwAlert *out);
+bool vw_alert_press(int id, int button);
+/* Map source and readback. A null position retires an entity. Texture
+ * values name inert driver assets, not image addresses or game keys. */
+typedef struct {
+    Vector3 pos;
+    Entity follow;
+    uint32_t label, colour;
+    VhMarkerInfo info;
+} VwMarker;
+bool vw_entity_position(Entity entity, const Vector3 *pos);
+bool vw_read_marker(int id, VwMarker *out);
+bool vw_texture(const char *dictionary, const char *texture, uint64_t value);
+uint64_t vw_sprite_value(uint32_t sprite);
+/* Last committed game-side view. SDK reads always see raw input. */
+typedef struct {
+    bool down[256], console;
+    VhPad pad;
+    VhMouse mouse;
+} VwGameInput;
+bool vw_game_input(VwGameInput *out);
+bool vw_set_mouse(const VhMouse *mouse);
+enum { VW_SHIFT = 1, VW_CTRL = 2, VW_ALT = 4 };
+bool vw_layout(unsigned vk, unsigned modifiers, const char *text);
 #endif

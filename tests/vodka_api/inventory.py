@@ -32,6 +32,25 @@ def bindings(root):
     assert found.keys() == EXPECTED.keys(), found
     text = source.read_text(encoding="utf-8")
     assert set(lookup.findall(text)) == set(found) | {"vise_compat_vicehook_init"}
+    phone = (root / "apps/larp/src/visephone.rs").read_text(encoding="utf-8")
+    assert set(lookup.findall(phone)) == {"vise_core_get_status", "vise_core_get_gameui_api"}
+    offsets = {name: int(n) for name, n in re.findall(
+        r"offset_of!\(GameUi, (\w+)\), (\d+)", phone)}
+    # Join the v7 consumer's own layout assertions to the compiled C probe.
+    fields = {"add": "phone_app_add", "remove": "phone_app_remove",
+              "is_open": "phone_is_open", "poll": "phone_app_poll",
+              "mission_flag_get_through_messages": "unused4",
+              "after_rgba_through_text_clear": "unused5"}
+    fake = (ROOT / "tests/vodka_api/fake_shop.c").read_text(encoding="utf-8")
+    slots = {name: int(n) for name, n in re.findall(r"SLOT\((\w+), (\d+)\);", fake)}
+    assert len(slots) == 12 and slots == {fields.get(k, k): v for k, v in offsets.items()}
+    assert "size_of::<GameUi>(), 648" in phone and "size_of::<CoreStatus>(), 40" in phone
+    lifecycle = (root / "apps/larp/src/visephone_lifecycle.rs").read_text(encoding="utf-8")
+    state_offsets = re.findall(r"offset_of!\(State, (\w+)\), (\d+)", lifecycle)
+    assert len(set(state_offsets)) == 3 and "size_of::<State>(), 128" in lifecycle
+    for name, offset in state_offsets:
+        assert f"offsetof(vise_gameui_phone_state_v1, {name}) == {offset}" in fake, name
+    print("Optional VISE: both getters; v7 context, 9 slot offsets, 392/600/648 byte prefixes and 128-byte state")
     for name, expression in EXPECTED.items():
         assert text.count(expression) == 1, name
         line = text.count("\n", 0, text.index(expression)) + 1

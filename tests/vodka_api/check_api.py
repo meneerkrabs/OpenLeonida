@@ -30,7 +30,7 @@ for _, decl, first, flags, purpose, mapping, ref in rows:
     for flag in counts:
         counts[flag] += flag in flags.split() or flag in mapping.split()
 assert len(seen) == 306, len(seen)
-assert counts == dict(AC=28, VISE=196, PE=265, Loopback=52, Design=12, Missing=242), counts
+assert counts == dict(AC=28, VISE=196, PE=265, Loopback=111, Design=2, Missing=193), counts
 
 # The integration ledger must partition the matrix, including unchanged gaps.
 ledger = doc.split("### SDK gap ledger", 1)[1].split("### ", 1)[0]
@@ -48,5 +48,20 @@ for line in ledger.splitlines():
     assert after == "/".join(map(str, current)), (key, after, current)
     assert len(prior) == 3 and sum(prior) == sum(current), key
     old = [a + b for a, b in zip(old, prior)]
-assert old == [22, 34, 250] and tracked == {name for name, _ in adapters}, tracked
+assert old == [52, 12, 242] and tracked == {name for name, _ in adapters}, tracked
+before = "/".join(map(str, old))
+after = "/".join(str(counts[k]) for k in ("Loopback", "Design", "Missing"))
+assert f"**{before} → {after}**" in ledger
+
+# PandaMart's optional Game UI surface is not part of the 306. Keep the
+# documented offsets synchronized with the compiled consumer assertions.
+phone = doc.split("### Optional VISE Game UI used by PandaMart", 1)[1].split("## Vicewave", 1)[0]
+slots = re.findall(r"^\| (\d+) \w+ \| `status (\w+)\(", phone, re.M)
+assert len(slots) == len(set(slots)) == 9
+for offset, field in slots:
+    assert f"SLOT({field}, {offset});" in fake
+    assert f".{field} = " in shim and f".{field}(" in fake, field
+for getter in ("vise_core_get_status", "vise_core_get_gameui_api"):
+    assert f"int {getter}(" in phone and f"int {getter}(" in shim and f"{getter}(" in fake
 print(f"OK: {len(seen)} ViceHook declarations; {counts}")
+print(f"OK: {before} -> {after}; separate VISE getters: 2, slots: {len(slots)}")
