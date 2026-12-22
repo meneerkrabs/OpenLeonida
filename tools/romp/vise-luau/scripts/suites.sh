@@ -65,6 +65,11 @@ for mode in normal san; do
     clang $flags $opts -c tests/host_fixture.c -o "$out/fixture.o"
     clang++ $opts "$out"/{manager,bindings,host,fixture,embed}.o build/vm/VM/src/*.o -o "$out/fixture"
     run "$out/fixture"
+    # Use the menu manager's incremental GC during full-catalogue navigation.
+    clang $flags $opts -c menu-link/src-vise/vise_script_manager.c -o "$out/menu_manager.o"
+    clang $flags $opts -c tests/shop_fixture.c -o "$out/shop_fixture.o"
+    clang++ $opts "$out"/{menu_manager,bindings,host,shop_fixture,embed}.o build/vm/VM/src/*.o -o "$out/shop_fixture"
+    run "$out/shop_fixture"
     for test in test_luau_host table_stub_test extended smoke api_test manager_test members; do
         src=bindings/tests/$test.c
         if test "$test" = manager_test; then src=loader/tests/test.c; fi

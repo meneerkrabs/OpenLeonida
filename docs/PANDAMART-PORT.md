@@ -118,8 +118,9 @@ $3,000 test balance. No INI parser, non-price settings, game calls or persistenc
 
 From `tools/romp/vise-luau`, run `bash scripts/run_all_host.sh` to check the embedded
 data, compile `build/vm/shop.luauc` (`luau-compile --binary -O0 -g0`) and exercise both
-[command tests](../tools/romp/vise-luau/tests/shop_test.luau) and pad input through the
-host manager. Regenerate after data changes with `python3 scripts/shop_catalog.py`.
+[command tests](../tools/romp/vise-luau/tests/shop_test.luau) and [pad input](../tools/romp/vise-luau/tests/shop_fixture.c)
+through the menu script manager on the host. The fixture visits every page using the
+menu's incremental GC. Regenerate data with `python3 scripts/shop_catalog.py`.
 The host supplies `gamepad` and `pad.is_down`; [menu glue](../tools/romp/vise-luau/menu-link/src-vise/vise_glue.c)
 still needs to supply them. Host memory checks do not prove shared arena headroom on PS5.
 
