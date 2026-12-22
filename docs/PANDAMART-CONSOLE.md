@@ -2,6 +2,46 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## Full PS5 restart: Remote Play returned, save access did not
+
+**The console restarted. The allocation retest has not run.** GTA was closed
+before the restart and was not launched afterwards. No loader was sent and
+there is no new `IMAGE` result. The earlier `alloc failed` entries below
+predate the restart.
+
+| Host time (CET) | Observation |
+| --- | --- |
+| 19:38:54–19:38:59 | Two inventories matched. Copied the GTA saves for each profile to a new directory, hashed each copy with BLAKE3 and rechecked the sources. All nine matched by name, size and digest (A: 5/5, B: 4/4). |
+| 19:39:12.839 | The engine accepted `power_control` with `action=reboot`, not standby. |
+| 19:39:17.932 | Remote Play session 6 ended with `Server shutting down`. |
+| 19:39:48.485 | Session 7 connected. A fresh frame at 19:40:01 showed the PS5 Welcome screen. |
+| 19:42:45–19:42:55 | After the engine's startup wait, status and loader-log access returned `helper_not_ava1`. One guarded helper start attempt and a save directory read returned the same error. Remote Play still showed Home. |
+
+The backups above are **pre-reboot only**. There is no post-reboot inventory
+or save comparison. Once file access returns, check the active profile and
+verify fresh backups before launching GTA. Run `0505f4c` first. Only test the
+candidate in a separate launch if the control logs a nonzero `IMAGE`, the
+expected heap offset and `menu installed`.
+
+### Offline checks, not console results
+
+Both `PANDAMART=1` pairs matched their revision's SHA-256 pins and contained
+exactly the expected menu ELF. `0505f4c` was the unchanged control. The
+candidate was rebuilt from `7db46ec`, the main revision at build time.
+
+| Revision | Menu SHA-256 | Loader SHA-256 |
+| --- | --- | --- |
+| `0505f4c` | `48b83bf18912b2af21e6cd058f8392ec234da747cd097e273764f4e68fedc6cd` | `a6532ab2ef10d3ca0326bfb92d4d363f33bf4291ab12e86e68941f4c1f1ecba6` |
+| `7db46ec` | `146e185da5cbbfa408fb147580d48163981470746a17cbb8d36cb7ab0c03b51e` | `20d12278c18e88756475a8fbe2f791cb5cef43e5424f3e0eef478b746216ea0c` |
+
+The [shop fixture](../compat/pandamart/menu/host.c) passed normally and with
+ASan/UBSan. It checked the cat trade, selection changes and five R1 presses
+leading to `cruise_ship 1/7 | insufficient` and `cruise_ship $15000000`.
+The host recorded zero new allocation requests across 4,936 catalog changes
+and the owned-quote loop. All 14 [UI tests](UI-UX-REVIEW.md#verification)
+passed. On-screen titles, counters, quote freshness, transaction receipts
+and cancellation of the group-delete prompt still need a live check.
+
 ## Allocation control: the previously working pair also failed
 
 **The `28d8bd8` failure was not caused by an increase in the requested size.**
@@ -10,12 +50,6 @@ fresh launch, as did `c4452ab`. Treat the console session as the blocker.
 The log does not distinguish an unavailable region from an invalid allocation
 reply or the loss of the game process. No smaller heap or new size limit is
 justified by these results.
-
-**Recovery to try, not yet verified:** fully restart the PS5, not just GTA or
-rest mode. After checking the active profile and backing up the saves again,
-retest the unchanged `0505f4c` control first. Require a nonzero `IMAGE`, the
-expected heap offset and `menu installed` before comparing a newer build.
-If the control still fails, stop and investigate the console environment.
 
 ### Image budget
 
@@ -31,6 +65,7 @@ passed the loader's address checks. It is not a recorded out-of-memory code.
 | `0505f4c` | PandaMart | `0x2f5ce0` | `0x2f8000` | `0x388000` | `48b83bf1` / `a6532ab2` |
 | `28d8bd8` | PandaMart | `0x2f4a90` | `0x2f8000` | `0x388000` | `01b660cf` / `24f25371` |
 | `c4452ab` | PandaMart | `0x2f9430` | `0x2fc000` | `0x38c000` | `053e70d0` / `b3122ea6` |
+| `7db46ec` | PandaMart, offline only | `0x2f9430` | `0x2fc000` | `0x38c000` | `146e185d` / `20d12278` |
 | `c4452ab` | Default, offline only | `0x2c11b0` | `0x2c4000` | `0x354000` | `76199b5f` / `aa91b087` |
 
 All pairs matched the pins at their respective revisions and contained the
