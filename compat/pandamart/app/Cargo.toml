@@ -1,0 +1,11 @@
+[package]
+name = "pandamart-app"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+pandamart-core = { path = ".." }
+pandamart-wallet = { path = "../wallet" }
+pandamart-ship = { path = "../ship" }
