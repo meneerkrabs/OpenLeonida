@@ -1,5 +1,39 @@
 # MDSL grading on PS5
 
+## Reset defaults through owner_action (PR #16)
+
+`source: ps5_console` · 2026-12-22T12:54:02.207+00:00 · `PPSA38500` · `9b22d391d602d6ec72d427f234303c1a7f8191a3`
+
+The embedded definition classified 750 of 930 rows. The load count alone
+does not identify it. Virtual page 527 returned `8|0|14|8|-|Reset defaults`
+and all 13 sliders were initially at their defaults. Only two sliders were
+set, followed by one `menu_run(527,8)`. After the next tick, read-only
+checks found both tags inactive and the original page and navigation intact.
+This measures activity, not intensity. No native setter was used.
+
+| Step | Exposure | Saturation | Exposure active | Saturation active |
+| --- | ---: | ---: | ---: | ---: |
+| Before | 0 | 50 | 0 | 0 |
+| Set 527/3 | 20 | 50 | 1 | 0 |
+| Set 527/9 | 20 | 65 | 1 | 1 |
+| Run 527/8 | 0 | 50 | 0 | 0 |
+
+```text
+mdsl code/rows/source 96 930 1
+mdsl seq/code/op 1 99 3
+mdsl seq/code/op 2 99 3
+mdsl seq/code/op 3 99 14
+```
+
+Menu ticks 161 → 459. The game and loader both had new PIDs
+after the restart. Both PIDs and the menu session stayed constant during the trial.
+Across the restart, 3 of 9 save images differed by BLAKE3. During the trial,
+all 9 matched the stable post-restart baseline. Both profiles had separate
+verified copies before and after the restart. No live saves were restored.
+
+- Menu SHA-256: `c29a353a6cf58603c0238e9e928d4ac06cdd74a8c267582a26e180a80b86c467`
+- Loader SHA-256: `615a91650264e12bded96acc80623ff3326f36b8b78886c1a4b1d9e5128eae63`
+
 `source: ps5_console` · 2026-12-22T11:44:50.593+00:00 · `PPSA38500`
 
 The game reported each PostFX tag active only while its MDSL slider was
