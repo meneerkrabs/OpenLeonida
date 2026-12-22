@@ -1,6 +1,20 @@
 use pandamart_core::*;
 
 #[test]
+fn compact_rules_match_every_v7_quote() {
+    let catalog = Catalog::bundled();
+    let config = Config::new(&catalog);
+    for t in TABLE {
+        let price = (t.unit == "dollars").then_some(t.default as u32);
+        assert_eq!(config.price(t.key), price, "{}", t.key);
+    }
+    for d in dealer() {
+        let key = format!("dealer_{:08x}", d.id);
+        assert_eq!(config.price(&key), Some(d.price), "{key}");
+    }
+}
+
+#[test]
 fn full_catalogue_and_checked_tsv() {
     let catalog = Catalog::bundled();
     assert_eq!(catalog.vehicles().len(), 147);

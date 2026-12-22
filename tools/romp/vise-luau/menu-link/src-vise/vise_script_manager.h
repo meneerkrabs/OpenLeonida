@@ -38,6 +38,9 @@ vise_script_config vise_script_manager_defaults(void);
 bool vise_script_manager_init(vise_script_manager **out, const vise_script_config *config);
 bool vise_script_manager_shutdown(vise_script_manager **manager);
 bool vise_script_manager_load_all(vise_script_manager *manager);
+#ifdef OL_PANDAMART
+bool vise_script_manager_load_pandamart(vise_script_manager *manager);
+#endif
 /* Install or replace one script from bytecode outside the provider scan (asynchronous console source). */
 bool vise_script_manager_load_bytecode(vise_script_manager *manager, const char *name,
                                        const uint8_t *data, size_t size);

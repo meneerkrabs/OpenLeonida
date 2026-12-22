@@ -229,6 +229,7 @@ def main():
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument("--rows", type=Path, default=ROOT / "data/parity/v0.7.1/rows.json")
     inputs.add_argument("--menu", type=Path, help="repack a reviewed menu.json instead of inferring rows")
+    parser.add_argument("--pandamart", action="store_true", help="append the built-in test shop to plugin controls")
     parser.add_argument("--db", type=Path, help="also require offline native DB metadata to match")
     parser.add_argument("--out", type=Path, default=ROOT / "build/menudsl")
     parser.add_argument("--embed", type=Path, help="write C byte initializer for the built-in menu")
@@ -236,6 +237,13 @@ def main():
     try:
         data = json.loads((args.menu or args.rows).read_text(encoding="utf-8"), object_pairs_hook=unique)
         menu = data if args.menu else classify(data)
+        if args.pandamart:
+            plugins = next((p for p in menu["pages"] if p["name"] == pack.PLUGIN_PAGE), None)
+            if args.menu or not plugins:
+                raise ValueError("--pandamart needs release rows with a plugin page")
+            for key, (when, descriptor) in pack.PANDAMART.items():
+                plugins["rows"].append(dict(key=key, when=when, action=descriptor,
+                                            evidence="built-in test shop"))
         blob = pack.encode(menu, args.db)
         counts = Counter(r["action"]["op"] for p in menu["pages"] for r in p["rows"])
         total = sum(counts.values())

@@ -15,6 +15,13 @@ on:
       - 'LeonidaMenu/src/tick_rpc.c'
       - 'LeonidaLoader/source/bridge.*'
       - 'tools/romp/vise-luau/bindings/src/**'
+      - 'tools/romp/vise-luau/menu-link/src-vise/**'
+      - 'tools/romp/vise-luau/build/build.sh'
+      - 'tools/menudsl/**'
+      - 'tests/menudsl/integrated.c'
+      - 'LeonidaMenu/src/mdsl_*'
+      - 'LeonidaMenu/src/menudsl.*'
+      - 'LeonidaMenu/src/pad.c'
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -44,6 +51,14 @@ jobs:
       - name: Run v7 compatibility and shop tests on x86-64
         run: ./test.sh
       - name: Run offline Luau shop through the real file-service mailbox
-        run: ./menu/test.sh
-      - name: Compile no_std library for x86_64-unknown-none
-        run: ./build.sh
+        run: |
+          ./menu/test.sh
+          ./menu/test.sh -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+      - name: Compile the freestanding ABI and check x86-64 frames
+        run: |
+          if ! command -v llvm-objdump >/dev/null; then
+            rustup component add llvm-tools-preview
+            LLVM_OBJDUMP="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-objdump"
+            export LLVM_OBJDUMP
+          fi
+          ./build.sh

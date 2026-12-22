@@ -30,6 +30,13 @@ pub struct Catalog<'a> {
 }
 
 impl Catalog<'static> {
+    /// Populate caller storage directly; no second TSV-sized return value.
+    pub fn init_bundled(out: &mut core::mem::MaybeUninit<Self>) -> Result<&mut Self, CatalogError> {
+        let catalog = out.write(const { Self::empty() });
+        catalog.fill(include_str!("vehicles.tsv"))?;
+        Ok(catalog)
+    }
+
     pub fn bundled() -> Self {
         Self::parse(include_str!("vehicles.tsv")).expect("invalid bundled vehicles.tsv")
     }
@@ -43,10 +50,20 @@ impl<'a> Catalog<'a> {
     /// Parse hex-spec<TAB>model rows. Reject ambiguous names, IDs and overflow
     /// rather than silently accepting a partial price list.
     pub fn parse(tsv: &'a str) -> Result<Self, CatalogError> {
-        let mut catalog = Self {
+        let mut catalog = Self::empty();
+        catalog.fill(tsv)?;
+        Ok(catalog)
+    }
+
+    const fn empty() -> Self {
+        Self {
             rows: [Vehicle { id: 0, name: "" }; VEHICLE_CAPACITY],
             len: 0,
-        };
+        }
+    }
+
+    fn fill(&mut self, tsv: &'a str) -> Result<(), CatalogError> {
+        let catalog = self;
         for (i, row) in tsv.lines().enumerate() {
             let error = |kind| CatalogError { line: i + 1, kind };
             let invalid = error(CatalogFault::InvalidRow);
@@ -60,7 +77,7 @@ impl<'a> Catalog<'a> {
                 || name
                     .get(..7)
                     .is_some_and(|s| s.eq_ignore_ascii_case("dealer_"))
-                || TABLE.iter().any(|t| t.key.eq_ignore_ascii_case(name))
+                || crate::config::setting(name).is_some()
             {
                 return Err(invalid);
             }
@@ -78,7 +95,7 @@ impl<'a> Catalog<'a> {
             catalog.len += 1;
         }
         catalog.rows[..catalog.len].sort_unstable_by_key(|v| v.name);
-        Ok(catalog)
+        Ok(())
     }
 
     /// Regenerate the v7 INI from the tables, streaming into the caller's sink.
@@ -126,6 +143,23 @@ use shopdealerluxury::LUXURY;
 use shopdealerstock::STOCK;
 
 pub const DEALER_COUNT: usize = STOCK.len() + LUXURY.len();
+
+// Keep only order identifiers and prices in the freestanding lookup.
+// Preserve dealer() order so override slots and saved inventory agree.
+pub(crate) static ORDERS: [(u32, u32); DEALER_COUNT] = {
+    let mut orders = [(0, 0); DEALER_COUNT];
+    let mut i = 0;
+    while i < STOCK.len() {
+        orders[i] = (STOCK[i].0, STOCK[i].4);
+        i += 1;
+    }
+    while i < DEALER_COUNT {
+        let row = LUXURY[i - STOCK.len()];
+        orders[i] = (row.0, row.4);
+        i += 1;
+    }
+    orders
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Product {

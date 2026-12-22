@@ -106,12 +106,25 @@ cp "$VISE_ROOT/menu-link/src-vise/"* "$WORK/LeonidaMenu/src/vise/"
 cp "$VISE_ROOT/libc/src/ol_freestanding_luau_libc.c" "$WORK/LeonidaMenu/src/"
 
 # Only this integration build opts in. Generate from the same reviewed source as the host gate.
-python3 -B "$LEONIDA_ROOT/tools/menudsl/generate.py" --out "$WORK/mdsl" \
+# The optional offline test-shop build adds two non-parity rows. A plain
+# build keeps its original dependency set, wire image and release pins.
+shop_flags=()
+shop_make=()
+if [[ ${PANDAMART:-0} == 1 ]]; then
+    pm="$REPO_ROOT/compat/pandamart"
+    LLVM_BIN="$LLVM_BIN" bash "$pm/build.sh"
+    cp "$pm/target/x86_64-unknown-none/release/examples/libmenu_core.a" "$VISE_DIR/lib/"
+    cp "$pm/menu/"shop.{h,c} "$WORK/LeonidaMenu/src/vise/"
+    bash "$pm/menu/embed.sh" "$WORK/LeonidaMenu/src/vise"
+    shop_flags=(--pandamart)
+    shop_make=(-f Makefile -f "$pm/menu/pandamart.mk")
+fi
+python3 -B "$LEONIDA_ROOT/tools/menudsl/generate.py" ${shop_flags[@]+"${shop_flags[@]}"} --out "$WORK/mdsl" \
     --embed "$WORK/LeonidaMenu/src/mdsl_embedded.h"
 
 echo "[5/6] menu-ELF en loader bouwen"
 # Menu en loader krijgen elk hun eigen __TIME__ uit de 8b2a888-bouw: menu 12:43:40, loader 12:43:46 (UTC-rendering via SOURCE_DATE_EPOCH).
-( cd "$WORK/LeonidaMenu" && SOURCE_DATE_EPOCH=${MENU_SOURCE_DATE_EPOCH:-1797857020} make -j8 PADTICK=1 TICKDIV=10 VISE=1 PS5SDK="$PS5_PAYLOAD_SDK" )
+( cd "$WORK/LeonidaMenu" && SOURCE_DATE_EPOCH=${MENU_SOURCE_DATE_EPOCH:-1797857020} make -j8 ${shop_make[@]+"${shop_make[@]}"} PADTICK=1 TICKDIV=10 VISE=1 PS5SDK="$PS5_PAYLOAD_SDK" )
 # De loader-build-id is bij lld standaard willekeurig (uuid); vastzetten op de noot van de 8b2a888-loader (--build-id=0x...) maakt de sha reproduceerbaar.
 ( cd "$WORK/LeonidaLoader" && SOURCE_DATE_EPOCH=${LOADER_SOURCE_DATE_EPOCH:-1797857026} make -j8 NOPATCH=1 LOCKHOOK=1 CC="$PROSPERO -Wl,--build-id=0x6de7b0b8ad1f1df3a3f7fdd66858ca0a" MENU_ELF="$WORK/LeonidaMenu/LeonidaMenu.elf" LEONIDA_SRC="$WORK/LeonidaMenu/src" )
 
@@ -126,10 +139,31 @@ image = (work / "LeonidaMenu/LeonidaMenu.elf").read_bytes()
 if image.count(blob) != 1 or b"/data/leonida/menu/menu.bin\x00" not in image:
     raise SystemExit("MDSL: missing or duplicate fallback, or missing file-service path")
 print(f"MDSL: {len(blob)} bytes embedded, file-service path present")
+shop = work / "LeonidaMenu/src/vise/pm_bytecode.h"
+if shop.is_file():
+    code = bytes.fromhex(shop.read_text().replace("0x", "").replace(",", " "))
+    if image.count(code) != 1 or b"/data/leonida/pandamart/test-state.bin\x00" not in image:
+        raise SystemExit("PandaMart: missing built-in script or file-service path")
+    print(f"PandaMart: {len(code)} bytecode bytes embedded")
+    # Match the loader's 16 KiB PT_LOAD rounding, not the ELF file size.
+    # Stay below the failed 0x390000 allocation with the current 576 KiB heap.
+    from struct import unpack_from
+    phoff, = unpack_from("<Q", image, 32)
+    stride, count = unpack_from("<HH", image, 54)
+    segments = (unpack_from("<IIQQQQQQ", image, phoff + i * stride) for i in range(count))
+    end = max(p[3] + p[6] for p in segments if p[0] == 1)
+    mapped = (end + 0x3fff) & ~0x3fff
+    print(f"PandaMart: {mapped:#x} mapped, {mapped + 576 * 1024:#x} with heap")
+    if mapped >= 0x300000:
+        raise SystemExit("PandaMart: menu image exceeds offline budget")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
 MENU_SHA=ec598438cfa9a0ee8c24c99f025710d71980507471812b7006cd454d759657c7
 LOADER_SHA=81a05d81a477065cc9abf083e6ef399c8b2d1b61a9b6cf91b1dcbf4855ef8474
+if [[ ${PANDAMART:-0} == 1 ]]; then
+    MENU_SHA=48b83bf18912b2af21e6cd058f8392ec234da747cd097e273764f4e68fedc6cd
+    LOADER_SHA=a6532ab2ef10d3ca0326bfb92d4d363f33bf4291ab12e86e68941f4c1f1ecba6
+fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
 echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes sha256 $menu_sha"

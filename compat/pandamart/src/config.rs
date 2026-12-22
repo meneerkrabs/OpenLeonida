@@ -1,9 +1,60 @@
 // Adapted from PandaMart v7 (c) 2026 Leering, MIT. See LICENSE-PandaMart-MIT.txt.
-use crate::{Catalog, DEALER_COUNT, K, MONEY, TABLE, VEHICLE_CAPACITY, dealer};
+use crate::{Catalog, DEALER_COUNT, K, MONEY, TABLE, VEHICLE_CAPACITY, catalog::ORDERS};
 use core::fmt;
 
 const OVERRIDES: usize = VEHICLE_CAPACITY + DEALER_COUNT;
-pub(crate) const SLOTS: usize = TABLE.len() + OVERRIDES;
+pub const SLOTS: usize = TABLE.len() + OVERRIDES;
+
+// Keep the INI writer's descriptions, units and thousands of ELF pointer
+// relocations out of the menu. Derive the parser table at compile time from
+// the same v7 data on host and target, with no truncation of longer keys.
+#[derive(Clone, Copy)]
+struct Rule {
+    id: K,
+    key: [u8; 35],
+    len: u8,
+    dollars: bool,
+    decimals: u8,
+    default: f64,
+    min: f64,
+    max: f64,
+}
+
+impl Rule {
+    const fn new(t: &crate::Tunable) -> Self {
+        let mut key = [0; 35];
+        key.split_at_mut(t.key.len())
+            .0
+            .copy_from_slice(t.key.as_bytes());
+        Self {
+            id: t.id,
+            key,
+            len: t.key.len() as u8,
+            dollars: matches!(t.unit.as_bytes(), b"dollars"),
+            decimals: t.decimals,
+            default: t.default,
+            min: t.min,
+            max: t.max,
+        }
+    }
+}
+
+static RULES: &[Rule] = &{
+    let mut rules = [Rule::new(&TABLE[0]); TABLE.len()];
+    let mut i = 1;
+    while i < rules.len() {
+        rules[i] = Rule::new(&TABLE[i]);
+        i += 1;
+    }
+    rules
+};
+
+pub(crate) fn setting(key: &str) -> Option<K> {
+    RULES
+        .iter()
+        .find(|t| t.key[..t.len as usize].eq_ignore_ascii_case(key.as_bytes()))
+        .map(|t| t.id)
+}
 
 /// One caller-owned price sheet. Vehicle/dealer overrides distinguish free from unset.
 pub struct Config<'a> {
@@ -38,10 +89,24 @@ impl Key {
 }
 
 impl<'a> Config<'a> {
+    /// Initialize defaults in caller storage rather than on the tick stack.
+    pub fn init_in<'b>(
+        out: &'b mut core::mem::MaybeUninit<Self>,
+        catalog: &'a Catalog<'a>,
+    ) -> &'b mut Self {
+        let prices = out.write(Self {
+            catalog,
+            values: [0.; TABLE.len()],
+            overrides: const { [None; OVERRIDES] },
+        });
+        prices.reset();
+        prices
+    }
+
     pub fn new(catalog: &'a Catalog<'a>) -> Self {
         Self {
             catalog,
-            values: core::array::from_fn(|i| TABLE[i].default),
+            values: core::array::from_fn(|i| RULES[i].default),
             overrides: [None; OVERRIDES],
         }
     }
@@ -57,7 +122,7 @@ impl<'a> Config<'a> {
     }
 
     pub fn dealer_override(&self, id: u32) -> Option<u32> {
-        let i = dealer().position(|d| d.id == id)?;
+        let i = ORDERS.iter().position(|d| d.0 == id)?;
         self.overrides[VEHICLE_CAPACITY + i]
     }
 
@@ -71,7 +136,7 @@ impl<'a> Config<'a> {
         let key = self.resolve(name)?;
         let slot = key.slot();
         let price = match key {
-            Key::Setting(k) if TABLE[slot].unit == "dollars" => self.get(k) as u32,
+            Key::Setting(k) if RULES[slot].dollars => self.get(k) as u32,
             Key::Setting(_) => return None,
             Key::Vehicle(i) => self.overrides[i].unwrap_or_else(|| {
                 let model = self.catalog.vehicles()[i].name;
@@ -99,11 +164,11 @@ impl<'a> Config<'a> {
                 return None;
             }
             let id = u32::from_str_radix(hex, 16).ok()?;
-            let (i, d) = dealer().enumerate().find(|(_, d)| d.id == id)?;
-            return Some(Key::Dealer(i, d.price));
+            let i = ORDERS.iter().position(|d| d.0 == id)?;
+            return Some(Key::Dealer(i, ORDERS[i].1));
         }
-        if let Some(t) = TABLE.iter().find(|t| t.key.eq_ignore_ascii_case(key)) {
-            return Some(Key::Setting(t.id));
+        if let Some(k) = setting(key) {
+            return Some(Key::Setting(k));
         }
         self.catalog
             .vehicles()
@@ -119,7 +184,7 @@ impl<'a> Config<'a> {
         body: &str,
         mut fault: impl FnMut(fmt::Arguments<'_>),
     ) -> Option<f64> {
-        let t = &TABLE[k as usize];
+        let t = &RULES[k as usize];
         let Some(mut v) = number(value) else {
             fault(format_args!(
                 "'{}' is not a number; using {}",
@@ -163,12 +228,26 @@ impl<'a> Config<'a> {
     /// Replace all settings, starting from the v7 defaults. Diagnostics are
     /// streamed to the caller and never collected in the library.
     pub fn parse(&mut self, text: &str, emit: &mut dyn FnMut(fmt::Arguments<'_>)) -> Report {
-        for (t, value) in TABLE.iter().zip(&mut self.values) {
+        self.parse_with_scratch(text, emit, &mut [0; SLOTS])
+    }
+
+    fn reset(&mut self) {
+        for (t, value) in RULES.iter().zip(&mut self.values) {
             *value = t.default;
         }
         self.overrides.fill(None);
+    }
+
+    /// As `parse`, with caller-provided duplicate-line storage.
+    pub fn parse_with_scratch(
+        &mut self,
+        text: &str,
+        emit: &mut dyn FnMut(fmt::Arguments<'_>),
+        seen: &mut [usize; SLOTS],
+    ) -> Report {
+        self.reset();
         let mut report = Report::default();
-        let mut seen = [0usize; SLOTS];
+        seen.fill(0);
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         for (i, raw) in text.lines().enumerate() {
             let n = i + 1;

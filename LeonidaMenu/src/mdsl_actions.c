@@ -44,6 +44,9 @@
 #include "vehx_menu.h"
 #include "wanted_menu.h"
 
+#ifdef OL_PANDAMART
+#include "shop.h"
+#endif
 static unsigned scripts, refresh_pending, event;
 
 /* Owners without a pad-safe request API run on the script tick. Only a
@@ -170,12 +173,41 @@ static const char *notice(const md_row *row)
     return "Unavailable";
 }
 
+#ifdef OL_PANDAMART
+static int shop_status(const md_row *r)
+{
+    return r->op == MD_OWNER_STATUS && equal(r->page, "Lua/Luau Plugins Menu") &&
+           equal(r->key, "PandaMart status");
+}
+
+static int shop_action(const md_row *r)
+{
+    return r->op == MD_RUN_SCRIPT && !r->args[0] && equal(r->page, "Lua/Luau Plugins Menu") &&
+           equal(r->key, "PandaMart (test)");
+}
+
+/* A reordered/subset definition must not allow a blind checkout. */
+static int shop_ready(unsigned index, unsigned row)
+{
+    md_row status;
+    return pm_available() && md_row_at(mdsl_view(), index, row + 1, &status) && shop_status(&status);
+}
+#endif
+
 int mdsl_item(int page, int row, MenuItem *out)
 {
     md_row r;
     unsigned index = (unsigned)page - MDSL_BASE;
     if (!out || (!md_row_at(mdsl_view(), index, row, &r) && !mdsl_shortcut(index, row, &r))) return 0;
     *out = (MenuItem){.type = MENU_ITEM_BROWSE, .label = r.key};
+#ifdef OL_PANDAMART
+    if (shop_status(&r) || (shop_action(&r) &&
+        (!md_visible(&r, environment()) || !shop_ready(index, row)))) {
+        *out = (MenuItem){.type = 5, .label = r.key,
+                           .text = shop_status(&r) && pm_available() ? pm_status() : "Unavailable"};
+        return 1;
+    }
+#endif
     if (!md_visible(&r, environment())) { out->label = "(unavailable)"; return 1; }
     if (!r.op) return 1;
     if (r.op == MD_DISABLED || r.op == MD_VIEW_ONLY) {
@@ -252,6 +284,13 @@ static int keyboard_free(void)
            !spooner_browser_keyboard_busy() && !weapon_give_keyboard_busy() &&
            g_weapon.request != WEAPON_REQ_TYPE_NAME;
 }
+
+#ifdef OL_PANDAMART
+bool mdsl_shop_focus(int page, int row)
+{
+    return g_open && g_page == page && g_sel == row && keyboard_free() && environment().scripts_enabled;
+}
+#endif
 
 /* Do not change g_page to impersonate an owner or recurse into run_action.
  * Delegate navigation with the virtual parent so Back returns to this row. */
@@ -370,6 +409,10 @@ static int command(void *ctx, const md_row *r)
     case MD_WEATHER: g_wxReq = (int32_t)kWeather[a].hash; return 1;
     case MD_NOTIFY: g_nfReq = a; return 1;
     case MD_RUN_SCRIPT:
+#ifdef OL_PANDAMART
+        if (shop_action(r))
+            return shop_ready((unsigned)q->page - MDSL_BASE, q->row) && pm_open(q->page, q->row);
+#endif
         /* The manager owns the file list. No trusted single-script selection. */
         if (a != 3) { q->code = 0x62; return 0; }
         return !__atomic_exchange_n(&refresh_pending, 1, __ATOMIC_ACQ_REL);

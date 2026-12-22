@@ -23,6 +23,22 @@ class Generation(unittest.TestCase):
         cls.rows = {(page["name"], row["key"]): row for page in cls.menu["pages"]
                     for row in page["rows"]}
 
+    def test_pandamart_extension_is_exact_and_keeps_release_pairs(self):
+        with tempfile.TemporaryDirectory() as out:
+            subprocess.run([sys.executable, "-B", str(ROOT / "tools/menudsl/generate.py"),
+                            "--pandamart", "--out", out], check=True, stdout=subprocess.PIPE)
+            menu = json.loads((Path(out) / "menu.json").read_text())
+            self.assertEqual((Path(out) / "menu.bin").read_bytes(), pack.encode(menu))
+            rows = next(p["rows"] for p in menu["pages"] if p["name"] == "Lua/Luau Plugins Menu")
+            self.assertEqual([(r["key"], r["when"], r["action"]) for r in rows[-2:]], [
+                ("PandaMart (test)", "scripts_enabled", {"op": "run_script", "args": [0]}),
+                ("PandaMart status", "always", {"op": "owner_status", "args": []})])
+            rows[-2]["action"]["args"][0] = 3
+            with self.assertRaises(ValueError):
+                pack.encode(menu)
+            del rows[-2:]
+            self.assertEqual(menu, self.menu)
+
     def test_embedded_is_release_binary(self):
         with tempfile.TemporaryDirectory() as out:
             path = Path(out) / "mdsl_embedded.h"
