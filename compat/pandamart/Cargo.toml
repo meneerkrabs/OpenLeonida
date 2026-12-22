@@ -5,5 +5,11 @@ edition = "2024"
 license = "MIT"
 publish = false
 
+[[example]]
+name = "menu_core"
+path = "menu/core.rs"
+crate-type = ["staticlib"]
+test = true
+
 [profile.release]
 panic = "abort"
