@@ -37,6 +37,14 @@ TABLE_PAGES = {
     "kVehsubSpawnOptions": "OL_VEHSUB_SPAWN_OPTIONS_PAGE", "kVehsubStance": "OL_VEHSUB_STANCE_PAGE",
     "kWantedRows": "WANTED_MENU_PAGE",
 }
+# patches_menu_item() replaces these label-only records with kPostFx
+# toggles and restores the VI-Patches label. Never copy a state pointer.
+PATCH_TOGGLES = {
+    "No Dark Edges": (7, 6, "No dark edges", "g_visDarkEdges"),
+    "No Vignette": (9, 5, "No vignette", "g_visVignette"),
+    "No depth of field": (10, 7, "No depth of field", "g_visDof"),
+    "No lens flare": (11, 8, "No lens flare", "g_visLensFlare"),
+}
 # Explicit aliases, never fuzzy matches. Position here saves an XML file, NOT
 # Teleport Menu's action 6. Cross uses the current dynamic row, not index zero.
 INLINE = {
@@ -115,6 +123,44 @@ def catalog(root):
     return ids, bindings, blocked, number
 
 
+STATS_VALUES = {"Max health": "Health", "Max stamina": "Stamina", "Max melee stamina": "Melee",
+                "Max focus": "Focus", "Criminal profile": "Profile"}
+STATS_COMMANDS = {"Max all": [1, 9], "Reset profile": [2, 10]}
+
+
+def selection(task, options, blocked, src, route):
+    """Narrow exact collisions only when the live source selection resolves them."""
+    page, key = task["page"], task["key"]
+    if len(options) != 2 or any(pending or (table, key) in blocked for table, _, pending, _ in options):
+        return None
+    if (page, key) == ("Weather Menu", "Clouds"):
+        # CONFIG.md saves a lasting choice, never the one-shot weather 20/2.
+        if (task["placement"] == "CONFIG.md" and task["config"] == "weatherClouds"
+                and all(o[0] == "kWeatherPage" for o in options)
+                and {(f.get("type"), f.get("action"), f.get("arg"), f.get("value")) for _, f, _, _ in options} == {
+                    ("4", "0", "0", "(int32_t *)((char *)&g_wxClouds + 0)"), ("0", "20", "2", "0")}):
+            return route("auto", 4, "weatherClouds: kWeatherPage choice only", argument="live_widget")
+    if (page == "Stats Menu" and task["placement"] == "v0.6 hint" and not task["config"]
+            and all(o[0] == "kStatsRows" for o in options) and "stats_menu_item(" in src["items.c"]):
+        # Never choose a character. The selected owner row supplies the live
+        # widget or exactly one of the two reviewed arguments for this key.
+        fields = [o[1] for o in options]
+        if key in STATS_VALUES:
+            typ = 4 if key == "Criminal profile" else 3
+            values = {"&g_stats" + who + STATS_VALUES[key] for who in ("Jason", "Lucia")}
+            if ({f.get("value") for f in fields} == values
+                    and all(f.get("type") == str(typ) and not (f.keys() & {"action", "arg"}) for f in fields)
+                    and all(value in src["stats_effects.c"] for value in values)):
+                return route("auto", typ, "kStatsRows: selected character value", argument="live_widget")
+        if key in STATS_COMMANDS and "stats_menu_action(" in src["pad.c"]:
+            args = STATS_COMMANDS[key]
+            if ({(f.get("type"), f.get("action"), f.get("arg")) for f in fields}
+                    == {("0", "44", str(n)) for n in args}):
+                return dict(route("auto", 0, "kStatsRows: selected character command", action=44,
+                                  argument="selected_variant"), allowed_args=args)
+    return None
+
+
 def resolve(task, ids, bindings, blocked, number, src):
     page, key = pair = task["page"], task["key"]
     source = ids.get(page)
@@ -131,6 +177,11 @@ def resolve(task, ids, bindings, blocked, number, src):
         return desc
 
     options = bindings.get(pair, [])
+    if task.get("basis") == "ambiguous":
+        match = selection(task, options, blocked, src, route)
+        if source is not None and match:
+            return dict(match, selection="live_source_row")
+        return route("needs_binding", None, "ambiguous table row")
     if len(options) == 1:
         table, fields, pending, where = options[0]
         if table in TABLE_PAGES:
@@ -138,6 +189,18 @@ def resolve(task, ids, bindings, blocked, number, src):
         typ, action, arg, target = [number(fields.get(k, "0")) for k in ("type", "action", "arg", "page")]
         if pending or (table, key) in blocked:
             return route("blocked", typ, blocked.get((table, key), "pending effect: " + where), action, arg, target)
+        if table == "kPatches" and page == "VI-Patches Menu" and key in PATCH_TOGGLES:
+            row, alias, label, value = PATCH_TOGGLES[key]
+            source = number("OL_PATCHES_PAGE")
+            targets = bindings.get(("Post Effects Camera Menu", label), [])
+            if (source is not None and set(fields) == {"label"} and len(targets) == 1
+                    and targets[0][0] == "kPostFx" and not targets[0][2] and ("kPostFx", label) not in blocked
+                    and targets[0][1].get("type") == "2" and targets[0][1].get("value") == "(int32_t *)&" + value
+                    and "patches_menu_item(" in src["items.c"]
+                    and f"case {row}: alias = {alias};" in src["patches_menu.c"]
+                    and "*item = kPostFx[alias]" in src["patches_menu.c"]):
+                return route("auto", 2, f"patches_menu_item: kPostFx[{alias}]", argument="live_widget")
+            return route("needs_binding", typ, "unverified VI-Patches alias: " + where)
         # The static parity scanner does not follow enqueue(). The queue accepts
         # precisely these two pairs on this page. Never synthesize a command.
         queue = (table == "kViceOnline" and action == 57 and (key, arg) in
@@ -192,7 +255,8 @@ def resolve(task, ids, bindings, blocked, number, src):
 
 def bind(root, spec):
     sources = {n: clean((root / "LeonidaMenu/src" / n).read_text()) for n in
-               ("items.c", "pad.c", "community_presets_menu.c", "community_favorites_menu.c", "viceonline_menu.c")}
+               ("items.c", "pad.c", "patches_menu.c", "stats_effects.c", "community_presets_menu.c",
+                "community_favorites_menu.c", "viceonline_menu.c")}
     lookup = catalog(root)
     spec["items"].sort(key=lambda t: (t["page"], t["key"]))
     for i, t in enumerate(spec["items"]):

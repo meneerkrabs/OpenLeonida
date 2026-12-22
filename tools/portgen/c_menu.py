@@ -14,7 +14,8 @@ def string(value):
 def initializer(t):
     a = t["action"]
     if a["mode"] == "auto":
-        mode = {"fixed": "PG_FIXED", "selected_row": "PG_SELECTED", "live_widget": "PG_WIDGET"}[a["argument"]]
+        mode = {"fixed": "PG_FIXED", "selected_row": "PG_SELECTED", "live_widget": "PG_WIDGET",
+                "selected_variant": "PG_VARIANT"}[a["argument"]]
         fields = f".type={a['type']}, .page={a['target']}, .action={a['action']}, .arg={a['arg']}"
     elif a["mode"] == "display":
         mode, fields = "PG_DISPLAY", ".type=5, .text=g_settings_status"
@@ -23,9 +24,11 @@ def initializer(t):
     else:
         mode = "PG_DISABLED"
         fields = '.type=5, .text="' + a["mode"] + '"'
+    first, second = a["allowed_args"] if mode == "PG_VARIANT" else (0, 0)
+    extra = f", .allowed_args={{{first}, {second}}}"
     source = a["source"] if a["source"] is not None else -1
     return (f"    {{{source}, {mode}, {string(t['page'])}, {string(t['key'])}, "
-            f"{{{fields}, .label={string(t['label'])}}}}},")
+            f"{{{fields}, .label={string(t['label'])}}}{extra}}},")
 
 
 def emit(dest, spec):

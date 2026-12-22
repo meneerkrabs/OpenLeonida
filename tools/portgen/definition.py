@@ -15,6 +15,26 @@ import plan
 import recipes
 
 
+FINAL = "final-unresolved"
+
+
+def refusals(version):
+    """Only exact reviewed pairs in this release can close a disabled decision."""
+    folder = Path(__file__).with_name("reviews")
+    path = next((p for p in folder.glob("v*.json") if p.stem == version), None)
+    if path is None:
+        return {}
+    result = {}
+    for code, pages in json.loads(path.read_bytes(), object_pairs_hook=mdsl.unique).items():
+        for page, keys in pages.items():
+            for key, reason in keys.items():
+                pair = page, key
+                if pair in result or not isinstance(reason, str) or not reason.strip():
+                    raise ValueError(f"duplicate or empty refusal: {pair!r}")
+                result[pair] = (code, reason)
+    return result
+
+
 def unresolved(code, reason):
     return dict(op="unresolved", enabled=False, code=code, reason=reason)
 
@@ -22,7 +42,7 @@ def unresolved(code, reason):
 def fallback(dest, task, basis):
     route = task["action"]
     mode, reason = route["mode"], route["reason"]
-    if basis == "ambiguous":
+    if basis == "ambiguous" and not route.get("selection"):
         return unresolved("ambiguous", "Multiple source records; need an exact owner/variant")
     script = recipes.emit(dest, task, basis)
     if script:
@@ -60,20 +80,26 @@ def case(row):
 
 
 def coverage(version, rows, pages):
-    kinds = Counter(r["kind"] for r in rows)
+    kinds = Counter({FINAL: 0, "unresolved": 0})
+    kinds.update(r["kind"] for r in rows)
 
     def counts(kind, field):
-        return dict(sorted(Counter(r["action"][field] for r in rows if r["kind"] == kind).items()))
-    return dict(schema=1, version=version, rows=len(rows), kinds=dict(sorted(kinds.items())),
-                mdsl=counts("mdsl", "op"), menu_dispatch=counts("menu_dispatch", "mode"),
-                unresolved=counts("unresolved", "code"), unreachable=mdsl.unreachable(pages))
+        # A display-only adapter has a mode but no callable handler.
+        values = (r["action"][field] for r in rows if r["kind"] == kind)
+        return dict(sorted(Counter(v for v in values if v is not None).items()))
+    return {"schema": 1, "version": version, "rows": len(rows), "kinds": dict(sorted(kinds.items())),
+            "mdsl": counts("mdsl", "op"), "menu_dispatch": counts("menu_dispatch", "mode"),
+            "handlers": counts("menu_dispatch", "handler"), "arguments": counts("menu_dispatch", "argument"),
+            FINAL: counts(FINAL, "code"), "unresolved": counts("unresolved", "code"),
+            "unreachable": mdsl.unreachable(pages)}
 
 
 def summary(report):
     lines = ["", "### Full reference (not a runtime coverage claim)", "",
              f"{report['rows']} descriptors and row tests.", ""]
-    for key in ("kinds", "mdsl", "menu_dispatch", "unresolved"):
-        lines.append(f"- {key}: " + ", ".join(f"`{k}` {v}" for k, v in report[key].items()))
+    for key in ("kinds", "mdsl", "menu_dispatch", "handlers", "arguments", FINAL, "unresolved"):
+        details = ", ".join(f"`{k}` {v}" for k, v in report[key].items())
+        lines.append(f"- {key}: " + (details or "none"))
     return "\n".join(lines) + "\n"
 
 
@@ -91,6 +117,9 @@ def verify(dest, ref, pages):
     if (definition["version"] != ref["version"] or definition["schema"] != 1
             or source.keys() != actual.keys() or source.keys() != cases.keys()):
         raise ValueError("descriptor/test inventory does not match the reference")
+    reviewed = refusals(ref["version"])
+    if {pair for pair, row in actual.items() if row["kind"] == FINAL} != reviewed.keys():
+        raise ValueError("final-unresolved inventory differs from the release review")
     page_ids = {page["name"]: i for i, page in enumerate(pages)}
     shapes = {(p["name"], r["key"]): r for p in pages for r in p["rows"]}
     natives = pack.native_index(None)
@@ -115,7 +144,9 @@ def verify(dest, ref, pages):
             raise ValueError(f"missing dispatch slot: {pair!r}")
         if row["kind"] != desc["op"]:
             raise ValueError(f"inconsistent fallback: {pair!r}")
-        elif desc["op"] == "unresolved":
+        elif desc["op"] in (FINAL, "unresolved"):
+            if desc["op"] == FINAL and (desc["code"], desc["reason"]) != reviewed[pair]:
+                raise ValueError(f"unreviewed refusal: {pair!r}")
             if desc["enabled"] is not False or not desc["reason"].strip() or not desc["code"]:
                 raise ValueError(f"missing refusal: {pair!r}")
         elif desc["op"] == "menu_dispatch":
@@ -147,17 +178,24 @@ def emit(dest, ref, evidence, compiler=None):
     for pair, row in sorted(source.items()):
         if shapes[pair]["action"]["op"] == "needs_new_action":
             items.append(dict(page=pair[0], key=pair[1], label=row.get("label", pair[1]),
+                              basis=shapes[pair]["evidence"], placement=row["source"], config=row.get("config"),
                               status=evidence.get(pair, {}).get("status", "missing"),
                               test_name="test_fallback", acceptance=""))
     spec = dict(items=items)
     actions.bind(ROOT, spec)
     tasks = {(t["page"], t["key"]): t for t in items}
+    reviewed = refusals(ref["version"])
     rows = []
     for pair, row in sorted(source.items()):
         shape = shapes[pair]
         if pair in tasks:
             task = tasks[pair]
             action = fallback(dest, task, shape["evidence"])
+            if pair in reviewed:
+                code, reason = reviewed[pair]
+                if action["op"] != "unresolved" or action["code"] != code:
+                    raise ValueError(f"stale refusal; review changed binding: {pair!r}")
+                action = dict(action, op=FINAL, reason=reason)
             kind = action["op"]
             if kind != "menu_dispatch":
                 task["action"] = dict(mode="disabled", source=None)

@@ -1,0 +1,220 @@
+{
+  "blocked": {
+    "Chaos & zombies": {
+      "Arm nearby peds": "v0.6 worklist veto: action 45/1 consumer."
+    },
+    "Inventory": {
+      "Next carried gun": "v0.6 worklist veto: inventory scan stride.",
+      "Put moved weapons back": "v0.6 worklist veto: list of moved handles.",
+      "Remove all weapons (reset owned)": "v0.6 worklist veto: owned-set mutation.",
+      "Reset owned weapons": "v0.6 worklist veto: source of the original owned set.",
+      "Restore loadout": "v0.6 worklist veto: script context and completion signalling.",
+      "Save loadout": "v0.6 worklist veto: in-memory owned bitset."
+    },
+    "Jason": {
+      "Load this slot on Jason": "v0.6 worklist veto: slot load state machine and target-ped selection."
+    },
+    "Lucia": {
+      "Load this slot on Lucia": "v0.6 worklist veto: slot load state machine and target-ped selection."
+    },
+    "Mission Replay": {
+      "Chapter 1": "v0.6 worklist veto: resolved names and status reads.",
+      "Chapter 2": "v0.6 worklist veto: resolved names and status reads.",
+      "Chapter 3": "v0.6 worklist veto: resolved names and status reads.",
+      "Chapter 4": "v0.6 worklist veto: resolved names and status reads.",
+      "Chapter 5": "v0.6 worklist veto: resolved names and status reads.",
+      "Other missions": "v0.6 worklist veto: resolved names and status reads.",
+      "Restore": "v0.6 worklist veto: validated replay transaction/restore preconditions."
+    },
+    "Object Spooner Menu": {
+      "Saved maps (XML)": "v0.6 worklist veto: mapindex lister.",
+      "Saved vehicles (XML)": "v0.6 worklist veto: vehicle XML."
+    },
+    "Other peds": {
+      "Dismiss chauffeur": "Dismissal is host-only; no live chauffeur creation and ownership contract is available."
+    },
+    "Outfit presets": {
+      "Load (model, then outfit)": "v0.6 worklist veto: model completion detection.",
+      "Naked (take off all clothes)": "v0.6 worklist veto: one-way wardrobe clear call.",
+      "Random outfit": "v0.6 worklist veto: wardrobe registry traversal.",
+      "Random outfit for nearest ped": "v0.6 worklist veto: wardrobe apply ABI.",
+      "Remove tattoos": "v0.6 worklist veto: verified tattoo item lookup.",
+      "Remove tattoos of nearest ped": "v0.6 worklist veto: tattoo remove ABI.",
+      "Save current outfit here": "v0.6 worklist veto: appearance snapshot field layout.",
+      "Undo last change": "v0.6 worklist veto: pre-change slot-20 snapshot."
+    },
+    "Paint": {
+      "Body trim (gold, carbon)": "v0.6 worklist veto: category hash and gold/carbon tokens.",
+      "Wraps & liveries (gold)": "v0.6 worklist veto: verified livery item replacement."
+    },
+    "Player Model Menu": {
+      "Favorite current model": "v0.6 worklist veto: round-trip-safe outfits.cfg writer."
+    },
+    "Player actions": {
+      "Tennis swing (+racket, saved)": "The racket grant and swing still carry a pending console check in menu_bodyguard.c."
+    },
+    "Possess, clone, forcefield": {
+      "Clone yourself": "v0.6 worklist veto: clone creation ABI.",
+      "Delete clones": "v0.6 worklist veto: cleanup limited to still-valid handles.",
+      "Possess nearest ped": "Missing the Self 50/1 possession consumer, candidate filters and original character handle.",
+      "Return to my character": "Self 50/2 lacks a possession restore path; Player Model reset owns a different context."
+    },
+    "Remove Entities": {
+      "Delete everything spawned": "v0.6 worklist veto: ped and vehicle ownership tracking.",
+      "Delete spawned animals": "v0.6 worklist veto: real animal producer.",
+      "Remove leftover map icons (50 m)": "v0.6 worklist veto: ownership/protection rules."
+    },
+    "Spawn Entity Into World": {
+      "Peds & animals": "v0.6 worklist veto: generated category/provider records.",
+      "Type ped / animal name": "The v0.6 worklist blocks ped creation (BLOCKED_PED_CREATE); no reviewed spawn path for this row."
+    },
+    "Spawn and attackers": {
+      "Passengers in my car": "Missing seat enumeration and spawned-ped ownership checks for occupied vehicles.",
+      "Sentry here": "Guard follow is not a stationary sentry task; no sentry lifetime is established."
+    },
+    "Spooner / Extras": {
+      "Drop stash bag": "The v0.6 worklist blocks the stash bag consumer (BLOCKED_BAG_CONSUMER).",
+      "Spawn animal": "The v0.6 worklist blocks ped creation (BLOCKED_PED_CREATE); no reviewed spawn path for this row."
+    },
+    "Teleport to vehicles": {
+      "Launch vehicle up": "v0.6 worklist veto: proven action-55/6 consumer."
+    },
+    "Walk on water / air, flight": {
+      "Smash (lift, then slam)": "v0.6 worklist veto: exact lift/slam velocity constants.",
+      "Throw the floating cars": "Missing launch operands and owned vehicle selection; a throw flag is not an effect."
+    }
+  },
+  "needs_binding": {
+    "Clear area": {
+      "Clear area": "world_rest_menu_action records 45/3 and signals failure; no area-clear consumer reads that request."
+    },
+    "Garage slot": {
+      "Export the 10 slots": "Garage 67/34 only records a request. xml_slots_effects_action handles 51/3 and 51/4, not export."
+    },
+    "Model favorites (XML)": {
+      "Save my favorites as a list": "community_favorites_flow_save needs an owned favorites snapshot; the browser provides read and reload only."
+    },
+    "Outfit slot": {
+      "Load this slot on them": "Outfit slot 52 only records a request; no handler applies it to the selected non-player ped.",
+      "Random outfit for them": "Outfit slot 52 only records a request; no handler applies it to the selected non-player ped.",
+      "Remove their tattoos": "Outfit slot 52 only records a request; no handler applies it to the selected non-player ped.",
+      "Take their clothes off": "Outfit slot 52 only records a request; no handler applies it to the selected non-player ped."
+    },
+    "Settings": {
+      "Language": "No live language status provider is registered; saved settings status is unrelated."
+    },
+    "Spooner maps": {
+      "Cross on a map": "The map browser is a placeholder. spooner_files_decode cannot supply a live map index.",
+      "Reload folder": "The map browser is a placeholder. spooner_files_decode cannot supply a live map index.",
+      "Save all spawned as a map": "Spooner XML encoding exists, but live entity collection is inert and the map browser is disconnected."
+    },
+    "Spooner vehicles": {
+      "Cross on a build": "The vehicle browser is a placeholder. spooner_files_decode cannot supply a live vehicle index.",
+      "Reload folder": "The vehicle browser is a placeholder. spooner_files_decode cannot supply a live vehicle index.",
+      "Save my car + attachments": "No verified car and attachments serialization contract or live vehicle browser."
+    },
+    "Traffic": {
+      "Push cars away": "world_rest_menu_action records 58/1027 and signals failure; no traffic consumer reads that request."
+    },
+    "Vehicle Menu": {
+      "Clear this slot": "VEHX page 123 rejects command 51. The XML slots page owns a different slot selector; never redirect it.",
+      "Make personal vehicle": "VEHX does not handle 51/0; a personal vehicle is not an XML garage slot.",
+      "Max out nearby cars (chrome)": "VEHX rejects 65; no nearby vehicle enumeration and chrome application handler.",
+      "Remove trackers on nearby cars": "VEHX rejects 60; the current-car tracker toggle does not process nearby cars.",
+      "Save current car here": "VEHX page 123 rejects command 51. The XML slots page owns a different slot selector; never redirect it.",
+      "Spawn by name (type it)": "VEHX rejects 53/7; no model-name input and spawn handoff on this owner page.",
+      "Spawn saved car": "VEHX page 123 rejects command 51. The XML slots page owns a different slot selector; never redirect it."
+    },
+    "Weapon Menu": {
+      "All weapons & variants": "MENU_ITEM_BROWSE has no registered child page; do not substitute the weapon-name prompt.",
+      "Give weapon": "MENU_ITEM_BROWSE has no registered child page; do not substitute the weapon-name prompt.",
+      "Weapon Editor (held gun)": "MENU_ITEM_BROWSE has no registered child page; do not substitute the weapon-name prompt."
+    }
+  },
+  "new_action_type": {
+    "Animations Menu": {
+      "Ambient &amp; scenarios (3319)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Animals (4276)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Combat (9311)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Cutscenes &amp; missions (7220)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Dances (1362)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Facial (182)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Gestures &amp; reactions (7972)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Movement (6925)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Other (5661)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Paired (ready)": "The paired-animation list needs a partner and a selected clip; no catalogued pair provider is bound.",
+      "Phone &amp; selfies (2018)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Playing now": "Playing now is a status placeholder, not a live list of active clips.",
+      "Sitting &amp; lying (5127)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Smoking &amp; drinking (4393)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Vehicles (12065)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate.",
+      "Workout (288)": "The animation page has no catalogue or group selection provider; its type-5 placeholders cannot navigate."
+    },
+    "Bodyguard Menu": {
+      "Consumables (guards use them)": "Guard consumables are a status placeholder; player inventory does not route to a selected guard.",
+      "Delete this guard": "Only group deletion exists; no owned roster entry is selected for single-guard deletion.",
+      "Outfit Changer (dress guards)": "The guard outfit page is a placeholder, not a wardrobe provider for the selected guard.",
+      "Outfits per bodyguard": "The guard outfit page is a placeholder, not a wardrobe provider for the selected guard.",
+      "Weapon Editor (guards' guns)": "The guard weapon editor is a placeholder; giving a weapon is not editing a selected loadout."
+    },
+    "Hotkeys": {
+      "God mode": "settings_hotkeys_pad uses a fixed chord; there is no editable binding on the Hotkeys page.",
+      "Teleport to waypoint": "settings_hotkeys_pad uses a fixed chord; there is no editable binding on the Hotkeys page."
+    },
+    "Outfit presets": {
+      "Export the 20 preset slots": "No live wardrobe snapshot and export handler for the twenty preset slots."
+    },
+    "Radio Menu": {
+      "AirPlay station on the wheel": "The config key has no corresponding live audio widget or playback consumer.",
+      "AirPlay: auto pause": "The config key has no corresponding live audio widget or playback consumer.",
+      "Leonida Player on the wheel": "The config key has no corresponding live audio widget or playback consumer.",
+      "Radio on foot (headphones)": "The config key has no corresponding live audio widget or playback consumer.",
+      "Shuffle": "The config key has no corresponding live audio widget or playback consumer."
+    },
+    "Saved cars (XML files)": {
+      "Save current car": "The XML writer needs an owned car snapshot; the community browser only reads and reloads files."
+    },
+    "Saved outfits (XML)": {
+      "Save current outfit": "The XML writer needs an owned outfit snapshot; the community browser only reads and reloads files."
+    },
+    "Settings": {
+      "Delete saved settings": "Settings exposes save and load, not a reset that clears the file and disables load on start."
+    },
+    "Vehicle convoy": {
+      "Spawn convoy car (vehicle list)": "The convoy vehicle picker is a status placeholder. Adding an existing car is not spawning from a list."
+    },
+    "Weapon Menu": {
+      "Give as pickup": "Missing selected weapon, ground placement and pickup ownership contract."
+    }
+  },
+  "parameterized": {
+    "Bodyguard Menu": {
+      "Guard to delete": "The dress/use selectors are not a live deletion roster or a validated guard index.",
+      "Random look per guard": "No per-guard appearance flag is consumed by the spawn path."
+    },
+    "Chaos & zombies": {
+      "Difficulty": "No difficulty choice list or difficulty consumer is bound to the chaos page.",
+      "Spawn speed": "No spawn interval units, bounds or timer consumer are bound to the chaos page."
+    },
+    "Garage slot": {
+      "Garage bank": "The garage exposes a slot selector, not a bank range or banked storage provider."
+    },
+    "Hunger & thirst": {
+      "Damage at 0 (%/s)": "No hunger/thirst timers, HUD or damage consumer own this setting.",
+      "Drink restores (%)": "No hunger/thirst timers, HUD or damage consumer own this setting.",
+      "Food restores (%)": "No hunger/thirst timers, HUD or damage consumer own this setting.",
+      "Hunger empty (min)": "No hunger/thirst timers, HUD or damage consumer own this setting.",
+      "Show bars": "No hunger/thirst timers, HUD or damage consumer own this setting.",
+      "Thirst empty (min)": "No hunger/thirst timers, HUD or damage consumer own this setting.",
+      "Warning at (%)": "No hunger/thirst timers, HUD or damage consumer own this setting."
+    },
+    "Radio Menu": {
+      "Station in every car": "The car station list and vehicle playback binding are absent.",
+      "Volume (%)": "No live radio volume value, step or mixer binding is registered."
+    },
+    "Settings": {
+      "Language file": "No language-file toggle is connected to a language loader.",
+      "Menu hue": "No menu hue range or theme color consumer is bound to the settings page."
+    }
+  }
+}

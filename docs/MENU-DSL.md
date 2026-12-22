@@ -199,9 +199,11 @@ records. This checks compiled data, not live page registration or effects.
 
 [Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
 a separate definition for **930/930** pairs in one run. For the remaining 142
-it emits 7 `menu_dispatch`, one `run_lua_script` and 134 disabled `unresolved`
-descriptors with reasons. The 38 additions supersede 20 dispatch and 18 unresolved
-entries. The installed runtime does not load this sidecar.
+it emits 19 offline `menu_dispatch`, one `run_lua_script` and 122 disabled
+`final-unresolved` descriptors with release-specific reasons (0 open `unresolved`).
+The sidecar resolves four VI-Patches aliases and the eight ambiguous pairs only
+with checked live selections. [Fallback decisions](PORTING-PIPELINE.md#v071-fallback-decisions)
+do not grant MDSL authority. The installed runtime does not load this sidecar.
 
 The inferred graph reaches 91 pages (877 rows) from page zero ignoring visibility;
 `summary.json` names the other 10. They remain addressable by index. The counts

@@ -6,12 +6,13 @@
 #include "pad.h"
 #include "globals.h"
 
-enum PortgenMode { PG_DISABLED, PG_FIXED, PG_SELECTED, PG_WIDGET, PG_DISPLAY, PG_BIND };
+enum PortgenMode { PG_DISABLED, PG_FIXED, PG_SELECTED, PG_WIDGET, PG_DISPLAY, PG_BIND, PG_VARIANT };
 typedef struct {
     int32_t source;
     enum PortgenMode mode;
     const char *page, *key;
     MenuItem item;
+    int32_t allowed_args[2]; /* PG_VARIANT only; never supplied by a release file */
 } PortgenRow;
 
 static const PortgenRow portgen_rows[] = {
@@ -71,12 +72,15 @@ static inline int portgen_item(size_t i, int32_t selected, MenuItem *out) {
     char scratch[256] = {0};
     if (!get_item(r->source, selected, &live, scratch) || live.type != r->item.type ||
         live.action != r->item.action) return 0;
-    if (r->mode == PG_SELECTED) {
+    if (r->mode != PG_SELECTED &&
+        (live.page != r->item.page || !portgen_equal(live.label, r->key))) return 0;
+    if (r->mode == PG_SELECTED || r->mode == PG_VARIANT) {
         if (live.arg < 0) return 0;
+        if (r->mode == PG_VARIANT && live.arg != r->allowed_args[0] && live.arg != r->allowed_args[1]) return 0;
         *out = r->item;
         out->arg = live.arg;
     } else {
-        if (!live.value || !portgen_equal(live.label, r->key)) return 0;
+        if (!live.value || live.arg != r->item.arg) return 0;
         *out = live;
         out->label = r->item.label;
         out->text = 0;
