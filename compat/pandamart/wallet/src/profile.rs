@@ -66,6 +66,22 @@ impl Wallet {
             let (action, name) = match &t.kind {
                 Kind::Buy(k) => ("buy", k.name()),
                 Kind::Sell(k) => ("sell", k.name()),
+                Kind::Retire(k, copy, paid) => {
+                    writeln!(
+                        text,
+                        "tx {} retire {} {copy} {} {} {} {} {} {}",
+                        t.number,
+                        k.name(),
+                        paid.cash,
+                        paid.buckme,
+                        t.before.cash,
+                        t.before.buckme,
+                        t.after.cash,
+                        t.after.buckme
+                    )
+                    .unwrap();
+                    continue;
+                }
                 Kind::Deposit => ("deposit", "-"),
                 Kind::Payday => ("payday", "-"),
             };

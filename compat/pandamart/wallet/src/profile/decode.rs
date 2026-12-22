@@ -135,6 +135,7 @@ impl Input<'_> {
         let kind = match self.0.next()? {
             "buy" => Kind::Buy(self.key(cfg)?),
             "sell" => Kind::Sell(self.key(cfg)?),
+            "retire" => Kind::Retire(self.key(cfg)?, self.number()?, self.funds()?),
             "deposit" => {
                 self.expect("-")?;
                 Kind::Deposit
@@ -154,6 +155,9 @@ impl Input<'_> {
             Kind::Buy(_) => {
                 let price = u32::try_from(total(before).checked_sub(total(after))?).ok()?;
                 price <= LIMIT && before.debit(price).ok()? == after
+            }
+            Kind::Retire(key, _, paid) => {
+                key.repeatable() && before == after && total(paid) <= u64::from(LIMIT)
             }
             Kind::Sell(_) => {
                 after.cash >= before.cash
@@ -180,6 +184,18 @@ fn check_receipts(wallet: &Wallet) -> Option<()> {
             buckme: t.before.buckme.abs_diff(t.after.buckme),
         };
         match t.kind {
+            Kind::Retire(k, copy, original) => {
+                if owned.len() == ORDERS || copy > owned.iter().filter(|o| o.0 == k).count() {
+                    return None;
+                }
+                let index = owned
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, o)| o.0 == k)
+                    .nth(copy)
+                    .map_or(owned.len(), |(i, _)| i);
+                owned.insert(index, (k, original));
+            }
             Kind::Sell(k) => {
                 if k.permanent()
                     || owned.len() == ORDERS
