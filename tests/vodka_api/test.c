@@ -33,8 +33,9 @@ static void log_message(const char *msg)
 
 static void lanes(NativeCtx *ctx)
 {
-    assert(ctx->arg_count == 8);
-    for (unsigned i = 0; i < 8; ++i) assert(ctx->args[i] == UINT64_MAX - i);
+    assert(ctx->arg_count == 8 || ctx->arg_count == 16);
+    for (int i = 0; i < ctx->arg_count; ++i) assert(ctx->args[i] == UINT64_MAX - i);
+    ((NativeResult *)ctx->result)->slot[2] = ctx->arg_count;
     ((NativeResult *)ctx->result)->slot[3] = 77;
     ++calls;
 }
@@ -54,13 +55,15 @@ static void checked_script(void)
     nativeInit(999);
     assert(!nativeCall());
     nativeInit(LANES_ID);
-    for (unsigned i = 0; i < 9; ++i) nativePush64(i);
+    for (unsigned i = 0; i < 17; ++i) nativePush64(i);
     assert(!nativeCall()); /* do not silently truncate to the menu limit */
-    nativeInit(LANES_ID);
-    for (unsigned i = 0; i < 8; ++i) nativePush64(UINT64_MAX - i);
-    uint64_t *ret = nativeCall();
-    assert(ret && !ret[0] && ret[3] == 77 && !ret[15]);
-    assert(!nativeCall());
+    for (unsigned n = 8; n <= 16; n *= 2) {
+        nativeInit(LANES_ID);
+        for (unsigned i = 0; i < n; ++i) nativePush64(UINT64_MAX - i);
+        uint64_t *ret = nativeCall();
+        assert(ret && !ret[0] && ret[2] == n && ret[3] == 77 && !ret[15]);
+        assert(!nativeCall());
+    }
     nativeInit(LANES_ID);
     scriptWait(1);
     assert(!nativeCall()); /* no pending call crosses a yield */
@@ -105,7 +108,7 @@ static void boundaries(void)
     assert(!vw_tick(1));
     assert(vw_attach(&host, &scratch, NULL, loaded));
     assert(!vw_attach(&host, &scratch, NULL, loaded));
-    assert(vw_tick(10) && calls == 4);
+    assert(vw_tick(10) && calls == 5);
     assert(!vw_tick(9) && !vw_tick(10));
     assert(vw_tick(11) && !vw_tick(12)); /* already returned */
     vw_detach();
@@ -115,7 +118,7 @@ static void boundaries(void)
     assert(!vw_tick(20));
     vw_detach();
     vw_detach();
-    assert(scratch == 25 && calls == 4);
+    assert(scratch == 25 && calls == 5);
     puts("OK: lane packing, refused calls, isolation, unregister and restart");
 }
 

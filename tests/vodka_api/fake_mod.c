@@ -143,7 +143,7 @@ static void primary(void)
     assert(nativeExists(UINT64_C(0x6471F11FF69D8A77)));
     assert(!nativeExists(UINT64_C(0x6C660BB25792A0F9))); /* valid but not bound */
     nativeInit(UINT64_C(0x6471F11FF69D8A77));
-    for (unsigned i = 0; i < 9; ++i) nativePush64(i);
+    for (unsigned i = 0; i < 17; ++i) nativePush64(i);
     assert(!nativeCall());
     bump(0);
     nativeInit(UINT64_C(0x6471F11FF69D8A77));

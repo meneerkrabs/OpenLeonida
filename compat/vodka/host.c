@@ -22,7 +22,7 @@ typedef struct {
     uintptr_t handler;
     int count;
     bool ok;
-    uint64_t args[8], result[16];
+    uint64_t args[OL_NATIVE_MAX_SLOTS], result[16];
 } Call;
 
 typedef struct {
@@ -470,7 +470,7 @@ void nativePush64(uint64_t cell)
 {
     Call *call = staging;
     if (!call || !call->handler) return;
-    if (call->count == 8) call->handler = 0; /* poison, don't truncate */
+    if (call->count == OL_NATIVE_MAX_SLOTS) call->handler = 0; /* poison, don't truncate */
     else call->args[call->count++] = cell;
 }
 

@@ -95,6 +95,7 @@ jobs:
         run: |
           python3 -m pytest -q --junitxml=pytest.xml LeonidaLoader/status tools/test_deployment_hold.py \
             LeonidaMenu/tests/test_menu_geometry.py tools/romp/sdk-deck-plugin/tools \
+            LeonidaMenu/tests/test_{embedded_mcp,mcp_numeric_limits,native_call}.py mcp/test_rpc_transport.py \
             mcp/test_{build_geometry,scene_preview,scene_build_layers,scene_layer_export,route_comparison,photo_presets}.py \
             tools/cruise_evidence/{hull,drift,flatdeck/runtime} \
             tools/cruise_evidence/floor/test_loslaat_analyse.py::Synthetisch \

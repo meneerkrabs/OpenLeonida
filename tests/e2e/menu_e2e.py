@@ -79,9 +79,16 @@ class MenuE2E(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(text, 'handler=0x00000042 lanes=1111111111111111,2222222222222222,'
                               '3333333333333333,4444444444444444')
         await self.step('native', 'calls=1 handler=42 slots=3 7 3fc00000 2a')
-        with self.assertRaisesRegex(MenuError, 'at most 8 slots'):
-            await self.call('native_call', handler='0x42', args=['7'] * 9)
-        await self.step('native', 'calls=1 handler=42 slots=3 7 3fc00000 2a')
+        words = [2**64 - i - 1 for i in range(16)]
+        observed = ''
+        for calls, n in enumerate((16, 8), start=2):
+            args = [hex(x) for x in words[:n]]
+            self.assertEqual(await self.call('native_call', handler='0x42', args=args), text)
+            observed = f'calls={calls} handler=42 slots={n} ' + ' '.join(f'{x:x}' for x in words[:n])
+            await self.step('native', observed)
+        with self.assertRaisesRegex(MenuError, 'at most 16 slots'):
+            await self.call('native_call', handler='0x42', args=['7'] * 17)
+        await self.step('native', observed)
 
     async def test_saved_teleport_via_file_service(self):
         await self.call('menu_state', open=1, page=47)

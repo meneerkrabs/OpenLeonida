@@ -25,7 +25,7 @@ Alle eindonderdelen van de gtavi-ports-sessie op de mini (`~/projects/gtavi-port
 | `sdk-sluitstuk/` | 44 | `README-sluitstuk.md` en `logs/`: resultaten.txt, menu-proof.log (g_viseOn-bewijs), loader-build.log, loader-lockhook.log, blobcheck.log, host- en mutatielogs, menu-tests | niet bouwen; naslag en bewijs |
 | `menu-vise-integratie/` | 5 | Menu-kant: `LeonidaMenu/src/vise/vise_glue.c/.h`, `menu-vise.patch`, hosttest en runner | `sh tests/run_glue.sh` (in de workmap met `../deck-plugin` en `../sdk-integratie`) |
 | `runtime/` | 5 | Referentiekopie van de PS5-VISE-hostruntime met hosttest | `./build_host.sh` |
-| `sdk-native-backend/` | 10 | Adapter van VISE-nativehash naar PS5-handleradres (max. 8 slots) met `verify.py` en `verify_report.txt` | `./build_host.sh`, `./build_ps5.sh` |
+| `sdk-native-backend/` | 10 | Adapter van VISE-nativehash naar PS5-handleradres (max. 16 slots) met `verify.py` en `verify_report.txt` | `./build_host.sh`, `./build_ps5.sh` |
 | `sdk-native-table/` | 10 | `build_table.py` en `data/`: offline native-tabel, zie `docs/native-table-status.md` | `python3 build_table.py` |
 
 ## Herhalen

@@ -63,7 +63,7 @@ int parses(const char *s, unsigned n) { double d; return num((Slice){s,s+n},&d);
             self.assertFalse(self.call('native_call', dict(handler='1', args=[v])))
 
     def test_slot_count(self):
-        for name, limit in [('native_call', 8), ('call_fn', 6)]:
+        for name, limit in [('native_call', 16), ('call_fn', 6)]:
             self.assertFalse(self.call(name, dict(handler='1', args=['0']*limit)))
             before = self.count('native_calls')
             self.assertTrue(self.call(name, dict(handler='1', args=['0']*(limit+1))))

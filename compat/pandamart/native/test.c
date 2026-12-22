@@ -153,13 +153,13 @@ int main(void)
     puts("OK: ABI, capability, missing hash and stale handle checks");
     test_replies(host.api);
     assert(pm_native_ready(&host.api, 8, 4) == VISE_OK);
-    const size_t oversized[] = {9, 10, 12, 13, 14}; /* v7 move, grant, drive, driver, vehicle */
-    for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i)
-        assert(pm_native_ready(&host.api, oversized[i], 1) == VISE_ERR_NOT_SUPPORTED);
+    for (size_t n = 9; n <= 16; ++n)
+        assert(pm_native_ready(&host.api, n, 4) == VISE_OK);
+    assert(pm_native_ready(&host.api, 17, 1) == VISE_ERR_NOT_SUPPORTED);
     assert(pm_native_ready(&host.api, SIZE_MAX, 1) == VISE_ERR_NOT_SUPPORTED);
     assert(pm_native_ready(&host.api, 0, 5) == VISE_ERR_NOT_SUPPORTED);
     /* Also verify the actual backend refuses a too-wide call to a known hash. */
-    vise_native_ctx_v1 wide = {.size = sizeof wide, .arg_count = 9};
+    vise_native_ctx_v1 wide = {.size = sizeof wide, .arg_count = 17};
     assert(host.api.invoke_native(host.api.ctx, PED_HASH, &wide) == VISE_ERR_NOT_SUPPORTED);
     assert(calls == 1 && backend.stats.rejected == 1);
     puts("OK: oversized calls rejected without transport");

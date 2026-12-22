@@ -79,7 +79,7 @@ int ol_vise_start_motion(const deck_motion_params_t *p)
 static int vise_send(void* ud, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS], uint32_t n, uint64_t lanes[PS5_OL_LANES])
 {
 	/* Alleen het vijfslotbericht omzetten. deck_place levert zelf al acht slots. */
-	uint64_t address, packed[PS5_OL_MAX_SLOTS] = {0};
+	uint64_t address, packed[8] = {0};
 	if (n == 5 && ps5_ol_table_lookup(ud, DECK_PLACE_HASH, &address) && handler == address) {
 		packed[0] = slots[0];
 		packed[1] = slots[1];
@@ -87,7 +87,7 @@ static int vise_send(void* ud, uint64_t handler, const uint64_t slots[PS5_OL_MAX
 		packed[3] = slots[4];
 		packed[4] = 1;
 		slots = packed;
-		n = PS5_OL_MAX_SLOTS;
+		n = sizeof packed / sizeof packed[0];
 	}
 	NativeResult r = nat_result((uintptr_t)handler, slots, (int)n);
 	for (int i = 0; i < 4; ++i) lanes[i] = r.slot[i];

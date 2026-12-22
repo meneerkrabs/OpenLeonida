@@ -80,7 +80,7 @@ static const uint64_t reply[4] = {UINT64_MAX, 0x9876543210abcdefull, 3, 0x801234
 static const deck_motion_params_t motion = {1.0f, -2.5f, 1, 0, 1, 2};
 static struct {
     uint32_t now, sends, samples;
-    uint64_t handler, slots[8];
+    uint64_t handler, slots[PS5_OL_MAX_SLOTS];
     int result;
     double dt;
 } probe;
@@ -92,7 +92,7 @@ static uint32_t clock_ms(void *user)
     return probe.now;
 }
 
-static int capture(void *user, uint64_t handler, const uint64_t slots[8],
+static int capture(void *user, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS],
                    uint32_t n, uint64_t lanes[4])
 {
     CHECK(user == &probe && n == 5);
@@ -115,7 +115,7 @@ static void menu_handler(NativeCtx *ctx)
     CHECK(!memcmp(ctx->result, (uint64_t[4]){0}, sizeof reply));
     CHECK(!memcmp(ctx->data, (unsigned char[48]){0}, sizeof ctx->data));
     ++probe.sends;
-    memcpy(probe.slots, ctx->args, sizeof probe.slots);
+    memcpy(probe.slots, ctx->args, ctx->arg_count * sizeof *ctx->args);
     memcpy(ctx->result, reply, sizeof reply);
 }
 

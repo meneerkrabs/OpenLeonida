@@ -240,8 +240,10 @@ impl<'a> NativeTable<'a> {
     }
 }
 
-/// Diagnostic refusal only, even when every hash has a handler. Never truncate
-/// a v7 argument list to fit the eight-cell sdk-integratie transport.
+// sdk-integratie: PS5_OL_MAX_SLOTS counts packed input cells, not parameters.
+const TRANSPORT_CELLS: usize = 16;
+
+/// Diagnostic refusal only, even when every hash fits and has a handler.
 impl NativeAdapter for NativeTable<'_> {
     type Reply = ();
     fn apply(&mut self, effect: Effect) -> Result<(), Unsupported> {
@@ -259,7 +261,9 @@ impl NativeAdapter for NativeTable<'_> {
                 SET_ENTITY_COORDS => 9,
                 _ => continue,
             };
-            return Err(Unsupported::TooWide(call, cells));
+            if cells > TRANSPORT_CELLS {
+                return Err(Unsupported::TooWide(call, cells));
+            }
         }
         Err(Unsupported::Disconnected)
     }

@@ -21,6 +21,21 @@ Stand: 22-12-2026. **174 → 13 open naamkeuzes** sinds [PR #22](https://github.
 
 [B] Van de 6.643 kandidaten met handler hebben er twee alleen een placeholder: `0x3F800000FFFFFFFF` en `0xAAAAAAAAAAAAAAAB`. Ook die rijen zijn behouden. Het veld `joaat-hash` is de oorspronkelijke native-hash, niet een joaat van de naam. Koppel uitsluitend op de hash; `vise_rva` is een Xbox-RVA, geen PS5-adres.
 
+## PandaMart v7: vier hashes zonder PS5-handler
+
+**Alle vier ID's staan in de tabel. Geen van de vier heeft een aangetoonde PS5-alias.** [B] Vergelijk de volledige 64 bits in de [samengevoegde tabel](../tools/romp/sdk-native-table/data/native_table.tsv) met kolom twee van de [handlerlijst](../tools/game/native_handlers.tsv). Per ID: één rij, `gta6-json+vise`, `kandidaat`, leeg `ps5_handler`, nul treffers in de handlerlijst. Zoeken op de losse naam, inclusief conflictlabels, levert geen tweede hash op. Ook de lokale gta6.gg-kopie in SQLite heeft per naam alleen die hash en geen adres. Dit zijn vier van de [zes ontbrekende koppelingen](PANDAMART-V7-BEHAVIOUR-PORT.md#binding-index), geen vier ontbrekende namen.
+
+De vendorkopieën in `sdk-integratie` en `sdk-plugin2` geven in [vise_natives.hpp:2086–2089](../tools/romp/sdk-integratie/vendor/VISE/sdk/include/vise_natives.hpp#L2086-L2089) dezelfde vier `MISC`-constanten. Ze bevestigen de ID's, niet de adressen. De `vise_rva` in de tabel hoort bij Xbox en is niet overdraagbaar.
+
+| Naam en hash | Controle op alternatieven [B] en conclusie [A] |
+|---|---|
+| `GET_FRAME_COUNT` · [`0x030EFF3E882056A7`](../tools/romp/sdk-native-table/data/native_table.tsv#L71) | `_GET_TARGET_FRAME_RATE` (`0x0BB20F74B5A25613`) heeft een handler, maar een beoogde frequentie is geen framenummer. Geen vervanger voor ontdubbeling per frame. |
+| `GET_FRAME_TIME` · [`0xEB31C3C7A18DFDD6`](../tools/romp/sdk-native-table/data/native_table.tsv#L6269) | `GET_SYSTEM_TIME_STEP` (`0x51C501E3C0CE8D01`) en `GET_SCRIPT_TIME_WITHIN_FRAME_IN_MICROSECONDS` (`0x3A7999839CDE6897`) missen zelf een handler. Geen bewezen tijdstap van een spelframe. |
+| `GET_GAME_TIMER` · [`0x582C0998B0981713`](../tools/romp/sdk-native-table/data/native_table.tsv#L2345) | [TSV-regel 3280](../tools/game/native_handlers.tsv#L3280) noemt `0x7F4740FDD1FC90FB` (`0x6fc63f0`) `_GET_GAME_TIMER_SECONDS`, maar beide externe bronnen noemen dit `GET_REAL_WORLD_TIME`. `_GET_GAME_TIMER_NON_SCALED_CLIPPED` (`0xDEFC528DB7C473AB`) heeft geen handler. Geen bewijs voor dezelfde tijdseenheid, pauzes of tijdschaal. |
+| `GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD` · [`0x9CE61954D5D63565`](../tools/romp/sdk-native-table/data/native_table.tsv#L4144) | [World::get_ground_z](../tools/romp/sdk-integratie/vendor/VISE/sdk/include/vise_game.hpp#L3024-L3065) gebruikt dezelfde hash, vier cellen en een optioneel 16-byte-uitgelijnd normaalresultaat. `_GET_GROUND_Z_AND_MATERIAL_FOR_3D_COORD` (`0x004F7197441A49C1`) heeft geen handler. [GAME_GROUND_PROBE](../LeonidaMenu/src/offsets.h#L145) wijst naar [een waterprobe](../tools/romp/sdk-native-table/data/native_table.tsv#L6007), niet naar een bewezen vloer met normaal. |
+
+[O] Geen handler ingevuld, geen aanroep gedaan. Houd deze vier afhankelijkheden geblokkeerd; de [WP5-vergelijking](PANDAMART-WP5.md) maakt onderscheid tussen een LOS-treffer en een vloer.
+
 ## Kruiscontrole gta6.gg
 
 [B] `gta6_natives.json` **is** de gta6.gg-extractie (`20261129-0653901f-r2`), geen vierde bron. Het VISE-profiel `natives.1.0.2.1.json` bevat namen met namespace voor Xbox 1.0.2.1.[1][2] Alle 6.798 gta6.gg-hashes staan al in VISE én in de tabel. Daarvan hebben 6.618 een PS5-handler (97,35%) en 180 niet. De overige 33 tabelhashes komen niet voor in gta6.gg.

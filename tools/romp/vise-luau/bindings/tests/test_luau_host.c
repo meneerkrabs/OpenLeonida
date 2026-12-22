@@ -51,6 +51,13 @@ static vise_status_t invoke(void *ud, uint64_t hash, vise_native_ctx_v1 *ctx)
     case 4:
         assert(!seen.slots);
         return VISE_ERR_NOT_FOUND;
+    case 0x10:
+        assert(seen.slots == 16);
+        for (unsigned j = 0; j < 14; j += 2) assert(!memcmp(a+j, "abcdefghijklmnop", 16));
+        assert(a[14] == UINT64_C(0x8000000000000001) && a[15] == UINT64_MAX - 1);
+        ctx->returns[0] = a[15];
+        ctx->return_count = 1;
+        return VISE_OK;
     case 0xab: {
         assert(seen.slots == 4 && !strcmp((char *)(uintptr_t)a[0], "hello"));
         assert(a[1] == a[2] && a[1] % 16 == 0 && a[3] % 16 == 8);
@@ -135,6 +142,6 @@ int main(void)
     printf("logs=%d queries=%d calls=%d last=0x%llX slots=%u kept=%d cleared=%d taken=%d\n",
            seen.logs, seen.queries, seen.calls, (unsigned long long)seen.hash, seen.slots,
            seen.kept, seen.cleared, seen.taken);
-    return !(seen.logs == 1 && seen.queries == 14 && seen.calls == 5 && seen.hash == 0xab &&
+    return !(seen.logs == 1 && seen.queries == 15 && seen.calls == 6 && seen.hash == 0xab &&
              seen.slots == 4 && seen.kept == 1 && seen.cleared == 2 && seen.taken == 1);
 }

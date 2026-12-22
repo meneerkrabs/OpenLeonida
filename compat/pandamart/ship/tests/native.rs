@@ -79,11 +79,11 @@ fn inspect_effects_by_v7_id_never_dispatch_a_table_entry() {
     );
     assert_eq!(
         table.apply(Teleport([0.; 4])),
-        Err(Unsupported::TooWide(SET_ENTITY_COORDS, 9))
+        Err(Unsupported::Disconnected)
     );
     assert_eq!(
         table.apply(SpawnVehicle([0.; 4])),
-        Err(Unsupported::TooWide(VI_CREATE_VEHICLE_ASYNC, 14))
+        Err(Unsupported::Disconnected)
     );
     assert_eq!(table.apply(ReadPlayer), Err(Unsupported::Disconnected));
     assert_eq!(

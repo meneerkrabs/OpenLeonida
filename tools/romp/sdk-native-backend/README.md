@@ -1,6 +1,6 @@
 # OpenLeonida-backend voor de VISE-runtime
 
-De adapter vertaalt een VISE-nativehash naar een handleradres en geeft maximaal acht ruwe argumenten synchroon door op de script-tick. De integrator levert de tabel en het transport. De bibliotheek gebruikt geen heap, stdio, netwerk of gedeelde veranderlijke toestand.
+De adapter vertaalt een VISE-nativehash naar een handleradres en geeft maximaal zestien ruwe argumenten synchroon door op de script-tick. De integrator levert de tabel en het transport. De bibliotheek gebruikt geen heap, stdio, netwerk of gedeelde veranderlijke toestand.
 
 ## Bestanden en bouwen
 
@@ -35,7 +35,7 @@ Het PS5-script gebruikt `PS5_PAYLOAD_SDK` (standaard `$HOME/ps5-payload-sdk`). I
 
 extern int ol_action_native(uintptr_t handler, const uint64_t *args, int slots, uint64_t out[4]);
 
-static int send_native(void *ud, uint64_t handler, const uint64_t slots[8],
+static int send_native(void *ud, uint64_t handler, const uint64_t slots[PS5_OL_MAX_SLOTS],
                        uint32_t n, uint64_t lanes[4])
 {
     (void)ud;
@@ -73,7 +73,7 @@ Zonder callback meldt alleen `natives` beschikbaarheid, en alleen met zowel look
 | De handler is een absoluut functieadres in het spelproces. De code cast rechtstreeks naar een functiepointer zonder een basisadres op te tellen. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:5-9`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/natives.h:34-41` |
 | De tabel koppelt runtime-adres aan hash. Nativehashes in deze build zijn geen joaat van de naam. De tabel kan onvolledig zijn. | `/path/to/home/projects/openleonida-mcp/tools/game/native_handlers.tsv:1`, `/path/to/home/projects/openleonida-mcp/COORDINATION.md:81` |
 | Alleen op de script-tick. De VISE-aanroeper moet de actieve script-thread gebruiken. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:1-2`, `vendor/VISE/sdk/include/vise.h:431-435` |
-| Maximaal acht slots. De MCP-voorkant begint met acht nullen en vult alleen de aangeleverde slots. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:7`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/mcp_protocol.c:62-74,196-204` |
+| Maximaal zestien slots. De MCP-voorkant begint met zestien nullen en vult alleen de aangeleverde slots. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:7`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/mcp_protocol.c:62-74,196-204` |
 | Een slot is een rauw qword. Een Entity beslaat er twee. Een f32 gebruikt de lage 32 bits met een nul in de hoge helft. Alleen de MCP-voorkant ontleedt hex, decimaal, `f:` en `@N` (scratchadres). | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/natives.h:8-16,76-84`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/mcp_protocol.c:12-15,37-60` |
 | `nat_result` begint met 32 nulbytes. De handler kan die overschrijven. Het transport kopieert vier lanes zonder aantal geldige resultaten. MCP formatteert het adres met acht en iedere lane met zestien hextekens. | `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/natives.h:25-41`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/native_call.c:8-10`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/mcp_protocol.c:207-220` |
 | De Mac-route gebruikt JSON-RPC en een mailbox. De adapter heeft alleen de synchrone functieaanroep nodig. | `/path/to/home/projects/openleonida-mcp/mcp/server.py:308-316`, `/path/to/home/projects/openleonida-mcp/mcp/teleport.py:1-7`, `/path/to/home/projects/openleonida-mcp/mcp/menu_rpc.py:55-59`, `/path/to/home/projects/openleonida-mcp/LeonidaMenu/src/rpc_box.h:1-3,10-23` |
@@ -95,7 +95,7 @@ De eerste toepasselijke rij bepaalt de uitkomst. Bij elke fout blijven `returns`
 | Lookup of send ontbreekt | `VISE_ERR_UNAVAILABLE` | `rejected` |
 | Deny blokkeert de hash | `VISE_ERR_NOT_SUPPORTED` | `rejected` |
 | Lookup mislukt of adres nul | `VISE_ERR_NOT_FOUND` | `not_found`, WARN met hash |
-| Bekende native met 9 t/m 32 slots | `VISE_ERR_NOT_SUPPORTED` | `rejected`, geen afkapping |
+| Bekende native met 17 t/m 32 slots | `VISE_ERR_NOT_SUPPORTED` | `rejected`, geen afkapping |
 | Send geeft een negatieve waarde | `VISE_ERR_UNAVAILABLE` | `transport_errors`, ERROR |
 | Send geeft nul | `VISE_ERR_INVALID_ARG` | `rejected`, WARN |
 | Send geeft een positieve waarde | `VISE_OK` | `ok`, geen log |
@@ -131,7 +131,7 @@ Voorgestelde wijziging voor upstream, hier niet toegepast. Voeg het veld achtera
 
 ## Verificatie
 
-- **Host** — Apple clang, vijftien testgroepen en 273 checks per run met en zonder ASan/UBSan. De echte runtime delegeert aan de adapter. Een testcallback legt adressen, aantallen en alle acht slots vast en simuleert vier antwoordlanes, weigeringen en transportfouten. De tests controleren ook de volgorde van controles, onafhankelijke instanties, menu, logging en capabilities.
+- **Host** — Apple clang, vijftien testgroepen en 489 checks per run met en zonder ASan/UBSan. De echte runtime delegeert aan de adapter. Een testcallback legt adressen, aantallen en alle zestien slots vast en simuleert vier antwoordlanes, weigeringen en transportfouten. De tests controleren ook de volgorde van controles, onafhankelijke instanties, menu, logging en capabilities.
 - **PS5-doel** — Alleen crosscompilatie met prospero-clang. Beide objecten zijn verplaatsbare ELF 64-bit x86-64-objecten. De adapter exporteert de zes vereiste functies en heeft in deze build alleen `memcpy` als ongedefinieerd symbool. De host gebruikt `memcpy` en `memset`.
 - **Console** — Geen link met LeonidaMenu, geen installatie en geen uitvoering in het spel. De oudere consoleobservaties in de brontabel zijn geen metingen met deze adapter.
 
