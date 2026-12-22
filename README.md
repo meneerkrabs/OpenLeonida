@@ -9,8 +9,11 @@ you clear those stars without a chase. A **mod menu** puts choices like
 "Clear wanted level" on screen while you play.
 
 Vicewave is an experimental mod menu and scripting project for GTA VI on
-PlayStation 5. **There is no Vicewave release to install.** This repository
-contains source code, tests and reports from a real PS5.
+PlayStation 5. The first **prerelease** is published under
+[Releases](https://github.com/meneerkrabs/Vicewave/releases)
+(`v0.1.0-alpha.1`, a pinned ELF pair and `SHA256SUMS`); it is not an
+installer and needs a jailbroken PS5. This repository contains source code,
+tests and reports from a real PS5.
 
 ## What you need to know about the PS5
 
