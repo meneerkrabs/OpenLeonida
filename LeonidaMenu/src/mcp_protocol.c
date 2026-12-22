@@ -121,7 +121,9 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 	if(!line||!out||cap<2) return -1;
 	unsigned n=0; while(n<4096&&line[n]) n++; if(n==4096) return -1;
 	Reader r={line,line+n};
-	if(!val(&r,0)) return -1; ws(&r); if(r.p!=r.end) return -1;
+	if(!val(&r,0)) return -1;
+	ws(&r);
+	if(r.p!=r.end) return -1;
 	Slice obj={line,r.end}, id=field(obj,"id"), m=field(obj,"method"), par=field(obj,"params");
 	if(!eq(field(obj,"jsonrpc"),"2.0")) return -1;
 	if(!id.s) return 0;                 /* notification: no reply */
@@ -237,7 +239,8 @@ int ol_mcp_dispatch(const char *line, char *out, unsigned cap)
 			Slice ms=field(args,"model"); uint64_t model=0;
 			int queued = slot(ms,&model) ? spooner_spawn_request(model) : 0;
 			char d[40], *q=d; const char *s = queued ? "queued=1" : "queued=0";
-			while(*s) *q++=*s++; *q=0;
+			while(*s) *q++=*s++;
+			*q=0;
 			if(!add(&p,end,queued ? ",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"" : ",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"")) return -1;
 			if(!add(&p,end,d)||!add(&p,end,"\"}]}}")) return -1;
 		} else if(eq(name,"spooner_spawn_status")){
