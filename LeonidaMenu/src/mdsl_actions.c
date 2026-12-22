@@ -57,12 +57,6 @@ static md_env environment(void)
     return (md_env){0, __atomic_load_n(&scripts, __ATOMIC_ACQUIRE)};
 }
 
-int mdsl_count(int page)
-{
-    md_page p;
-    return md_page_at(mdsl_view(), (unsigned)page - MDSL_BASE, &p) ? p.count : 0;
-}
-
 const char *mdsl_title(int page)
 {
     md_page p;
@@ -131,13 +125,32 @@ static int stateful(unsigned op)
     return op == MD_TOGGLE || op == MD_SLIDER || op == MD_CHOICE || op == MD_SET_STAT;
 }
 
+/* A notice has no live binding. Keep reason text outside the wire image. */
+static const char *notice(const md_row *row)
+{
+    static const struct { const char *page, *key, *reason; uint8_t op; } notices[] = {
+#define MD_NOTICE(op, page, key, reason) {page, key, reason, MD_##op},
+#include "mdsl_notices.inc"
+#undef MD_NOTICE
+    };
+    for (unsigned i = 0; i < sizeof notices / sizeof *notices; ++i)
+        if (row->op == notices[i].op && equal(row->page, notices[i].page) && equal(row->key, notices[i].key))
+            return notices[i].reason;
+    return "Unavailable";
+}
+
 int mdsl_item(int page, int row, MenuItem *out)
 {
     md_row r;
-    if (!out || !md_row_at(mdsl_view(), (unsigned)page - MDSL_BASE, row, &r)) return 0;
+    unsigned index = (unsigned)page - MDSL_BASE;
+    if (!out || (!md_row_at(mdsl_view(), index, row, &r) && !mdsl_shortcut(index, row, &r))) return 0;
     *out = (MenuItem){.type = MENU_ITEM_BROWSE, .label = r.key};
     if (!md_visible(&r, environment())) { out->label = "(unavailable)"; return 1; }
     if (!r.op) return 1;
+    if (r.op == MD_DISABLED || r.op == MD_VIEW_ONLY) {
+        *out = (MenuItem){.type = 5, .label = r.key, .text = notice(&r)};
+        return 1;
+    }
     if (r.op == MD_OWNER_STATUS) {
         if (mdsl_resolve(&r)) *out = (MenuItem){.type = 5, .label = r.key, .text = g_settings_status};
         return 1;
@@ -345,10 +358,15 @@ static int dispatch(int page, int row, enum operation mode, int value)
     const md_menu *view = mdsl_view();
     unsigned index = (unsigned)page - MDSL_BASE;
     md_row r;
-    if (!md_row_at(view, index, row, &r)) return 0;
     Request q = {page, row, value, mode, 0};
-    int ok = ((mode != RUN) == stateful(r.op)) &&
+    int ok;
+    if (md_row_at(view, index, row, &r)) {
+        ok = ((mode != RUN) == stateful(r.op)) &&
              md_dispatch(view, index, row, environment(), &handlers, &q);
+    } else {
+        if (!mdsl_shortcut(index, row, &r)) return 0;
+        ok = mode == RUN && navigate(&q, &r);
+    }
     unsigned code = q.code ? q.code : ok ? 0x63 : 0x64;
     unsigned next = (__atomic_load_n(&event, __ATOMIC_RELAXED) + 0x10000u) & 0xffff0000u;
     __atomic_store_n(&event, next | (code << 8) | r.op, __ATOMIC_RELEASE);

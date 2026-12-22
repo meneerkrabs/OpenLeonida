@@ -423,12 +423,84 @@ static void browser_routes(void)
     assert(mdsl_run(576, 2) && g_tpReq == 106);
 }
 
+static void notices(void)
+{
+    const md_menu *view = mdsl_view();
+    int disabled = 0, browse = 0;
+    int parent = g_page, depth = g_depth;
+    for (unsigned i = 0; i < view->page_count; ++i) {
+        md_page p;
+        assert(md_page_at(view, i, &p));
+        for (int j = 0; j < p.count; ++j) {
+            md_row r;
+            MenuItem item;
+            int page = MDSL_BASE + (int)i;
+            assert(md_row_at(view, i, j, &r));
+            if (r.op != MD_DISABLED && r.op != MD_VIEW_ONLY) continue;
+            assert(!r.argc && mdsl_item(page, j, &item) && item.type == 5);
+            assert(!item.action && !item.page && !item.value && !strcmp(item.label, r.key));
+            assert(item.text && *item.text);
+            if (r.op == MD_VIEW_ONLY) {
+                assert(!strcmp(item.text, "Browse only"));
+                ++browse;
+            } else {
+                assert(strcmp(item.text, "Browse only"));
+                ++disabled;
+            }
+            assert(!mdsl_run(page, j) && !mdsl_step(page, j, 1) && !mdsl_set(page, j, 0));
+        }
+    }
+    assert(disabled == 20 && browse == 3 && parent == g_page && depth == g_depth);
+    assert(strstr(rpc("\"menu_run\"", "{\"page\":608,\"row\":6}"), "row is not runnable"));
+    assert(strstr(rpc("\"menu_set\"", "{\"page\":564,\"row\":0,\"value\":1}"), "row has no value"));
+}
+
+/* Traverse the installed UI, not just the offline graph. One stack slot is
+ * already occupied by the static root. Every tail link must preserve Back. */
+static void walk_navigation(int expected_links)
+{
+    const md_menu *view = mdsl_view();
+    int queue[256] = {0}, depth[256] = {1}, tail = 1, links = 0;
+    for (int head = 0; head < tail; ++head) {
+        int p = queue[head], page = MDSL_BASE + p;
+        md_page wire;
+        MenuItem item;
+        assert(md_page_at(view, p, &wire));
+        int count = mdsl_count(page);
+        assert(count >= wire.count && !mdsl_item(page, count, &item) && !mdsl_run(page, count));
+        for (int j = 0; j < count; ++j) {
+            assert(mdsl_item(page, j, &item));
+            if (j >= wire.count) {
+                ++links;
+                assert(!item.type && item.action == MD_SUBMENU && item.arg == j);
+                assert(!mdsl_step(page, j, 1) && !mdsl_set(page, j, 0));
+                g_depth = 8;
+                assert(!mdsl_run(page, j) && g_depth == 8);
+            }
+            if (item.type || item.action != MD_SUBMENU) continue;
+            g_depth = depth[p];
+            assert(mdsl_run(page, j) && g_depth == depth[p] + 1);
+            assert(g_stackPage[depth[p]] == page && g_stackSel[depth[p]] == j);
+            int target = g_page - MDSL_BASE;
+            assert(target >= 0 && target < view->page_count);
+            if (j >= wire.count) assert(!strcmp(item.label, mdsl_title(g_page)));
+            if (!depth[target]) {
+                queue[tail++] = target;
+                depth[target] = g_depth;
+            }
+        }
+    }
+    assert(tail == view->page_count && links == expected_links);
+    g_depth = 0;
+    printf("Navigation: reached %d pages, %d supplemental links\n", tail, links);
+}
+
 static void dispatch_release(void)
 {
     const int base = MDSL_BASE;
     MenuItem item;
     assert(!mdsl_count(base - 1) && !mdsl_count(base + 101));
-    assert(mdsl_count(base) == 20 && !strcmp(mdsl_title(base), "Main Menu"));
+    assert(mdsl_count(base) == 21 && !strcmp(mdsl_title(base), "Main Menu"));
     assert(mdsl_item(base + 11, 0, &item) && item.value == &g_consAmount && item.type == 3);
     assert(mdsl_run(base, 14) && g_page == base + 81 && g_depth == 1);
     assert(g_stackPage[0] == base && g_stackSel[0] == 14);
@@ -463,14 +535,18 @@ static void dispatch_release(void)
     owner_routes();
     browser_routes();
     additional_routes();
-    assert(!mdsl_item(base, -1, &item) && !mdsl_item(base, 20, &item));
+    notices();
+    assert(!mdsl_item(base, -1, &item) && !mdsl_item(base, 21, &item));
+    walk_navigation(9);
+    assert(strstr(rpc("\"menu_run\"", "{\"page\":512,\"row\":20}"), "ran action=1"));
+    assert(g_page == base + 18 && !strcmp(mdsl_title(g_page), "Fun Menu"));
     assert(strstr(rpc("\"menu_page\"", "{\"page\":523}"), "title=Consumables Menu count=7"));
     assert(strstr(rpc("\"menu_set\"", "{\"page\":523,\"row\":0,\"value\":7}"), "value=7"));
     assert(g_consAmount == 7);
     assert(strstr(rpc("\"menu_run\"", "{\"page\":529,\"row\":1}"), "ran action=6"));
     assert(consumables_menu_take(&what, &amount) && what == 17 && amount == 7);
     assert(strstr(rpc("\"menu_run\"", "{\"page\":546,\"row\":2}"), "isError"));
-    puts("MDSL: 17 opcodes, MCP, camera reset, consumable handoff, guards and script stub checked");
+    puts("MDSL: 19 opcodes, MCP, camera reset, consumable handoff, guards and script stub checked");
 }
 
 #ifdef TEST_REAL_FS
@@ -544,7 +620,13 @@ int main(int argc, char **argv)
     } else {
         if (!strcmp(mode, "file")) { source = 2; code = 0x60; rows = input.row_count; }
         else if (!strcmp(mode, "corrupt")) bytes[0] = 0;
-        else if (!strcmp(mode, "owner-spoof")) {
+        else if (!strcmp(mode, "notice-spoof")) {
+            unsigned i = 0;
+            while (i < input.row_count && input.rows[i * 10 + 6] != MD_DISABLED) ++i;
+            assert(i < input.row_count);
+            bytes[input.rows - bytes + i * 10 + 6] = MD_TOGGLE;
+            assert(md_open(&input, bytes, n)); /* well-formed, never authorized */
+        } else if (!strcmp(mode, "owner-spoof")) {
             /* Still a valid zero-word operation, but not approved for this key. */
             unsigned i = 0;
             while (i < input.row_count && input.rows[i * 10 + 6] != MD_OWNER_LINK) ++i;
@@ -591,7 +673,13 @@ int main(int argc, char **argv)
     md_page page;
     assert(md_page_at(mdsl_view(), 0, &page) && !strcmp(page.name, "Main Menu"));
     if (rows == 930 && code == 0x60) dispatch_release();
-    if (rows == 3) assert(mdsl_run(MDSL_BASE, 0) && g_page == MDSL_BASE + 1 &&
+    if (rows == 4) {
+        walk_navigation(2);
+        assert(mdsl_count(MDSL_BASE + 2) == 2); /* no Hotkeys in this subset */
+        assert(mdsl_run(MDSL_BASE + 2, 1) && g_page == MDSL_BASE + 1);
+        assert(mdsl_run(MDSL_BASE, 1) && g_page == MDSL_BASE + 3);
+    }
+    if (rows == 3) assert(mdsl_count(MDSL_BASE) == 1 && mdsl_run(MDSL_BASE, 0) && g_page == MDSL_BASE + 1 &&
                           mdsl_run(g_page, 0) && g_tpReq == 11);
     printf("MDSL: %s -> code=%#x source=%u rows=%u\n", mode, code, source, rows);
     return 0;

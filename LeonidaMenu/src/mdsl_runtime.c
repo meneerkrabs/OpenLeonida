@@ -138,8 +138,72 @@ static int approved(const md_menu *ref, const md_menu *file)
     return 1;
 }
 
+/* Navigation present in the source UI but absent from the imported pair set.
+ * Resolve once, after authorization and before publication. This does not add
+ * records to the wire image, renumber rows or restore omitted file pages. */
+static const struct { const char *from, *to; } navigation[] = {
+#define MD_NAV(from, to) {from, to},
+#include "mdsl_navigation.inc"
+#undef MD_NAV
+};
+static struct { uint16_t parent, row, target; } shortcuts[sizeof navigation / sizeof *navigation];
+static unsigned shortcut_count;
+
+static int find_page(const char *name)
+{
+    md_page p;
+    for (unsigned i = 0; i < active.page_count; ++i)
+        if (md_page_at(&active, i, &p) && same(p.name, name)) return (int)i;
+    return -1;
+}
+
+static void bind_navigation(void)
+{
+    for (unsigned i = 0; i < sizeof navigation / sizeof *navigation; ++i) {
+        int parent = find_page(navigation[i].from), target = find_page(navigation[i].to);
+        md_page p;
+        if (parent < 0 || target < 0 || !md_page_at(&active, parent, &p)) continue;
+        md_row r;
+        unsigned row = 0;
+        while (row < p.count && md_row_at(&active, parent, row, &r) && !same(r.key, navigation[i].to)) ++row;
+        if (row != p.count) continue; /* never shadow a real row */
+        for (unsigned j = 0; j < shortcut_count; ++j)
+            if (shortcuts[j].parent == parent) ++row;
+        shortcuts[shortcut_count].parent = (uint16_t)parent;
+        shortcuts[shortcut_count].row = (uint16_t)row;
+        shortcuts[shortcut_count++].target = (uint16_t)target;
+    }
+}
+
+int mdsl_count(int page)
+{
+    unsigned index = (unsigned)page - MDSL_BASE;
+    md_page p;
+    if (!md_page_at(mdsl_view(), index, &p)) return 0;
+    int count = p.count;
+    for (unsigned i = 0; i < shortcut_count; ++i)
+        if (shortcuts[i].parent == index) ++count;
+    return count;
+}
+
+int mdsl_shortcut(unsigned page, unsigned row, md_row *out)
+{
+    const md_menu *view = mdsl_view();
+    if (!view || !out) return 0;
+    for (unsigned i = 0; i < shortcut_count; ++i) {
+        if (shortcuts[i].parent != page || shortcuts[i].row != row) continue;
+        md_page parent, target;
+        if (!md_page_at(view, page, &parent) || !md_page_at(view, shortcuts[i].target, &target)) return 0;
+        *out = (md_row){.page = parent.name, .key = target.name, .op = MD_SUBMENU,
+                        .when = MD_ALWAYS, .argc = 1, .args = {shortcuts[i].target}};
+        return 1;
+    }
+    return 0;
+}
+
 static void finish(unsigned code, unsigned source)
 {
+    if (source) bind_navigation();
     phase = FINISHED;
     status[0] = code;
     status[1] = active.row_count;

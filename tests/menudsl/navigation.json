@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "reordered-navigation",
+  "pages": [
+    {"name": "Main Menu", "rows": [
+      {"key": "Settings Menu", "when": "always", "action": {"op": "submenu", "args": ["Settings"]}}
+    ]},
+    {"name": "Layout", "rows": [
+      {"key": "Anchor", "when": "always", "action": {"op": "choice", "args": []}}
+    ]},
+    {"name": "Settings", "rows": [
+      {"key": "Saved settings", "when": "always", "action": {"op": "owner_status", "args": []}}
+    ]},
+    {"name": "Fun Menu", "rows": [
+      {"key": "Drunk mode", "when": "always", "action": {"op": "toggle", "args": []}}
+    ]}
+  ]
+}

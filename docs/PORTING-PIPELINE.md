@@ -51,8 +51,9 @@ existed, including six partial six-pack rows. No release baseline is rewritten.
 `definition/definition.json` (schema 1) keeps exact page, key, placement source,
 optional label/config and the evidence, predicate, kind and action. The sidecar
 is **not** a `menu.bin` or a new wire format. On v0.7.1, all **930/930** pairs
-have a descriptor and a case. The [MDSL](MENU-DSL.md) graph has 10
-unreachable pages. `definition/coverage.json` lists them and counts the kinds:
+have a descriptor and a case. The installed [MDSL](MENU-DSL.md) graph reaches
+all 101 pages, including 10 via supplemental navigation. `definition/coverage.json`
+reports installed reachability and counts the kinds:
 
 | Kind | Rows | Meaning |
 |---|---:|---|
@@ -62,7 +63,12 @@ unreachable pages. `definition/coverage.json` lists them and counts the kinds:
 | `final-unresolved` | 122 | 47 `blocked`, 25 `needs_binding`, 34 `new_action_type`, 16 `parameterized` |
 | `unresolved` | 0 | No open review decisions for this release |
 
-The 142 non-MDSL descriptors replace `needs_new_action` **only in this sidecar**.
+The 142 fallback slots cover 119 `needs_new_action` rows plus 23 notices.
+`mdsl_notice` records the installed opcode and reason on each of those 23
+rows without replacing its offline `kind` or `action`. `coverage.json` counts
+those notices separately (`mdsl_notices`: 20 `disabled`, 3 `view_only`), so
+`mdsl_classified` is 811 while `kinds.mdsl` remains 788. A checked live pad
+selection in this sidecar does not authorize dispatch from a virtual row.
 The fallback C table keeps scripts and refusals inert. Index into
 **`definition/menu_rows.h`**, never the delta header. `coverage.json` reports
 handler and argument counts independently of the 63-row delta.

@@ -16,6 +16,10 @@ import recipes
 
 
 FINAL = "final-unresolved"
+# Notices stop dispatch in the installed menu. They do not replace offline
+# live-selection proofs, fixed routes or release-specific refusal decisions.
+NOTICES = ("disabled", "view_only")
+FALLBACKS = ("needs_new_action", *NOTICES)
 
 
 def refusals(version):
@@ -82,12 +86,15 @@ def case(row):
 def coverage(version, rows, pages):
     kinds = Counter({FINAL: 0, "unresolved": 0})
     kinds.update(r["kind"] for r in rows)
+    notices = Counter(r["mdsl_notice"]["op"] for r in rows if "mdsl_notice" in r)
 
     def counts(kind, field):
         # A display-only adapter has a mode but no callable handler.
         values = (r["action"][field] for r in rows if r["kind"] == kind)
         return dict(sorted(Counter(v for v in values if v is not None).items()))
     return {"schema": 1, "version": version, "rows": len(rows), "kinds": dict(sorted(kinds.items())),
+            "mdsl_notices": dict(sorted(notices.items())),
+            "mdsl_classified": kinds["mdsl"] + sum(notices.values()),
             "mdsl": counts("mdsl", "op"), "menu_dispatch": counts("menu_dispatch", "mode"),
             "handlers": counts("menu_dispatch", "handler"), "arguments": counts("menu_dispatch", "argument"),
             FINAL: counts(FINAL, "code"), "unresolved": counts("unresolved", "code"),
@@ -97,7 +104,7 @@ def coverage(version, rows, pages):
 def summary(report):
     lines = ["", "### Full reference (not a runtime coverage claim)", "",
              f"{report['rows']} descriptors and row tests.", ""]
-    for key in ("kinds", "mdsl", "menu_dispatch", "handlers", "arguments", FINAL, "unresolved"):
+    for key in ("kinds", "mdsl", "mdsl_notices", "menu_dispatch", "handlers", "arguments", FINAL, "unresolved"):
         details = ", ".join(f"`{k}` {v}" for k, v in report[key].items())
         lines.append(f"- {key}: " + (details or "none"))
     return "\n".join(lines) + "\n"
@@ -131,7 +138,10 @@ def verify(dest, ref, pages):
         if any(row.get(k) != v for k, v in original.items()) or cases[pair] != case(row):
             raise ValueError(f"reference or test mismatch: {pair!r}")
         desc, shape = row["action"], shapes[pair]
-        if shape["action"]["op"] != "needs_new_action":
+        notice = shape["action"]["op"] in NOTICES
+        if ("mdsl_notice" in row) != notice or (notice and row["mdsl_notice"] != shape["action"]):
+            raise ValueError(f"MDSL notice drift: {pair!r}")
+        if shape["action"]["op"] not in FALLBACKS:
             if row["kind"] != "mdsl" or desc != shape["action"] or row["when"] != shape["when"]:
                 raise ValueError(f"MDSL action drift: {pair!r}")
             pack.operands(desc, row["when"], page_ids, natives)
@@ -176,7 +186,7 @@ def emit(dest, ref, evidence, compiler=None):
         raise ValueError("MDSL classification changed the release inventory")
     items = []
     for pair, row in sorted(source.items()):
-        if shapes[pair]["action"]["op"] == "needs_new_action":
+        if shapes[pair]["action"]["op"] in FALLBACKS:
             items.append(dict(page=pair[0], key=pair[1], label=row.get("label", pair[1]),
                               basis=shapes[pair]["evidence"], placement=row["source"], config=row.get("config"),
                               status=evidence.get(pair, {}).get("status", "missing"),
@@ -202,7 +212,10 @@ def emit(dest, ref, evidence, compiler=None):
         else:
             kind, action = "mdsl", shape["action"]
         when = "scripts_enabled" if kind == "run_lua_script" else shape["when"]
-        rows.append(dict(row, kind=kind, when=when, action=action, evidence=shape["evidence"]))
+        entry = dict(row, kind=kind, when=when, action=action, evidence=shape["evidence"])
+        if shape["action"]["op"] in NOTICES:
+            entry["mdsl_notice"] = shape["action"]
+        rows.append(entry)
     recipes.compile_scripts(dest, compiler)
     c_menu.emit(dest, spec)
     report = coverage(ref["version"], rows, pages)

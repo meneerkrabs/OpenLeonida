@@ -30,6 +30,8 @@ typedef struct {
 } mdsl_binding;
 const mdsl_binding *mdsl_resolve(const md_row *row);
 int mdsl_count(int page);
+/* Only synthetic submenu tails; arguments are zero-based wire page and UI row. */
+int mdsl_shortcut(unsigned page, unsigned row, md_row *out);
 const char *mdsl_title(int page);
 int mdsl_item(int page, int row, MenuItem *out);
 int mdsl_enter(int parent, int row);

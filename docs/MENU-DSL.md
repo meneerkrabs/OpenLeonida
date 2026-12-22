@@ -46,6 +46,7 @@ owner, not inventory changes in the game.
 | `owner_action` | One reviewed menu command via its own request API, not global `run_action`. The clock, FX, wash, vehicle deletion, weapon and position requests refuse a busy slot. |
 | `owner_browser` | Enter the existing location, model favorites, car or outfit list through `pad_enter`. No filename, row index or automatic file activation. |
 | `owner_status` | Display the settings owner's live status text. Never runnable or writable, even if a dispatch callback is installed. |
+| `disabled`, `view_only` | Display a compiled reason as a type-5 status. No handler, writable state, file text or destination. |
 | `toggle`, `slider`, `choice` | Unique exact `get_item` match on a reviewed source page; `change` for pad input or checked `menu_set`. Missing state, ambiguous matches, patch pages and controls with a secondary action are read-only. |
 | `teleport` | `g_tpReq`: waypoint, objective, saved **position** (not an XML filename), forward, up, space. |
 | `spawn` | `consumables_effects_action` for inventory only, using the live amount and hand. |
@@ -83,7 +84,7 @@ Rebuild and verify **both** pinned ELFs with `bash tools/romp/vise-luau/build/bu
 Use that matched pair and initially leave the override absent. At startup expect
 `0x60 / 930 / 1`; to test a file, use the same build's `menu.bin`, restart and
 expect source 2. A previous full override containing old disabled opcodes will
-fail exact authorization and fall back (`0x61 / 930 / 1`). Wire v1 and IDs 0–15
+fail exact authorization and fall back (`0x61 / 930 / 1`). Wire v1 and IDs 0–17
 are unchanged; old decoders reject unknown opcodes. Do not mix builds.
 
 1. List virtual page 593 and locate `Nightclubs` (embedded row 3). Activate it
@@ -108,7 +109,7 @@ bash tests/menudsl/run.sh --db "$HOME/projects/openleonida-mcp/data/gta6_natives
 
 [Menu DSL CI](../.github/workflows/menudsl.yml) runs the first command and
 publishes `menu-dsl`: `menu.json`, `menu.bin`, `summary.json` and stack reports (`*.su`).
-The [integration fixture](../tests/menudsl/integrated.c) tests all 17 classified opcodes,
+The [integration fixture](../tests/menudsl/integrated.c) tests all 19 classified opcodes,
 malformed frames, authorization and fallback with recording pad/game boundaries.
 It also tests missing and multi-chunk files with the real C bridge, mailbox and
 file client under a temporary host root. This is not a console test.
@@ -146,32 +147,39 @@ including the World root macro and delegated camera rows. It recognizes state
 control types, internal links, and selected table/action and page/key mappings.
 A matching placed page can also supply an inferred root or reviewed link.
 Identical navigation records may agree; conflicting rows do not get resolved by
-picking the first match. For example `Weather Menu / Clouds` can be a choice or
-a preset; `Stats Menu / Max health` lacks the character identity. Both stay
-unresolved. `config` alone never implies a toggle.
+picking the first match. `config` alone never implies a toggle.
 
-**788/930 (84.73%) classified; 142 `needs_new_action`.** This adds 38 to
-[the previous 750](https://github.com/meneerkrabs/Vicewave/pull/16) (80.65%).
-All 750 previous descriptors are unchanged. The regression test demotes only
-these 38, checks the previous v1 binary by SHA-256, then removes the earlier
-94 additions and checks the 656-row classification too. The new 29,116-byte
-`menu.bin` has SHA-256 `533d4386e183618f81c8a2fff95f6dad3e280e5e182cdf75aeaab897b797c27e`.
+**811/930 (87.20%) classified; 119 `needs_new_action`.** The previous
+[788 descriptors](https://github.com/meneerkrabs/Vicewave/pull/18) are unchanged.
+The 23 additional classifications are **not new runnable commands**. Each has a
+[reviewed explanation](../LeonidaMenu/src/mdsl_notices.inc) in `action.reason`
+and in the installed UI. The packer checks it by exact page/key and opcode.
+Neither text nor a reason index is serialized: only 23 opcode bytes changed.
+The tests reconstruct the 788-, 750- and 656-classification wire images by
+SHA-256. The 29,116-byte `menu.bin` now has SHA-256
+`9f73159e13ed5544c1e4ccab68785c935fd50ff3eeab0dbba7290ed702f9b0fc`.
 
-| Previously disabled evidence | Before | Promoted | Still disabled |
+| Previous `needs_new_action` evidence | Before | Decision | Remaining |
 |---|---:|---|---:|
-| Unique command (`type 0`) | 87 | 26 `owner_action` | 61 |
-| No source table match | 68 | 5 `owner_action`, 4 `owner_browser`, 1 `owner_status` | 58 |
-| External or parameterized navigation (`type 1`) | 14 | 2 `owner_link` | 12 |
-| Conflicting candidates | 8 | none | 8 |
-| Explicit browse-only | 3 | none | 3 |
-| **Total** | **180** | **38** | **142** |
+| Unique command (`type 0`) | 61 | Outside this review | 61 |
+| No source table match | 58 | Outside this review | 58 |
+| External or parameterized navigation (`type 1`) | 12 | `disabled`, reason below | 0 |
+| Conflicting candidates | 8 | `disabled`, no guess between variants | 0 |
+| Weapon browse rows | 3 | `view_only`, no weapon selection | 0 |
+| **Total** | **142** | **23 classified** | **119** |
 
-The groups use the exact `(page, key)` and old `evidence` at `e16ad21`
-(`no table match`, `ambiguous`, otherwise the source type in `generate.controls()`).
-`Saved settings` was unmatched, not one of the three browse-only Weapon rows.
-**Classified is not runnable**: one of the 38 is display-only, four are
-browser handoffs and two navigate to Paint lists. The remaining 31 submit
-commands. Their scope is deliberately narrow:
+- `Ready outfits` for Jason or Lucia would open **player** outfits. For
+  `Outfit slot`, the [safety check](../LeonidaMenu/src/pad.c) needs a static
+  parent. Never impersonate that parent from a virtual page.
+- The six [Mission Replay groups](../LeonidaMenu/src/tables/menu_patches.c)
+  lead to one placeholder, not a selectable list. `pad_enter` rejects Paint
+  categories 84 and 116 and the [empty ped list](../LeonidaMenu/src/tables/menu_world_rest.c).
+- Seven [Stats keys](../LeonidaMenu/src/tables/menu_stats.c) lack a character;
+  `Weather Menu / Clouds` can be a choice or a weather preset. The three
+  [Weapon rows](../LeonidaMenu/src/tables/menu_weapon.c) are explicitly browse-only.
+  These decisions remain inert even if an upstream candidate disappears.
+
+The owner routes added in [PR #18](https://github.com/meneerkrabs/Vicewave/pull/18) retain their original scope:
 
 - The 26 existing button rows cover models and outfit slots, animation and
   guard input, player actions, attackers and convoys, chaos, garage slots,
@@ -191,25 +199,46 @@ commands. Their scope is deliberately narrow:
   confirmed consumer stay disabled. `needs_new_action` counts rows, not opcodes.
 
 An offline check of the built menu ELF found **130/130** compiled owner
-bindings (including all 38 additions) with one exact source row each. Resolve
-pointer slots via `.rela.dyn` relative addends, join `mdsl_resolve.bindings`
+bindings with one exact source row each, plus all 23 notices and 9 navigation
+pairs. Resolve pointer slots via `.rela.dyn` relative addends, join
+`mdsl_resolve.bindings`
 (32-byte records) by page/key to the generated evidence table, and compare
 its source label, type, target, command and argument with the 56-byte `MenuItem`
 records. This checks compiled data, not live page registration or effects.
 
 [Portgen](PORTING-PIPELINE.md#full-definition-versus-delta) generates and tests
-a separate definition for **930/930** pairs in one run. For the remaining 142
-it emits 19 offline `menu_dispatch`, one `run_lua_script` and 122 disabled
+a separate definition for **930/930** pairs in one run. Its 142 fallback rows
+cover 119 unclassified pairs and all 23 notices. Each `mdsl_notice` retains
+its installed reason alongside the independent offline decision. The fallback
+rows comprise 19 `menu_dispatch`, one `run_lua_script` and 122 disabled
 `final-unresolved` descriptors with release-specific reasons (0 open `unresolved`).
 The sidecar resolves four VI-Patches aliases and the eight ambiguous pairs only
 with checked live selections. [Fallback decisions](PORTING-PIPELINE.md#v071-fallback-decisions)
 do not grant MDSL authority. The installed runtime does not load this sidecar.
 
-The inferred graph reaches 91 pages (877 rows) from page zero ignoring visibility;
-`summary.json` names the other 10. They remain addressable by index. The counts
-below describe **descriptor shapes**, not the [static parity gate](PARITY-CI.md)
-or verified effects. The 419 state descriptors are not a
-count of bound, writable controls. Binding depends on the live source rows.
+### Navigation from Main Menu
+
+The 96 wire submenus alone reach **91/101** pages (877 rows). Nine
+[compiled links](../LeonidaMenu/src/mdsl_navigation.inc) bring the installed
+menu to **101/101** pages (930 rows). They mirror existing UI navigation, not
+new reference pairs. `summary.json` reports `wire_unreachable`, the active
+`navigation` pairs and the resulting `unreachable` list separately.
+
+| Parent | Appended virtual submenus | Existing source |
+|---|---|---|
+| Main Menu | Fun Menu (already links to Alien & UFO) | `kMain` |
+| Fun Menu | Nearby peds & vehicles, Insanity | `kFunRoot` |
+| Settings | Layout, Hotkeys | `kSettingsHotkeysLinks` |
+| Misc Menu | ViceOnline Menu | `kMisc` |
+| Outfit presets | Jason, Lucia | `kPmPresets` |
+| Saved outfits (XML) | Outfit slot | `get_item` provider tail |
+
+The runtime resolves names once after authorization and appends links after
+the last imported row. It skips missing pages and never shadows an existing
+key. Reordering cannot redirect a link. `menu_run` and the pad use the same
+bounded Back stack as wire submenus. The host fixture traverses every page
+from the root and a reordered subset, including stack limits and Back indices.
+Navigation does not prove that the controls have working effects.
 
 ## Authoring schema
 
@@ -239,11 +268,11 @@ optional `config` identifier are 1–120 printable ASCII bytes in v1. The option
 `when` is one predicate, not an expression: `always` (0), `on_foot` (1, not in
 vehicle), `in_vehicle` (2) or `scripts_enabled` (3). The host supplies the two
 flags. Check `md_visible` for display; `md_dispatch` checks it again at activation.
-Missing handlers and the explicit unresolved opcode always refuse dispatch.
+Missing handlers, notices, read-only status and the unresolved opcode always refuse dispatch.
 
 | ID | `action.op` | `args` in order | Rows |
 |---:|---|---|---:|
-| 0 | `needs_new_action` | none; disabled | 142 |
+| 0 | `needs_new_action` | none; disabled | 119 |
 | 1 | `submenu` | destination page name, compiled to a zero-based index | 96 |
 | 2 | `toggle` | none; use the approved state binding | 219 |
 | 3 | `slider` | none; selected value comes from the host | 101 |
@@ -261,6 +290,8 @@ Missing handlers and the explicit unresolved opcode always refuse dispatch.
 | 15 | `owner_link` | none; compiled destination, category and live owner required | 35 |
 | 16 | `owner_browser` | none; enter the provider identified by its fixed command | 4 |
 | 17 | `owner_status` | none; read-only settings status | 1 |
+| 18 | `disabled` | none; reviewed refusal with compiled reason | 20 |
+| 19 | `view_only` | none; browse-only status | 3 |
 
 Only two native forms are admitted, in **both** the [packer](../tools/menudsl/pack.py)
 and the [decoder](../LeonidaMenu/src/menudsl.c). `0x04D21127C5AD3A60` is
