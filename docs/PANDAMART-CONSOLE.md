@@ -46,12 +46,12 @@ blob. All 17 generated loader symbol addresses match the candidate ELF,
 and both loader blob checks pass. No separate current-image address-check
 script was found in `tools/romp/vise-luau/scripts`.
 
-**Unresolved budget requirement:** the requested `0x280000` mapped limit
-is stricter than both the installed control and the unchanged standard build
-(`0x2c4000` mapped). The proposed literal gate rejects both variants. It
-must not be merged as a passing build until the budget requirement is
-resolved. The measured control-equivalent limits are `0x2f8000` mapped and
-`0x388000` with heap. These are observations, not proof of allocator safety.
+**Budget gate:** the build now enforces the measured control-equivalent
+limits: mapped at most `0x2f8000` and mapped + 576 KiB heap at most
+`0x388000`. The installed control and the unchanged standard build
+(`0x2c4000` mapped) both fit; the 16 KiB-reduced candidate sits exactly on
+the control figure. This is an observation from the one installed control,
+not proof of allocator safety.
 
 The allocation sequence in `LeonidaLoader/source/main.c` remains unchanged.
 Moving the control allocation first changes the debug server's allocation

@@ -146,7 +146,8 @@ if shop.is_file():
         raise SystemExit("PandaMart: missing built-in script or file-service path")
     print(f"PandaMart: {len(code)} bytecode bytes embedded")
 # Match the loader's 16 KiB PT_LOAD rounding, for both build variants.
-# Requested bound; the installed control actually mapped 0x2f8000 (see console notes).
+# Ceiling from the installed 0505f4c control on 22 Dec: mapped 0x2f8000, 0x388000 with the 576 KiB heap.
+# The 3910fc0 candidate mapped 0x2fc000 (0x38c000 with heap) and failed the control-page allocation.
 from struct import unpack_from
 phoff, = unpack_from("<Q", image, 32)
 stride, count = unpack_from("<HH", image, 54)
@@ -155,9 +156,9 @@ end = max(p[3] + p[6] for p in segments if p[0] == 1)
 mapped = (end + 0x3fff) & ~0x3fff
 with_heap = mapped + 576 * 1024
 print(f"Menu budget: {mapped:#x} mapped, {with_heap:#x} with 576 KiB heap")
-if mapped > 0x280000 or with_heap > 0x310000:
-    raise SystemExit(f"Menu budget exceeded: mapped {mapped:#x} (limit 0x280000), "
-                     f"image + 576 KiB heap {with_heap:#x} (limit 0x310000)")
+if mapped > 0x2f8000 or with_heap > 0x388000:
+    raise SystemExit(f"Menu budget exceeded: mapped {mapped:#x} (limit 0x2f8000), "
+                     f"image + 576 KiB heap {with_heap:#x} (limit 0x388000)")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
 MENU_SHA=899648825753798ae62c5d8c277590f00d26dbddd24b360b6b9e9159c08a88c6

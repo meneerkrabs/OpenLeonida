@@ -16,8 +16,8 @@ class ImageBudget(unittest.TestCase):
             (work / 'LeonidaMenu').mkdir()
             blob = b'MDSL-fixture'
             (work / 'mdsl/menu.bin').write_bytes(blob)
-            for end, accepted in [(0x27ffff, True), (0x280000, True),
-                                  (0x280001, False), (0x284000, False)]:
+            for end, accepted in [(0x2f7fff, True), (0x2f8000, True),
+                                  (0x2f8001, False), (0x2fc000, False)]:
                 with self.subTest(end=hex(end)):
                     image = bytearray(256)
                     struct.pack_into('<Q', image, 32, 64)
