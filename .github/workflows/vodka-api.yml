@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check signature and coverage matrix
         run: python3 tests/vodka_api/check_api.py
+      - name: Ensure PNG support for the host fixture
+        run: pkg-config --exists libpng || (sudo apt-get update && sudo apt-get install -y pkg-config libpng-dev)
       - name: Run cooperative mod against menu adapter
         run: sh tests/vodka_api/run.sh
       - name: Run with ASan and UBSan
@@ -42,6 +44,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Ensure PNG support for the host fixture
+        run: pkg-config --exists libpng || brew install pkgconf libpng
       - name: Check worker handoffs with TSan
         env:
           CC: clang

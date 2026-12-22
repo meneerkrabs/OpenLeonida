@@ -477,6 +477,8 @@ static void discriminator(void)
     puts("OK: exact per-copy bridge exclusion before four-name standalone decision");
 }
 
+extern void shop_tests(const char *dir);
+
 int main(int argc, char **argv)
 {
     driver = pthread_self();
@@ -508,5 +510,6 @@ int main(int argc, char **argv)
     keys();
     events();
     reload();
+    shop_tests(argv[1]);
     return 0;
 }

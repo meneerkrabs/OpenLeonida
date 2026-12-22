@@ -219,8 +219,14 @@ static void clear_callbacks(void)
 {
     vw_events_reset(false);
     vw_input_reset();
+    vw_gameui_reset();
     vw_rows_reset();
     vw_menu_reset();
+    vw_claims_reset();
+    vw_capture_reset();
+    vw_map_reset();
+    vw_alerts_reset();
+    vw_hud_reset();
     mod.cleanups = 0;
     memset(mod.cleanup, 0, sizeof mod.cleanup);
     memset(mod.hooks, 0, sizeof mod.hooks);
@@ -238,6 +244,7 @@ static void reset(void)
 
 static bool load(void)
 {
+    if (!vw_gameui_start()) return false;
     vw_events_reset(true);
     mod.transitioning = true;
     if (mod.entry && !mod.entry(mod.module, DLL_PROCESS_ATTACH, NULL)) return false;
@@ -258,6 +265,7 @@ bool vw_attach(const VwHost *host, HMODULE module, VwEntry entry, void (*on_load
     mod.on_load = on_load;
     mod.busy = true;
     mod.root = host->storage_dir ? vw_private_dir(host->storage_dir) : -1;
+    vw_shortcuts_start();
     if ((host->storage_dir && mod.root < 0) || !load()) {
         reset();
         return false;
@@ -308,6 +316,9 @@ static bool drive(uint64_t frame, uint64_t now_ms)
     mod.busy = mod.has_frame = true;
     mod.frame = frame;
     mod.now = now_ms;
+    vw_gameui_tick();
+    vw_map_tick();
+    vw_hud_tick(now_ms);
     reap();
     bool ran = false;
     for (unsigned i = 0; i < VW_SCRIPT_LIMIT; ++i) {
@@ -320,6 +331,7 @@ static bool drive(uint64_t frame, uint64_t now_ms)
         Script *s = &mod.scripts[i];
         if (s->ready && s->fn) ran |= resume(s);
     }
+    vw_input_commit();
     if (mod.reload) {
         unload(true);
         clear_callbacks();
