@@ -4,6 +4,9 @@ use core::fmt;
 
 pub const VEHICLE_CAPACITY: usize = 147;
 
+// v7 shoppacks.rs: free decor, not a configurable fixture.
+pub(crate) const GARAGE_POSTER: &str = "garage_poster";
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Vehicle<'a> {
     pub id: u32,
@@ -77,6 +80,7 @@ impl<'a> Catalog<'a> {
                 || name
                     .get(..7)
                     .is_some_and(|s| s.eq_ignore_ascii_case("dealer_"))
+                || name.eq_ignore_ascii_case(GARAGE_POSTER)
                 || crate::config::setting(name).is_some()
             {
                 return Err(invalid);

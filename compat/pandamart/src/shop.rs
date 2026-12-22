@@ -1,10 +1,10 @@
-use crate::{Config, config::SLOTS};
+use crate::{Config, config::SHOP_SLOTS};
 
 /// Test inventory only. Prices cannot change during a session.
 pub struct Shop<'a> {
     prices: &'a Config<'a>,
     balance: u32,
-    owned: [bool; SLOTS],
+    owned: [bool; SHOP_SLOTS],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,7 +29,7 @@ impl<'a> Shop<'a> {
         Self {
             prices,
             balance,
-            owned: [false; SLOTS],
+            owned: [false; SHOP_SLOTS],
         }
     }
 

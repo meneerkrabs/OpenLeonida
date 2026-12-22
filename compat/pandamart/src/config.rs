@@ -7,6 +7,8 @@ pub use browse::*;
 
 const OVERRIDES: usize = VEHICLE_CAPACITY + DEALER_COUNT;
 pub const SLOTS: usize = TABLE.len() + OVERRIDES;
+// Append the poster after all configurable slots. The parser never sees it.
+pub(crate) const SHOP_SLOTS: usize = SLOTS + 1;
 
 // Keep the INI writer's descriptions, units and thousands of ELF pointer
 // relocations out of the menu. Derive the parser table at compile time from
@@ -129,13 +131,16 @@ impl<'a> Config<'a> {
         self.overrides[VEHICLE_CAPACITY + i]
     }
 
-    /// Whole-dollar price by INI key. This offline shop has no live vehicle
-    /// pricing, so ordinary models without an override use `unsold_vehicle`.
+    /// Whole-dollar quote. Without an override, use the yacht settings or a
+    /// known title price, falling back to `unsold_vehicle` when unavailable.
     pub fn price(&self, name: &str) -> Option<u32> {
         self.quote(name).map(|(_, price)| price)
     }
 
     pub(crate) fn quote(&self, name: &str) -> Option<(usize, u32)> {
+        if name.eq_ignore_ascii_case(crate::catalog::GARAGE_POSTER) {
+            return Some((SLOTS, 0));
+        }
         let key = self.resolve(name)?;
         Some((key.slot(), self.price_for(key)?))
     }
@@ -150,6 +155,9 @@ impl<'a> Config<'a> {
                     K::YACHT_YAKURUNA
                 } else if model.eq_ignore_ascii_case("dibnah") {
                     K::YACHT_DIBNAH
+                } else if model.eq_ignore_ascii_case("submersible") {
+                    // v7 shopyacht.rs records this title price, not an INI override.
+                    return 5_250_000;
                 } else {
                     K::UNSOLD_VEHICLE
                 };
