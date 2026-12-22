@@ -810,11 +810,13 @@ int get_item(int page, int index, MenuItem* item, char* label)
 		break;
 	}
 	case 47: { /* Teleport > Saved locations: 0 = save current location, 1 = reload, 2.. = locations, last = status */
+		static const MenuItem kSavedLocationCommands[] __attribute__((used)) = {
+			{.type = 0, .action = 206, .label = "Save current location"},
+			{.type = 0, .action = 203, .label = "Reload folder"},
+		};
 		int n = savedloc_count() - 3;
-		if (index == 0) {
-			*item = (MenuItem){.type = 0, .action = 206, .label = "Save current location"};
-		} else if (index == 1) {
-			*item = (MenuItem){.type = 0, .action = 203, .label = "Reload folder"};
+		if (index < 2) {
+			*item = kSavedLocationCommands[index];
 		} else if (index <= n + 1) {
 			SavedLoc loc;
 			savedloc_get(index, &loc);

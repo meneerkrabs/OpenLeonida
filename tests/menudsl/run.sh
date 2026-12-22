@@ -34,7 +34,9 @@ for unit in mdsl_runtime mdsl_actions; do
 done
 # The production camera table uses ELF sections, not Mach-O sections.
 "$cc" "${menu_flags[@]}" '-D__attribute__(x)=' -c "$src/tables/menu_camera.c" -o "$out/camera-table.o"
-fixture=(tests/menudsl/integrated.c "$src/mcp_menu.c" "$src/consumables_menu.c"
+"$cc" "${menu_flags[@]}" '-D__attribute__(x)=' -c "$src/tables/menu_weapon.c" -o "$out/weapon-table.o"
+fixture=(tests/menudsl/integrated.c "$src/weapon_menu.c" "$out/weapon-table.o" "$src/mcp_menu.c" "$src/consumables_menu.c"
+         "$src"/{community_presets_menu,community_garage,community_outfit}.c
          "$src/camera_menu.c" "$src/camera_effects.c" "$out/camera-table.o"
          LeonidaMenu/tests/{camera_host,fx_host_stub}.c)
 "$cc" "${menu_flags[@]}" -O2 "${fixture[@]}" "$out"/{runtime,mdsl_runtime,mdsl_actions}.o -o "$out/integrated"

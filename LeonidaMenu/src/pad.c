@@ -395,13 +395,7 @@ void run_action(const MenuItem* item)
 		return;
 	}
 	case 4:
-		g_pv[0] = 0;
-		g_pv[1] = 1;
-		g_pv[2] = 50;
-		g_pv[3] = 25;
-		g_pv[4] = 0;
-		g_pv[5] = 1;
-		g_pv[6] = 0;
+		pad_reset_preview(g_pv);
 		++g_rev;
 		/* fall through */
 	case 3: sound_hash(0x45021b6f); return;

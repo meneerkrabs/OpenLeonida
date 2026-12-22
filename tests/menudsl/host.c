@@ -68,12 +68,14 @@ STUB(script_stub, MD_RUN_SCRIPT)
 STUB(native_stub, MD_NATIVE_CALL)
 STUB(owner_stub, MD_OWNER_ACTION)
 STUB(owner_link_stub, MD_OWNER_LINK)
+STUB(browser_stub, MD_OWNER_BROWSER)
 
 static const md_handlers stubs = {.by_op = {
     [MD_SUBMENU] = link_stub, [MD_TOGGLE] = toggle_stub, [MD_SPAWN] = spawn_stub,
     [MD_TELEPORT] = teleport_stub, [MD_SET_STAT] = stat_stub, [MD_GIVE_WEAPON] = weapon_stub,
     [MD_RUN_SCRIPT] = script_stub, [MD_NATIVE_CALL] = native_stub,
     [MD_OWNER_ACTION] = owner_stub, [MD_OWNER_LINK] = owner_link_stub,
+    [MD_OWNER_BROWSER] = browser_stub, [MD_OWNER_STATUS] = toggle_stub,
     [MD_NEEDS_NEW_ACTION] = toggle_stub /* must be unreachable even if installed */
 }};
 
@@ -109,10 +111,13 @@ static void dispatch_cases(void)
     row = fire("Lua/Luau Plugins Menu", "Reload script", MD_RUN_SCRIPT, 1, 2);
     fire("Effects Menu", "Reset defaults", MD_OWNER_ACTION, 0, 0);
     fire("Teleport Menu", "Nightclubs", MD_OWNER_LINK, 0, 0);
+    fire("Saved locations", "Cross on a location", MD_OWNER_BROWSER, 0, 0);
     md_env off = {0, 0};
     record rec = {0};
     assert(!md_visible(&row, off));
     position p = locate(row.page, row.key);
+    assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
+    p = locate("Settings", "Saved settings");
     assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
     p = locate("Weather Menu", "Clouds"); /* ambiguous: explicit marker */
     assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
@@ -125,7 +130,7 @@ static void dispatch_cases(void)
     p = locate("Teleport Menu", "Nightclubs");
     assert(!md_dispatch(&menu, p.page, p.index, off, &missing, &rec));
     assert(!rec.calls);
-    puts("Dispatch: 12 exact calls plus hidden, unresolved, unbound and invalid refusals");
+    puts("Dispatch: 13 exact calls plus hidden, unresolved, unbound and invalid refusals");
 }
 
 static void reject(size_t size)
@@ -172,6 +177,8 @@ static void malformed(size_t size)
     /* Preserve word partition: the first submenu's one operand is forbidden. */
     corrupt(size, r + 6, MD_OWNER_ACTION);
     corrupt(size, r + 6, MD_OWNER_LINK);
+    corrupt(size, r + 6, MD_OWNER_BROWSER);
+    corrupt(size, r + 6, MD_OWNER_STATUS);
     corrupt(size, r + 7, 255);                 /* visibility */
     corrupt(size, r + 8, 255);                 /* argument count */
     corrupt(size, r + 9, 1);                   /* reserved */

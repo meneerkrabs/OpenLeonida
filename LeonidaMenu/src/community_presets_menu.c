@@ -242,12 +242,16 @@ static MenuItem detail(const Browser* b, int index, char* label)
 	}
 }
 
+static const MenuItem kPresetCommands[] __attribute__((used)) = {
+	{.type = 0, .action = COMMUNITY_PRESETS_MENU_RELOAD, .label = "Reload folder"},
+};
+
 int community_presets_menu_item(int page, int row, MenuItem* item, char* label)
 {
 	const Browser* b = for_page(page);
 	if (!b || row < 0 || row >= FILE_ROWS + (int)(details(b) + b->count)) return 0;
 	if (row == RELOAD_ROW) {
-		*item = (MenuItem){.type = 0, .action = COMMUNITY_PRESETS_MENU_RELOAD, .label = "Reload folder"};
+		*item = kPresetCommands[0];
 	} else if (row == STATUS_ROW) {
 		*item = (MenuItem){.type = 5, .label = "Status", .text = status_text(b, label)};
 	} else if (row < FILE_ROWS + (int)details(b)) {
@@ -271,14 +275,25 @@ static void sync_view(Browser* b)
 	}
 }
 
+bool community_presets_menu_reload(int page)
+{
+	Browser* b = for_page(page);
+	if (!b || b->status == BUSY) return false;
+	b->reading = false;
+	b->status = BUSY;
+	sync_view(b);
+	return true;
+}
+
 void community_presets_menu_action(unsigned action, int index)
 {
+	if (action == COMMUNITY_PRESETS_MENU_RELOAD) {
+		(void)community_presets_menu_reload(g_page);
+		return;
+	}
 	Browser* b = for_page(g_page);
 	if (!b || b->status == BUSY) return;
-	if (action == COMMUNITY_PRESETS_MENU_RELOAD) {
-		b->reading = false;
-		b->status = BUSY;
-	} else if (action == COMMUNITY_PRESETS_MENU_READ) {
+	if (action == COMMUNITY_PRESETS_MENU_READ) {
 		if (index < 0 || (unsigned)index >= b->count) b->status = BAD_SELECTION;
 		else {
 			b->selected = (unsigned)index;

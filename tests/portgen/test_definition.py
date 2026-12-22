@@ -55,14 +55,16 @@ class DefinitionTest(unittest.TestCase):
         self.assertEqual([pair(x) for x in load(self.folder / "cases.json")], sorted(expected))
         report = load(self.folder / "coverage.json")
         self.assertEqual(report["rows"], 930)
-        self.assertEqual(report["kinds"]["mdsl"], 750)
-        self.assertEqual(report["mdsl"]["owner_action"], 59)
-        self.assertEqual(report["mdsl"]["owner_link"], 33)
+        self.assertEqual(report["kinds"]["mdsl"], 788)
+        self.assertEqual(report["mdsl"]["owner_action"], 90)
+        self.assertEqual(report["mdsl"]["owner_link"], 35)
+        self.assertEqual(report["mdsl"]["owner_browser"], 4)
+        self.assertEqual(report["mdsl"]["owner_status"], 1)
         self.assertEqual(report["mdsl"]["native_call"], 8)
         self.assertEqual(sum(report["kinds"].values()), 930)
         self.assertEqual(len(report["unreachable"]), 10)
-        self.assertEqual(self.rows["Settings", "Saved settings"]["action"]["mode"], "display")
-        self.assertEqual(self.rows["Saved locations", "Save current position"]["action"]["action"], 206)
+        self.assertEqual(self.rows["Settings", "Saved settings"]["action"]["op"], "owner_status")
+        self.assertEqual(self.rows["Saved locations", "Save current position"]["action"]["op"], "owner_action")
         self.assertEqual(self.rows["Teleport Menu", "Save current position"]["action"],
                          {"op": "owner_action", "args": []})
         for p, code in [(("Weather Menu", "Clouds"), "ambiguous"),
@@ -77,6 +79,10 @@ class DefinitionTest(unittest.TestCase):
     def test_scoped_dynamic_dispatch_and_macro_arguments(self):
         self.generate()
         _, fallback = self.without_owners()
+        self.assertEqual(fallback["Settings", "Saved settings"]["action"]["mode"], "display")
+        self.assertEqual(fallback["Saved locations", "Save current position"]["action"]["action"], 206)
+        self.assertFalse(fallback["Self Menu", "Full heal"]["action"]["enabled"])
+        self.assertIn("menu_self.c:", fallback["Self Menu", "Full heal"]["action"]["reason"])
         for page, key, src, op, arg in [
                 ("Garage slot", "Clear this slot", 186, 51, 4),
                 ("Garage slot", "Save current car here", 186, 51, 2),
@@ -88,7 +94,7 @@ class DefinitionTest(unittest.TestCase):
                 ("View & Camera", "Reset FOV", 98, 59, 0)]:
             with self.subTest(page=page, key=key):
                 a = fallback[page, key]["action"]
-                expected = "menu_dispatch" if page in ("Garage slot", "Player Model Menu") else "owner_action"
+                expected = "menu_dispatch" if key == "Save current car here" else "owner_action"
                 self.assertEqual(self.rows[page, key]["action"]["op"], expected)
                 self.assertEqual(a["op"], "menu_dispatch")
                 self.assertEqual((a["source"], a["action"], a["arg"]), (src, op, arg))
@@ -190,7 +196,7 @@ class DefinitionTest(unittest.TestCase):
         with self.assertRaises((ValueError, FileNotFoundError)):
             definition.verify(self.folder, ref, pages)
         source.write_bytes(original)
-        row = self.rows["Garage slot", "Clear this slot"]
+        row = self.rows["Garage slot", "Save current car here"]
         row["action"]["index"] = 0
         rows = list(self.rows.values())
         (self.folder / "definition.json").write_text(json.dumps(dict(schema=1, version=ref["version"], rows=rows)))
@@ -203,7 +209,7 @@ class DefinitionTest(unittest.TestCase):
         for p, detail in [(("Hunger & thirst", "Show bars"), "HUD"),
                           (("Bodyguard Menu", "Delete this guard"), "roster"),
                           (("Weapon Menu", "Give as pickup"), "selected weapon"),
-                          (("Self Menu", "Full heal"), "menu_self.c:")]:
+                          (("Possess, clone, forcefield", "Clone yourself"), "clone creation ABI")]:
             with self.subTest(pair=p):
                 action = self.rows[p]["action"]
                 self.assertFalse(action["enabled"])
@@ -211,7 +217,7 @@ class DefinitionTest(unittest.TestCase):
         self.assertEqual(self.rows["Radio Menu", "Volume (%)"]["config"], "radioVolume")
         self.assertEqual(self.rows["Hunger & thirst", "Show bars"]["action"]["requires"], "toggle")
         self.assertEqual(load(self.folder / "coverage.json")["kinds"],
-                         {"mdsl": 750, "menu_dispatch": 27, "run_lua_script": 1, "unresolved": 152})
+                         {"mdsl": 788, "menu_dispatch": 7, "run_lua_script": 1, "unresolved": 134})
 
     def test_existing_operation_is_reusable_not_a_label_lookup(self):
         sys.path.insert(0, str(TOOLS))

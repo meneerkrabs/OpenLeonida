@@ -48,12 +48,12 @@ unreachable pages. `definition/coverage.json` lists them and counts the kinds:
 
 | Kind | Rows | Meaning |
 |---|---:|---|
-| `mdsl` | 750 | Includes 59 `owner_action`, 33 `owner_link`, 8 `native_call` and 5 plugin `run_script` controls |
-| `menu_dispatch` | 27 | 26 existing routes and one display; index into **`definition/menu_rows.h`** |
+| `mdsl` | 788 | Includes 90 `owner_action`, 35 `owner_link`, 4 `owner_browser`, 1 `owner_status`, 8 `native_call` and 5 plugin `run_script` controls |
+| `menu_dispatch` | 7 | Offline routes (`auto`); index into **`definition/menu_rows.h`** |
 | `run_lua_script` | 1 | `Vehicle Menu / Fix engine` lacks a matching live owner request |
-| `unresolved` | 152 | 60 blocked, 34 missing adapters, 34 without a known operation, 16 needing live parameters, 8 ambiguous |
+| `unresolved` | 134 | 47 blocked, 29 missing adapters, 34 without a known operation, 16 needing live parameters, 8 ambiguous |
 
-Only the last three kinds replace the 180 `needs_new_action` **in the sidecar**.
+Only the last three kinds replace the 142 `needs_new_action` **in the sidecar**.
 The fallback C table keeps scripts and refusals inert. Never mix its indices or
 header with the delta adapter. An unresolved action has `enabled: false`, a
 `code` and a `reason`; e.g. the changelog describes placing a weapon as a pickup

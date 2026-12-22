@@ -133,6 +133,8 @@ int weapon_menu_count(int page);
 int weapon_menu_item(int page, int row, MenuItem* item, char* label);
 const char* weapon_menu_title(int page);
 void weapon_menu_action(unsigned action, int32_t arg);
+/* Only commands with a live ammo/name consumer; never overwrite a pending request. */
+int weapon_menu_try_action(unsigned action, int32_t arg);
 /* Reads and clears g_weapon.request; the game-side handler calls this once when it runs the request. */
 int32_t weapon_menu_take(void);
 

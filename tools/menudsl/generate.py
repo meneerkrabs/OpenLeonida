@@ -34,6 +34,18 @@ def controls():
             if table == "kPostFx" and row.get("type") == "2" and "kPostFx[indices[row]]" in camera:
                 page = "Screen Effects"
             found[page, key].append((table, row))
+    # Fixed rows of dynamic providers. Only reviewed aliases participate;
+    # never treat a selected file, status text or unported type-5 row as input.
+    anchors = defaultdict(list)
+    for pair, (_, table, _, _, label) in pack.OWNERS.items():
+        if label:
+            anchors[table, label].append(pair)
+    for provider in ("items.c", "community_favorites_menu.c", "community_presets_menu.c",
+                     "tables/menu_settings.c"):
+        text = (src / provider).read_text(encoding="utf-8")
+        for table, key, row, _, _ in menu_source.rows(text, include_status=True):
+            for pair in anchors.get((table, key), ()):
+                found[pair].append((table, row))
     return found
 
 
@@ -97,6 +109,9 @@ def describe(pair, matches, pages, reviewed):
     page, key = pair
     if page == "Lua/Luau Plugins Menu" and key in SCRIPTS:
         return action("run_script", SCRIPTS.index(key)), "reviewed plugin control"
+    route = pack.OWNERS.get(pair)
+    if route and len(matches) != 1:
+        return action("needs_new_action"), "ambiguous" if matches else "no table match"
     target = LINKS.get(pair, key)
     if not matches and target in pages and (page == "Main Menu" or reviewed):
         return action("submenu", target), "inferred link to placed page"
@@ -107,15 +122,18 @@ def describe(pair, matches, pages, reviewed):
         return action("needs_new_action"), "ambiguous" if matches else "no table match"
     table, row = matches[0]
     kind = row.get("type", "0")
-    route = pack.OWNERS.get(pair)
     arg = row.get("arg", "0")
+    if route:
+        op, source, code, expected, _ = route
+        link = op == "owner_link"
+        expected_kind = "1" if link else "5" if op == "owner_status" else "0"
+        if (kind == expected_kind and (table, arg) == (source, expected)
+                and row.get("page", "0") == (code if link else "0")
+                and row.get("action", "0") == ("0" if link else code)):
+            return action(op), table
+        return action("needs_new_action"), "owner mismatch"
     if kind == "0":
-        if route == ("owner_action", table, row.get("action"), arg) and row.get("page", "0") == "0":
-            return action("owner_action"), table
         return command(pair, table, row), table
-    if (kind == "1" and route == ("owner_link", table, row.get("page"), arg)
-            and row.get("action", "0") == "0"):
-        return action("owner_link"), table
     if kind == "1" and target in pages and row.get("arg", "0") == "0":
         return action("submenu", target), table
     if kind in ("2", "3", "4"):

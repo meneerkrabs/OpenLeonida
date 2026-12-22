@@ -59,7 +59,7 @@ const char* weapon_menu_title(int page)
 
 /* The v0.6 action ids and args map one to one onto a request; an id or arg this menu does not use is ignored,
  * which keeps run_action()'s shared switch safe. */
-void weapon_menu_action(unsigned action, int32_t arg)
+static int32_t weapon_request(unsigned action, int32_t arg)
 {
 	int32_t request;
 	switch (action) {
@@ -74,12 +74,12 @@ void weapon_menu_action(unsigned action, int32_t arg)
 		case 5: request = WEAPON_REQ_PUT_BACK; break;
 		case 6: request = WEAPON_REQ_NEXT_CARRIED; break;
 		case 7: request = WEAPON_REQ_RESET_OWNED; break;
-		default: return;
+		default: return WEAPON_REQ_NONE;
 		}
 		break;
 	case WEAPON_ACTION_TYPE:
-		/* effect: needs the weapon-name entry (osk) and the give-weapon native */
-		if (arg != 2) return;
+		/* weapon_give_tick handles the on-screen keyboard and give request. */
+		if (arg != 2) return WEAPON_REQ_NONE;
 		request = WEAPON_REQ_TYPE_NAME;
 		break;
 	case WEAPON_ACTION_ITEM:
@@ -88,13 +88,31 @@ void weapon_menu_action(unsigned action, int32_t arg)
 		case 770: request = WEAPON_REQ_GIVE_PARACHUTE; break;
 		case 774: request = WEAPON_REQ_SAVE_LOADOUT; break;
 		case 775: request = WEAPON_REQ_RESTORE_LOADOUT; break;
-		default: return;
+		default: return WEAPON_REQ_NONE;
 		}
 		break;
-	default: return; /* not a weapon action */
+	default: return WEAPON_REQ_NONE; /* not a weapon action */
 	}
+	return request;
+}
+
+void weapon_menu_action(unsigned action, int32_t arg)
+{
+	int32_t request = weapon_request(action, arg);
+	if (!request) return;
 	g_weapon.request = request;
 	++g_weapon.handled;
+}
+
+int weapon_menu_try_action(unsigned action, int32_t arg)
+{
+	int32_t request = weapon_request(action, arg), empty = WEAPON_REQ_NONE;
+	if (request != WEAPON_REQ_MAX_AMMO && request != WEAPON_REQ_REFILL_CLIP &&
+	    request != WEAPON_REQ_TYPE_NAME) return 0;
+	if (!__atomic_compare_exchange_n(&g_weapon.request, &empty, request, 0,
+	                                 __ATOMIC_RELEASE, __ATOMIC_RELAXED)) return 0;
+	++g_weapon.handled;
+	return 1;
 }
 
 int32_t weapon_menu_take(void)

@@ -92,12 +92,16 @@ int community_favorites_menu_count(void)
 	return FILE_ROWS + (viewed_favorites() ? DETAILS_ROWS : 0) + (int)FLOW(count)();
 }
 
+static const MenuItem kFavoriteCommands[] __attribute__((used)) = {
+	{.type = 0, .action = COMMUNITY_FAVORITES_MENU_RELOAD, .label = "Reload folder"},
+};
+
 int community_favorites_menu_item(int row, MenuItem* item, char* label)
 {
 	if (row < 0 || row >= community_favorites_menu_count()) return 0;
 	const CommunityFavorites* favorites = viewed_favorites();
 	if (row == RELOAD_ROW) {
-		*item = (MenuItem){.type = 0, .action = COMMUNITY_FAVORITES_MENU_RELOAD, .label = "Reload folder"};
+		*item = kFavoriteCommands[0];
 	} else if (row == STATUS_ROW) {
 		*item = (MenuItem){.type = 5, .label = "Status", .text = status_text(label)};
 	} else if (favorites && row < FILE_ROWS + DETAILS_ROWS) {

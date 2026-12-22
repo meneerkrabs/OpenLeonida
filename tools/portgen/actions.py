@@ -106,12 +106,7 @@ def catalog(root):
         if path.name == "menu_objectdb.c" or path.suffix not in (".c", ".inc"):
             continue
         text = path.read_text()
-        lines = text.splitlines()
         for table, key, fields, pending, line in rows(text):
-            # The parity parser needs only CMD's action. Dispatch needs arg too.
-            if path.name == "menu_xml_slots.c" and "CMD(" in lines[line - 1]:
-                arg = re.search(r",\s*(-?\d+)\s*\)\s*,", lines[line - 1])
-                fields["arg"] = arg[1] if arg else ""
             if table in pages:
                 bindings[pages[table], key].append((table, fields, pending, f"{path.name}:{line}"))
     with (root / "tests/data/v06_rows.csv").open(encoding="utf-8", newline="") as stream:
