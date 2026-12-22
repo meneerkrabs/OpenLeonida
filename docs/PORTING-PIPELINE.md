@@ -1,10 +1,11 @@
 # Port a Leonida release with portgen
 
 One portgen run produces and tests a complete **definition** for every placed
-`(page, key)`, even for an empty delta. No hand-maintained list of missing rows
-is needed. An unsupported operation is an explicit, disabled `unresolved` item,
-not an omitted row or a successful no-op. Resolve those items by adding evidence,
-a binding or a reusable tested rule, never by editing generated files. Portgen
+`(page, key)`, even for an empty delta. It derives the inventory from the
+reference. Unsupported operations stay disabled: `unresolved` before review,
+`final-unresolved` after an explicit release-specific refusal. Neither is an
+omitted row or a successful no-op. Add evidence, a binding or a reusable tested
+rule in the source, never by editing generated files. Portgen
 does **not** install a menu, execute an archive or verify in-game effects.
 
 ## Generate from the repository root
@@ -56,17 +57,51 @@ unreachable pages. `definition/coverage.json` lists them and counts the kinds:
 | Kind | Rows | Meaning |
 |---|---:|---|
 | `mdsl` | 788 | Includes 90 `owner_action`, 35 `owner_link`, 4 `owner_browser`, 1 `owner_status`, 8 `native_call` and 5 plugin `run_script` controls |
-| `menu_dispatch` | 7 | Offline routes (`auto`); index into **`definition/menu_rows.h`** |
+| `menu_dispatch` | 19 | Offline pad routes: 10 `change`, 4 `pad_enter`, 5 `run_action` |
 | `run_lua_script` | 1 | `Vehicle Menu / Fix engine` lacks a matching live owner request |
-| `unresolved` | 134 | 47 blocked, 29 missing adapters, 34 without a known operation, 16 needing live parameters, 8 ambiguous |
+| `final-unresolved` | 122 | 47 `blocked`, 25 `needs_binding`, 34 `new_action_type`, 16 `parameterized` |
+| `unresolved` | 0 | No open review decisions for this release |
 
-Only the last three kinds replace the 142 `needs_new_action` **in the sidecar**.
-The fallback C table keeps scripts and refusals inert. Never mix its indices or
-header with the delta adapter. An unresolved action has `enabled: false`, a
-`code` and a `reason`; e.g. the changelog describes placing a weapon as a pickup
-but supplies neither the current selection nor a ground placement contract.
-A config key is not proof of a writable widget. A v0.6 veto takes precedence
-over a plausible script. A bound host fixture is not a live state consumer.
+The 142 non-MDSL descriptors replace `needs_new_action` **only in this sidecar**.
+The fallback C table keeps scripts and refusals inert. Index into
+**`definition/menu_rows.h`**, never the delta header. `coverage.json` reports
+handler and argument counts independently of the 63-row delta.
+
+### v0.7.1 fallback decisions
+
+The seven fixed descriptors and the engine recipe are unchanged. Of the 134
+previously unresolved pairs, 12 can use existing handlers with a **live source
+row**. Do not select a default character, row zero or a similarly named action:
+
+- Four VI-Patches toggles on page 104 use the `patches_menu_item` aliases of
+  `kPostFx` with the original VI-Patches labels, not the label-only records.
+- `Weather Menu / Clouds` is the `CONFIG.md` setting `weatherClouds`. Only
+  the page 30 choice backed by `g_wxClouds` qualifies, never weather preset 20/2.
+- Seven Stats keys on page 97 each represent two character rows. Five take the
+  live widget. For `Max all` and `Reset profile`, `selected_variant` requires
+  command 44 and respectively arguments 1/9 or 2/10 from the selected row.
+  The descriptor's zero `arg` is not a default. Missing or mismatched selection
+  fails closed. [The host probe](../tests/portgen/live_owners.c) exercises both
+  characters, the real alias provider and the two different Clouds rows.
+
+`menu_dispatch` means forwarding, not completion. For example, the existing
+Garage slot save route reaches a request recorder, not a confirmed file write;
+`Pick nearby peds` can refuse entry to an empty page. The new routes do not
+promote those effects or change the MDSL graph.
+
+`final-unresolved` means **reviewed and disabled for this release**, not
+implemented or permanently impossible. The [refusal data](../tools/portgen/reviews/v0.7.1.json)
+maps code → exact page → exact key → reason. The descriptor keeps `enabled: false`,
+`code`, `reason` and any required widget type. A worklist veto or pending effect
+wins over a plausible script. A codec is not a live file browser, and a slot on
+VEHX page 123 is not the XML garage selector. Config names alone do not supply
+widget limits, ownership or consumers. No additional isolated Luau operation
+had a verified argument and ownership contract.
+
+A new release does not inherit refusals. Add a review file only after inspecting
+its generated `unresolved` pairs. Remove or revise a refusal in the same change
+as a new binding or changed blocker: stale, duplicate or empty decisions fail
+the gate. A new unsupported pair stays `unresolved` until explicitly reviewed.
 
 [Recipes](../tools/portgen/recipes.py) require a unique page/key match and a
 reviewed table, command and argument. They cover clock offsets, clearing a

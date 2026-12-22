@@ -24,6 +24,7 @@ int get_item(int page, int index, MenuItem *item, char *scratch) {
     *item = active->item;
     item->label = active->key;
     if (active->mode == PG_SELECTED) item->arg = 1; /* file index differs from row */
+    else if (active->mode == PG_VARIANT) item->arg = active->allowed_args[0];
     else item->value = &slot;
     if (busy) item->type = 5;
     return 1;
@@ -57,7 +58,7 @@ int32_t portgen_test_callback(size_t i, int32_t selected, int32_t direction) {
         MenuItem data = {.value=&slot, .min=0, .max=1, .step=1, .names=names, .page=expected_page};
         assert(portgen_bind(i, g_page, data));
     }
-    if (active->mode == PG_WIDGET || active->mode == PG_SELECTED) {
+    if (active->mode == PG_WIDGET || active->mode == PG_SELECTED || active->mode == PG_VARIANT) {
         assert(portgen_dispatch(i, -1, direction) == -1);
         assert(portgen_dispatch(i, 5, direction) == -1);
         busy = 1;
@@ -68,7 +69,8 @@ int32_t portgen_test_callback(size_t i, int32_t selected, int32_t direction) {
     assert(reached == (active->item.type > 1 ? 2 : active->item.type));
     assert(seen.type == active->item.type && seen.action == active->item.action);
     assert(seen.page == expected_page && portgen_equal(seen.label, active->item.label));
-    assert(seen.arg == (active->mode == PG_SELECTED ? 1 : active->item.arg));
+    assert(seen.arg == (active->mode == PG_SELECTED ? 1 :
+                        active->mode == PG_VARIANT ? active->allowed_args[0] : active->item.arg));
     return (int32_t)i;
 }
 
