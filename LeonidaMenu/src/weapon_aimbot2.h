@@ -10,6 +10,9 @@
  * knockdown tick FUN_00167b97, the aim point FUN_00168371 and the recoil registry
  * FUN_00168473/FUN_001685b5). See weapon_aimbot2.c for the call list and the blockages. */
 
+/* Registry + field map only. This entry never runs the target or shot code. */
+void weapon_handling_tick(void);
+
 /* Once per script tick. frame: the script frame counter (v0.6 reads 0x11a348).
  * held_key: the pad key the shared per-frame scan holds down this tick (v0.6 reads it from
  * menu word 0x14ea98, written by the Movement pad scan at .text 0xae49; 0 = nothing held).
@@ -23,7 +26,7 @@ void weapon_aimbot2_reset(void);
 int weapon_aimbot2_registry_count(void);              /* v0.6 0x14eab4 */
 int weapon_aimbot2_registry_entry(int i, uint32_t* hash, uint16_t* saved, uint16_t* flag);
 int weapon_aimbot2_field_count(void);                 /* v0.6 0x14eab0 */
-int weapon_aimbot2_field_writes(void);                /* modes 2/3 hits (dropped, see below) */
+int weapon_aimbot2_field_writes(void);                /* recorded registry and field stores */
 #endif
 
 #endif

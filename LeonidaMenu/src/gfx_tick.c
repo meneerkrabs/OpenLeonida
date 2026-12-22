@@ -24,6 +24,7 @@
 #include "playermodel_menu.h"
 #include "esp_menu.h"
 #include "vehsub_menu.h"
+#include "paint_preview.h"
 #include "vehx_menu.h"
 #include "xml_slots_effects.h"
 #include "xml_slots_menu.h"
@@ -343,7 +344,9 @@ static const char* tick_title(int page)
 	case 38: return "Spawn";
 	case 39: return kVehText + kVehClass[g_vehClass].text_offset;
 	case 40: return "Customize";
-	case 41: return g_vcCat < -1 ? "Paint" : g_vcCat < 0 ? "Styles" : vc_cat_name(g_vcCat);
+	case 41:
+		if (g_vcStyle < -1) return paint_preview_title(g_vcStyle);
+		return g_vcCat < -1 ? "Paint" : g_vcCat < 0 ? "Styles" : vc_cat_name(g_vcCat);
 	case 42: return "Paint";
 	case 43: {
 		const ItemNamedHash* c = &kVehGroup[g_vcGroup];
@@ -362,6 +365,8 @@ static const char* tick_title(int page)
 	case 47: return "Saved locations";
 	case 48: return "Nearby vehicles";
 	case 49: return "Map locations";
+	case COMMUNITY_MAP_INDEX_PAGE: return "Saved maps (XML)";
+	case COMMUNITY_VEHICLE_INDEX_PAGE: return "Saved vehicles (XML)";
 	case COMMUNITY_GARAGE_MENU_PAGE: return COMMUNITY_GARAGE_MENU_TITLE;
 	case COMMUNITY_OUTFIT_MENU_PAGE: return COMMUNITY_OUTFIT_MENU_TITLE;
 	case COMMUNITY_FAVORITES_MENU_PAGE: return COMMUNITY_FAVORITES_MENU_TITLE;

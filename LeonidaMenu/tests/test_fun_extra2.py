@@ -53,6 +53,8 @@ STUB = r"""
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#include <assert.h>
+#include "fun_menu.h"
 #include <math.h>
 #include "fun_extra2.h"
 #include "loose_rows.h"
@@ -88,6 +90,57 @@ int fx_ray(float ax, float ay, float az, float bx, float by, float bz, const uin
 void bind(uint64_t h, uintptr_t o) { ent_for[nent][0] = h; ent_for[nent][1] = o; nent++; }
 void mkobj(uint64_t o, int type, int id, float x, float y, float z) { W32(o + 0x30, type); W32(o + 0x9c, id); WF(o + 0x70, x); WF(o + 0x74, y); WF(o + 0x78, z); W32(o + 0x7c, 0); W32(o + 0x38, 0); }
 static uint32_t f32(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
+int32_t g_funBlackHole, g_funBlackHoleAim, g_funBlackHoleStrength;
+static int missing, scan_count;
+int fx_player(FxEntity* e) { *e = (FxEntity){{71,72}}; return !missing; }
+int fx_coords(FxEntity e, FxVec3* p) { *p = (FxVec3){0,0,0}; return e.slot[0] == 71; }
+int fx_nearby_peds(float r, FxEntity* dst, int max) {
+    assert(max > 0 && r > 0);
+    dst[0] = (FxEntity){{71,72}}; /* local must be excluded */
+    ++scan_count;
+    return 1;
+}
+int fx_nearby_vehicles(float r, FxEntity* dst, int max) {
+    assert(max >= 3 && r > 0);
+    dst[0] = (FxEntity){{73,74}}; /* player's vehicle */
+    dst[1] = dst[2] = (FxEntity){{75,76}};
+    return 3;
+}
+static void hole(void) {
+    nent = mem_n = ncalls = nplain = 0;
+    fx2_hole_tick();
+    assert(!ncalls && !scan_count);
+    bind(71, 0x100000); bind(73, 0x200000); bind(75, 0x300000);
+    mkobj(0x100000, 3, 1, 0, 0, 0);
+    mkobj(0x200000, 2, 2, 0, 0, 0);
+    mkobj(0x300000, 2, 3, 0, 0, 10);
+    W64(0x200038, 0x500000); W64(0x300038, 0x500000);
+    WF(FX2_G_CAM_DIR, 1);
+    ret_h = FX2_N_IN_VEHICLE; ret_v[0] = 73; ret_v[1] = 74;
+    g_funBlackHole = 1; g_funBlackHoleStrength = 1;
+    fx2_hole_tick();
+    assert(ncalls == 3 && calls[0].h == FX2_N_IN_VEHICLE && calls[1].h == FX2_N_WAKE);
+    assert(calls[2].h == FX2_N_VELOCITY && calls[2].a[0] == 75 && calls[2].a[1] == 76);
+    assert(fx_vec3(calls[2].a + 2).x > 5.9f && fx_vec3(calls[2].a + 2).x < 6);
+    ncalls = 0; g_funBlackHoleStrength = 10; g_funBlackHoleAim = 1; ray_hit = 0;
+    fx2_hole_tick();
+    assert(ncalls == 4 && ray_flags == 31 && ray_args[3] == 80);
+    assert(calls[3].h == FX2_N_VELOCITY && fx_vec3(calls[3].a + 2).x > 32);
+    ncalls = 0; missing = 1;
+    fx2_hole_tick();
+    assert(!ncalls);
+    missing = 0; g_funBlackHole = 0;
+    fx2_hole_tick();
+    assert(!ncalls);
+    g_funBlackHole = 1; g_funBlackHoleAim = 0;
+    WF(FX2_G_CAM_DIR, -1);
+    fx2_hole_tick();
+    assert(ncalls == 3 && fx_vec3(calls[2].a + 2).x < -32);
+    ncalls = 0; nent = 2; /* disappeared car */
+    fx2_hole_tick();
+    assert(ncalls == 1);
+    puts("hole OK");
+}
 int main(void) {
 	/* ---- bh step table */
 	printf("step %g %g %g %g %g %g\n", fx2_bh_step(-3), fx2_bh_step(0), fx2_bh_step(1), fx2_bh_step(5), fx2_bh_step(10), fx2_bh_step(11));
@@ -165,6 +218,7 @@ int main(void) {
 	printf("ufo cleared state %d active %d veh %lx prop %lx table %lx\n", u.state, u.active, (unsigned long)u.vehicle[0], (unsigned long)u.prop[0], (unsigned long)u.table[3][0]);
 	for (int i = 0; i < nplain; i++) printf("plain %lx %d\n", (unsigned long)plain[i].fn, plain[i].n);
 	for (int i = 0; i < FX2_ROWS; i++) printf("blocker %d %zu\n", i, fx2_row_blocker(i) ? strlen(fx2_row_blocker(i)) : 999);
+	hole();
 	return 0;
 }
 """
@@ -207,6 +261,10 @@ class FunExtra2(unittest.TestCase):
 
     def test_bh_ray(self):
         self.assertEqual(self.line('rayaim'), 'rayaim 0 18 2 2.4 | 10.5 10 10 -> 90 10 10 flags 31')
+
+    def test_bh_menu_cache_and_cleanup(self):
+        self.assertEqual(self.rc, 0, self.out)
+        self.assertIn("hole OK", self.out)
 
     def test_bh_force(self):
         self.assertIn('force 5.9940 0.0000 1.0000 calls 2', self.out)  # d = 10.01, k = 6/10.01, x = 10k, z lift 1.0

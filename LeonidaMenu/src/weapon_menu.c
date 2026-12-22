@@ -83,7 +83,7 @@ static int32_t weapon_request(unsigned action, int32_t arg)
 		request = WEAPON_REQ_TYPE_NAME;
 		break;
 	case WEAPON_ACTION_ITEM:
-		/* weapon_effects_tick consumes 770; 774 and 775 still need the paired loadout state machine. */
+		/* 770: parachute, 774: weapon_loadout_tick. Restore (775) is still unbound. */
 		switch (arg) {
 		case 770: request = WEAPON_REQ_GIVE_PARACHUTE; break;
 		case 774: request = WEAPON_REQ_SAVE_LOADOUT; break;

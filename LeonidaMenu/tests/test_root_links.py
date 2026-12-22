@@ -25,7 +25,7 @@ class RootLinks(unittest.TestCase):
         switch = items[items.index('if (page == 0 && index >='):items.index('if ((page == COMMUNITY_GARAGE')]
         code = '#include <stdio.h>\n#include "tables.h"\n#include "consumables_menu.h"\n'
         code += ''.join(f'#include "{name}_menu.h"\n' for name in PROVIDERS)
-        code += '#include "debug_menu.h"\n#include "objectbrowser.h"\n#include "spooner_browser.h"\n'
+        code += '#include "debug_menu.h"\n#include "objectbrowser.h"\n#include "spooner_browser.h"\n#include "community_presets_menu.h"\n'
         code += valid
         code += main + 'const MenuPage kPages[84] = {{kMain, ' + entries[0][1] + '}};\n'
         code += 'static int root_count(int page) {\n' + count + '\nreturn 0; }\n'

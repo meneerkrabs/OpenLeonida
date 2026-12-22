@@ -105,7 +105,7 @@ const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"
     {.type = 1, .page = OL_SELF_FLIGHT_PAGE, .label = "Walk on water / air, flight"},
     {.type = 1, .page = OL_SELF_LOOK_PAGE, .label = "Body, look, sound"},
     {.type = 6, .label = "Powers"},
-    {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs a console run; group acquire, fireproof and stop are built (0x9de55, 0x9df37, 0x6f4e940); needs the colour tint 0x9b9ca, the vehicle check 0x165cc8 and the tick wiring (built in loose_rows.c) */
+    {.type = 2, .label = "Ghost rider", .value = &g_selfGhostRider}, /* effect: needs a console run; self_powers_ghost_tick owns the fire bit and effect groups (0x99239..0x99b79); no Hulk activation */
     {.type = 4, .action = 58, .arg = 1285, .label = "Explode myself (deadly)", .value = &g_selfExplode, .min = 0, .max = 28, .names = kSelfExplosion}, /* effect: connected; v0.6 0x1959e2.c @ 0x95e05; test_explode_myself */
     {.type = 2, .label = "Hulk: god, jump, punch", .value = &g_selfHulk}, /* effect: needs a console run; god, jump and no-ragdoll built (lr_hulk_tick, bitset 0x182d24/28); needs the punch consumers 0x3a439/0x3b4bb (kWeaponFunGuns) for the melee and impulse part (built in loose_rows.c) */
 };

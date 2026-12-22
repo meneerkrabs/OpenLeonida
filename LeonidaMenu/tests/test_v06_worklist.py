@@ -51,12 +51,20 @@ static const MenuItem kExample[] = {
         status = json.loads((DOCS / 'v06-status.json').read_text())['rows']
         self.assertEqual(Counter(r['state'] for r in status), {'blocked': 125, 'ported': 68})
         tables = {}
+        # The private 193-row snapshot predates the three public browser links.
+        links = {('kSpoonerRoot', 'Saved maps (XML)'): '186',
+                 ('kSpoonerRoot', 'Saved vehicles (XML)'): '187',
+                 ('kSpoonerSpawn', 'Peds & animals'): '74'}
         for r in work:
             key = r['file'], r['table']
             if key not in tables:
                 tables[key] = list(items((TABLES / r['file']).read_text(), r['table']))
             self.assertTrue(r['page'])
-            self.assertEqual(tables[key][int(r['row_index'])], (r['row'], r['action'], r['arg']))
+            target = links.get((r['table'], r['row']))
+            if target:
+                self.assertEqual((r['action'], r['arg']), ('SPOONER_MENU_ACTION_UNAVAILABLE', target))
+            expected = ('0', '0') if target else (r['action'], r['arg'])
+            self.assertEqual(tables[key][int(r['row_index'])], (r['row'], *expected))
         def identity(r):
             return (r['file'], r['table'], int(r['row_index']), r['action'], r['arg'])
         self.assertEqual(len(work), 193)

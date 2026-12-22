@@ -58,10 +58,10 @@ const MenuItem kVehsubPaint[11] __attribute__((section(".table.kVehsubPaint"), u
     {.type = 2, .label = "Rainbow paint", .value = &g_vehsubRainbow}, /* werkt: v0.6 toggle 0xc3e40, cycle at .text 0x13dfb (hue list there, gradient here) */
     {.type = 3, .label = "Rainbow speed", .value = &g_vehsubRainbowSpeed, .min = 1, .max = 10, .step = 1}, /* werkt: v0.6 .text 0x13e24: step every 72 - 6 * speed frames */
     {.type = 6, .label = "Game shop paints"},
-    {.type = 1, .page = 41, .arg = 114, .label = "Paint types (pearl, flake)"}, /* link: p41 arg 114; effect: needs proof that pad.c's generic Styles route exposes the same pearl/flake tokens as v0.6 */
-    {.type = 1, .page = 41, .arg = 115, .label = "Respray colours (by name)"}, /* link: p41 arg 115; effect: needs v0.6 category/token comparison with the whole-body paint list already opened by pad.c */
-    {.type = 1, .page = 41, .arg = 84, .label = "Wraps & liveries (gold)"}, /* link: p41 arg 84; effect: needs v0.6 category hash and verified livery item replacement in the open scan */
-    {.type = 1, .page = 41, .arg = 116, .label = "Body trim (gold, carbon)"}, /* link: p41 arg 116; effect: needs v0.6 category hash and gold/carbon tokens; do not index the 111-entry open table with 116 */
+    {.type = 1, .page = 41, .arg = 114, .label = "Paint types (pearl, flake)"}, /* link: p41 arg 114; effect: needs a console run; read-only category 0x1b060a0c via vc_collect, no replace */
+    {.type = 1, .page = 41, .arg = 115, .label = "Respray colours (by name)"}, /* link: p41 arg 115; effect: needs a console run; read-only category 0x45080836 via vc_collect, no replace */
+    {.type = 1, .page = 41, .arg = 84, .label = "Wraps & liveries (gold)"}, /* link: p41 arg 84; effect: needs a console run; read-only category 0x805d8f10 via vc_collect, no replace */
+    {.type = 1, .page = 41, .arg = 116, .label = "Body trim (gold, carbon)"}, /* link: p41 arg 116; effect: needs a console run; read-only category 0xd2d6addc via vc_collect, no replace */
 };
 
 /* v0.6 p81: Extras. */

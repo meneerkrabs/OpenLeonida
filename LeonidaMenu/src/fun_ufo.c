@@ -443,6 +443,11 @@ void fun_ufo_tick(void)
 			teardown_notify(player);
 			return;
 		}
+		/* Do not overwrite another menu or loader request while the spawner is busy. */
+		if (g_vsIdx != -1 || *(volatile uintptr_t*)&g_vsReq) {
+			teardown_notify(player);
+			return;
+		}
 		g_vsIdx = K_HELI_INDEX; /* 0x5aad */
 		s_oldveh.slot[0] = g_vsLast[0]; /* 0x5c6c..0x5c7c */
 		s_oldveh.slot[1] = g_vsLast[1];

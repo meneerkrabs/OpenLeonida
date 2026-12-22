@@ -261,6 +261,8 @@ static uint32_t g_rng = SPOONER_MORE_RNG_SEED0;
 
 int spooner_more_spawn_animal(int group)
 {
+	/* A corrupt selector must not silently roll a different group or consume RNG. */
+	if ((unsigned)group >= SPOONER_MORE_ANIMAL_GROUPS) return SPOONER_MORE_BAD_ARG;
 	uint64_t model; int row;
 	uint32_t next = g_rng;
 	spooner_more_animal_pick(group, &next, &model, &row);

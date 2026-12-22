@@ -149,8 +149,34 @@ static void test_type_object(void)
     spawned = 0;
 }
 
+static void ped_catalog(void)
+{
+    char scratch[191];
+    MenuItem item;
+    int count = 0;
+    assert(spooner_browser_page(178) && spooner_browser_page(179));
+    assert(!spooner_browser_enter(179, -1) && !spooner_browser_enter(179, 17));
+    assert(spooner_browser_count(178) == 17);
+    for (int i = 0; i < 17; ++i) {
+        assert(spooner_browser_item(178, i, &item, scratch));
+        assert(item.type == 1 && item.page == 179 && item.arg == i && item.label[0]);
+        assert(spooner_browser_enter(179, i));
+        assert(!strcmp(spooner_browser_title(179), item.label));
+        int n = spooner_browser_count(179);
+        assert(n > 0 && !spooner_browser_item(179, n, &item, scratch));
+        for (int j = 0; j < n; ++j) {
+            assert(spooner_browser_item(179, j, &item, scratch));
+            assert(item.type == MENU_ITEM_BROWSE && !item.action && item.label[0]);
+            assert(!spooner_browser_action(179, SPOONER_MENU_ACTION_TYPE_NAME, j));
+            ++count;
+        }
+    }
+    assert(count == 1664);
+}
+
 int main(void)
 {
+    ped_catalog();
     test_type_object();
     MenuItem item = {.type = 1, .page = OL_SPOONER_CATEGORIES, .label = "All objects"};
     char label[191];

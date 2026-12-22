@@ -181,6 +181,7 @@ class DefinitionTest(unittest.TestCase):
                         "-I", dest, "-I", src, Path(__file__).with_name("live_owners.c"), tables,
                         src / "stats_menu.c", src / "tables/menu_stats.c", src / "patches_menu.c",
                         src / "tables/menu_patches.c", src / "patches_effects.c",
+                        src / "mission_replay.c", src / "tables/mission_replay_data.c",
                         ROOT / "LeonidaMenu/tests/fx_host_stub.c", "-o", probe], check=True)
         subprocess.run([probe], check=True)
 

@@ -11,6 +11,7 @@ on:
       - 'tests/test_v06_parity.py'
       - 'tests/v06_parity.py'
       - 'tools/parity/v06_worklist.py'
+      - 'tools/v06_port.py'
       - 'tools/game/native_handlers.tsv'
       - 'tools/romp/sdk-native-table/data/native_table.tsv'
       - 'docs/V06-PARITY-CI.md'

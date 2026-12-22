@@ -1,10 +1,10 @@
 /* Seven formerly blocked v0.6 rows, game side. See fun_extra2.h. Every block names the v0.6 function / .text range it
  * transcribes (menu-ELF addresses; decompiler addresses are ELF + 0x100000 for .data/.bss and plain for .text).
- * Game access only through fx.h (fx_native / fx_call / fx_read / fx_write). Nothing is wired into a tick or a table.
+ * Game access only through fx.h (fx_native / fx_call / fx_read / fx_write). fx2_hole_tick binds the three Black hole rows.
  *
- * Fly UFO: the teardown FUN_00164827 is transcribed; the spawn and flight state machine 0x5900..0x6abc is NOT (see
- * fx2_ufo_blocker). The row stays inert. */
+ * Fly UFO and Pinball have separate tick owners (fun_ufo.c, fun_pinball.c). */
 #include "fun_extra2.h"
+#include "fun_menu.h"
 #include "loose_rows.h"
 
 const uint8_t fx2_blood_bones[3] = {0x27, 0xf5, 0xf6}; /* rodata 0xfbcf4 */
@@ -159,6 +159,54 @@ float fx2_bh_step(int32_t strength)
 	return strength > 0 ? FX2_BH_STEP_MAX : FX2_BH_STEP_DEFAULT;
 }
 
+/* Safe subset: refresh the two nearby providers each frame. Keep the 16-pull
+ * cursor; never use raw object-pool pointers as handles or carry them over. */
+void fx2_hole_tick(void)
+{
+	static Fx2Hole hole;
+	static FxEntity owner;
+	FxEntity player;
+	FxVec3 centre;
+	if (!g_funBlackHole || !fx_player(&player) || !fx_coords(player, &centre)) {
+		fx2_bh_off(&hole);
+		return;
+	}
+	if (owner.slot[0] != player.slot[0] || owner.slot[1] != player.slot[1]) fx2_bh_off(&hole);
+	owner = player;
+	uint64_t q[3] = {player.slot[0], player.slot[1], 3}, car[4] = {0};
+	fx_native(FX2_N_IN_VEHICLE, q, 3, car);
+	uint64_t excl[3] = {fx_entity_from_handle(player.slot), 0, gptr(FX2_G_LOCAL_PED)};
+	if (car[0] | car[1]) excl[1] = fx_entity_from_handle(car);
+	if (!ptr_ok(excl[0]) || ((car[0] | car[1]) && !ptr_ok(excl[1]))) {
+		fx2_bh_off(&hole);
+		return;
+	}
+	float pos[3] = {centre.x, centre.y, centre.z};
+	float dir[3] = {rdf(FX2_G_CAM_DIR), rdf(FX2_G_CAM_DIR + 4), rdf(FX2_G_CAM_DIR + 8)};
+	for (int i = 0; i < 3; ++i)
+		if (!__builtin_isfinite(pos[i]) || !__builtin_isfinite(dir[i])) return;
+	fx2_bh_init(&hole, pos, dir);
+	if (g_funBlackHoleAim) fx2_bh_aim(&hole, player.slot, FX2_BH_AIM_SOFT);
+	for (int i = 0; i < 3; ++i)
+		if (!__builtin_isfinite(hole.target[i])) { fx2_bh_off(&hole); return; }
+
+	FxEntity nearby[FX2_BH_SLOTS];
+	int half = FX2_BH_SLOTS / 2;
+	int n = fx_nearby_peds(150.f, nearby, half);
+	n += fx_nearby_vehicles(150.f, nearby + n, half);
+	__builtin_memset(hole.cache, 0, sizeof hole.cache);
+	int used = 0;
+	for (int i = 0; i < n; ++i) {
+		uint64_t *pair = nearby[i].slot;
+		int j = 0;
+		while (j < used && (hole.cache[j][0] != pair[0] || hole.cache[j][1] != pair[1])) ++j;
+		if (j != used || !fx_valid(nearby[i])) continue;
+		hole.cache[used][0] = pair[0];
+		hole.cache[used++][1] = pair[1];
+	}
+	fx2_bh_frame(&hole, fx2_bh_step(g_funBlackHoleStrength), pos, excl);
+}
+
 void fx2_bh_off(Fx2Hole* h)
 {
 	if (h->active) __builtin_memset(h, 0, sizeof *h); /* 0x13831f.c:880-884: 800 bytes */
@@ -225,12 +273,12 @@ static int ped_ok(uint64_t o) /* FUN_0015c049 */
 
 int fx2_bh_eligible(uint64_t obj, const float target[3], const uint64_t excl[3])
 {
-	if (!obj) return 0;
+	if (!ptr_ok(obj)) return 0;
 	for (int i = 0; i < 3; ++i) if (obj == excl[i]) return 0;
 	uint8_t t = rd8(obj + 0x30);
 	if (t < 2 || t > 4) return 0;                                    /* (byte)(t - 5) < 0xfd */
 	float pos[3];
-	if (fx2_bh_d2(obj, target, pos) > FX2_BH_MAXD2) return 0;
+	if (!(fx2_bh_d2(obj, target, pos) <= FX2_BH_MAXD2)) return 0;
 	if (t == 2 && !veh_ok(obj)) return 0;
 	if (t == 3 && !ped_ok(obj)) return 0;
 	return 1;
@@ -523,7 +571,6 @@ const char* fx2_row_blocker(int row)
 	case FX2_NO_GRAVITY:
 		return "random force loop 0x130dca.c:1478-1535 not built (FUN_00164185 random, FUN_00168a26); table, mark/restore, eviction and the ped/vehicle/object pool scans are";
 	case FX2_BH:
-		return "cache refill 0x13831f.c:1030-1130 (ped/vehicle/object pool round robin, FUN_0016e8c5, FUN_00169c26) not built; init, eligibility, force and ring are";
 	case FX2_BH_STR:
 		return "";
 	case FX2_BH_AIM:

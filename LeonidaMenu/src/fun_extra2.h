@@ -7,7 +7,7 @@
 /* Seven rows that stayed blocked: kFunWorld No gravity / Black hole / Black hole strength / Black hole follows aim,
  * kFunInsanity Pinball mode / Blood & gore, kFunAlien Fly UFO. Transcribed from leonida06-menu.elf (v0.6).
  * Handler = v0.6 dispatcher constant + 0x400000 (tools/v06_port.py --verify); plain game functions (0x4113b0, ...)
- * are called with their ELF immediate unchanged. Nothing here is wired into a tick or a table; no console run yet.
+ * are called with their ELF immediate unchanged. fx2_hole_tick integrates the three Black hole rows; no console run yet.
  * Game state of the menu (the v0.6 .bss tables) lives in the structs below, game memory only through fx.h. */
 
 /* ---- natives, runtime = v0.6 constant + 0x400000 (comment: .text site of the `movl $imm,%edi`) ---- */
@@ -120,6 +120,7 @@ typedef struct Fx2Hole {
 /* The step the pull uses (0x13831f.c:948-952; strength = menu global 0x119404). */
 float fx2_bh_step(int32_t strength);
 /* 0x13831f.c:879-896: first activation: initial pull point from camera direction. */
+void fx2_hole_tick(void);
 void fx2_bh_off(Fx2Hole* h);   /* 0x13831f.c:880-884: toggle off clears the 800 byte block */
 void fx2_bh_init(Fx2Hole* h, const float player[3], const float cam_dir[3]);
 /* 0x13831f.c:913-946: smoothing of the pull point towards the aim. hit/hit_pos from the ray (hit = 0: miss, 80 m).

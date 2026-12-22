@@ -1,21 +1,21 @@
 ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
-1,menu_spooner.c,kSpoonerRoot,Saved maps (XML),type=0 action=SPOONER_MENU_ACTION_UNAVAILABLE arg=186,needs,blocked,mapindex lister,,,,handler_missing
-2,menu_spooner.c,kSpoonerRoot,Saved vehicles (XML),type=0 action=SPOONER_MENU_ACTION_UNAVAILABLE arg=187,needs,blocked,vehicle XML,,,,handler_missing
-3,menu_spooner.c,kSpoonerSpawn,Peds & animals,type=0 action=SPOONER_MENU_ACTION_UNAVAILABLE arg=74,needs,blocked,generated category/provider records,,,,other
+1,menu_spooner.c,kSpoonerRoot,Saved maps (XML),type=1 page=180,needs,ported,,community_presets_menu,community_presets_menu_tick,PresetBrowser.test_spooner_folders_list_only,
+2,menu_spooner.c,kSpoonerRoot,Saved vehicles (XML),type=1 page=181,needs,ported,,community_presets_menu,community_presets_menu_tick,PresetBrowser.test_spooner_folders_list_only,
+3,menu_spooner.c,kSpoonerSpawn,Peds & animals,type=1 page=OL_SPOONER_PED_GROUPS,needs,ported,,spooner_menu,spooner_menu_item,Spooner.test_rows_state_and_dispatch,
 4,menu_spooner.c,kSpoonerSpawn,Type ped / animal name,type=0 action=SPOONER_MENU_ACTION_TYPE_NAME arg=33,needs,blocked,BLOCKED_PED_CREATE,,,,handler_missing
 5,menu_spooner.c,kSpoonerRemove,Delete spawned animals,type=0 action=SPOONER_MENU_ACTION_DELETE arg=5,needs,blocked,real animal producer,,,,handler_missing
 6,menu_spooner.c,kSpoonerRemove,Remove leftover map icons (50 m),type=0 action=SPOONER_MENU_ACTION_MAP_ICONS arg=12,needs,blocked,ownership/protection rules,,,,behavior_unknown
 7,menu_spooner.c,kSpoonerRemove,Delete everything spawned,type=0 action=SPOONER_MENU_ACTION_DELETE arg=13,needs,blocked,ped and vehicle ownership tracking,,,,behavior_unknown
 8,menu_spooner.c,kSpoonerExtras,Drop stash bag,type=0 action=SPOONER_MENU_ACTION_DROP_STASH arg=3,needs,blocked,BLOCKED_BAG_CONSUMER,,,,handler_missing
 9,menu_spooner.c,kSpoonerExtras,Spawn animal,type=0 action=SPOONER_MENU_ACTION_SPAWN_ANIMAL arg=4,needs,blocked,BLOCKED_PED_CREATE,,,,handler_missing
-11,menu_weapon.c,kWeaponMenu,Crosshair style,type=4 value=(int32_t*)&g_weapon.crosshairStyle max=10 names=kCrosshairStyle,needs,blocked,widget lookup,,,,handler_missing
+11,menu_weapon.c,kWeaponMenu,Crosshair style,type=4 value=(int32_t*)&g_weapon.crosshairStyle max=10 names=kCrosshairStyle,needs,ported,,xhair_style,xhair_style_tick,XhairStyle.test_harness_reports_no_failures,
 12,menu_weapon.c,kWeaponInventory,Give all weapons,type=0 action=41 arg=3,needs,blocked,queued grant consumer,,,,handler_missing
 13,menu_weapon.c,kWeaponInventory,Put moved weapons back,type=0 action=41 arg=5,needs,blocked,list of moved handles,,,,behavior_unknown
 14,menu_weapon.c,kWeaponInventory,Remove all weapons (reset owned),type=0 action=41 arg=4,needs,blocked,owned-set mutation,,,,behavior_unknown
 15,menu_weapon.c,kWeaponInventory,Reset owned weapons,type=0 action=41 arg=7,needs,blocked,source of the original owned set,,,,behavior_unknown
-16,menu_weapon.c,kWeaponInventory,Carry every gun,type=2 value=(int32_t*)&g_weapon.carryEveryGun,needs,blocked,carry-slot update,,,,behavior_unknown
+16,menu_weapon.c,kWeaponInventory,Carry every gun,type=2 value=(int32_t*)&g_weapon.carryEveryGun,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
 17,menu_weapon.c,kWeaponInventory,Next carried gun,type=0 action=41 arg=6,needs,blocked,inventory scan stride,,,,behavior_unknown
-18,menu_weapon.c,kWeaponInventory,Save loadout,type=0 action=58 arg=774,needs,blocked,in-memory owned bitset,,,,handler_missing
+18,menu_weapon.c,kWeaponInventory,Save loadout,type=0 action=58 arg=774,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
 19,menu_weapon.c,kWeaponInventory,Restore loadout,type=0 action=58 arg=775,needs,blocked,script context and completion signalling,,,,behavior_unknown
 20,menu_weapon.c,kWeaponAimbot,Aimbot (hold L2),type=2 value=(int32_t*)&g_weapon.aimbotHold,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_aim_write_lanes,
 21,menu_weapon.c,kWeaponAimbot,Silent aim,type=2 value=(int32_t*)&g_weapon.silentAim,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_projectile_lanes,
@@ -24,8 +24,8 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 24,menu_weapon.c,kWeaponAimbot,Target animals,type=2 value=(int32_t*)&g_weapon.targetAnimals,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_animal_gate,
 25,menu_weapon.c,kWeaponAimbot,Target police,type=2 value=(int32_t*)&g_weapon.targetPolice,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_police_gate,
 26,menu_weapon.c,kWeaponAimbot,Target people in vehicles,type=2 value=(int32_t*)&g_weapon.targetVehicleOccupants,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_occupant_gate,
-27,menu_weapon.c,kWeaponAimbot,No recoil,type=2 value=(int32_t*)&g_weapon.noRecoil,needs,blocked,write and undo map for recoil,,,,behavior_unknown
-28,menu_weapon.c,kWeaponAimbot,No sway,type=2 value=(int32_t*)&g_weapon.noSway,needs,blocked,separate sway fields and the undo path,,,,behavior_unknown
+27,menu_weapon.c,kWeaponAimbot,No recoil,type=2 value=(int32_t*)&g_weapon.noRecoil,needs,ported,,weapon_aimbot2,weapon_handling_tick,Aimbot2.test_registry_registers_the_recoil_hash_and_saves_the_field_map,
+28,menu_weapon.c,kWeaponAimbot,No sway,type=2 value=(int32_t*)&g_weapon.noSway,needs,ported,,weapon_aimbot2,weapon_handling_tick,Aimbot2.test_sway_restores_only_the_same_owner,
 29,menu_weapon.c,kWeaponBullets,No explosion effects,type=2 value=(int32_t*)&g_weapon.noExplosionFx,needs,ported,,bullets_paint,bp_expl_tick,BulletsPaint.test_explosion_effects_zero_and_restore,
 30,menu_weapon.c,kWeaponBullets,No explosion camera shake,type=2 value=(int32_t*)&g_weapon.noExplosionShake,needs,ported,,bullets_paint,bp_expl_tick,BulletsPaint.test_explosion_shake_uses_field_0x70,
 31,menu_weapon.c,kWeaponBullets,Fire ammo (hit point burns),type=2 value=(int32_t*)&g_weapon.fireAmmo,needs,ported,,bullets_paint,bp_fire_ammo_entity,BulletsPaint.test_fire_ammo_entity_ignite,
@@ -72,18 +72,18 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 73,menu_patches.c,kPatchesOverlay,CPU temperature,type=2 value=&g_patchesOverlayCpu,needs,blocked,identified CPU sensor,,,,other
 74,menu_patches.c,kPatchesOverlay,GPU temperature,type=2 value=&g_patchesOverlayGpu,needs,blocked,independently identified GPU sensor,,,,other
 75,menu_patches.c,kPatchesOverlay,Fan speed,type=2 value=&g_patchesOverlayFan,needs,blocked,verified fan metric,,,,other
-76,menu_patches.c,kPatchesMission,Chapter 1,type=1 page=107 arg=1,needs,blocked,resolved names and status reads,,,,other
-77,menu_patches.c,kPatchesMission,Chapter 2,type=1 page=107 arg=2,needs,blocked,resolved names and status reads,,,,other
-78,menu_patches.c,kPatchesMission,Chapter 3,type=1 page=107 arg=3,needs,blocked,resolved names and status reads,,,,other
-79,menu_patches.c,kPatchesMission,Chapter 4,type=1 page=107 arg=4,needs,blocked,resolved names and status reads,,,,other
-80,menu_patches.c,kPatchesMission,Chapter 5,type=1 page=107 arg=5,needs,blocked,resolved names and status reads,,,,other
-81,menu_patches.c,kPatchesMission,Other missions,type=1 page=107,needs,blocked,resolved names and status reads,,,,other
+76,menu_patches.c,kPatchesMission,Chapter 1,type=1 page=107 arg=1,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+77,menu_patches.c,kPatchesMission,Chapter 2,type=1 page=107 arg=2,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+78,menu_patches.c,kPatchesMission,Chapter 3,type=1 page=107 arg=3,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+79,menu_patches.c,kPatchesMission,Chapter 4,type=1 page=107 arg=4,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+80,menu_patches.c,kPatchesMission,Chapter 5,type=1 page=107 arg=5,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
+81,menu_patches.c,kPatchesMission,Other missions,type=1 page=107,needs,ported,,patches_menu,patches_menu_select_chapter,ChapterBrowser.test_read_only_chapters,
 82,menu_patches.c,kPatchesMission,Replayed,type=5 text=none,needs,blocked,confirmed replayed-mission identity,,,,other
 83,menu_patches.c,kPatchesMission,Restore,type=0 action=72 arg=2,needs,blocked,validated replay transaction/restore preconditions,,,,other
-85,menu_vehsub.c,kVehsubPaint,"Paint types (pearl, flake)",type=1 page=41 arg=114,needs,blocked,generic Styles route exposes the same pearl/flake tokens,,,,behavior_unknown
-86,menu_vehsub.c,kVehsubPaint,Respray colours (by name),type=1 page=41 arg=115,needs,blocked,category/token comparison,,,,behavior_unknown
-87,menu_vehsub.c,kVehsubPaint,Wraps & liveries (gold),type=1 page=41 arg=84,needs,blocked,verified livery item replacement,,,,behavior_unknown
-88,menu_vehsub.c,kVehsubPaint,"Body trim (gold, carbon)",type=1 page=41 arg=116,needs,blocked,category hash and gold/carbon tokens,,,,behavior_unknown
+85,menu_vehsub.c,kVehsubPaint,"Paint types (pearl, flake)",type=1 page=41 arg=114,needs,ported,,paint_preview,paint_preview_fill,Preview.test_paint_links,
+86,menu_vehsub.c,kVehsubPaint,Respray colours (by name),type=1 page=41 arg=115,needs,ported,,paint_preview,paint_preview_fill,Preview.test_paint_links,
+87,menu_vehsub.c,kVehsubPaint,Wraps & liveries (gold),type=1 page=41 arg=84,needs,ported,,paint_preview,paint_preview_fill,Preview.test_paint_links,
+88,menu_vehsub.c,kVehsubPaint,"Body trim (gold, carbon)",type=1 page=41 arg=116,needs,ported,,paint_preview,paint_preview_fill,Preview.test_paint_links,
 89,menu_vehsub.c,kVehsubExtras,Drift mode (low tyre grip),type=2 value=&g_vehsubDrift,partial,ported,,fun_vehicle,drift_tick,FunVehicle.test_fun_vehicle_rows,
 90,menu_vehsub.c,kVehsubExtras,Car weapons (hold R3),type=4 value=&g_vehsubCarWeapons max=5 names=kVehsubCarWeapons,partial,ported,,fun_vehicle,weapons_tick,FunVehicle.test_fun_vehicle_rows,
 91,menu_vehsub.c,kVehsubExtras,Hydraulics (L1 + stick),type=2 value=&g_vehsubHydraulics,partial,ported,,fun_vehicle,hydraulics_tick,FunVehicle.test_fun_vehicle_rows,
@@ -113,15 +113,15 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 116,menu_fun.c,kFunNearby,Strip nearest ped (30 m),type=0 action=52 arg=8,needs,blocked,resolve the nearest eligible ped,,,,handler_missing
 117,menu_fun.c,kFunNearby,Strip nearby peds,type=0 action=52 arg=11,needs,blocked,enumerate eligible peds and remove outfits,,,,handler_missing
 118,menu_fun.c,kFunNearby,Strip everyone (loop),type=2 value=(int32_t*)&g_funStripLoop,needs,blocked,bounded outfit update cycle,,,,handler_missing
-119,menu_fun.c,kFunInsanity,Pinball mode,type=2 value=(int32_t*)&g_funPinballMode,needs,blocked,hit source,,,,handler_missing
-120,menu_fun.c,kFunInsanity,Blood & gore,type=4 value=(int32_t*)&g_funBloodGore max=2 names=kFunBloodGore,needs,blocked,owned decal roster,,,,handler_missing
+119,menu_fun.c,kFunInsanity,Pinball mode,type=2 value=(int32_t*)&g_funPinballMode,needs,ported,,fun_pinball,fun_pinball_tick,Pinball.test_a_living_ped_gets_a_blast_once_per_20_frames_and_the_recapture_clears_the_table,
+120,menu_fun.c,kFunInsanity,Blood & gore,type=4 value=(int32_t*)&g_funBloodGore max=2 names=kFunBloodGore,needs,ported,,fun_bloodgore,fun_bloodgore_tick,BloodGore.test_extra_gore_calls_blood_once_per_dead_ped_within_40_metres,
 121,menu_fun.c,kFunWorld,No gravity (nearby),type=2 value=(int32_t*)&g_funNoGravity,needs,blocked,identity-checked per-entity gravity snapshots,,,,behavior_unknown
 122,menu_fun.c,kFunWorld,Meteor shower,type=2 value=(int32_t*)&g_funMeteorShower,connected,ported,,spawn_moving,spawn_moving_meteor,SpawnMovingTest.test_meteor_uses_first_model_and_keeps_the_position,
 123,menu_fun.c,kFunWorld,Money rain,type=2 value=(int32_t*)&g_funMoneyRain,connected,ported,,spawn_moving,spawn_moving_money,SpawnMovingTest.test_money_rain_position_and_model,
-124,menu_fun.c,kFunWorld,Black hole,type=2 value=(int32_t*)&g_funBlackHole,needs,blocked,entity eligibility and force dispatch,,,,handler_missing
-125,menu_fun.c,kFunWorld,Black hole strength,type=3 value=(int32_t*)&g_funBlackHoleStrength min=1 max=10 step=1,needs,blocked,verified base/step formula,,,,behavior_unknown
-126,menu_fun.c,kFunWorld,Black hole follows aim,type=2 value=(int32_t*)&g_funBlackHoleAim,needs,blocked,"camera ray, miss fallback and smoothing",,,,behavior_unknown
-127,menu_fun.c,kFunAlien,Fly UFO,type=2 value=(int32_t*)&g_funFlyUfo,needs,blocked,spawn and flight state machine,,,,handler_missing
+124,menu_fun.c,kFunWorld,Black hole,type=2 value=(int32_t*)&g_funBlackHole,needs,ported,,fun_extra2,fx2_hole_tick,FunExtra2.test_bh_menu_cache_and_cleanup,
+125,menu_fun.c,kFunWorld,Black hole strength,type=3 value=(int32_t*)&g_funBlackHoleStrength min=1 max=10 step=1,needs,ported,,fun_extra2,fx2_hole_tick,FunExtra2.test_bh_menu_cache_and_cleanup,
+126,menu_fun.c,kFunWorld,Black hole follows aim,type=2 value=(int32_t*)&g_funBlackHoleAim,needs,ported,,fun_extra2,fx2_hole_tick,FunExtra2.test_bh_menu_cache_and_cleanup,
+127,menu_fun.c,kFunAlien,Fly UFO,type=2 value=(int32_t*)&g_funFlyUfo,needs,ported,,fun_ufo,fun_ufo_tick,FlyUfo.test_state_3_waits_for_a_new_object_with_the_prop_model,
 128,menu_consumables.c,kConsFood,Hors d'Oeuvres,type=0 action=61,needs,ported,,consumables_effects,consumables_effects_tick,Effects.test_table_to_inventory,
 128,menu_consumables.c,kConsFood,Bam's Buns,type=0 action=61 arg=1,needs,ported,,consumables_effects,consumables_effects_tick,Effects.test_table_to_inventory,
 128,menu_consumables.c,kConsFood,Granola Bar,type=0 action=61 arg=2,needs,ported,,consumables_effects,consumables_effects_tick,Effects.test_table_to_inventory,
@@ -234,7 +234,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 162,menu_self.c,kSelfMove,Run speed,type=4 value=&g_selfRunSpeed max=3 names=kSelfRunSpeed,needs,ported,,self_move,self_move_tick,SelfMove.test_run_speed_scale_and_dt_choice,
 163,menu_self.c,kSelfAbilities,"Superman (R1 up, L1 down, L3 fast)",type=2 value=&g_selfSuperman,needs,blocked,pose id word,,,,pose_data
 164,menu_self.c,kSelfAbilities,Fast swim,type=4 value=&g_selfFastSwim max=3 names=kSelfFastSwim,needs,ported,,self_swim,self_swim_tick,Swim.test_free_swim_step_probe_and_place,
-165,menu_self.c,kSelfAbilities,Ghost rider,type=2 value=&g_selfGhostRider,needs,blocked,vehicle check,,,,handler_missing
+165,menu_self.c,kSelfAbilities,Ghost rider,type=2 value=&g_selfGhostRider,needs,ported,,self_powers,self_powers_ghost_tick,Powers.test_ghost_rider_starts_the_fire_loop_on_three_ped_bones,
 166,menu_self.c,kSelfAbilities,"Hulk: god, jump, punch",type=2 value=&g_selfHulk,needs,blocked,punch consumers,,,,handler_missing
 167,menu_self.c,kSelfStealth,Undetectable (NPCs and police can't see you),type=2 value=&g_selfUndetectable,needs,ported,,self_stealth,self_stealth_tick,Stealth.test_arm_sends_flag_get_ignore_once_and_ignore_player,
 168,menu_self.c,kSelfPossess,Forcefield,type=4 value=&g_selfForcefield max=3 names=kSelfForcefield,needs,blocked,target filters and separate Push/Destroy branches,,,,behavior_unknown

@@ -18,9 +18,9 @@ class SpoonerBrowse(unittest.TestCase):
             fixture = tmp / 'fixture.inc'
             fixture.write_text('static const CatalogCategory kCategories[] = {{"Fixture", 0, 1}};\n'
                                'static const CatalogObject kObjects[] = {{UINT64_C(0xfedcba9876543210), "Fixture prop"}};\n')
-            flags = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-Isrc']
+            flags = ['cc', '-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=', '-Isrc']
             sources = ['tests/spooner_browse_worker.c', 'src/spooner_browser.c',
-                       'src/spooner_effects.c', 'src/spooner_trailer.c']
+                       'src/spooner_effects.c', 'src/spooner_trailer.c', 'src/tables/decoded.c']
             for extra in ([], [f'-DSPOONER_CATALOG_INCLUDE="{fixture}"']):
                 subprocess.run(flags + extra + sources + ['-o', str(exe)], cwd=MENU, check=True)
                 subprocess.run([exe], check=True, timeout=5)

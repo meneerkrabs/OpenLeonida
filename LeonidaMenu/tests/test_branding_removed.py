@@ -12,11 +12,16 @@ class Branding(unittest.TestCase):
         for text in ('Made By AlexZero', 'goodfeelings.cc', '"Leonida"'):
             self.assertNotIn(text, gfx, text)
 
-    def test_header_and_footer_fields_are_forced_hidden(self):
+    def test_branding_hidden_and_hint_fields_follow_navigation(self):
         gfx = (SRC / 'gfx_tick.c').read_text()
-        for field in ('0x48', '0xd8', '0x1270', '0x78', '0x108'):
-            self.assertIn(f'UI_FIELD({field})', gfx, field)
-        self.assertIn('bool footer_visible = false;', gfx)
+        # The old credit bar is now shared by the navigation hint and delete
+        # confirmation. Branding must stay hidden even when the hint is shown.
+        for field in ('0xd8', '0x1270', '0x108'):
+            self.assertIn(f'UI_FIELD({field})->value, "visible", 2, 0);', gfx, field)
+        self.assertRegex(gfx, r'rect\(movie, UI_FIELD\(0x48\),[^;]*, 0\);')
+        self.assertIn('footer_anim_tick(v, movie, UI_ROOT, hud, false,', gfx)
+        for field in ('0x78', '0x5c0'):
+            self.assertIn(f'UI_FIELD({field})->value, "visible", 2, hint != 0);', gfx, field)
         self.assertNotIn('g_showFooter', gfx)
 
     def test_the_footer_setting_row_is_gone(self):

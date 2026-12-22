@@ -3,8 +3,8 @@
 /* Self > Abilities > "Powers" (v0.6 p80, rows under the "Powers" header): "Ghost rider" and
  * "Hulk: god, jump, punch". Transcribed from the v0.6 menu-ELF: FUN_00199239 (.text 0x99239..0x99b79) is
  * the per-tick function both rows live in; see self_powers.c for the call lists. The toggles themselves are
- * the Self rows g_selfGhostRider and g_selfHulk (self_menu.h). Wiring the tick into the shared script tick is
- * a separate step (hooks.c is frozen for the batch that built this module). */
+ * the Self rows g_selfGhostRider and g_selfHulk (self_menu.h). Only Ghost rider is wired to the shared tick;
+ * Hulk remains a separate harness until the punch effects have a proven consumer. */
 #include <stdint.h>
 #include "fx.h"
 
@@ -20,6 +20,8 @@ uint32_t self_powers_hulk_step(int32_t *const words[5], uint32_t *owned, uint32_
  * Fire effects on the player's bones, the engine fire flag with its saved bit and ped-change cleanup, and the
  * loop colour tint). Safe without a player ped and silent (no game call at all) while nothing is on. */
 void self_powers_tick(void);
+/* Integrated path: do not switch on unported Hulk punch controls. */
+void self_powers_ghost_tick(void);
 
 /* 1 while this module holds the engine fire flag on a ped (v0.6 word 0x182cf8). */
 int self_powers_fire_owned(void);

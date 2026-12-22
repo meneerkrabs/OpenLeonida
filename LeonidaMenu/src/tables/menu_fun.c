@@ -94,8 +94,8 @@ const MenuItem kFunInsanity[6] __attribute__((section(".table.kFunInsanity"), us
     {2, 0, 0, 0, 0, "Launch everything (loop)", (int32_t *)&g_funLaunchLoop, 0, 0, 0, 0, 0, 0}, /* effect: ported by fun_extra.c; v0.6 FUN_00130dca VMA 0x3141a */
     {2, 0, 0, 0, 0, "Crazy traffic", (int32_t *)&g_funCrazyTraffic, 0, 0, 0, 0, 0, 0}, /* effect: verified; v0.6 0x130dca.c @ 0x347e7..0x348e4; test_crazy_traffic */
     {2, 0, 0, 0, 0, "Magnet mode", (int32_t *)&g_funMagnetMode, 0, 0, 0, 0, 0, 0}, /* effect: verified; v0.6 0x130dca.c @ 0x3482c..0x348cb; test_magnet */
-    {2, 0, 0, 0, 0, "Pinball mode", (int32_t *)&g_funPinballMode, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; explosion args and the swap begin/tick built (0x6f54b00 9 slots, 0x6f5ea90/0x6f65820/0x703b800); needs the hit source 0x13831f/0x16af25/0x1689ee and the ped check 0x69adc (built in loose_rows.c) */
-    {4, 0, 0, 0, 0, "Blood & gore", (int32_t *)&g_funBloodGore, 0, 2, 0, 0, kFunBloodGore, 0}, /* effect: needs a console run; the four fields are built (lr_blood_tick on 0xdb733f4/0xd1c6644/0xdb733f8/0xdb733f9, 0.01 and 2.0); needs the owned decal roster 0x155dd0 (0x6cac7/0x6cb0b) and a decal producer (built in loose_rows.c) */
+    {2, 0, 0, 0, 0, "Pinball mode", (int32_t *)&g_funPinballMode, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; fun_pinball_tick filters ped and vehicle hits and releases its saved stats on Off */
+    {4, 0, 0, 0, 0, "Blood & gore", (int32_t *)&g_funBloodGore, 0, 2, 0, 0, kFunBloodGore, 0}, /* effect: needs a console run; fun_bloodgore_tick owns the field snapshot and bounded decal roster (0x155dd0) */
 };
 
 const MenuItem kFunWorld[8] __attribute__((section(".table.kFunWorld"), used)) = {
@@ -104,9 +104,9 @@ const MenuItem kFunWorld[8] __attribute__((section(".table.kFunWorld"), used)) =
     {2, 0, 0, 0, 0, "Fireworks", (int32_t *)&g_funFireworks, 0, 0, 0, 0, 0, 0}, /* effect: ported by fun_extra.c; v0.6 VMA 0x33845 -> FUN_0016c95b / 0x6f55d00 */
     {2, 0, 0, 0, 0, "Money rain", (int32_t *)&g_funMoneyRain, 0, 0, 0, 0, 0, 0}, /* effect: connected 12-2026 via spawn_moving.c: money model 0xcc8b2ec5037e818d at player+offset, z+12, falling -1 m/s, cadence 45 frames; console run pending */
     {6, 0, 0, 0, 0, "Black hole", 0, 0, 0, 0, 0, 0, 0},
-    {2, 0, 0, 0, 0, "Black hole", (int32_t *)&g_funBlackHole, 0, 0, 0, 0, 0, 0}, /* effect: needs entity eligibility and force dispatch for the bounded target cache (0x13831f.c:879-999) */
-    {3, 0, 0, 0, 0, "Black hole strength", (int32_t *)&g_funBlackHoleStrength, 1, 10, 1, 0, 0, 0}, /* effect: needs the verified base/step formula (0x13831f.c:948-952) used by the same force consumer */
-    {2, 0, 0, 0, 0, "Black hole follows aim", (int32_t *)&g_funBlackHoleAim, 0, 0, 0, 0, 0, 0}, /* effect: needs the camera ray, miss fallback and smoothing in 0x13831f.c:913-946 connected to the same target cache */
+    {2, 0, 0, 0, 0, "Black hole", (int32_t *)&g_funBlackHole, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; fx2_hole_tick filters nearby peds and vehicles, not props (0x13831f.c:879-1010) */
+    {3, 0, 0, 0, 0, "Black hole strength", (int32_t *)&g_funBlackHoleStrength, 1, 10, 1, 0, 0, 0}, /* effect: needs a console run; fx2_bh_step clamps strength to 1..10 before dispatch (0x13831f.c:948-952) */
+    {2, 0, 0, 0, 0, "Black hole follows aim", (int32_t *)&g_funBlackHoleAim, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; fx2_bh_aim updates the shared target with ray hit/miss smoothing (0x13831f.c:913-946) */
 };
 
 const MenuItem kFunAlien[8] __attribute__((section(".table.kFunAlien"), used)) = {
@@ -116,7 +116,7 @@ const MenuItem kFunAlien[8] __attribute__((section(".table.kFunAlien"), used)) =
     /* effect: verified; v0.6 0x16a328.c @ 0x6a614..0x6a635; test_fun_alien_row */
     {0, 0, 50, 0, 2, "Back to my character", 0, 0, 0, 0, 0, 0, 0},
     {6, 0, 0, 0, 0, "UFO", 0, 0, 0, 0, 0, 0, 0},
-    {2, 0, 0, 0, 0, "Fly UFO", (int32_t *)&g_funFlyUfo, 0, 0, 0, 0, 0, 0}, /* effect: needs the spawn and flight state machine 0x5900..0x6abc; only the key calls and lr_ufo_forget are pinned in loose_rows.c */
+    {2, 0, 0, 0, 0, "Fly UFO", (int32_t *)&g_funFlyUfo, 0, 0, 0, 0, 0, 0}, /* effect: needs a console run; fun_ufo_tick runs after the vehicle spawner, including teardown (0x5900..0x6abc) */
     {6, 0, 0, 0, 0, "Screen effects", 0, 0, 0, 0, 0, 0, 0},
     {1, 35, 0, 0, 3, "UFO effects", 0, 0, 0, 0, 0, 0, 0}, /* effect: verified; v0.6 0x19f705.c @ 0xa2840..0xa2862; test_ufo_effects_list */
     /* effect: existing post-effect clear (pad.c case 24) */

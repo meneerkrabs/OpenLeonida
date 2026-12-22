@@ -158,11 +158,11 @@ if shop.is_file():
         raise SystemExit("PandaMart: menu image exceeds offline budget")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=cf8954156a90f650013a797db60726395c2a5b7187d118615ac09e0df3d1b2b1
-LOADER_SHA=3758adb58c31d948d8b47421870668f66cdb1cd211c33aed484c858d4f01b52e
+MENU_SHA=61113f039fead35621874a07968b3cd36b320e828e2204c6b064b1f8c5ce2c01
+LOADER_SHA=349118ea17f01aec72ac1083d16b50bcb43448d39126623ff26310fda387547b
 if [[ ${PANDAMART:-0} == 1 ]]; then
-    MENU_SHA=1a30f4e2c9b5065ad6117fa9c89cff7e06ad2189a28a98aa4170b35b3bce2841
-    LOADER_SHA=34e7aa90ca5f9ba661835f81b5a5ab436ae37a727a5270c75f5f10d9fda12f1a
+    MENU_SHA=01b660cfc5ced72911b4b2a3849ba95eb5a55bfdd30e902cf88d09bcec2d5edc
+    LOADER_SHA=24f2537199cd72709a4a445e758a4610f50d2a5cb63215c1fde145571a81aaf1
 fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')

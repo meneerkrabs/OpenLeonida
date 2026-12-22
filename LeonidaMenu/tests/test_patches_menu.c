@@ -5,6 +5,11 @@
 #include <string.h>
 
 #include "patches_menu.h"
+#include "globals.h"
+#include "mission_replay.h"
+LabelEntry g_lbl[64];
+int32_t g_lblNext;
+bool g_lblQuiet;
 #include "patches_effects.h"
 #include "patches_sites.h"
 #include "fx.h"
@@ -73,6 +78,7 @@ static void check_row(MenuItem* item)
 		for (int i = 0; i <= item->max; ++i) assert(item->names[i] && item->names[i][0]);
 		assert(!item->names[item->max + 1]);
 		break;
+	case MENU_ITEM_BROWSE: assert(!item->action && !item->page); /* fall through */
 	case 5: assert(item->text && item->text[0] && !item->value); break;
 	default: assert(0);
 	}
@@ -89,10 +95,52 @@ static void claim_value(MenuItem* item)
 	values[value_count++] = item->value;
 }
 
+static void chapters(void)
+{
+	const int expected[] = {5, 23, 16, 31, 24, 12};
+	int seen[MR_COUNT] = {0};
+	for (int i = 0; i < 6; ++i) {
+		MenuItem link;
+		assert(patches_menu_item(106, i, &link, NULL));
+		int chapter = (i + 1) % 6;
+		assert(link.type == 1 && link.page == 107 && link.arg == chapter);
+		assert(patches_menu_select_chapter(106, link.arg));
+		assert(!patches_menu_select_chapter(105, 1) && !patches_menu_select_chapter(106, -1));
+		assert(!patches_menu_select_chapter(106, 6));
+		assert(!strcmp(patches_menu_title(107), link.label));
+		assert(patches_menu_count(107) == expected[chapter]);
+		int j = 0;
+		for (int rec = 0; rec < MR_COUNT; ++rec) {
+			if (mr_records[rec].chapter != chapter) continue;
+			MenuItem item;
+			char label[256], want[32];
+			memset(g_lbl, 0, sizeof g_lbl);
+			g_lblNext = 0;
+			assert(patches_menu_item(107, j, &item, label));
+			snprintf(want, sizeof want, "Mission #%03d", rec + 1);
+			assert(!strcmp(item.label, want));
+			assert(!strcmp(item.text, mr_records[rec].locked ? "Locked" : "Read only"));
+			assert(!item.action && !item.arg && !item.page && !item.value && item.type == MENU_ITEM_BROWSE);
+			assert(g_lbl[0].hash == mr_records[rec].hash[0]);
+			strcpy(g_lbl[0].text, "Identical title");
+			g_lbl[0].ready = 1;
+			assert(patches_menu_item(107, j++, &item, label));
+			assert(!strcmp(item.label, "Identical title") && !item.action && item.type == MENU_ITEM_BROWSE);
+			assert(!patches_menu_action(107, PATCHES_ACTION_RESTORE, 2));
+			assert(!g_patchesReplayRequest);
+			++seen[rec];
+		}
+		assert(!patches_menu_item(107, j, &link, NULL));
+	}
+	for (int i = 0; i < MR_COUNT; ++i) assert(seen[i] == 1);
+	puts("chapters OK");
+}
+
 static void rows(void)
 {
 	static const int pages[] = {OL_PATCHES_PAGE, OL_PATCHES_OVERLAY_PAGE, OL_PATCHES_MISSION_PAGE, OL_PATCHES_MISSION_LIST_PAGE};
 	printf("pages=%zu\n", sizeof pages / sizeof pages[0]);
+	chapters();
 	for (unsigned p = 0; p < sizeof pages / sizeof pages[0]; ++p) {
 		int32_t count = patches_menu_count(pages[p]);
 		assert(count > 0);
@@ -268,6 +316,10 @@ static void mirror(void)
 
 int main(int argc, char** argv)
 {
+	if (argc > 1 && !strcmp(argv[1], "chapters")) {
+		chapters();
+		return 0;
+	}
 	if (argc > 1 && !strcmp(argv[1], "mirror")) {
 		mirror();
 		return 0;
