@@ -120,23 +120,27 @@ These results apply to the versions tested. They don't cover every menu item.
 
 ## What's still open
 
-### Script execution and connection stability
+### Script execution
 
 After a crash on the first script, the team added a check that prepares
-Luau's memory manager before use. The PS5 log `vise ticks/code 0 0x23 0`
-confirms that the script manager started, not that a script ran. To confirm
-execution, the [checklist](docs/ENGINEERING-CHECKLIST.md) requires both an
-increasing script tick count and the expected result on the same PS5 build.
+Luau's memory manager before use. The script manager now runs the example
+script (`example.luauc`) and reports increasing tick counts on the console
+(log code `0x25`). The [checklist](docs/ENGINEERING-CHECKLIST.md) still asks
+for the expected script result on the same PS5 build; that final check is
+open.
 
-The PS5 helper handles requests from the tester's computer. Its connection
-dropped before the test reached the second slider, Saturation. The team
-reset Exposure to `0` and checked it separately. The full two-slider test
-remains open.
+### Connection stability (fixed)
 
-The [connection report](docs/HELPER-STABILITY.md) explains why calls could
-fail while the helper was still running. New connections replaced 6,105
-control sessions. The logs show only one helper restart, triggered by a
-recovery request.
+The PS5 helper handles requests from the tester's computer. In December 2026
+the connection dropped during almost every longer run. The
+[connection report](docs/HELPER-STABILITY.md) found the cause: every new
+control session replaced the previous one (6,105 `session-replaced` events
+in 30 minutes), and a recovery call re-started the helper on any failed
+request. The [code analysis](docs/HELPER-STABILITY-CODE.md) led to a fix in
+the PS5Upload engine: recovery now only starts a helper when its absence is
+confirmed, runs once per console, and is no longer triggered by transport
+errors. Engine `13.1.55` runs with the fix; a 10-call smoke test passed with
+no helper restart. The two-slider MDSL test that failed before now completes.
 
 ### Unfinished menu entries
 
