@@ -19,6 +19,19 @@ int32_t g_scrollRev, g_first;
 static vise_script_manager *manager;
 static ps5_vise_host_t host;
 static char line[256];
+/* Only the manager object is compiled with these two redirects. */
+static bool pressure, inject_oom;
+void pm_test_tick(lua_State *L, vise_lua_bindings_t *bindings, double dt) {
+    vise_lua_bindings_tick(L, bindings, dt);
+    /* Force a real allocation failure after the script has changed selection. */
+    if (inject_oom) lua_newbuffer(L, 32 * 1024);
+}
+static size_t requests;
+void *pm_test_realloc(void *ptr, size_t n) {
+    ++requests;
+    if (pressure) return NULL;
+    return realloc(ptr, n);
+}
 enum { PLUGINS = MDSL_BASE + 34, OPEN = 5, STATUS = 6 };
 
 static bool rd(void *ctx, uint64_t off, void *p, uint32_t n) {
@@ -41,6 +54,7 @@ static void message(void *ctx, vise_log_level_t level, const char *msg, size_t l
     assert(len < sizeof line);
     memcpy(line, msg, len);
     line[len] = 0;
+    if (inject_oom && level == VISE_LOG_ERROR && strstr(line, "memory limit")) return;
     if (level != VISE_LOG_INFO) fprintf(stderr, "%s\n", line);
     assert(level == VISE_LOG_INFO);
 }
@@ -300,6 +314,71 @@ static void load_and_restore(void) {
     stop();
 }
 
+static void full_ready(void) {
+    start();
+    for (int i = 0; i < 15; ++i) tick(0);
+    assert(!strcmp(pm_status(), "buy cat $1500 | $3000"));
+}
+
+static void owned_quotes(void) {
+    full_ready();
+    tick(0x40); tick(0x10);
+    tick(0x4000);
+    assert(strstr(line, "saving") && ol_fs_busy());
+    vise_script_status before, after;
+    assert(vise_script_manager_status(manager, PM_SCRIPT, &before));
+    size_t baseline = requests;
+    /* Refuse even a single new VM page, starting with the first owned quote. */
+    pressure = true;
+    tick(0);
+    assert(!strcmp(pm_status(), "buy cat $1500 | $1500 | owned"));
+    int rev = g_scrollRev;
+    tick(0x80); /* re-quote buy without changing the selection */
+    assert(g_scrollRev == rev);
+    for (int i = 0; i < 1000; ++i) {
+        tick(0x20);
+        assert(!strcmp(pm_status(), "sell cat $1500 | $1500 | owned"));
+        tick(0x40);
+        assert(!strcmp(pm_status(), "sell dog $3000 | $1500"));
+        tick(0x80);
+        assert(!strcmp(pm_status(), "buy dog $3000 | $1500"));
+        tick(0x10);
+        assert(!strcmp(pm_status(), "buy cat $1500 | $1500 | owned"));
+    }
+    assert(g_scrollRev == rev + 4000 && !ol_fs_busy());
+    pressure = false;
+    assert(vise_script_manager_status(manager, PM_SCRIPT, &after));
+    printf("Owned quotes: memory %zu -> %zu, peak %zu -> %zu, allocation requests %zu\n",
+           before.memory, after.memory, before.peak, after.peak, requests - baseline);
+    assert(requests == baseline && after.memory <= before.memory && after.peak == before.peak);
+    tick(0x20); tick(0x4000); tick(0);
+    assert(!strcmp(pm_status(), "sell cat $1500 | $3000"));
+    stop();
+}
+
+static void failed_tick(void) {
+    full_ready();
+    int rev = g_scrollRev;
+    size_t baseline = requests;
+    pressure = inject_oom = true;
+    pm_pad_filter(0x40); /* down from cat to dog */
+    ps5_vise_host_run_ticks(&host, 0.1);
+    pressure = inject_oom = false;
+    vise_script_status st;
+    assert(requests > baseline && vise_script_manager_status(manager, PM_SCRIPT, &st));
+    assert(st.errors == 1 && !strcmp(st.last_error, "memory limit"));
+    assert(!st.enabled && !pm_focused() && !pm_available() && g_scrollRev > rev);
+    MenuItem item;
+    for (int i = OPEN; i <= STATUS; ++i) {
+        assert(mdsl_item(PLUGINS, i, &item) && item.type == 5 && !item.action);
+        assert(!strcmp(item.text, "Unavailable") && !mdsl_run(PLUGINS, i));
+    }
+    pm_pad_filter(0x4000);
+    ps5_vise_host_run_ticks(&host, 0.1);
+    assert(!ol_fs_busy() && !pm_focused()); /* no blind Cross after the error */
+    assert(vise_script_manager_shutdown(&manager));
+}
+
 static void crash_recovery(void) {
     /* Simulate process death at every prefix of a truncating PM01 write,
      * then a bad version and a valid-size record with an impossible price. */
@@ -341,6 +420,8 @@ int main(void) {
     busy_mailbox();
     read_failures();
     load_and_restore();
+    owned_quotes();
+    failed_tick();
     crash_recovery();
     puts("PASS PandaMart host menu");
 }

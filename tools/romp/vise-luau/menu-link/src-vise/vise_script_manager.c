@@ -121,6 +121,11 @@ static void failure(script *s, const char *msg) {
     vise_script_status *st = &s->status;
     st->errors++;
     st->consecutive++;
+#ifdef OL_PANDAMART
+    /* A failed tick can leave selection ahead of the displayed quote. Disarm
+     * on the first fault; dispatch releases focus and invalidates both rows. */
+    if (s->shop) st->enabled = false;
+#endif
     if (st->consecutive >= s->cfg->watchdog)
         st->enabled = false;
     snprintf(st->last_error, sizeof st->last_error, "%s", msg ? msg : "Luau error");

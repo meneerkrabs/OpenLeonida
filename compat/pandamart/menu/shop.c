@@ -7,6 +7,7 @@
 #include "rpc_box.h"
 #include <lualib.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #define CHUNK (OL_FS_CAP - 256u)
@@ -35,7 +36,10 @@ static bool installed;
 static unsigned focus;
 enum { PM_CONTROLS = 0x60f0, LOST = 1 };
 static uint32_t sample, held, taps;
-static char status_line[96] = "Closed";
+#define PREFIX "PandaMart | "
+enum { STATUS_CAP = 96 };
+static char message[sizeof PREFIX - 1 + STATUS_CAP] = PREFIX "Closed";
+static char *const status_line = message + sizeof PREFIX - 1;
 static const vise_host_api_v1 *parent;
 
 bool pm_available(void) {
@@ -197,61 +201,67 @@ static void pump(void) {
     default: break;
     }
 }
-static int update(lua_State *L) {
-    if (!pm_focused()) { lua_pushstring(L, "error: focus lost"); return 1; }
-    pump();
-    if (phase == READY) return 0;
-    lua_pushstring(L, phase == FAILED ? failure : phase == SAVE ? "saving" : "loading");
+/* Keep the complete quote and the log prefix outside the VM. Even a short
+ * concatenation can require another Luau size-class page in the shared arena. */
+static int status(lua_State *L, const char *text) {
+    if (text && strcmp(text, status_line)) {
+        size_t n = strlen(text);
+        if (n >= STATUS_CAP) {
+            stop(L);
+            text = "error: status too long";
+            n = strlen(text);
+        }
+        memcpy(status_line, text, n + 1);
+        ++g_scrollRev; /* g_valRev alone redraws only the selected row */
+        if (parent->log) parent->log(parent->ctx, VISE_LOG_INFO,
+                                     (vise_str_view_t){message, sizeof PREFIX - 1 + n});
+    }
+    if (phase == CLOSED) return 0;
+    lua_pushboolean(L, phase == READY);
     return 1;
 }
+static int finish(lua_State *L, const char *reason) {
+    stop(L);
+    return status(L, reason);
+}
+static int update(lua_State *L) {
+    if (lua_toboolean(L, 1)) return finish(L, phase == SAVE ? "closed" : "cancelled");
+    if (!pm_focused()) return finish(L, "error: focus lost");
+    pump();
+    if (phase == FAILED) return finish(L, failure);
+    return status(L, phase == READY ? NULL : phase == SAVE ? "saving" : "loading");
+}
 static int execute(lua_State *L) {
-    int row = luaL_checkinteger(L, 1), op = luaL_checkinteger(L, 2);
-    if (phase != READY || !pm_focused() || (unsigned)row >= 4 || (unsigned)op > 2) {
-        lua_pushnil(L);
-        lua_pushstring(L, "error: refused command");
-        return 2;
-    }
+    int row = luaL_checkinteger(L, 1), mode = luaL_checkinteger(L, 2);
+    if (phase != READY || !pm_focused() || (unsigned)row >= 4 || (mode != 1 && mode != 2))
+        return finish(L, "error: refused command");
+    int op = lua_toboolean(L, 3) ? mode : 0;
     Row r = pm_execute(prices, sizeof prices, state, row, op);
     if (r.code) {
-        static const char *const errors[] = {NULL, "error", "insufficient funds", "already owned", "not owned"};
-        lua_pushnil(L);
-        lua_pushstring(L, r.code < sizeof errors / sizeof errors[0] ? errors[r.code] : "error");
-        return 2;
+        static const char *const errors[] = {NULL, NULL, "insufficient funds", "already owned", "not owned"};
+        if (r.code >= sizeof errors / sizeof errors[0] || !errors[r.code])
+            return finish(L, "error: prices unavailable");
+        return status(L, errors[r.code]);
     }
     if (op) {
         pending = r.state;
         phase = SAVE;
         pump();
-        lua_pushnil(L);
-        lua_pushstring(L, "saving");
-        return 2;
+        return status(L, "saving");
     }
-    lua_pushstring(L, r.name);
-    lua_pushnumber(L, r.price);
-    lua_pushnumber(L, r.balance);
-    lua_pushboolean(L, state.paid[row] != 0);
-    lua_pushboolean(L, reset);
-    return 5;
+    static char quote[STATUS_CAP];
+    int n = snprintf(quote, sizeof quote, "%s%s %s $%u | $%u%s",
+                     reset ? "inventory reset | " : "", mode == 1 ? "buy" : "sell",
+                     r.name, r.price, r.balance, state.paid[row] ? " | owned" : "");
+    if (n < 0 || (size_t)n >= sizeof quote) return finish(L, "error: quote unavailable");
+    return status(L, quote);
 }
-/* Only this VM receives a pad and a log-to-text adapter; no game APIs. */
+/* Only this VM receives a pad; no game APIs. */
 static vise_status_t capability(void *ctx, vise_str_view_t key, int32_t *present) {
     (void)ctx;
     *present = (key.len == 7 && !memcmp(key.data, "gamepad", 7)) ||
                (key.len == 11 && !memcmp(key.data, "script_tick", 11));
     return VISE_OK;
-}
-static void message(void *ctx, vise_log_level_t level, vise_str_view_t msg) {
-    (void)ctx;
-    static const char prefix[] = "PandaMart | ";
-    size_t off = sizeof prefix - 1;
-    if (msg.len > off && !memcmp(msg.data, prefix, off)) {
-        size_t n = msg.len - off;
-        if (n >= sizeof status_line) n = sizeof status_line - 1;
-        memcpy(status_line, msg.data + off, n);
-        status_line[n] = 0;
-        ++g_scrollRev; /* g_valRev alone redraws only the selected row */
-    }
-    if (parent->log) parent->log(parent->ctx, level, msg);
 }
 void pm_installed(bool enabled) {
     if (!enabled) stop(NULL);
@@ -260,7 +270,7 @@ void pm_installed(bool enabled) {
     ++g_scrollRev;
 }
 void pm_register(lua_State *L, vise_lua_bindings_t *bindings) {
-    static const vise_host_api_v1 host = {.query_capability = capability, .log = message};
+    static const vise_host_api_v1 host = {.query_capability = capability};
     parent = bindings->host;
     bindings->host = &host;
     bindings->pad = (vise_lua_pad_ops_t){.is_down = pm_button};

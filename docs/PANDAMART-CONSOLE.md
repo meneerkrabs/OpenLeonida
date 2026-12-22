@@ -104,13 +104,13 @@ by the loader. All `vise log` lines in this interval are included.
   back as `PM01` + `(0, 0, 0, 0)` and log 14 showed $3,000. Reopening read
   those 20 bytes and quoted the cat at the original balance. The INI was
   unchanged. This tests empty inventory on reopen, not a restart with stock.
-- **Unresolved:** ticks continued (`vise ticks/code 4767 81 0` at the last
-  read), but a changing selection could outlive a failed status update.
+- **Status defect on this build:** ticks continued (`vise ticks/code 4767 81 0`
+  at the last read), but a changing selection could outlive a failed status update.
   The [manager](../tools/romp/vise-luau/menu-link/src-vise/vise_script_manager.c)
   records code `0x51` on allocator denial. The log does not identify which
-  allocation failed. Next: trace allocations while formatting owned quotes
-  with the same arena, invalidate stale quotes before accepting Cross, then
-  repeat the round trip and require a matching quote and `owned` status.
+  allocation failed. The [subsequent fix and reproduction](PANDAMART-PORT.md#owned-quotes-under-memory-pressure)
+  are host-only. A new console run still needs to confirm `owned` after the buy,
+  matching quotes through mode and item changes, and the final balance after sale.
   Ordinary menu navigation also affected the in-game TV volume outside
   shop focus (returned to mute). This is not a general input-isolation test
   or evidence of [real money, inventory or phone integration](PANDAMART-WP5.md).
