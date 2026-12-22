@@ -14,22 +14,51 @@ Both hashes must equal `MENU_SHA` and `LOADER_SHA` at the tagged commit. The
 build is reproducible: pinned LLVM, PS5 payload SDK and
 `SOURCE_DATE_EPOCH` (`1797857020` menu / `1797857026` loader).
 
-## Tagging
+## Publish from GitHub Actions
 
-1. Pick a commit on `main` whose CI is green and whose pins match the artifacts.
-2. Run `PYTHONPATH=$PWD bash tools/romp/vise-luau/build/build.sh` twice and
-   require the `OK: herbouw komt byte-identiek terug` line.
-3. Tag the commit `vX.Y.Z-alpha.N` / `vX.Y.Z-pre.N` and push the tag.
-4. Create the GitHub release with `--prerelease`, attach the two ELF files and
-   `SHA256SUMS`. Notes state the build hashes, what was proven on a console for
-   this build, and what is still open. Never copy a host result as console
-   evidence.
+Wait for [CI](CI.md) to pass on `main`. In **Actions → Release → Run workflow**,
+select `main` and enter a **new** `tag` such as `v0.1.0-alpha.2`. Do not push
+it first. Only a manual dispatch starts [Release](../.github/workflows/release.yml).
 
-## Claiming
+- `prerelease` defaults to `true`. Tags ending in `-alpha.N` or `-pre.N` require
+  it. Only use `false` with a plain `vX.Y.Z` for an approved stable release.
+- `dry-run` defaults to `false`. Turn it on to build and preview the notes in
+  the run summary without creating a tag or release.
 
-A release notes section may only cite things measured on a PS5 for that build
-(or that the docs mark as proven on the same pins). Host tests, ELF audits and
-open items stay in the repository documents; release notes link to them.
+From the CLI, preview first, then check that `main` still points to the reviewed
+commit before running the publish command. Each dispatch builds its own SHA.
+
+```sh
+repo=meneerkrabs/Vicewave
+tag=v0.1.0-alpha.2  # replace with an unused version
+gh workflow run release.yml -R "$repo" --ref main -f tag="$tag" -f dry-run=true
+# Publish only after reviewing the preview:
+gh workflow run release.yml -R "$repo" --ref main -f tag="$tag" -f prerelease=true
+```
+
+Release calls CI in `build-only` mode on Ubuntu. The pinned toolchain and
+`build.sh` verify both hashes and the embedded menu before CI writes
+`SHA256SUMS`. Release checks the downloaded pair against that manifest.
+Only the publish job requests `contents: write` for `GITHUB_TOKEN`; no personal
+token is needed. It creates the tag at the **built commit**, uploads only the
+three files above to a draft, downloads and compares them, and checks the tag
+again before publishing. The CI report `blobcheck.txt` stays in Actions.
+
+An existing tag stops publication. If publishing fails after tag creation,
+inspect the tag and any draft before retrying. The workflow never moves an
+existing tag or replaces a release. To verify a published release locally,
+download all three files into a fresh directory and run `sha256sum -c SHA256SUMS`
+(or `shasum -a 256 -c SHA256SUMS` on macOS).
+
+## Local reproduction and claims
+
+With the [build prerequisites](../tools/romp/vise-luau/build/README.md) installed,
+run `PYTHONPATH=$PWD bash tools/romp/vise-luau/build/build.sh` twice from the
+repository root. Require `OK: herbouw komt byte-identiek terug` on both runs.
+
+The generated notes give the commit, both hashes and a link to this document.
+Only add console claims measured on a PS5 with that build or documented for the
+same pins. Host tests and ELF audits are not console evidence.
 
 ## Installing
 
