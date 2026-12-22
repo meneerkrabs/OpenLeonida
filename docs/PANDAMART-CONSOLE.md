@@ -2,6 +2,245 @@
 
 `source: ps5_console` · 2026-12-22 · `PPSA38500`
 
+## 6faa994: the shop installed during startup
+
+**The same pair failed after the apartment HUD appeared and installed on a
+fresh launch during loading.** Both runs returned `ctrl 0x9200000000`.
+The successful run reached `heap 0x310000`, the 932-row menu and live VISE
+ticks. The test shop bought and sold a cat, showed the correct item after
+switching, and quoted `cruise_ship $15000000` as `insufficient`. Circle
+cancelled a group deletion. Neither a PS5 reboot nor an autoload change
+was needed.
+
+### Two deliveries, one per game process
+
+22 December 2026. All times are **host readbacks in CET**, not the PS5
+clock or the fixed build timestamp. Only the second process supplied menu
+or shop evidence.
+
+| Sent | Game / loader PID | Loader log bytes | Result |
+| --- | --- | --- | --- |
+| 21:24:47 | 147 / 156 | `[4220241, 4220545)` | At the apartment: `IMAGE 0x0`, `heap 0x0`, `alloc failed`. No menu input. |
+| 21:27:36 | 160 / 167 | `[4220545, 4258674)` | During startup: `IMAGE 0x18000`, `heap 0x310000`. Two protection warnings, then [installation](ps5/pm-6faa994/installed.webp) and `mdsl code/rows/source 96 932 1`. |
+
+This was not the [previous control-page failure](#post-restart-retest-0505f4c-installed-6d22234-stopped-at-ctrl-0x0).
+`heap 0x0` follows from the missing image address; it is not a second
+allocation failure. Two observations cannot separate timing from launch
+order or prove that the size reduction fixed allocation.
+
+<details>
+<summary>Reproducible build and local checks</summary>
+
+Two clean source trees at `6faa994ccd064402c4c723a0b1c8667a611ebd5a` with
+`PANDAMART=1` and separate `WORK` directories produced byte-identical
+[builds](../tools/romp/vise-luau/build/build.sh). Local SHA-256:
+
+```text
+720b3b33444776db985f13539a2be87e64a88b4c81f0ddb8be2bb2dfcabf4eb0  LeonidaMenu.elf    2911872 bytes
+36485a12e46d69b9a42441db12f7e9dc3d95dbe96e888657d429450a25380ddc  LeonidaLoader.elf  3067192 bytes
+e4e1e7da70947b66f10974fe45731eacb6f5a016b841e89f2d0632eaa6a19bd3  menu.bin             29174 bytes
+```
+
+Both pins and loader blob comparisons passed. The menu contained one
+932-row fallback and the 1,179-byte built-in script. PT_LOAD end `0x2f5430`
+rounds to `0x2f8000`, or `0x388000` with the 576 KiB heap. The transport
+reported 3,067,192 bytes sent each time, not an on-device hash.
+
+On the host, the MDSL suite and both native database comparisons passed.
+Removing only the two extension rows restored the original definition.
+All 14 [UI tests](UI-UX-REVIEW.md#verification) passed. The shop fixture
+passed normally and with ASan/UBSan, with zero new allocation requests over
+4,936 catalogue changes and in the owned-quote loop.
+
+</details>
+
+### What the controller showed
+
+L3 + Square opened the native root. For the screenshots, we changed **Button
+hints** (`177/2`) from 0 to 1 via the menu bridge and read it back. We
+restored and verified 0 before closing. Both roots say **Main Menu**. The
+left title field distinguishes them. Both have a dark title strip, a blue
+selection, right chevrons and a counter. Only the native root offers R3 Find.
+
+| 21:29:04 · native 1/21 | 21:29:29 · Menu DSL 1/21 | 21:29:58 · plugin loader 11/21 |
+| --- | --- | --- |
+| ![Debug Menu selected with R3 Find](ps5/pm-6faa994/root.webp) | ![Animations Menu selected, no R3 hint](ps5/pm-6faa994/dsl.webp) | ![Plugin Loader Menu highlighted with chevron](ps5/pm-6faa994/plugin.webp) |
+
+Remote Play supplied the inputs. `page/row` below is zero-based, unlike the
+on-screen counter. Up wrapped to [Menu DSL](ps5/pm-6faa994/menu-dsl.webp)
+(`0/20`). Cross opened `512/0`. Down held for 2 seconds reached `512/9`;
+one tap reached `512/10`. Cross opened [Plugin Loader Menu](ps5/pm-6faa994/loader.webp)
+(`569/0`), then Cross opened **Lua/Luau Plugins Menu** (`546/0`). Up skipped
+the status row and selected [PandaMart (test)](ps5/pm-6faa994/focus.webp)
+(`546/5`, **6/6**). Cross gave the shop focus without changing page or depth.
+
+### Cat trade and quote freshness
+
+We waited through [loading](ps5/pm-6faa994/loading.webp), eight INI reads
+and the initial `PM01` read before pressing Cross. These are **test dollars**
+and a separate 20-byte inventory, not GTA money or inventory.
+
+| Frame | Input | On-screen quote | Inventory readback |
+| --- | --- | --- | --- |
+| [21:31:25](ps5/pm-6faa994/cat.webp) | Wait | `buy cat $1500` · `$3000` | `(0, 0, 0, 0)` |
+| [21:31:54](ps5/pm-6faa994/owned.webp) | Cross | `buy cat $1500` · `$1500` · `owned` | `(1501, 0, 0, 0)` |
+| [21:32:08](ps5/pm-6faa994/sell-cat.webp) | Right | `sell cat $1500` · `$1500` · `owned` | |
+| [21:32:10](ps5/pm-6faa994/sell-dog.webp) | Down | `sell dog $3000` · `$1500`; heading `test 2/4` · `insufficient` | |
+| [21:32:12](ps5/pm-6faa994/back-cat.webp) | Up | `sell cat $1500` · `$1500` · `owned` | `(1501, 0, 0, 0)` before sale |
+| [21:32:43](ps5/pm-6faa994/sold.webp) | Cross | `sell cat $1500` · `$3000`, no `owned` | `(0, 0, 0, 0)` |
+
+Both writes reported 20 bytes. The four little-endian words after `PM01`
+store purchase price plus one, not the balance. The dog quote did not persist
+when we returned to the cat. We saw no stale quote in these samples and no
+`memory limit` anywhere in the successful interval. The 48-byte log slot
+cuts off parts of the quotes; the frames show the prices and `owned`.
+
+| After purchase | After dog → cat | After sale |
+| --- | --- | --- |
+| ![Owned cat and remaining balance](ps5/pm-6faa994/owned.webp) | ![Sell cat restored before Cross](ps5/pm-6faa994/back-cat.webp) | ![Balance restored to 3000](ps5/pm-6faa994/sold.webp) |
+
+Five separate R1 taps selected [vehicles](ps5/pm-6faa994/vehicles.webp),
+[homes](ps5/pm-6faa994/homes.webp), [garages](ps5/pm-6faa994/garages.webp),
+[yachts](ps5/pm-6faa994/yachts.webp), then **cruise_ship**. No ship purchase
+was attempted. Circle [cancelled shop focus](ps5/pm-6faa994/cancel-shop.webp)
+at `546/5`; two more taps [returned to `512/10`](ps5/pm-6faa994/plugin-return.webp).
+
+![21:32:52: cruise_ship 1/7, insufficient, cruise_ship $15000000](ps5/pm-6faa994/cruise-ship.webp)
+
+### Group deletion: cancelled, not confirmed
+
+In **Menu DSL → Bodyguard Menu**, the bridge identified **Delete all
+bodyguards** at `518/4` (action 14). One Cross replaced the hints with
+`Delete group?   X: Confirm   O: Cancel`. Circle restored the hints without
+leaving `518/4` or changing the counter (`4/24`). No second Cross was sent.
+No `mdsl seq/code/op` followed the last submenu entry through shutdown.
+
+| 21:35:44 · armed | 21:35:46 · after Circle |
+| --- | --- |
+| ![Red group-delete prompt](ps5/pm-6faa994/armed.webp) | ![Same selection, normal hints again](ps5/pm-6faa994/cancel-group.webp) |
+
+**Input was not isolated from GTA.** The TV volume prompt overlapped the
+long menu and changed between Mute and Very Low. The in-game phone opened
+on the first trip to Bodyguard Menu. We backed out, dismissed the phone and
+re-entered before arming the prompt. After closing the menu (`open=0`,
+`0/20`), we [returned the TV to Mute](ps5/pm-6faa994/tv-muted.webp).
+
+<details>
+<summary>Timestamped loader evidence, including all 16 VISE messages</summary>
+
+Selected lines from `/data/leonida_loader.log`. The prefix is when the
+host read each batch, not when each event ran. We omitted repeated ticks,
+relay traffic and unrelated diagnostics. A continuous reread of both ranges
+`[4220241, 4258674)` matched the captures joined in order: 38,433 bytes,
+SHA-256 `90b40d98007b8263415e9eb93d86851176e82f422f37e7b24a2ac1aebcb20869`.
+
+```text
+21:24:49.518  loader build Dec 21 2026 12:43:46, pid 156, flags: BRIDGE NOPATCH LOCKHOOK
+21:24:49.518  pid 147, ps5debug ok
+21:24:49.518  IMAGE 0x0 T 0x4000 ext 0x8000 heap 0x0 ctrl 0x9200000000
+21:24:49.518  alloc failed
+21:27:38.355  loader build Dec 21 2026 12:43:46, pid 167, flags: BRIDGE NOPATCH LOCKHOOK
+21:27:38.355  pid 160, ps5debug ok
+21:27:38.355  IMAGE 0x18000 T 0x4000 ext 0x8000 heap 0x310000 ctrl 0x9200000000
+21:27:47.364  warn: dbg_protect page failed off/len/total 1294336 16384 3702784
+21:27:47.364  warn: image protect failed
+21:28:06.445  hud 0x10330e62c0
+21:28:06.445  menu build: OLM Dec 21 2026 12:43:40, flags 0xa81 (padtick 1, divider 10)
+21:28:06.445  menu installed: L3 + Square
+21:28:06.445  vise ticks/code 0 66 0
+21:28:06.445  vise arena cur/peak/size 415840 432208 589824
+21:28:06.445  vise log 1 deck-plugin loaded
+21:28:06.445  vise arena cur/peak/size 463808 463808 589824
+21:28:06.445  vise ticks/code 7 37 0
+21:28:24.489  mdsl code/rows/source 96 932 1
+21:28:24.489  vise ticks/code 67 37 0
+21:29:06.439  vise ticks/code 207 37 0
+21:30:09.893  mdsl seq/code/op 1 99 1
+21:30:19.228  mdsl seq/code/op 2 99 1
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  mdsl seq/code/op 3 99 10
+21:31:18.694  vise log 2 PandaMart | loading
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":16128,"total":121874}
+21:31:18.694  fs read /data/leonida/pandamart/pandamart.ini -> {"ok":true,"len":8978,"total":121874}
+21:31:18.694  fs list /data/leonida/pandamart -> {"ok":true,"len":29,"total":29}
+21:31:18.694  fs read /data/leonida/pandamart/test-state.bin -> {"ok":true,"len":20,"total":20}
+21:31:18.694  vise log 3 PandaMart | test 1/4 | L1/R1 category | buy cat
+21:31:53.758  fs write /data/leonida/pandamart/test-state.bin -> {"ok":true,"len":20,"total":20}
+21:31:53.758  vise log 4 PandaMart | saving
+21:31:53.758  vise log 5 PandaMart | test 1/4 | L1/R1 category | buy cat
+21:32:08.982  vise log 6 PandaMart | test 1/4 | L1/R1 category | sell cat
+21:32:10.833  vise log 7 PandaMart | test 2/4 | insufficient | sell dog $
+21:32:12.695  vise log 8 PandaMart | test 1/4 | L1/R1 category | sell cat
+21:32:42.147  fs write /data/leonida/pandamart/test-state.bin -> {"ok":true,"len":20,"total":20}
+21:32:42.147  vise log 9 PandaMart | saving
+21:32:42.147  vise log 10 PandaMart | test 1/4 | L1/R1 category | sell cat
+21:32:45.575  vise log 11 PandaMart | vehicles 1/148 | insufficient | unso
+21:32:47.455  vise log 12 PandaMart | homes 1/21 | insufficient | leonida_
+21:32:49.328  vise log 13 PandaMart | garages 1/24 | insufficient | del_ri
+21:32:51.181  vise log 14 PandaMart | yachts 1/8 | insufficient | yakuruna
+21:32:52.988  vise log 15 PandaMart | cruise_ship 1/7 | insufficient | cru
+21:33:09.886  vise log 16 PandaMart | cancelled
+21:33:58.549  mdsl seq/code/op 4 99 1
+21:35:14.775  mdsl seq/code/op 5 99 1
+21:37:31.389  vise ticks/code 1881 37 0
+21:38:34.241  vise ticks/code 2073 37 0
+21:38:34.241  vise ticks/code 0 0 0
+21:38:34.241  bridge: game gone, stopping
+```
+
+</details>
+
+### Exit and saves
+
+Both runs ended with the PS5's [Close Game](ps5/pm-6faa994/close.webp),
+not a forced stop. At 21:38:34 the bridge logged `game gone, stopping`.
+We verified [Home](ps5/pm-6faa994/home.webp) and that neither game nor
+loader was running. The 121,874-byte INI matched the fixture and `PM01`
+was empty. We stopped our Remote Play stream and rechecked at 21:39:05.
+
+Before each launch, two stable inventories matched independently BLAKE3-hashed
+backup directories and a live recheck. Both backup sets still matched their
+own baselines at handoff. No image was added, removed, resized or restored.
+
+| Identical by filename, length and BLAKE3 | A | B | Total |
+| --- | ---: | ---: | ---: |
+| HUD to last in-game check, each run | 5/5 | 4/4 | **9/9** |
+| HUD to Home, each run | 4/5 | 4/4 | **8/9** |
+| Before launch to Home, each run and first baseline to final Home | 2/5 | 4/4 | **6/9** |
+
+`SAVEDATA00` had changed before both deliveries. `SAVEDATAPlayer` had also
+changed before the first delivery and by the HUD on the second run. All nine
+images matched the second HUD at the checks before input, before the shop,
+after purchase, after sale, after cancellation and before exit. Only
+`sce_sdmemory` differed between the final in-game check and Home in each run.
+`save_equals_post_restart` was **false**. The pattern is consistent with
+startup/autosave and exit writes. Hashes alone cannot prove their cause or
+rule out damage. No restore or subsequent load test was performed on the
+final images.
+
+<details>
+<summary>SHA-256 of the per-profile BLAKE3 manifests</summary>
+
+Profile A, [same manifest format as before](#gta-saves-separate-from-the-test-inventory):
+
+```text
+21:22:12  0bd6e8262d3a2a9548b7e3f91d3f8a289c06efa1149e209d0dae13e5d9e02479  before first launch
+21:24:47  17ebd3bd8af08f14133597463945cc235d1327ee2a81d8b6773a3853733420d3  HUD before first delivery
+21:26:45  eeba2c3df8977369cea66f4b13df440be21a4cc603bcda9ea164f931a9c15183  first exit / next baseline
+21:27:36  e20be7cdb18aa061f30b430e9fca666cc7c8dc22f8e62a35357159a1dc9a572a  during loading before second delivery
+21:28:08  996c33033b9656d1265936fd70cf45d76d173c68e85250008d479dbb2f0ea6f7  second HUD
+21:39:05  23f5b4299af9ec28541f11a820b0338ae751a9f4fae5a93cfb9aa0cd9c09c6b5  final Home
+```
+
+Profile B retained `7faacb0dd8e8ebb9c5cd493e7944e81180a47dce54c8291fb9826cdf830add26`.
+
+</details>
+
 ## Offline image budget investigation
 
 The loader prints addresses for `IMAGE` and `heap`, not allocation lengths.
@@ -60,8 +299,8 @@ control route. A different hint would violate the fixed `CTRL_ADDR` contract
 shared by the loader, menu and host tools. The current request is already
 one 16 KiB page, so requesting less has no demonstrated page saving and
 would no longer reserve the declared control-page extent. No reordered
-allocation, alternate hint or smaller request is included. Console testing
-is still required to establish whether the new pair installs.
+allocation, alternate hint or smaller request is included. The [subsequent
+console run](#6faa994-the-shop-installed-during-startup) tested this pair.
 
 ## Post-restart retest: `0505f4c` installed, `6d22234` stopped at `ctrl 0x0`
 
