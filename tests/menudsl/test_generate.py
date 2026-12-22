@@ -39,9 +39,59 @@ class Generation(unittest.TestCase):
         self.assertEqual(self.rows["Self Menu", "God mode"]["config"], "godMode")
         self.assertEqual(self.rows["Vehicle Menu", "God mode"]["config"], "vehicleGodMode")
         self.assertEqual(self.rows["Self Menu", "God mode"]["action"], {"op": "toggle", "args": []})
-        for pair in [("Weather Menu", "Clouds"), ("Stats Menu", "Max health"),
-                     ("Weapon Menu", "Give weapon"), ("Hotkeys", "Teleport to waypoint")]:
-            self.assertEqual(self.rows[pair]["action"]["op"], "needs_new_action", pair)
+        self.assertEqual(self.rows["Hotkeys", "Teleport to waypoint"]["action"],
+                         generate.action("needs_new_action"))
+
+    def test_reviewed_non_actions(self):
+        # Independent inventory: a missing/renamed row cannot become a fresh
+        # link or a write, nor can a new ambiguous row inherit this review.
+        expected = {
+            ("Weather Menu", "Clouds"): "preset",
+            ("Paint", "Body trim (gold, carbon)"): "trim",
+            ("Paint", "Wraps & liveries (gold)"): "wrap",
+            ("Ped god mode", "Pick nearby peds"): "empty",
+            ("Outfit slot", "Ready outfits"): "parent",
+            ("Jason", "Ready outfits"): "player",
+            ("Lucia", "Ready outfits"): "player",
+        }
+        for key in ["Criminal profile", "Max all", "Max focus", "Max health",
+                    "Max melee stamina", "Max stamina", "Reset profile"]:
+            expected["Stats Menu", key] = "character"
+        for key in ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5", "Other missions"]:
+            expected["Mission Replay", key] = "mission list"
+        for key in ["Give weapon", "All weapons & variants", "Weapon Editor (held gun)"]:
+            expected["Weapon Menu", key] = "browse"
+        notices = {p: r["action"] for p, r in self.rows.items()
+                   if r["action"]["op"] in ("disabled", "view_only")}
+        self.assertEqual(set(notices), set(expected))
+        self.assertEqual(len(notices), 23)
+        controls = generate.controls()
+        for pair, reason in expected.items():
+            with self.subTest(pair=pair):
+                item = notices[pair]
+                self.assertEqual(item["op"], "view_only" if pair[0] == "Weapon Menu" else "disabled")
+                self.assertEqual(item["args"], [])
+                self.assertIn(reason, item["reason"].lower())
+                candidates = controls[pair]
+                if pair[0] in ("Stats Menu", "Weather Menu"):
+                    self.assertEqual(len(candidates), 2)
+                    self.assertEqual(self.rows[pair]["evidence"], "ambiguous")
+                else:
+                    self.assertEqual(len(candidates), 1)
+                    self.assertEqual(candidates[0][1]["type"],
+                                     "MENU_ITEM_BROWSE" if pair[0] == "Weapon Menu" else "1")
+                # Review is sticky even if only one variant survives upstream.
+                self.assertEqual(generate.describe(pair, candidates[:1], {pair[1]}, True)[0], item)
+        self.assertEqual(generate.describe(("Other", "Clouds"), controls["Weather Menu", "Clouds"],
+                                           {}, False)[0], generate.action("needs_new_action"))
+        for op, key in [("disabled", ("Weather Menu", "Clouds")),
+                        ("view_only", ("Weapon Menu", "Give weapon"))]:
+            notice = notices[key]
+            for change in (dict(args=[1]), dict(reason=""), dict(reason="unreviewed"),
+                           dict(op="view_only" if op == "disabled" else "disabled")):
+                with self.assertRaises(ValueError):
+                    pack.encode(dict(schema=1, version="test", pages=[dict(name=key[0], rows=[
+                        dict(key=key[1], when="always", action=dict(notice, **change))])]))
 
     def test_scoped_actions(self):
         expected = {
@@ -94,6 +144,18 @@ class Generation(unittest.TestCase):
         # Downgrading just the reviewed promotions must reproduce the complete
         # old file: IDs, operands, predicates, config, labels and order included.
         previous = copy.deepcopy(self.menu)
+        # Zero-word notices change only the 23 old opcode bytes, not even
+        # operand offsets in later records. Reconstruct the full #18 binary.
+        for page in previous["pages"]:
+            for row in page["rows"]:
+                if row["action"]["op"] in ("disabled", "view_only"):
+                    row["action"] = generate.action("needs_new_action")
+        old = pack.encode(previous)
+        self.assertEqual(hashlib.sha256(old).hexdigest(),
+                         "533d4386e183618f81c8a2fff95f6dad3e280e5e182cdf75aeaab897b797c27e")
+        blob = pack.encode(self.menu)
+        self.assertEqual(len(blob), len(old))
+        self.assertEqual(sum(a != b for a, b in zip(old, blob)), 23)
         # Exact additions since #16. Read the independent list from the test,
         # not from a guessed opcode range or a prefix of the production table.
         additions = {
@@ -191,8 +253,7 @@ class Generation(unittest.TestCase):
         pair = ("Teleport Menu", "Nightclubs")
         self.assertEqual(self.rows[pair]["action"], generate.action("owner_link"))
         self.assertEqual(self.rows["Vehicle Menu", "Handling"]["action"], generate.action("owner_link"))
-        self.assertEqual(self.rows["Outfit slot", "Ready outfits"]["action"],
-                         generate.action("needs_new_action"))  # static-parent guard
+        self.assertEqual(self.rows["Outfit slot", "Ready outfits"]["action"]["op"], "disabled")
         for target, arg in [("13", "0"), ("12", "1")]:
             altered = [("kTeleport", {"type": "1", "page": target, "arg": arg})]
             self.assertEqual(generate.describe(pair, altered, {}, False)[0],
@@ -235,6 +296,37 @@ class Generation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SET_CLOCK_TIME"):
                 pack.encode(self.menu, path)
 
+    def test_supplemental_navigation(self):
+        # These links exist in the source UI, but are not parity rows.
+        expected = {
+            ("Main Menu", "Fun Menu"): ("kMain", "60"),
+            ("Fun Menu", "Insanity"): ("kFunRoot", "63"),
+            ("Fun Menu", "Nearby peds & vehicles"): ("kFunRoot", "62"),
+            ("Settings", "Hotkeys"): ("kSettingsHotkeysLinks", "OL_SETTINGS_HOTKEYS_PAGE"),
+            ("Settings", "Layout"): ("kSettingsHotkeysLinks", "OL_SETTINGS_LAYOUT_PAGE"),
+            ("Misc Menu", "ViceOnline Menu"): ("kMisc", "OL_VICEONLINE_PAGE"),
+            ("Outfit presets", "Jason"): ("kPmPresets", "OL_PM_JASON_PAGE"),
+            ("Outfit presets", "Lucia"): ("kPmPresets", "OL_PM_LUCIA_PAGE"),
+            ("Saved outfits (XML)", "Outfit slot"): None,
+        }
+        pages = self.menu["pages"]
+        self.assertEqual(generate.unreachable(pages), [])
+        self.assertEqual(set(generate.navigation(pages)), set(expected))
+        controls = generate.controls()
+        for pair, source in expected.items():
+            self.assertNotIn(pair, self.rows)
+            if source:
+                self.assertIn(source, [(t, r["page"]) for t, r in controls[pair] if r["type"] == "1"])
+            else:
+                items = (ROOT / "LeonidaMenu/src/items.c").read_text()
+                self.assertIn('.page = XML_SLOTS_OUTFIT_PAGE, .label = "Outfit slot"', items)
+        subset: list[dict] = [dict(name="Main Menu", rows=[]), dict(name="Fun Menu", rows=[])]
+        self.assertEqual(generate.navigation(subset), [("Main Menu", "Fun Menu")])
+        subset[0]["rows"].append(dict(key="Fun Menu", action=generate.action("toggle")))
+        self.assertEqual(generate.navigation(subset), [])  # don't shadow a real row
+        self.assertEqual(generate.unreachable(subset), ["Fun Menu"])
+        self.assertFalse(generate.navigation(subset[:1]))
+
     def test_cli_repack(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)
@@ -244,8 +336,12 @@ class Generation(unittest.TestCase):
             summary = json.loads((out / "summary.json").read_text())
             self.assertEqual(summary["classified"] + summary["counts"]["needs_new_action"], 930)
             self.assertEqual(sum(summary["counts"].values()), 930)
-            self.assertIn("Fun Menu", summary["unreachable"])
-            self.assertNotIn("Food", summary["unreachable"])
+            self.assertEqual(summary["classified"], 811)
+            self.assertEqual(summary["unreachable"], [])
+            self.assertEqual(len(summary["navigation"]), 9)
+            self.assertEqual(summary["wire_unreachable"], [
+                "Alien & UFO", "Fun Menu", "Hotkeys", "Insanity", "Jason", "Layout", "Lucia",
+                "Nearby peds & vehicles", "Outfit slot", "ViceOnline Menu"])
             subprocess.run(cmd + ["--menu", out / "menu.json"], check=True, capture_output=True)
             self.assertEqual((out / "menu.bin").read_bytes(), pack.encode(self.menu))
 

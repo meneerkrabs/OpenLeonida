@@ -8,6 +8,7 @@ python3 -B -m unittest discover -s tests/menudsl -v
 python3 -B tools/menudsl/generate.py --out "$out" --embed "$out/mdsl_embedded.h" "$@"
 python3 -B tools/menudsl/generate.py --menu tests/menudsl/subset.json --out "$out/subset"
 python3 -B tools/menudsl/generate.py --menu tests/menudsl/reload.json --out "$out/reload"
+python3 -B tools/menudsl/generate.py --menu tests/menudsl/navigation.json --out "$out/navigation"
 
 flags=(-std=c11 -Wall -Wextra -Werror -pedantic)
 "$cc" "${flags[@]}" -O2 -ffreestanding -fstack-usage -Wframe-larger-than=512 \
@@ -43,9 +44,10 @@ fixture=(tests/menudsl/integrated.c "$src/weapon_menu.c" "$out/weapon-table.o" "
 "$cc" "${menu_flags[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
     -fno-omit-frame-pointer "${fixture[@]}" "$src"/{menudsl,mdsl_runtime,mdsl_actions}.c -o "$out/integrated-san"
 for bin in "$out/integrated" "$out/integrated-san"; do
-    for mode in file missing timeout corrupt oversize drift stalled overread config owner-spoof; do
+    for mode in file missing timeout corrupt oversize drift stalled overread config owner-spoof notice-spoof; do
         "$bin" "$mode" "$out/menu.bin"
     done
+    "$bin" file "$out/navigation/menu.bin"
     for mode in file spoof duplicate redirect predicate; do
         "$bin" "$mode" "$out/subset/menu.bin"
     done

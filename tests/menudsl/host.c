@@ -76,6 +76,7 @@ static const md_handlers stubs = {.by_op = {
     [MD_RUN_SCRIPT] = script_stub, [MD_NATIVE_CALL] = native_stub,
     [MD_OWNER_ACTION] = owner_stub, [MD_OWNER_LINK] = owner_link_stub,
     [MD_OWNER_BROWSER] = browser_stub, [MD_OWNER_STATUS] = toggle_stub,
+    [MD_DISABLED] = toggle_stub, [MD_VIEW_ONLY] = toggle_stub,
     [MD_NEEDS_NEW_ACTION] = toggle_stub /* must be unreachable even if installed */
 }};
 
@@ -120,6 +121,10 @@ static void dispatch_cases(void)
     p = locate("Settings", "Saved settings");
     assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
     p = locate("Weather Menu", "Clouds"); /* ambiguous: explicit marker */
+    assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
+    p = locate("Weapon Menu", "Give weapon");
+    assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
+    p = locate("Hotkeys", "Teleport to waypoint");
     assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
     p = locate("Weather Menu", "Rain"); /* no installed handler */
     assert(!md_dispatch(&menu, p.page, p.index, off, &stubs, &rec));
@@ -179,6 +184,8 @@ static void malformed(size_t size)
     corrupt(size, r + 6, MD_OWNER_LINK);
     corrupt(size, r + 6, MD_OWNER_BROWSER);
     corrupt(size, r + 6, MD_OWNER_STATUS);
+    corrupt(size, r + 6, MD_DISABLED);
+    corrupt(size, r + 6, MD_VIEW_ONLY);
     corrupt(size, r + 7, 255);                 /* visibility */
     corrupt(size, r + 8, 255);                 /* argument count */
     corrupt(size, r + 9, 1);                   /* reserved */

@@ -52,15 +52,20 @@ as a handler. It can count a real C consumer in `mdsl_actions.c`, as above.
 Comparing all 930 statuses at `8e6f03a`, `9b22d39` and `4ca8db4` found **no
 status changes** as MDSL grew from 656 to 750 to 788 classified pairs.
 
-| MDSL at `4ca8db4` | Pairs | C implemented | C missing | C unknown |
+The 23 reviewed non-actions change the MDSL split, not the C totals. The
+following join includes [the 70 inventory gains](V06-PARITY-CI.md) in `1caf0a9`
+(543 implemented, 80 missing, 307 unknown); the baseline above is unchanged:
+
+| MDSL v0.7.1 | Pairs | C implemented | C missing | C unknown |
 |---|---:|---:|---:|---:|
-| Classified | 788 (84.73%) | 458 | 19 | 311 |
-| Disabled (`needs_new_action`) | 142 | 15 | 61 | 66 |
+| Classified | 811 (87.20%) | 540 | 19 | 252 |
+| Unclassified (`needs_new_action`) | 119 | 3 | 61 | 55 |
 
 Join `build/menudsl/menu.json` to `report.json` on exact page name and key,
-not on row position. The 788 include 90 `owner_action`, 35 `owner_link`,
-4 `owner_browser` (handoff only) and 1 `owner_status` (display only). Ten page
-groups are unreachable through MDSL links. For example, the five plugin
+not on row position. The 811 include 90 `owner_action`, 35 `owner_link`,
+4 `owner_browser` (handoff only), 1 `owner_status`, 20 `disabled` and 3
+`view_only`. The latter three kinds never dispatch. The installed graph reaches
+all 101 pages, which does not establish support for all rows. The five plugin
 `run_script` descriptors count as classified, but only refresh requests a scan;
 the other four are stubs. Do not add these counts to static coverage.
 

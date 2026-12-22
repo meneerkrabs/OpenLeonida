@@ -3,6 +3,7 @@ import argparse
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
+import re
 import sqlite3
 import sys
 
@@ -109,6 +110,12 @@ def describe(pair, matches, pages, reviewed):
     page, key = pair
     if page == "Lua/Luau Plugins Menu" and key in SCRIPTS:
         return action("run_script", SCRIPTS.index(key)), "reviewed plugin control"
+    # A missing duplicate or a newly named page must never grant authority
+    # to a reviewed non-action. Removing the notice requires explicit review.
+    if pair in pack.NOTICES:
+        op, reason = pack.NOTICES[pair]
+        basis = matches[0][0] if len(matches) == 1 else "ambiguous" if matches else "no table match"
+        return dict(op=op, args=[], reason=reason), basis
     route = pack.OWNERS.get(pair)
     if route and len(matches) != 1:
         return action("needs_new_action"), "ambiguous" if matches else "no table match"
@@ -162,9 +169,29 @@ def classify(data):
                 pages=[dict(name=p, rows=groups[p]) for p in order])
 
 
-def unreachable(pages):
+def navigation(pages):
+    """Append only compiled links between present pages, never hide a wire key."""
+    keys = {p["name"]: {r["key"] for r in p["rows"]} for p in pages}
+    edges = []
+    path = ROOT / "LeonidaMenu/src/mdsl_navigation.inc"
+    for line in path.read_text(encoding="ascii").splitlines():
+        if not line or line.startswith("/*"):
+            continue
+        match = re.fullmatch(r'MD_NAV\("([^"\\]+)", "([^"\\]+)"\)', line)
+        if not match or match[1] == match[2] or match.groups() in edges:
+            raise ValueError(f"invalid or duplicate navigation link: {line}")
+        parent, target = match.groups()
+        if parent in keys and target in keys and target not in keys[parent]:
+            edges.append((parent, target))
+    return edges
+
+
+def unreachable(pages, *, wire_only=False):
     links = {p["name"]: [r["action"]["args"][0] for r in p["rows"] if r["action"]["op"] == "submenu"]
              for p in pages}
+    if not wire_only:
+        for parent, target in navigation(pages):
+            links[parent].append(target)
     todo, seen = [pages[0]["name"]], set()
     while todo:
         page = todo.pop()
@@ -198,7 +225,8 @@ def main():
         total = sum(counts.values())
         summary = dict(version=menu["version"], pages=len(menu["pages"]), rows=total, bytes=len(blob),
                        classified=total - counts["needs_new_action"], counts=dict(sorted(counts.items())),
-                       unreachable=unreachable(menu["pages"]),
+                       wire_unreachable=unreachable(menu["pages"], wire_only=True),
+                       navigation=navigation(menu["pages"]), unreachable=unreachable(menu["pages"]),
                        native_sources=["native_handlers.tsv"] + (["SQLite"] if args.db else []))
         args.out.mkdir(parents=True, exist_ok=True)
         if not args.menu:

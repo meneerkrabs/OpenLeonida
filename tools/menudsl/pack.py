@@ -7,7 +7,8 @@ import struct
 
 OPS = ("needs_new_action", "submenu", "toggle", "slider", "choice", "teleport",
        "spawn", "set_stat", "give_weapon", "native_call", "run_script", "weather",
-       "notify", "interior", "owner_action", "owner_link", "owner_browser", "owner_status")
+       "notify", "interior", "owner_action", "owner_link", "owner_browser", "owner_status",
+       "disabled", "view_only")
 WHEN = ("always", "on_foot", "in_vehicle", "scripts_enabled")
 # Inclusive bounds for single-argument primitives.
 RANGES = {"teleport": (0, 5), "spawn": (0, 75), "set_stat": (0, 0), "give_weapon": (0, 1),
@@ -39,7 +40,24 @@ def owner_routes():
     return routes
 
 
+def notices():
+    """The opcode is serialized; its explanation belongs to the compiled menu."""
+    result = {}
+    path = ROOT / "LeonidaMenu/src/mdsl_notices.inc"
+    for line in path.read_text(encoding="ascii").splitlines():
+        if not line or line.startswith("/*"):
+            continue
+        match = re.fullmatch(r'MD_NOTICE\((DISABLED|VIEW_ONLY), "([^"\\]+)", "([^"\\]+)", "([^"\\]+)"\)', line)
+        if not match or not match[4].strip() or (match[2], match[3]) in result:
+            raise ValueError(f"invalid or duplicate notice: {line}")
+        result[match[2], match[3]] = (match[1].lower(), match[4])
+    return result
+
+
 OWNERS = owner_routes()
+NOTICES = notices()
+if OWNERS.keys() & NOTICES.keys():
+    raise ValueError("a notice cannot be an owner route")
 
 
 def native_index(db):
@@ -65,7 +83,14 @@ def operands(action, when, pages, natives):
     op, args = action["op"], action["args"]
     if op not in OPS or not isinstance(args, list):
         raise ValueError("invalid descriptor")
-    if set(action) != ({"op", "args", "hash"} if op == "native_call" else {"op", "args"}):
+    fields = {"op", "args"}
+    if op == "native_call":
+        fields.add("hash")
+    if op in ("disabled", "view_only"):
+        fields.add("reason")
+        if not isinstance(action.get("reason"), str) or not action["reason"].strip():
+            raise ValueError("missing notice reason")
+    if set(action) != fields:
         raise ValueError(f"unexpected fields for {op}")
     if op == "submenu":
         if len(args) != 1 or args[0] not in pages:
@@ -140,6 +165,9 @@ def encode(menu, db=None):
                 route = OWNERS.get((page["name"], row["key"]))
                 if not route or route[0] != action["op"]:
                     raise ValueError("unapproved owner route")
+            if action["op"] in ("disabled", "view_only"):
+                if NOTICES.get((page["name"], row["key"])) != (action["op"], action.get("reason")):
+                    raise ValueError("unapproved notice")
             argv = operands(action, when, pages, natives)
             rows.extend(struct.pack("<HHHBBBB", key, config, len(words) // 4, OPS.index(action["op"]),
                                     WHEN.index(when), len(argv), 0))

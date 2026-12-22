@@ -60,13 +60,15 @@ class DefinitionTest(unittest.TestCase):
         report = load(self.folder / "coverage.json")
         self.assertEqual(report["rows"], 930)
         self.assertEqual(report["kinds"]["mdsl"], 788)
+        self.assertEqual(report["mdsl_notices"], {"disabled": 20, "view_only": 3})
+        self.assertEqual(report["mdsl_classified"], 811)
         self.assertEqual(report["mdsl"]["owner_action"], 90)
         self.assertEqual(report["mdsl"]["owner_link"], 35)
         self.assertEqual(report["mdsl"]["owner_browser"], 4)
         self.assertEqual(report["mdsl"]["owner_status"], 1)
         self.assertEqual(report["mdsl"]["native_call"], 8)
         self.assertEqual(sum(report["kinds"].values()), 930)
-        self.assertEqual(len(report["unreachable"]), 10)
+        self.assertEqual(report["unreachable"], [])
         self.assertEqual(self.rows["Settings", "Saved settings"]["action"]["op"], "owner_status")
         self.assertEqual(self.rows["Saved locations", "Save current position"]["action"]["op"], "owner_action")
         self.assertEqual(self.rows["Teleport Menu", "Save current position"]["action"],
@@ -78,6 +80,26 @@ class DefinitionTest(unittest.TestCase):
             self.assertEqual(action["code"], code)
             self.assertTrue(action["reason"].strip())
             self.assertFalse(action["enabled"])
+
+    def test_installed_notices_do_not_replace_offline_decisions(self):
+        self.generate()
+        definition = self.load_portgen().definition
+        notices = {p: r["mdsl_notice"] for p, r in self.rows.items() if "mdsl_notice" in r}
+        self.assertEqual(set(notices), set(definition.pack.NOTICES))
+        self.assertEqual(len(notices), 23)
+        for p, (op, reason) in definition.pack.NOTICES.items():
+            self.assertEqual(notices[p], dict(op=op, reason=reason, args=[]))
+            self.assertIn(self.rows[p]["kind"], ("menu_dispatch", "final-unresolved"))
+        self.assertEqual(self.rows["Weather Menu", "Clouds"]["kind"], "menu_dispatch")
+        self.assertEqual(self.rows["Mission Replay", "Chapter 1"]["kind"], "final-unresolved")
+        ref = load(REF)
+        pages = definition.mdsl.classify(ref)["pages"]
+        notices["Weather Menu", "Clouds"]["reason"] = "edited"
+        rows = list(self.rows.values())
+        (self.folder / "definition.json").write_text(json.dumps(dict(schema=1, version=ref["version"], rows=rows)))
+        (self.folder / "cases.json").write_text(json.dumps([definition.case(r) for r in rows]))
+        with self.assertRaisesRegex(ValueError, "MDSL notice drift"):
+            definition.verify(self.folder, ref, pages)
 
     def test_scoped_dynamic_dispatch_and_macro_arguments(self):
         self.generate()
