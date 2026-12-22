@@ -89,9 +89,10 @@ don't work yet.
 
 The **native table** is a directory of game functions. Where possible, it
 matches a function name and number to its location in the PS5 game. The
-[research table](docs/native-table-status.md) (in Dutch) lists 6,831 entries,
-but only six of those matches have been checked on a console. The script
-engine uses a much smaller selection.
+[research table](docs/native-table-status.md) (in Dutch) lists 6,831 hashes.
+Of these, 6,649 have a PS5 handler address and six have console evidence.
+Names are a separate question: 13 hashes still have conflicting names with
+no decision. The script engine uses a much smaller selection.
 
 ### Scripts on the console
 
@@ -129,19 +130,19 @@ These results apply to the versions tested. They don't cover every menu item.
 - Through the bridge, `PLAYER_PED_ID` returned a stable identifier for the
   player's character. `GET_ENTITY_COORDS` returned plausible coordinates for
   that character. See the [native measurements](docs/native-table-status.md).
-- The console loaded the **930-row** menu definition: 930/930 rows classified
-  (824 standard bindings, 103 disabled with a reason, 3 view-only), all 101
-  pages reachable. In the [Effect slider test](docs/MDSL-EFFECT.md) Exposure
-  went `0` → `20` → `0` and Saturation `50` → `65` → `50`; `Reset defaults`
-  (`owner_action`) put both back. The game's own readback matched each step.
-- The loader relays script output to its log (`vise log 2 1` …), see
-  [script output](docs/SCRIPT-OUTPUT.md). The PandaMart Luau shop chunk loads
-  and logs `price $1500 bal=$3000 cat` on the console
-  ([shop evidence](docs/PANDAMART-CONSOLE.md)); pad input is still host-only.
+- The [Effects test](docs/MDSL-EFFECT.md) used a build that loaded 930 rows
+  and classified **750** of them. Exposure went `0` → `20` → `0` and Saturation
+  `50` → `65` → `50`. `Reset defaults` restored both. The game reported which
+  effects were active, not their strength.
+- The standalone PandaMart script logged `price $1500 bal=$3000 cat`.
+  On an [earlier 932-row test build](docs/PANDAMART-CONSOLE.md#wp4b-remote-play-on-the-opt-in-build),
+  a player bought and sold a cat with the controller. The inventory file and
+  test balance reflected both trades, but the screen sometimes showed the
+  wrong item. The [fix](docs/PANDAMART-PORT.md#owned-quotes-under-memory-pressure)
+  has only been verified offline: the [PS5 retest](docs/PANDAMART-CONSOLE.md)
+  stopped before the menu loaded.
 
-## What's still open
-
-### Script execution (verified)
+### Script execution
 
 After a crash on the first script, the team added a check that prepares
 Luau's memory manager before use. The script manager runs the example script
@@ -152,33 +153,30 @@ Luau's memory manager before use. The script manager runs the example script
 [checklist](docs/ENGINEERING-CHECKLIST.md) item for the expected script
 result is met; the engineering checklist itself still lists its manual boxes.
 
-### Connection stability (fixed)
+## What's still open
 
-The PS5 helper handles requests from the tester's computer. In December 2026
-the connection dropped during almost every longer run. The
-[connection report](docs/HELPER-STABILITY.md) found the cause: every new
-control session replaced the previous one (6,105 `session-replaced` events
-in 30 minutes), and a recovery call re-started the helper on any failed
-request. The [code analysis](docs/HELPER-STABILITY-CODE.md) led to a fix in
-the PS5Upload engine: recovery now only starts a helper when its absence is
-confirmed, runs once per console, and is no longer triggered by transport
-errors. Engine `13.1.55` runs with the fix; a 10-call smoke test passed with
-no helper restart. The two-slider MDSL test that failed before now completes.
+### Connection stability
+
+The PS5 helper handles requests from the tester's computer. The December 2026
+[incident report](docs/HELPER-STABILITY.md) counted 6,105 control sessions
+replaced in 29 minutes, but only one confirmed helper restart. A locally patched
+PS5Upload engine based on `13.1.55` passed a [10-call smoke test](docs/HELPER-STABILITY.md#follow-up-on-the-patched-engine)
+without a restart. That short run doesn't establish long-term stability.
 
 ### Unfinished menu entries
 
 The version numbers below refer to **Leonida menus used for comparison**,
 not Vicewave releases. The two lists cover different work. Don't add them up.
 
-- **v0.7.1:** The [menu definition format (MDSL)](docs/MENU-DSL.md) recognizes
-  all 930 entries. Of these, 103 are disabled with reasons, 3 are browse-only
-  and 22 show status text. All 101 pages are reachable through the installed
-  menu. Neither figure counts working effects. The [offline tool](docs/PORTING-PIPELINE.md)
-  records separate decisions; the console doesn't load its alternatives.
+- **v0.7.1:** The [offline MDSL checks](docs/MENU-DSL.md) classify 930/930
+  rows: 824 standard bindings (including 22 read-only status rows), 103 disabled
+  with reasons and 3 view-only. The host can reach all 101 pages. Neither check
+  counts working effects. The [porting tool](docs/PORTING-PIPELINE.md) records
+  separate decisions; the console doesn't load its alternatives.
 - **v0.6:** The [worklist](tests/data/v06_rows.csv) tracks 269 entries.
-  Developers have ported 139 for testing on a computer. **130 remain blocked**
-  (41 missing or incomplete handlers, 55 unknown behaviour, rest other).
-  A port means someone adapted the code, not that it worked on a PS5.
+  Developers have ported 164 for host testing. **105 remain blocked**:
+  32 lack a complete handler, 46 have unknown behavior and the rest have
+  [other blockers](docs/V06-PARITY-CI.md). A host port isn't a PS5 test.
 
 ## What you can check without a PS5
 

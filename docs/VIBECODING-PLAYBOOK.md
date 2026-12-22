@@ -131,10 +131,11 @@ Wat blijft onbekend? Wie beslist? Hoe draaien we dit terug?
   het menu verwerkt callbacks op de tick en MCP vraagt aan. Geen tweede schrijver of worker voor de VM.
   Test in `tests/e2e/menu_e2e.py` bij een nieuwe overgang de tussenstand, het effect en een weigering.
   Gebruik expliciete beurten in plaats van sleeps. Voeg de bron ook toe aan [de hostbuild](../tools/e2e/Makefile).
-- [ ] Voeg `tools/check_assumptions.py` toe voor TSV-kolommen, status en bewijsveld. Controleer in CI ook
+- [ ] Gebruik `tools/check_assumptions.py` voor TSV-kolommen, status en bewijsveld. Controleer in CI ook
   lokale links en werk documentatie bij in dezelfde PR.[3] De 1 MiB-rij bij `ee280ba` is historisch:
   [de loader op `4b2d27b`](https://github.com/meneerkrabs/Vicewave/blob/4b2d27bfff379e54c8f049d9d0a821591b9ed2eb/LeonidaLoader/source/main.c#L111)
-  vraagt 576 KiB (was 512 KiB). Een limiet per VM reserveert geen gedeelde capaciteit. Bewaar het oude bewijs,
+  vroeg 512 KiB. [Sinds `1642cf5`](https://github.com/meneerkrabs/Vicewave/blob/1642cf5b3c5167803c27356f5bd19728c495860a/LeonidaLoader/source/main.c#L112)
+  is dat 576 KiB. Een limiet per VM reserveert geen gedeelde capaciteit. Bewaar het oude bewijs,
   voeg een nieuwe rij toe en meet piekgebruik opnieuw.
 - [ ] Laat de wekelijkse build twee schone werkmappen gebruiken. Houd SDK, compiler, linker en de twee
   `SOURCE_DATE_EPOCH`-overrides gelijk.[22] Vergelijk beide ELF-paren byte voor byte en controleer

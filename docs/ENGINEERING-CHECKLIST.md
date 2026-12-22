@@ -67,9 +67,10 @@ the statement in that row. Source and host checks do not prove PS5 behavior.
 - [ ] **libc arena.** The
   [allocator](../tools/romp/vise-luau/libc/src/ol_freestanding_luau_libc.c) is not
   thread-safe. Install the loader arena before allocations; only an empty fallback can be
-  replaced. The **512 KiB** arena previously ran out of memory during sandbox setup; it is now **576 KiB** because `shop.luauc` needed slightly more.
-  The [loader](../LeonidaLoader/source/main.c#L104-L111) requests **576 KiB shared**
-  after the variable-size image (`4b2d27b`); **1 MiB shared** at `ee280ba` is historical. The glue
+  replaced. Since `1642cf5` the [loader](../LeonidaLoader/source/main.c#L105-L112)
+  has requested **576 KiB shared** after the variable-size image because
+  [`shop.luauc` hit the old limit](PANDAMART-CONSOLE.md#earlier-standalone-luau-script-930-rows).
+  The 512 KiB arena at `4b2d27b` and 1 MiB arena at `ee280ba` are historical. The glue
   sets a separate **1 MiB `memory_limit` per VM** (manager default: 4 MiB). A cap reserves
   nothing. Record `vise arena cur/peak/size` during startup and reload. On `0x51` (denied)
   or `0x52` (VM out of memory), compare the VM peak with total usage, including menu

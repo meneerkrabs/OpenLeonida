@@ -59,12 +59,11 @@ MAX_BODY = 0x100000  # ps5debug rejects header datalen > 1 MiB
 
 # Fixture addresses are deliberately non-canonical tokens: never host or console addresses.
 # The first page stands in for the game's hook-slot page; allocations grow below CTRL.
-# main.c hints the libc heap at CTRL_ADDR + 0x1000000 and the control page at CTRL_ADDR.
+# Only the control page needs a hint. The shared heap follows the image in its region.
 SLOTS = 0xABCD000100000000
 IMAGE = SLOTS + PAGE
 CTRL = SLOTS + 0x800000
-HEAP_HINT = CTRL + 0x1000000
-ARENA_END = HEAP_HINT + 0x100000
+ARENA_END = CTRL + PAGE
 
 # Request body layouts (packed, little-endian).
 FORMATS = {

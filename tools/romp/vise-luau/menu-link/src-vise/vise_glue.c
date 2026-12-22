@@ -331,12 +331,12 @@ static int vise_start(void)
 	ps5_vise_host_init(&s_host, ps5_ol_backend_base(&s_be));
 	ps5_ol_backend_install_host_hooks(&s_host);
 	/* Eerst de libc-klok en de loader-arena zetten: vise_plugin_init of een latere alloc mag nooit
-	 * de statische 16 KiB-noodpoot vastzetten voordat de 512 KiB heap bekend is (ol_libc_set_arena
+	 * de statische 16 KiB-noodpoot vastzetten voordat de loader-heap bekend is (ol_libc_set_arena
 	 * weigert namelijk zodra er al een alloc geweest is). */
 	ol_libc_set_clock_ms(libc_clock_ms, NULL);
 	{
 		int arena_ok = 0;
-		/* Luau/libc-heap: door de loader als eigen dbg_alloc gealloceerd en in het CTRL-page gepubliceerd (types.h OL_CTRL_HEAP). */
+		/* Luau/libc-heap: achter de menu-image in hetzelfde blok en in het CTRL-page gepubliceerd (types.h OL_CTRL_HEAP). */
 		const unsigned char *ctl = ctrl_base();
 		if (ctl) {
 			uint64_t hp = 0, hs = 0;

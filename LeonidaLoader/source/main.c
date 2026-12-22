@@ -105,10 +105,10 @@ struct cmd_proc_alloc_hinted_packet {
 /* Luau/libc-heap: 576 KiB achter de menu-image in EEN gewone dbg_alloc(image_size + LIBC_HEAP_SIZE):
  * image = basis, heap = basis + image_size (image_size is een 16 KiB-veelvoud). De ctrl-page gaat
  * daarna via dbg_alloc_hinted naar CTRL_ADDR (4 allocaties totaal). Pointer+grootte in het CTRL-page
- * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). De debug-arena levert alleen lage
- * VA onder de game-image (max ~0x318000 samen: 0x310000 past, 0x320000+ en een tweede groot blok
- * weigeren); daarom blijft dit één blok van 512 KiB en geeft de menu-glue de 64 KiB fs-leesbuffer
- * vrij vóór de Luau-load, zodat openlibs/bindings/sandbox binnen de arena passen. */
+ * (OL_CTRL_HEAP/OL_CTRL_HEAP_SIZE; zie LeonidaMenu/src/types.h). De beschikbare ruimte verschilt
+ * per build en sessie; de gemeten grens bij oudere images is geen vaste bovengrens. De menu-glue
+ * geeft de 64 KiB fs-leesbuffer vrij vóór de Luau-load, zodat openlibs/bindings/sandbox de gedeelde
+ * arena kunnen gebruiken. */
 #define LIBC_HEAP_SIZE (576u * 1024u) /* 0x90000 */
 
 /* Tick watchdog block of the control page, written by the menu (LeonidaMenu/src/types.h, OL_CTRL_*). Eight u32 words from
@@ -956,7 +956,7 @@ int main(void)
 	/* The debug server's allocation replies are not always reliable: a second request in the same process
 	 * can come back as garbage (seen: 0x229). Validate and retry, and never patch the game with a bad
 	 * trampoline - that writes hooks into low memory and kills GTA. */
-	/* Image en Luau/libc-heap (512 KiB) in EEN gewone dbg_alloc: image = basis, heap = basis +
+	/* Image en Luau/libc-heap (LIBC_HEAP_SIZE) in EEN gewone dbg_alloc: image = basis, heap = basis +
 	 * image_size. De ctrl-page gaat daarna via dbg_alloc_hinted op CTRL_ADDR (4 allocaties totaal). */
 	uint64_t tramp = 0, ext = 0, image = 0;
 	for (int i = 0; i < 3; ++i) {

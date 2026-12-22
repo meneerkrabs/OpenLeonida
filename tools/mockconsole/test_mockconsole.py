@@ -21,6 +21,7 @@ ROOT = HERE.parents[1]
 LOADER = ROOT / 'LeonidaLoader/source'
 MENU = ROOT / 'LeonidaMenu/src'
 CHUNK = 65536
+HEAP_SIZE = 576 * 1024
 BOX = dbg.IMAGE + CHUNK
 BOX_SIZE = 24 + 2 * 4096 + 2 * 16384
 IMAGE_SIZE = CHUNK + BOX_SIZE + 1
@@ -53,7 +54,9 @@ def loader_fragment():
         return matches[0].group()
 
     parts = [one(r'^#define PACKET_MAGIC .*?^struct cmd_proc_alloc_hinted_packet \{.*?^\} [^\n]+;'),
-             one(r'^#define PS5_PAGE_SIZE [^\n]+')]
+             one(r'^#define PS5_PAGE_SIZE [^\n]+'),
+             one(r'^#define LIBC_HEAP_SIZE [^\n]+'),
+             f'_Static_assert(LIBC_HEAP_SIZE == {HEAP_SIZE}, "update the mock heap fixture");']
     for name in ('send_all', 'recv_all', 'send_cmd', 'recv_status_ok', 'dbg_status', 'dbg_read',
                  'dbg_write', 'dbg_write_image', 'dbg_protect', 'dbg_protect_range', 'dbg_alloc',
                  'dbg_alloc_hinted', 'rd64', 'find_eboot_pid', 'slots_good', 'bridge_rd', 'bridge_wr'):
@@ -363,17 +366,15 @@ class Loader(unittest.TestCase):
                 client = Client(sock)
                 tramp_s, tramp = client.alloc(pid, 0x4000)
                 ext_s, ext = client.alloc(pid, 0x10000)
-                img_s, image = client.alloc(pid, image_size)
-                heap_s, heap = client.hinted(pid, dbg.HEAP_HINT, 0x100000)
+                region_size = image_size + HEAP_SIZE
+                img_s, image = client.alloc(pid, region_size)
                 ctrl_s, ctrl = client.hinted(pid, dbg.CTRL, dbg.PAGE)
-                self.assertEqual((tramp_s, ext_s, img_s, heap_s, ctrl_s),
-                                 (dbg.OK, dbg.OK, dbg.OK, dbg.OK, dbg.OK))
-                self.assertEqual((tramp, ext, image, heap, ctrl),
-                                 (dbg.IMAGE, dbg.IMAGE + 0x4000, dbg.IMAGE + 0x14000,
-                                  dbg.HEAP_HINT, dbg.CTRL))
+                self.assertEqual((tramp_s, ext_s, img_s, ctrl_s), (dbg.OK,) * 4)
+                self.assertEqual((tramp, ext, image, ctrl),
+                                 (dbg.IMAGE, dbg.IMAGE + 0x4000, dbg.IMAGE + 0x14000, dbg.CTRL))
 
-                # The loader protects the image, libc heap, ctrl page and trampoline before writing.
-                for at, length in ((image, image_size), (heap, 0x100000), (ctrl, dbg.PAGE), (tramp, 0x4000)):
+                # Protect the combined image/heap, control page and trampoline before writing.
+                for at, length in ((image, region_size), (ctrl, dbg.PAGE), (tramp, dbg.PAGE)):
                     for page in range(at, at + length, dbg.PAGE):
                         self.assertEqual(client.protect(pid, page, dbg.PAGE, 7), dbg.OK)
 
@@ -405,10 +406,15 @@ class Loader(unittest.TestCase):
 
         ok_reqs = [r for r in console.requests if r['status'] == dbg.OK]
         cmds = [r['cmd'] for r in ok_reqs]
-        self.assertEqual(cmds[:5], [dbg.ALLOC] * 3 + [dbg.HINTED] * 2)
-        self.assertEqual(cmds.count(dbg.PROTECT), 164 + 64 + 1 + 1)
+        self.assertEqual(cmds[:4], [dbg.ALLOC] * 3 + [dbg.HINTED])
+        self.assertEqual(ok_reqs[2]['size'], region_size)
+        self.assertEqual(ok_reqs[3]['addr'], dbg.CTRL)
+        self.assertEqual(len(console.regions[image]), region_size)
+        self.assertEqual(console.regions[image][image_size:], bytes(HEAP_SIZE))
+        pages = region_size // dbg.PAGE + 2  # control and trampoline
+        self.assertEqual(cmds.count(dbg.PROTECT), pages)
         first_write = cmds.index(dbg.WRITE)
-        self.assertEqual(cmds[5:first_write], [dbg.PROTECT] * (164 + 64 + 1 + 1))
+        self.assertEqual(cmds[4:first_write], [dbg.PROTECT] * pages)
         writes = [r for r in ok_reqs if r['cmd'] == dbg.WRITE]
         self.assertEqual(writes[0]['addr'], image)
         self.assertEqual(writes[1]['addr'], image + CHUNK)

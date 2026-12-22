@@ -142,7 +142,8 @@ single_flight(canonical_console):
     wait for a fresh ready instance; never resend while starting
 ```
 
-This is proposed policy, not an installed option. Changing `mode` alone still
+This was the proposal for `13.1.38`, not an option in that release. See the
+[local engine change](#local-engine-change) below. Changing `mode` alone still
 allows an unanswered final check. Do not recursively acquire the loader lock;
 put the final veto inside the existing gate. The desktop `AppShell` is a
 separate path: 15 s ticks, at least 30 s between attempts, per-host in-flight
@@ -206,4 +207,14 @@ Use a fake monotonic clock and a positive budget for that regression. For the
 engine, change the generic-502 send expectation to zero sends; also check slow,
 cached failure, recovered-under-lock and concurrent ensure cases. Success means
 stable session and instance, no unexpected restores, and one write per request.
-No fix was applied or tested on hardware.
+No fix was applied during this `13.1.38` investigation.
+
+## Local engine change
+
+The later smoke test used local PS5Upload commit `07bfc18` (parent `2aa07d4`,
+version `13.1.55`). The [unmodified tag](https://github.com/phantomptr/ps5upload/blob/2aa07d46c795ff58da8059100245dcd44903c757/engine/crates/ps5upload-engine/src/mcp/tools/consoles.rs#L435-L451)
+still requests a restore after an unsuccessful status response. The local
+patch shares reconnects and concurrent ensure requests per console. It treats
+transport failures as inconclusive and rechecks absence under the loader lock
+before starting a helper. This is an engine change, not a new console helper.
+See the [smoke-test results and limits](HELPER-STABILITY.md#follow-up-on-the-patched-engine).

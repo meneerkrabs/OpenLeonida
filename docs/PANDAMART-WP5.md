@@ -1,6 +1,6 @@
 # PandaMart WP5: player and shop native bridges
 
-**The catalogue needs no game natives.** Keep [WP4a](PANDAMART-PORT.md#wp4a-text-shop-on-the-host) usable without a player, ground service or story save. WP5a adds one [typed C operation](../compat/pandamart/native/player.h), `pm_player_ped_id`, tested through the real VISE host and OpenLeonida backend with a local transport spy. It is not registered in the game or exposed to Luau. It does not access a console, game memory, story saves, real funds or the phone.
+**The catalogue needs no game natives.** Keep [WP4a](PANDAMART-PORT.md#wp4a-host-fixture) usable without a player, ground service or story save. WP5a adds one [typed C operation](../compat/pandamart/native/player.h), `pm_player_ped_id`, tested through the real VISE host and OpenLeonida backend with a local transport spy. It is not registered in the game or exposed to Luau. It does not access a console, game memory, story saves, real funds or the phone.
 
 [WP5b-1](#wp5b-1-managed-shop-probes-host-only) adds host-only money, inventory and downward ray wrappers. No game action is enabled.
 

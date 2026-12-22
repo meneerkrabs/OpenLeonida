@@ -237,7 +237,7 @@ filename, with literal tabs and LF. Profile IDs and individual hashes omitted.
 
 ## Earlier standalone Luau script (930 rows)
 
-The standalone shop script `tests/scripts/shop.luau` was compiled with
+The standalone [shop script](../tools/romp/vise-luau/tests/scripts/shop.luau) was compiled with
 `luau-compile --binary -O0 -g0` (35,243 bytes, first byte 14) and written to
 `/data/leonida/scripts/shop.luauc` (with `example.luauc` moved to
 `example.luauc.off`). The menu/loader pair from main `1642cf5`

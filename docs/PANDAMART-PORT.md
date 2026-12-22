@@ -121,7 +121,8 @@ data, compile `build/vm/shop.luauc` (`luau-compile --binary -O0 -g0`) and exerci
 [command tests](../tools/romp/vise-luau/tests/shop_test.luau) and [pad input](../tools/romp/vise-luau/tests/shop_fixture.c)
 through the menu script manager on the host. The fixture visits every page using the
 menu's incremental GC. Regenerate data with `python3 scripts/shop_catalog.py`.
-Only the standalone chunk's first quote has [console evidence](PANDAMART-CONSOLE.md).
+For this standalone chunk, [console evidence](PANDAMART-CONSOLE.md#earlier-standalone-luau-script-930-rows)
+covers the first quote, not controller input.
 The following built-in is a separate four-item script. It does **not** give file-loaded
 scripts a pad provider or a PandaMart API.
 
@@ -174,7 +175,9 @@ can omit the shop. No new opcode, script path or handler address is read from th
   after a full receipt. Writes truncate; recovery is validation on open, not atomic rollback.
   Closing drops unposted work, not a posted write. Late replies cannot call the old VM.
 
-The [WP4a host fixture](../compat/pandamart/menu/host.c) now drives generated MDSL, the
+### WP4a host fixture
+
+The [host fixture](../compat/pandamart/menu/host.c) now drives generated MDSL, the
 actual script manager and bindings, Luau VM, `Shop::execute`, `fs_client.c` / `tick_rpc.c`
 and the loader's `bridge.c` under a disposable root. It tests unavailable and foreign scripts,
 modal input, a narrow window, failed I/O and every truncated prefix (0–19 bytes), oversized,
@@ -228,8 +231,10 @@ that Cross cannot trade. These tests do not verify a new build on the console.
    against the source tables, including the distinction between unpriced and free.
 3. **Menu link (offline).** The integer-only probe [3] is now followed by a full
    `x86_64-unknown-none` static library link (PIC, no red zone, `panic=abort`).
-4. **Text shop (WP4a + WP4b, offline).** The opt-in build and host gates above cover
-   registration, input ownership, display, checkout, refund, persistence and recovery.
+4. **Text shop (WP4a + WP4b).** The host tests cover registration, input ownership,
+   display, checkout, refund, persistence and recovery. The [earlier PS5 trial](PANDAMART-CONSOLE.md#wp4b-remote-play-on-the-opt-in-build)
+   confirmed controller input, both trades and a reopen with empty inventory. The
+   status row went stale; the subsequent fix still needs a console retest.
 5. **Game integration.** [WP5a](PANDAMART-WP5.md) maps v7 services and tests a typed,
    read-only `PLAYER_PED_ID` wrapper over `invoke_native` on the host. Keep per-feature
    requirements instead of the all-or-nothing `CORE` check.
