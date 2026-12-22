@@ -6,6 +6,11 @@ on:
   pull_request:
   schedule:
     - cron: '23 4 * * 1'
+  workflow_call:
+    inputs:
+      build-only:
+        type: boolean
+        required: true
   workflow_dispatch:
     inputs:
       build-only:
@@ -25,7 +30,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  # A manual CI run must not cancel the build of a dispatched release.
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -40,7 +46,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest' && vars.VICEWAVE_MAC_MINI == 'true' &&
+          github.actor == github.repository_owner &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+          fromJSON('["self-hosted","macOS","ARM64","vicewave-mac-mini"]') || matrix.os }}
     timeout-minutes: 15
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache

@@ -40,10 +40,16 @@ jobs:
         run: sh tests/vodka_api/run.sh -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
 
   thread-sanitizer:
-    runs-on: macos-latest
+    runs-on: >-
+      ${{ vars.VICEWAVE_MAC_MINI == 'true' &&
+          github.actor == github.repository_owner &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+          fromJSON('["self-hosted","macOS","ARM64","vicewave-mac-mini"]') || 'macos-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Ensure PNG support for the host fixture
         run: pkg-config --exists libpng || brew install pkgconf libpng
       - name: Check worker handoffs with TSan

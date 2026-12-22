@@ -8,6 +8,7 @@ on:
       - 'compat/pandamart/**'
       - 'docs/PANDAMART-WP5.md'
       - 'tools/romp/sdk-integratie/**'
+      - 'tools/romp/sdk-native-table/data/native_table.tsv'
       - 'docs/PANDAMART-PORT.md'
       - 'LeonidaMenu/src/fs_*'
       - 'LeonidaMenu/src/pad.h'
@@ -38,7 +39,7 @@ jobs:
         working-directory: compat/pandamart
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check the read-only player bridge with a host spy
+      - name: Check the player and gated shop bridges with host spies
         run: |
           sh native/test.sh
           CC=clang sh native/test.sh -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all

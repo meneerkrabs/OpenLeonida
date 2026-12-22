@@ -91,7 +91,12 @@ static void test_replies(vise_host_api_v1 api)
     reply_status = VISE_OK;
     reply = (pm_ped){0};
     refused(&api, VISE_ERR_UNAVAILABLE);
+    reply.high = UINT64_MAX;
+    refused(&api, VISE_ERR_UNAVAILABLE);
+    reply.low = UINT32_MAX;
     reply.high = SECOND;
+    refused(&api, VISE_ERR_UNAVAILABLE);
+    reply.low = 0;
     pm_ped ped;
     assert(pm_player_ped_id(&api, &ped) == VISE_OK && !ped.low && ped.high == SECOND);
     puts("OK: exact call shape, short/overlong responses, error and zero pair");
@@ -148,7 +153,9 @@ int main(void)
     puts("OK: ABI, capability, missing hash and stale handle checks");
     test_replies(host.api);
     assert(pm_native_ready(&host.api, 8, 4) == VISE_OK);
-    assert(pm_native_ready(&host.api, 9, 1) == VISE_ERR_NOT_SUPPORTED);
+    const size_t oversized[] = {9, 10, 12, 13, 14}; /* v7 move, grant, drive, driver, vehicle */
+    for (size_t i = 0; i < sizeof oversized / sizeof oversized[0]; ++i)
+        assert(pm_native_ready(&host.api, oversized[i], 1) == VISE_ERR_NOT_SUPPORTED);
     assert(pm_native_ready(&host.api, SIZE_MAX, 1) == VISE_ERR_NOT_SUPPORTED);
     assert(pm_native_ready(&host.api, 0, 5) == VISE_ERR_NOT_SUPPORTED);
     /* Also verify the actual backend refuses a too-wide call to a known hash. */
