@@ -361,11 +361,15 @@ impl MuutatieAdapter for Flaky {
 }
 
 fn flaky(error: WriteError) -> Rig<Flaky> {
+    flaky_with(error, 1)
+}
+
+fn flaky_with(error: WriteError, buckme: u32) -> Rig<Flaky> {
     let session = Session {
         profile: 77,
         generation: 0,
     };
-    let funds = Funds { cash: 0, buckme: 1 };
+    let funds = Funds { cash: 0, buckme };
     let adapter = Flaky(Snapshot { session, funds }, error);
     rig(Wallet::connect(session, adapter).unwrap())
 }
@@ -444,4 +448,32 @@ fn markers_and_partnership_doors() {
 fn keys_are_the_title_hashes_v7_logs() {
     assert_eq!(STORES[7].key, 0x9bfe_bfda);
     assert_eq!(STORES[13].key, 0x6387_3468);
+}
+
+#[test]
+fn a_wallet_frozen_by_a_purchase_pauses_without_quarantining_deposits() {
+    let mut r = flaky_with(WriteError::Uncertain, 10);
+    r.buy(STORES[0].key, T0);
+    let cfg = Config::new(r.catalog);
+    let out = r.books.buy(
+        at(0),
+        true,
+        STORES[1].key,
+        T0,
+        Prices::Normal,
+        &cfg,
+        &mut r.wallet,
+    );
+    assert!(matches!(out[0], Intent::Status(Notice::NotBought { .. })));
+    assert!(
+        !r.wallet.frozen(),
+        "a shortfall is known and freezes nothing"
+    );
+    assert!(r.wallet.withdraw(1).is_err() && r.wallet.frozen());
+    assert_eq!(paid(r.tick(sight(0, T0 + DAY, AWAY))), None);
+    assert_eq!(
+        line(r.tick(sight(1, T0 + DAY + 1, door(0)))),
+        Some(Line::Paused)
+    );
+    assert!(!r.books.held() && r.books.save_lines().is_empty());
 }

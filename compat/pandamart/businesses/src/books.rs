@@ -253,7 +253,7 @@ impl Books {
         wallet: &mut Wallet<A>,
         out: &mut Vec<Intent>,
     ) {
-        if self.held || now < self.retry_at || wallet.due(cfg, clock) == 0 {
+        if self.held || wallet.frozen() || now < self.retry_at || wallet.due(cfg, clock) == 0 {
             return;
         }
         if now < self.hold_until {
@@ -308,7 +308,7 @@ impl Books {
             }
         } else if let Some((_, line, _)) = self.said.filter(|x| x.0 == i && s.frame.ms < x.2) {
             line
-        } else if self.held {
+        } else if self.held || wallet.frozen() {
             Line::Paused
         } else {
             match self.shown {
@@ -435,8 +435,8 @@ impl Books {
                 self.shown = None;
                 [Intent::Status(notice), Intent::RefreshMarkers]
             }
+            // An unconfirmed purchase freezes the wallet; it is not an unconfirmed deposit.
             Err(why) => {
-                self.held |= why == Refusal::Payment(Money::Uncertain);
                 let notice = Intent::Status(Notice::NotBought { account, why });
                 [notice, Intent::Offer(None)]
             }

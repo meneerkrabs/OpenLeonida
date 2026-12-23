@@ -329,6 +329,11 @@ impl<A: MuutatieAdapter> Wallet<A> {
         self.commit(Kind::Income, self.funds.earn(amount))
     }
 
+    /// An earlier write was never confirmed: every further write is refused undispatched.
+    pub fn frozen(&self) -> bool {
+        self.uncertain
+    }
+
     pub fn profile(&self) -> u64 {
         self.session.profile
     }
