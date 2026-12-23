@@ -67,8 +67,14 @@ pub fn owned(slot: u64) -> Lot {
     let catalog = Catalog::bundled();
     let mut lot = Lot::new(OWNER);
     lot.saved(slot);
-    lot.buy(at(0), &Config::new(&catalog), &mut wallet(), Prices::Free)
-        .unwrap();
+    lot.buy(
+        at(0),
+        LOT_ROW,
+        &Config::new(&catalog),
+        &mut wallet(),
+        Prices::Free,
+    )
+    .unwrap();
     lot
 }
 pub fn seat(car: Entity, look: &Look) -> Seat<'_> {

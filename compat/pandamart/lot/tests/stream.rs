@@ -170,6 +170,7 @@ fn at_most_twenty_of_a_hundred_are_made_nearest_first_one_at_a_time() {
     let mut lot = Lot::restore(OWNER, 5, "l lot 50\n", Some(&text)).unwrap();
     lot.buy(
         at(100_000),
+        MORE_ROW,
         &Config::new(&catalog),
         &mut wallet(),
         Prices::Free,
@@ -268,4 +269,34 @@ fn a_car_that_arrives_during_a_park_is_kept_in_its_bay() {
     };
     lot.tick(at(3), &done, &mut out).unwrap();
     assert_eq!(lot.made().collect::<Vec<_>>(), [(0, [9, 9])]);
+}
+
+#[test]
+fn a_failure_reported_during_a_park_does_not_hold_the_maker() {
+    let mut lot = owned(5);
+    let mut out = Vec::new();
+    let t = park(&mut lot, 0, CAR, &look(), &mut out);
+    let mut parked = Lot::restore(OWNER, 5, &lot.state_line(), Some(&lot.cars_text())).unwrap();
+    out.clear();
+    for ms in [t, t + 1] {
+        parked.tick(at(ms), &sight(), &mut out).unwrap();
+    }
+    let job = out
+        .iter()
+        .find_map(|i| match i {
+            Intent::Spawn { job, .. } => Some(*job),
+            _ => None,
+        })
+        .unwrap();
+    parked
+        .park(at(t + 2), Some(seat([0x20, 1], &look())), &mut out)
+        .unwrap();
+    out.clear();
+    let failed = Sight {
+        spawned: Some(Spawned { job, car: None }),
+        ..sight()
+    };
+    parked.tick(at(t + 3), &failed, &mut out).unwrap();
+    assert_eq!(parked.making(), None);
+    assert_eq!(out, [Intent::ReleaseModel(look().model)]);
 }

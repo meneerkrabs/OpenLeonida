@@ -41,10 +41,13 @@ pub trait World {
     fn getting_in(&mut self, ped: Entity) -> bool;
     /// In combat with `target`; `None`: with anyone.
     fn in_combat(&mut self, ped: Entity, target: Option<Entity>) -> bool;
-    /// The player's existing group.
+    /// The player's existing group; `None` when he has none (a zero handle is none).
     fn group_of(&mut self, ped: Entity) -> Option<Group>;
+    /// `false` for a group that no longer exists.
     fn is_member(&mut self, ped: Entity, group: Group) -> bool;
+    /// 0 for a group that no longer exists.
     fn group_size(&mut self, group: Group) -> u32;
+    /// `None` for a group that no longer exists.
     fn group_member(&mut self, group: Group, index: u32) -> Option<Entity>;
     /// Whether a world ray from `a` to `b` hits something.
     fn ray_hit(&mut self, a: Point, b: Point) -> bool;
@@ -234,6 +237,20 @@ pub enum Duty {
     WaitingAshore,
 }
 
+impl Duty {
+    /// v7's words on the summary's page.
+    pub fn line(self) -> &'static str {
+        match self {
+            Self::With => "with you",
+            Self::Waiting => "waiting where you left him",
+            Self::Coming => "on his way",
+            Self::OffForMission => "off duty until the mission ends",
+            Self::WaitingOutside => "waiting outside",
+            Self::WaitingAshore => "waiting ashore",
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Guards {
     pub(crate) owner: Owner,
@@ -249,8 +266,8 @@ pub struct Guards {
     pub(crate) place: Option<Place>,
     watch: Watch,
     settle: Settle,
-    group: Option<Group>,
-    ranged: VecDeque<Group>,
+    pub(crate) group: Option<Group>,
+    pub(crate) ranged: VecDeque<Group>,
     models: [Option<u64>; 3],
     requests: u32,
     step_at: u64,
@@ -447,6 +464,14 @@ impl Guards {
         self.assist(now, me, pos, world, out);
     }
 
+    /// The slot's body goes at the next step, and its waiting place with it: the next
+    /// hire of the slot is made near the player, never at a place left behind.
+    pub(crate) fn vacate(&mut self, i: usize) {
+        let b = &mut self.bodies[i];
+        b.wait_at = None;
+        b.leaving |= b.here == Here::Yes;
+    }
+
     /// Someone in his group who is neither him nor a guard: a mission's companion.
     fn companion(&self, me: Entity, world: &mut impl World) -> Option<Entity> {
         let g = self.group?;
@@ -491,6 +516,7 @@ impl Guards {
             return;
         }
         if b.here == Here::Yes && self.hired[i] != Some(b.tier) {
+            // Not hired any more through a path that missed `vacate`: he goes too.
             if !world.exists(b.ped) {
                 self.bodies[i] = Body::default();
             } else if world.dead(b.ped) {
@@ -647,7 +673,8 @@ impl Guards {
             return;
         }
         if b.told_wait || b.wait_at.is_some() {
-            (b.told_wait, b.wait_at, b.group_check_at) = (false, None, 0);
+            // The wait cleared his tasks: one who follows by task gets it again.
+            (b.told_wait, b.wait_at, b.group_check_at, b.follow_task) = (false, None, 0, false);
             out.push(Intent::ClearTasks(p));
         }
         if d > 250.0 {

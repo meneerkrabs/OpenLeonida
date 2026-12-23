@@ -162,15 +162,18 @@ impl Lot {
         let (Some(mut m), Some(done)) = (self.make, spawned) else {
             return;
         };
-        let Some(car) = done.car.filter(|&h| h != [0; 2] && done.job == m.job) else {
+        if done.job != m.job || !matches!(m.phase, Phase::Creating) {
+            return;
+        }
+        let Some(car) = done.car.filter(|&h| h != [0; 2]) else {
+            // The task ended without a car: nothing can arrive late.
+            self.make = None;
+            out.push(Intent::ReleaseModel(m.model));
             return;
         };
         let Some(c) = self.cars.iter_mut().find(|c| c.bay == m.bay) else {
             return;
         };
-        if !matches!(m.phase, Phase::Creating) {
-            return;
-        }
         c.made = Some(car);
         out.extend([
             Intent::Settle {
@@ -259,8 +262,8 @@ impl Lot {
                 (m.phase, m.at) = (Phase::Creating, now);
             }
             (Phase::Creating, _) => {
-                // A success was taken by `created`; what is left is a failure or a timeout.
-                if s.spawned.is_some_and(|r| r.job == m.job) || now > m.at + SPAWN_WAIT {
+                // A result was taken by `created`; what is left is a timeout.
+                if now > m.at + SPAWN_WAIT {
                     return self.abandon(out);
                 }
             }
