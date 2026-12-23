@@ -80,6 +80,16 @@ pub fn unit(op: usize, site: &Site, cfg: &Config<'_>) -> i64 {
     }
 }
 
+/// v7 `island_prices` for one site (shopempire.rs): 80 % of the stock at the phone's buyer
+/// price, rounded to the nearest dollar. Unowned sites and sites without stock fetch nothing.
+pub fn island_price(op: usize, site: &Site, cfg: &Config<'_>) -> i64 {
+    if site.owned && site.stock > 0 {
+        (i64::from(site.stock) * unit(op, site, cfg) * 4 + 2) / 5
+    } else {
+        0
+    }
+}
+
 /// Equipment (`k` = `EQUIPMENT_PRICE_PERCENT`), staff or security: a share of the site's price.
 pub fn addition_price(op: usize, k: K, cfg: &Config<'_>) -> i64 {
     (cfg.get(OPS[op].price) * share(cfg, k)).round() as i64

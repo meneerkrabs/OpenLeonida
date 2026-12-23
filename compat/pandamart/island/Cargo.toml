@@ -1,0 +1,14 @@
+[package]
+name = "pandamart-island"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+pandamart-core = { path = ".." }
+pandamart-empire = { path = "../empire" }
+pandamart-furnish = { path = "../furnish" }
+pandamart-ship = { path = "../ship" }
+pandamart-vehicles = { path = "../vehicles" }
+pandamart-wallet = { path = "../wallet" }
