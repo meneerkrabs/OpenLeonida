@@ -354,3 +354,152 @@ fn another_profiles_wallet_buys_nothing_but_the_restore_still_happens() {
     assert_eq!(r.refused(Action::Clear), Refusal::NotReady);
     assert!(r.after(300_000).contains(&RELEASE));
 }
+
+#[test]
+fn the_deck_hold_clears_a_star_that_began_aboard_but_not_one_he_brought() {
+    let mut r = rich();
+    // Not aboard: a level is his own business.
+    r.sight.stars = 1;
+    assert!(!r.after(16).contains(&Intent::ClearWanted));
+    // A level he brought aboard is left alone, however it grows.
+    r.bribes.deck_hold(true);
+    assert!(!r.after(16).contains(&Intent::ClearWanted));
+    r.sight.stars = 2;
+    assert!(!r.after(16).contains(&Intent::ClearWanted));
+    r.bribes.deck_hold(false);
+    assert!(!r.after(16).contains(&Intent::ClearWanted));
+    // He came aboard clean: a star that began on the decks is cleared, once.
+    r.sight.stars = 0;
+    r.bribes.deck_hold(true);
+    assert!(r.after(16).is_empty());
+    r.sight.stars = 1;
+    assert_eq!(r.after(16), [Intent::ClearWanted]);
+    assert_eq!(r.sight.stars, 0);
+    assert!(r.after(16).is_empty());
+    r.sight.stars = 3;
+    assert_eq!(r.after(16), [Intent::ClearWanted]);
+    // Off the decks: a level is his own again.
+    r.bribes.deck_hold(false);
+    assert!(r.after(16).is_empty());
+    r.sight.stars = 1;
+    assert!(!r.after(16).contains(&Intent::ClearWanted));
+    // With a look-away on, the same star is cleared once, not twice.
+    r.bribes.deck_hold(true);
+    r.sight.stars = 0;
+    r.ask(Action::Look);
+    r.sight.stars = 1;
+    let out = r.after(16).to_vec();
+    assert_eq!(out, [Intent::ClearWanted, HOLD]);
+}
+
+#[test]
+fn the_airport_warning_is_declined_for_a_clean_owner_on_restricted_ground() {
+    let mut r = rich();
+    let runway = [-2554.73, -270., 4.68];
+    let warning = Air {
+        owner: true,
+        score: 0,
+        incident: -1,
+        restricted: Some(true),
+        dispatch: Some(WARNING),
+    };
+    // Off the airside, or without a reading: nothing.
+    r.sight.air = warning;
+    assert!(r.after(16).is_empty());
+    assert_eq!(r.bribes.airport().last(), None);
+    r.sight.pos = runway;
+    assert_eq!(r.after(16), [Intent::DeclineWarning]);
+    assert_eq!(r.bribes.airport().last(), Some((WARNING, true)));
+    // Every tick while it shows.
+    assert_eq!(r.after(16), [Intent::DeclineWarning]);
+    // Public ground, another dispatch, a star of his own, a score, an incident, a mission,
+    // another owner, or an unreadable game: never cleared.
+    for air in [
+        Air {
+            restricted: Some(false),
+            ..warning
+        },
+        Air {
+            dispatch: Some(0x1234_5678),
+            ..warning
+        },
+        Air {
+            owner: false,
+            ..warning
+        },
+        Air {
+            restricted: None,
+            ..warning
+        },
+        Air {
+            dispatch: None,
+            ..warning
+        },
+    ] {
+        r.sight.air = air;
+        assert!(r.after(16).is_empty(), "{air:?}");
+    }
+    for (stars, air) in [
+        (1, warning),
+        (
+            0,
+            Air {
+                score: 1,
+                ..warning
+            },
+        ),
+        (
+            0,
+            Air {
+                incident: 0,
+                ..warning
+            },
+        ),
+    ] {
+        r.sight.stars = stars;
+        r.sight.air = air;
+        assert!(r.after(16).is_empty());
+    }
+    r.sight.stars = 0;
+    r.sight.air = warning;
+    r.sight.mission = true;
+    assert!(r.after(16).is_empty());
+    r.sight.mission = false;
+    // The reading is dropped when he is not eligible, and kept while he is.
+    assert_eq!(r.bribes.airport().last(), None);
+    r.sight.air = Air {
+        restricted: Some(false),
+        ..warning
+    };
+    assert!(r.after(16).is_empty());
+    assert_eq!(r.bribes.airport().last(), Some((WARNING, false)));
+    // Not before the save is ready.
+    r.sight.air = warning;
+    r.sight.ready = false;
+    assert!(r.tick().is_empty());
+    r.sight.ready = true;
+    assert_eq!(r.after(16), [Intent::DeclineWarning]);
+    // A load forgets it.
+    r.bribes.load(OWNER);
+    assert_eq!(r.bribes.airport().last(), None);
+}
+
+#[test]
+fn the_deck_hold_counts_a_held_level_as_clean_and_a_load_forgets_it() {
+    let mut r = rich();
+    r.ask(Action::Look);
+    // A level returning under the look-away as he steps aboard is not one he brought.
+    r.bribes.deck_hold(true);
+    r.sight.stars = 1;
+    assert_eq!(r.after(16), [Intent::ClearWanted, HOLD]);
+    r.after(300_000);
+    r.after(1);
+    r.sight.stars = 1;
+    assert_eq!(r.after(16), [Intent::ClearWanted]);
+    r.bribes.load(OWNER);
+    r.sight.stars = 1;
+    assert!(
+        r.after(16).is_empty(),
+        "the host says again whether he is aboard"
+    );
+}

@@ -36,6 +36,45 @@ pub enum Call {
     SET_ENTITY_AS_MISSION_ENTITY = 0xF7D1A79123E63D77,
     DELETE_PED = 0x066C9A3A33F10EBF,
     DELETE_VEHICLE = 0x73B58F071DF56F62,
+    // The roadblocks (shopbribes.rs `makers`, `side_roads`, `patrol_cars_near`).
+    DOES_ENTITY_EXIST = 0xD1F0E9882BD42914,
+    GET_ENTITY_MODEL = 0x6DEF2C9A2589560C,
+    IS_PED_DEAD_OR_DYING = 0x7736AFC7CCE82124,
+    FREEZE_ENTITY_POSITION = 0x294E68AB82610485,
+    SET_ENTITY_COORDS = 0xF9F5FD94F97BC258,
+    SET_ENTITY_ROTATION = 0x0121BBE16337CEB2,
+    SET_ENTITY_HEADING = 0xBA3B9AE430D463F9,
+    CLEAR_PED_TASKS_IMMEDIATELY = 0x834CDF67555CB075,
+    TASK_START_SCENARIO_IN_PLACE_HASH = 0xEDD6EAB0ADB4ABC9,
+    SET_BLOCKING_OF_NON_TEMPORARY_EVENTS = 0x9268240B607556B2,
+    SET_PED_KEEP_TASK = 0xF043FD1068E2C789,
+    SET_PED_RELATIONSHIP_GROUP_HASH = 0x7D62226D37F58B53,
+    _GIVE_WEAPON_COLLECTION_TO_PED = 0x338DA2FB7665FB50,
+    SET_VEHICLE_ENGINE_ON = 0x3465D18749B305EB,
+    SET_SIREN_WITH_NO_DRIVER = 0x4691430DE010F97C,
+    SET_VEHICLE_HAS_MUTED_SIRENS = 0xA8F21F3C1960BF50,
+    SET_VEHICLE_SIREN = 0xBF8DB1700AE93DC1,
+    _SET_VEHICLE_SPECIAL_LIGHTS = 0x1B9107B9A2DDFF65,
+    _SET_EMERGENCY_VEHICLE_SIREN_STATE = 0x23E82748BCEE97B8,
+    SET_VEHICLE_DOORS_LOCKED = 0xF8A2AA2669087595,
+    /// v7's `ON_GROUND`: the table names this address SET_VEHICLE_ON_GROUND_PROPERLY; v7
+    /// reads its answer as IS_VEHICLE_ON_GROUND_PROPERLY.
+    SET_VEHICLE_ON_GROUND_PROPERLY = 0xFE1F80AD8D9CCCDA,
+    SET_VEHICLE_AS_NO_LONGER_NEEDED = 0xBE729DC69D64058B,
+    SET_PED_AS_NO_LONGER_NEEDED = 0xC9AB631CDA6A22BD,
+    GET_GAMEPLAY_CAM_ROT = 0xA7D6A859FDAD2D4A,
+    GET_CLOSEST_VEHICLE_NODE_WITH_HEADING = 0x34DBCCABDC3002B3,
+    _IS_LAW_ENFORCEMENT_VEHICLE = 0x1A222320871FDED3,
+    GET_VEHICLE_CLASS_FROM_NAME = 0x295D8BE7A3545C70,
+    /// The table names this one _CREATE_VEHICLE_FROM_SETUP_ASYNC.
+    VI_CREATE_VEHICLE_ASYNC = 0xE964952958DEF7B3,
+    /// The table names this one _CREATE_PED_OUTFIT.
+    VI_CREATE_PED_FROM_MODEL_ASYNC = 0xC3A8018F37C83A00,
+    // The airport warning (shopairport.rs).
+    _IS_TRESPASSING_IN_ANY_AREA = 0xC5A271146D698CDF,
+    _GET_CRIME_DISPATCH_TYPE_FOR_PLAYER = 0xEBE3619BEB718537,
+    GET_WANTED_SCORE = 0xB7E09B7422A029FE,
+    _GET_WANTED_INCIDENT_FOR_PED = 0xC6083B9EAAA46238,
 }
 
 impl Intent {
@@ -72,19 +111,69 @@ impl Intent {
             Self::RemoveTraffic { .. } => {
                 &[SET_ENTITY_AS_MISSION_ENTITY, DELETE_PED, DELETE_VEHICLE]
             }
+            Self::DeclineWarning => &[CLEAR_PLAYER_WANTED_LEVEL],
+            Self::MissionEntity(_) => &[SET_ENTITY_AS_MISSION_ENTITY],
+            Self::Freeze(_, _) => &[FREEZE_ENTITY_POSITION],
+            Self::Coords(_, _) => &[SET_ENTITY_COORDS],
+            Self::Rotation(_, _) => &[SET_ENTITY_ROTATION],
+            Self::Heading(_, _) => &[SET_ENTITY_HEADING],
+            Self::Settle(_) => &[FREEZE_ENTITY_POSITION, SET_VEHICLE_ON_GROUND_PROPERLY],
+            Self::ClearTasks(_) => &[CLEAR_PED_TASKS_IMMEDIATELY],
+            Self::Scenario(_) => &[TASK_START_SCENARIO_IN_PLACE_HASH],
+            Self::BlockEvents(_, _) => &[SET_BLOCKING_OF_NON_TEMPORARY_EVENTS],
+            Self::KeepTask(_, _) => &[SET_PED_KEEP_TASK],
+            Self::Relation(_) => &[SET_PED_RELATIONSHIP_GROUP_HASH],
+            Self::Loadout(_) => &[_GIVE_WEAPON_COLLECTION_TO_PED],
+            Self::Look { state: Some(_), .. } => &[
+                SET_VEHICLE_ENGINE_ON,
+                SET_SIREN_WITH_NO_DRIVER,
+                SET_VEHICLE_HAS_MUTED_SIRENS,
+                SET_VEHICLE_SIREN,
+                _SET_VEHICLE_SPECIAL_LIGHTS,
+                _SET_EMERGENCY_VEHICLE_SIREN_STATE,
+                SET_VEHICLE_DOORS_LOCKED,
+            ],
+            Self::Look { state: None, .. } => &[
+                SET_VEHICLE_ENGINE_ON,
+                SET_SIREN_WITH_NO_DRIVER,
+                SET_VEHICLE_HAS_MUTED_SIRENS,
+                SET_VEHICLE_SIREN,
+                _SET_VEHICLE_SPECIAL_LIGHTS,
+                SET_VEHICLE_DOORS_LOCKED,
+            ],
+            Self::Doors(_, _) => &[SET_VEHICLE_DOORS_LOCKED],
+            Self::ReleaseCar(_) => &[
+                SET_VEHICLE_SIREN,
+                _SET_VEHICLE_SPECIAL_LIGHTS,
+                SET_VEHICLE_AS_NO_LONGER_NEEDED,
+            ],
+            Self::ReleaseOfficer(_) => &[SET_PED_AS_NO_LONGER_NEEDED],
+            Self::DeleteVehicle(_) => &[DELETE_VEHICLE],
+            Self::DeletePed(_) => &[DELETE_PED],
             Self::Status(_) => &[],
         }
     }
 }
 
-/// What the host reads to fill a `Sight` and a `Vehicle`. The mission objective and the walk
-/// over the vehicle pool are not single natives and have no entry here.
+/// What the host reads to fill a `Sight`, a `Fleet` and a `Maker`. The mission objective, the
+/// walk over the vehicle pool (`vehicle_within`, the patrols), the script entity table and the
+/// async tasks are not single natives and have no entry of their own.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Read {
     Player,
     Wanted,
     Waypoint,
     Vehicle,
+    /// The gameplay camera's yaw for the roadblocks.
+    Camera,
+    /// The entities of the posts and of the borrowed patrols.
+    Fleet,
+    /// The road nodes of the junction survey.
+    Nodes,
+    /// The host's maker: the two async creations.
+    Maker,
+    /// The airport warning's readings.
+    Airport,
 }
 
 impl Read {
@@ -105,6 +194,27 @@ impl Read {
                 GET_PED_IN_VEHICLE_SEAT,
                 IS_PED_A_PLAYER,
                 IS_ENTITY_A_MISSION_ENTITY,
+            ],
+            Self::Camera => &[GET_GAMEPLAY_CAM_ROT],
+            Self::Fleet => &[
+                DOES_ENTITY_EXIST,
+                GET_ENTITY_COORDS,
+                GET_PED_IN_VEHICLE_SEAT,
+                IS_PED_A_PLAYER,
+                IS_PED_DEAD_OR_DYING,
+                IS_ENTITY_A_MISSION_ENTITY,
+                SET_VEHICLE_ON_GROUND_PROPERLY,
+                GET_ENTITY_MODEL,
+                _IS_LAW_ENFORCEMENT_VEHICLE,
+                GET_VEHICLE_CLASS_FROM_NAME,
+            ],
+            Self::Nodes => &[GET_CLOSEST_VEHICLE_NODE_WITH_HEADING],
+            Self::Maker => &[VI_CREATE_VEHICLE_ASYNC, VI_CREATE_PED_FROM_MODEL_ASYNC],
+            Self::Airport => &[
+                _IS_TRESPASSING_IN_ANY_AREA,
+                _GET_CRIME_DISPATCH_TYPE_FOR_PLAYER,
+                GET_WANTED_SCORE,
+                _GET_WANTED_INCIDENT_FOR_PED,
             ],
         }
     }

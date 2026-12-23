@@ -1,5 +1,5 @@
-//! shopbribes.rs `drive_path`, `Plan::in_traffic`, `seats`, `protected` and `sweep`: which
-//! vehicles may be taken off the road ahead.
+//! shopbribes.rs `drive_path`, `seats` and `protected`: the stretch ahead and which driven
+//! vehicles may be removed from it (the lane test itself is `Plan::in_traffic`).
 // Behaviour adapted from PandaMart v7 (c) 2026 Leering, MIT. See ../../LICENSE-PandaMart-MIT.txt.
 use crate::{Entity, Point};
 
@@ -9,7 +9,6 @@ pub const SWEEP_MS: u64 = 500;
 /// The most vehicles one sweep looks at.
 pub const SWEEP_MOST: usize = 256;
 const AHEAD: f32 = 760.0;
-const LANE: f32 = 14.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Occupant {
@@ -43,8 +42,8 @@ pub(crate) fn flat(a: Point, b: Point) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
-/// The far end of the stretch kept clear: along the direction driven since the last sweep,
-/// else the vehicle's heading (radians), else toward the marker.
+/// The far end of the stretch kept clear (v7 `drive_path`): along the direction driven since
+/// the last sweep, else the vehicle's heading (radians), else toward the marker.
 pub(crate) fn drive_end(
     pos: Point,
     to: Point,
@@ -61,21 +60,6 @@ pub(crate) fn drive_end(
     let (s, c) = direction.sin_cos();
     let length = flat(pos, to).min(AHEAD);
     [pos[0] - s * length, pos[1] + c * length, pos[2]]
-}
-
-/// In the lane of the stretch `a` to `b`: up to 70 m ahead, or just behind.
-pub(crate) fn in_traffic(a: Point, b: Point, p: Point) -> bool {
-    let length = flat(a, b);
-    if !finite(p) || length.is_nan() || length < 0.01 {
-        return false;
-    }
-    let dot = (p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1]);
-    let t = (dot / (length * length)).clamp(0.0, 1.0);
-    let on: Point = core::array::from_fn(|i| a[i] + t * (b[i] - a[i]));
-    if flat(p, on) > LANE || length * t > 70.0 || (p[2] - on[2]).abs() > 5.0 {
-        return false;
-    }
-    t > 0.0 || dot >= -5.0 * length
 }
 
 /// The driver to remove with the car, if it may be taken: somebody drives it, it is not his

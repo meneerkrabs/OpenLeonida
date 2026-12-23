@@ -1,6 +1,7 @@
 //! shopbribes.rs `tick`, `start_grace`, `start_road`, `start_look`, `reset` and the row states.
 // Behaviour adapted from PandaMart v7 (c) 2026 Leering, MIT. See ../../LICENSE-PandaMart-MIT.txt.
-use crate::traffic::{drive_end, finite, flat, in_traffic, removable};
+use crate::blocks::Blocks;
+use crate::traffic::{finite, flat, removable};
 use crate::*;
 use pandamart_core::{Config, K};
 use pandamart_wallet::{Error as Money, MuutatieAdapter, Prices, Wallet};
@@ -27,12 +28,16 @@ pub struct Sight {
     pub vehicle: Option<Entity>,
     /// That vehicle's heading in radians.
     pub heading: Option<f32>,
+    /// GET_GAMEPLAY_CAM_ROT's yaw, in the game's unit (v7 turns degrees into radians).
+    pub camera: Option<f32>,
     pub stars: i32,
     /// GET_MAX_WANTED_LEVEL; `None` when unreadable.
     pub max_wanted: Option<i32>,
     /// The title shows its own mission objective (not one of the mod's).
     pub mission: bool,
     pub waypoint: Option<Point>,
+    /// The airport warning's readings (shopairport.rs).
+    pub air: Air,
     /// A row pressed since the last tick. Pass it once.
     pub asked: Option<Action>,
 }
@@ -49,6 +54,13 @@ impl Sight {
             .filter(|d| d.is_finite())
             .unwrap_or(0.0)
     }
+}
+
+/// The host's world for one tick: the vehicles near him, the fleet readings and the maker.
+pub struct Host<'a> {
+    pub traffic: &'a mut dyn TrafficAdapter,
+    pub fleet: Fleet<'a>,
+    pub maker: &'a mut dyn Maker,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +133,54 @@ pub enum Intent {
         car: Entity,
         driver: Entity,
     },
+    /// CLEAR_PLAYER_WANTED_LEVEL alone: the airport's warning declined (shopairport.rs).
+    DeclineWarning,
+    /// SET_ENTITY_AS_MISSION_ENTITY (1, 1).
+    MissionEntity(Entity),
+    /// FREEZE_ENTITY_POSITION.
+    Freeze(Entity, bool),
+    /// SET_ENTITY_COORDS (x, y, z, 0, 0, 0, 0, 0).
+    Coords(Entity, Point),
+    /// SET_ENTITY_ROTATION (0, 0, z in radians, 2, 1).
+    Rotation(Entity, f32),
+    /// SET_ENTITY_HEADING in radians.
+    Heading(Entity, f32),
+    /// v7 `ground`: FREEZE_ENTITY_POSITION (0), IS_VEHICLE_ON_GROUND_PROPERLY read, FREEZE (1).
+    /// The host answers the reading through `Fleet::grounded`.
+    Settle(Entity),
+    /// CLEAR_PED_TASKS_IMMEDIATELY (0, 0).
+    ClearTasks(Entity),
+    /// TASK_START_SCENARIO_IN_PLACE_HASH (the officer's stance, 0, 1, 0, -1.0, 0).
+    Scenario(Entity),
+    /// SET_BLOCKING_OF_NON_TEMPORARY_EVENTS.
+    BlockEvents(Entity, bool),
+    /// SET_PED_KEEP_TASK.
+    KeepTask(Entity, bool),
+    /// SET_PED_RELATIONSHIP_GROUP_HASH (the player's allies).
+    Relation(Entity),
+    /// _GIVE_WEAPON_COLLECTION_TO_PED (the officer's loadout, at v7's stage).
+    Loadout(Entity),
+    /// The patrol car's look (v7 `makers`), in v7's order: SET_VEHICLE_ENGINE_ON (1, 1, 0),
+    /// AUDIO::SET_SIREN_WITH_NO_DRIVER (1), SET_VEHICLE_HAS_MUTED_SIRENS (1),
+    /// SET_VEHICLE_SIREN (1), _SET_VEHICLE_SPECIAL_LIGHTS (1), then
+    /// _SET_EMERGENCY_VEHICLE_SIREN_STATE (`state`, 1, 0) for a made van only, then
+    /// SET_VEHICLE_DOORS_LOCKED (2). A borrowed patrol car gets no siren state.
+    Look {
+        car: Entity,
+        state: Option<u8>,
+    },
+    /// SET_VEHICLE_DOORS_LOCKED; 1 when a car is let go.
+    Doors(Entity, u8),
+    /// Handed back to traffic at the end: SET_VEHICLE_SIREN (0), _SET_VEHICLE_SPECIAL_LIGHTS
+    /// (0), SET_VEHICLE_AS_NO_LONGER_NEEDED. The host rechecks that nobody sits in it.
+    ReleaseCar(Entity),
+    /// SET_PED_AS_NO_LONGER_NEEDED.
+    ReleaseOfficer(Entity),
+    /// DELETE_VEHICLE, after its `MissionEntity`. The host rechecks that it exists and is
+    /// empty before it does.
+    DeleteVehicle(Entity),
+    /// DELETE_PED, after its `MissionEntity`. The host rechecks that it exists.
+    DeletePed(Entity),
     Status(Notice),
 }
 
@@ -133,7 +193,7 @@ pub struct Row {
     pub left_ms: Option<u64>,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Road {
     until: u64,
     to: Point,
@@ -156,6 +216,13 @@ pub struct Bribes {
     /// A release asked and not yet read back: the ceiling and since when.
     restoring: Option<(i32, u64)>,
     warned: bool,
+    /// The police vans and officers across the side roads (shopbribes.rs `Blocks`).
+    blocks: Blocks,
+    airport: Airport,
+    /// shopcruise.rs: he owns the cruise ship and is on her moored decks.
+    deck: bool,
+    /// His wanted level when the deck hold began (`None` while it is off; v7 -1).
+    deck_start: Option<i32>,
 }
 
 impl Bribes {
@@ -169,6 +236,10 @@ impl Bribes {
             ceiling: None,
             restoring: None,
             warned: false,
+            blocks: Blocks::default(),
+            airport: Airport::default(),
+            deck: false,
+            deck_start: None,
         }
     }
 
@@ -179,13 +250,28 @@ impl Bribes {
     pub fn holding(&self) -> bool {
         self.grace.is_some() || self.look.is_some() || self.road.is_some()
     }
-    /// Nothing runs and nothing waits to be put back: safe to drop.
+    /// The posts across the side roads (v7 `is_mod_actor` protects their officers).
+    pub fn blocks(&self) -> &Blocks {
+        &self.blocks
+    }
+    /// The airport warning's last reading (shopairport.rs `Pass`).
+    pub fn airport(&self) -> &Airport {
+        &self.airport
+    }
+    /// shopcruise.rs sets it each tick: he owns the moored cruise ship and is on her decks
+    /// (below decks, v7 `Mode::Below`). A star that began aboard while he was not wanted is
+    /// cleared; a level he brought aboard is left alone.
+    pub fn deck_hold(&mut self, on: bool) {
+        self.deck = on;
+    }
+    /// Nothing runs, nothing waits to be put back and no post waits to be taken away: safe to
+    /// drop. Keep ticking after a load or an unload until this holds (v7 `patrols_drained`).
     pub fn drained(&self) -> bool {
-        !self.holding() && self.restoring.is_none()
+        !self.holding() && self.restoring.is_none() && self.blocks.drained()
     }
 
     /// A load or a new session. Nothing bought is saved: it all ends on the next ready tick,
-    /// which puts the old ceiling back.
+    /// which puts the old ceiling back and takes the fleet away.
     pub fn load(&mut self, owner: Owner) {
         self.owner = owner;
         self.last_ms = 0;
@@ -198,12 +284,17 @@ impl Bribes {
         if let Some((_, since)) = self.restoring.as_mut() {
             *since = 0;
         }
+        self.airport.reset();
+        // shopcruise.rs says again whether he is aboard.
+        (self.deck, self.deck_start) = (false, None);
     }
 
-    /// The mod is leaving: end everything and ask for the old ceiling now.
+    /// The mod is leaving: end everything and ask for the old ceiling now. The fleet is taken
+    /// away by the next tick's maker step, which needs the host's readings.
     pub fn unload(&mut self, out: &mut Vec<Intent>) {
         out.clear();
         (self.grace, self.look, self.road) = (None, None, None);
+        self.blocks.stop();
         let now = self.last_ms;
         if let Some(c) = self.ceiling.take() {
             self.restoring = Some((c, now));
@@ -265,14 +356,15 @@ impl Bribes {
         }
     }
 
-    /// `out` is cleared first. A sight of another owner or an older time does nothing.
+    /// `out` is cleared first. A sight of another owner or an older time does nothing. The
+    /// fleet is followed after the sweep, in v7's order (the hook surveys, the maker acts).
     pub fn tick<A: MuutatieAdapter>(
         &mut self,
         s: &Sight,
         prices: Prices,
         cfg: &Config<'_>,
         wallet: &mut Wallet<A>,
-        traffic: &mut impl TrafficAdapter,
+        host: Host<'_>,
         out: &mut Vec<Intent>,
     ) {
         out.clear();
@@ -288,9 +380,24 @@ impl Bribes {
             return;
         }
         self.last_ms = now;
+        if self.airport.update(s.pos, s.stars, s.mission, &s.air) {
+            out.push(Intent::DeclineWarning);
+        }
         self.confirm(s, out);
         self.expire(s, out);
-        if self.holding() && s.stars > 0 {
+        // On his own cruise ship's decks: a star that began aboard while he was not wanted
+        // is cleared (the game's off-limits parts); a level he brought stays.
+        let mut cleared = false;
+        if self.deck && self.deck_start.is_none() {
+            // A level returning during a hold is cleared first, as in v7.
+            self.deck_start = Some(self.stars(s));
+        } else if self.deck && self.deck_start == Some(0) && s.stars > 0 {
+            out.push(Intent::ClearWanted);
+            cleared = true;
+        } else if !self.deck && self.deck_start.is_some() {
+            self.deck_start = None;
+        }
+        if self.holding() && s.stars > 0 && !cleared {
             out.push(Intent::ClearWanted);
         }
         if let Some(action) = s.asked {
@@ -300,8 +407,13 @@ impl Bribes {
             } else {
                 Err(Refusal::NotReady)
             };
-            if let Err(why) = done {
-                out.push(Intent::Status(Notice::Refused { action, why }));
+            match done {
+                Ok(true) => {
+                    // The game's patrol cars near him are noted to be moved onto the spots.
+                    self.blocks.start(s.pos, &host.fleet);
+                }
+                Ok(false) => {}
+                Err(why) => out.push(Intent::Status(Notice::Refused { action, why })),
             }
         }
         if self.holding() {
@@ -313,7 +425,13 @@ impl Bribes {
             self.warned = false;
             out.push(Intent::Release { ceiling });
         }
-        self.sweep(s, traffic, out);
+        let Host {
+            traffic,
+            fleet,
+            maker,
+        } = host;
+        self.sweep(s, traffic, &fleet, out);
+        self.blocks.step(s.pos, now, s.camera, &fleet, maker, out);
     }
 
     /// A release is done when the ceiling reads back. A ceiling that is neither the old one
@@ -348,6 +466,7 @@ impl Bribes {
             };
             if let Some(why) = why {
                 self.road = None;
+                self.blocks.stop();
                 out.push(Intent::Status(Notice::RoadOpen(why)));
             }
         }
@@ -360,7 +479,8 @@ impl Bribes {
         }
     }
 
-    /// Checked, then charged once, then started. Nothing starts without the money.
+    /// Checked, then charged once, then started. Nothing starts without the money. `Ok(true)`
+    /// for a road started, whose fleet the caller begins.
     fn buy<A: MuutatieAdapter>(
         &mut self,
         action: Action,
@@ -369,7 +489,7 @@ impl Bribes {
         cfg: &Config<'_>,
         wallet: &mut Wallet<A>,
         out: &mut Vec<Intent>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<bool, Refusal> {
         self.check(action, s, cfg)?;
         let ceiling = self
             .ceiling
@@ -387,7 +507,7 @@ impl Bribes {
         }
         (self.ceiling, self.restoring) = (Some(ceiling), None);
         let now = s.frame.ms;
-        let notice = match action {
+        let road = match action {
             Action::Clear => {
                 let ms = cfg.get(K::CLEAR_GRACE_SECONDS) as u64 * 1000;
                 self.grace = Some(now.saturating_add(ms));
@@ -417,25 +537,37 @@ impl Bribes {
                 }
             }
         };
-        out.push(Intent::Status(notice));
-        Ok(())
+        out.push(Intent::Status(road));
+        Ok(action == Action::Road)
     }
 
-    fn sweep(&mut self, s: &Sight, traffic: &mut impl TrafficAdapter, out: &mut Vec<Intent>) {
-        let Some(r) = self.road.as_mut() else { return };
+    /// Every `SWEEP_MS`: the driven road recorded, the side roads surveyed (v7 `sweep` and
+    /// `side_roads`), and the driven bystanders in the lane ahead taken away.
+    fn sweep(
+        &mut self,
+        s: &Sight,
+        traffic: &mut dyn TrafficAdapter,
+        fleet: &Fleet<'_>,
+        out: &mut Vec<Intent>,
+    ) {
+        let Some(r) = self.road.as_mut() else {
+            return;
+        };
         if s.frame.ms < r.sweep_at || !finite(s.pos) {
             return;
         }
         r.sweep_at = s.frame.ms.saturating_add(SWEEP_MS);
         let previous = r.last_sweep.replace(s.pos);
         let heading = s.vehicle.and(s.heading);
-        let end = drive_end(s.pos, r.to, previous, heading);
+        let plan = self
+            .blocks
+            .survey(s.pos, r.to, previous, heading, s.camera, fleet);
         for index in 0..SWEEP_MOST {
             let Some(v) = traffic.vehicle(index) else {
                 break;
             };
             if flat(v.pos, s.pos) < SWEEP_RADIUS
-                && in_traffic(s.pos, end, v.pos)
+                && plan.in_traffic(v.pos)
                 && let Some(driver) = removable(&v, s.frame.owner.actor, s.vehicle)
             {
                 out.push(Intent::RemoveTraffic { car: v.car, driver });
