@@ -212,3 +212,45 @@ fn every_stash_spot_belongs_to_a_known_home() {
     }
     let _ = Intent::Offer(Source::Stash, None);
 }
+
+#[test]
+fn a_main_home_left_behind_has_its_pile_cleared_by_the_host() {
+    let mut s = Sim::new(&[TRAILER, BAYSIDE]);
+    use pandamart_homes::Prop;
+    let prop = Prop {
+        model: 7,
+        at: [0.0; 3],
+        heading: 0.0,
+        nosnap: false,
+        tilt: 0.0,
+    };
+    s.rooms.set_extras(TRAILER, 0, &[prop]);
+    let mut st = Stash::default();
+    assert_eq!(st.take_vacated(), None);
+    st.set_main_home(TRAILER);
+    assert_eq!(st.take_vacated(), None, "no home left behind yet");
+    st.set_main_home(BAYSIDE);
+    assert_eq!(st.take_vacated(), Some(TRAILER));
+    assert_eq!(st.take_vacated(), None, "answered once");
+    // The host's part (shoprooms.rs `set_extras(old, Vec::new())`): the old home's pile
+    // extras are taken away; its fixtures stay.
+    s.rooms.set_extras(TRAILER, 1, &[Prop { model: 8, ..prop }]);
+    s.rooms.set_extras(TRAILER, 0, &[]);
+    assert!(
+        s.rooms
+            .extra_list()
+            .iter()
+            .all(|e| !(e.home == TRAILER && e.channel == 0))
+    );
+    assert!(
+        s.rooms
+            .extra_list()
+            .iter()
+            .any(|e| e.home == TRAILER && e.channel == 1)
+    );
+    // A save read: the main home it had is left behind too.
+    st.restore(&lines("s main 242f09fb\ns amount 5"));
+    assert_eq!(st.take_vacated(), Some(BAYSIDE));
+    assert_eq!((st.main_home(), st.amount()), (Some(BAYSIDE), 5));
+    assert_eq!(st.take_vacated(), None);
+}

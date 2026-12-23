@@ -810,8 +810,11 @@ impl Rooms {
                 // The hides of this visit: the room's own and those of the home's groups on.
                 self.hides = r.hides.clone();
                 self.maphides = r.maphides.clone();
+                // The gym's groups as displayed: off while the gym is unavailable this session.
+                let flags =
+                    display_flags(self.fixtures.flags(r.home.unwrap_or(0)), sight.gym_ready);
                 for h in &r.group_hides {
-                    if self.fixtures.flags(r.home.unwrap_or(0)) >> h.3 & 1 == 1 {
+                    if flags >> h.3 & 1 == 1 {
                         if h.2 {
                             self.maphides.push((h.0, h.1));
                         } else {
@@ -887,8 +890,9 @@ impl Rooms {
                     let r = &t.rooms[i];
                     let mut hides = r.hides.clone();
                     let mut maphides = r.maphides.clone();
+                    let flags = display_flags(self.fixtures.flags(home), sight.gym_ready);
                     for h in &r.group_hides {
-                        if self.fixtures.flags(home) >> h.3 & 1 == 1 {
+                        if flags >> h.3 & 1 == 1 {
                             if h.2 {
                                 maphides.push((h.0, h.1));
                             } else {

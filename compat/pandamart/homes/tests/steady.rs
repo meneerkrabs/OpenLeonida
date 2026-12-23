@@ -31,6 +31,13 @@ use pandamart_homes::stash::{self, Stash};
 use pandamart_homes::way::*;
 use pandamart_homes::{Intent, Point};
 
+fn no_status(
+    _: &pandamart_homes::doors::Door,
+    _: &[Intent],
+) -> Option<pandamart_homes::doors::DoorStatus> {
+    None
+}
+
 #[test]
 fn four_thousand_steady_ticks_do_not_allocate() {
     let catalog = Catalog::bundled();
@@ -57,10 +64,30 @@ fn four_thousand_steady_ticks_do_not_allocate() {
     let fridge: Point = [1354.18, 1383.23, 11.31];
     let spot = stash::spot_of(VICE_SEVEN_CONDO).unwrap().at;
 
+    // Belville's garage door at its hinge, and the Watson compound's guard (script thread).
+    static LIVE: [pandamart_homes::doors::LiveDoor; 1] = [pandamart_homes::doors::LiveDoor {
+        id: 2,
+        handle: 0x02_0006,
+        model: pandamart_homes::doors::PANELS[1].1,
+        at: pandamart_homes::doors::PANELS[1].2,
+    }];
+    let mut access = pandamart_homes::doors::Access::default();
     let mut out: Vec<Intent> = Vec::with_capacity(256);
     let mut tick = |i: u64, s: &mut Sim, out: &mut Vec<Intent>| {
         let now = s.w.now + i * 100;
         out.clear();
+        access.tick(
+            now,
+            Some(BELVILLE),
+            [
+                pandamart_homes::doors::PANELS[1].2[0],
+                pandamart_homes::doors::PANELS[1].2[1] + 5.0,
+                pandamart_homes::doors::PANELS[1].2[2],
+            ],
+            &LIVE,
+            no_status,
+            out,
+        );
         with_entry_sight!(s.w, |sight| s.entry.tick(
             at(now),
             sight,

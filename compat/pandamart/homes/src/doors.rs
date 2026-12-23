@@ -123,8 +123,18 @@ impl DoorStatus {
     }
 }
 
-/// A door of the registry matched to a live object: its id, the object handle and, for a
-/// measured panel, its place in [`PANELS`].
+/// A live door of the registry as the host reads it: the registry's id, the object's handle,
+/// the object's model and its place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LiveDoor {
+    pub id: u64,
+    pub handle: u32,
+    pub model: u64,
+    pub at: Point,
+}
+
+/// A door of the registry matched to a live owner entrance: its id, the object handle and, for
+/// a measured panel, its place in [`PANELS`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Door {
     pub id: u64,
@@ -187,16 +197,18 @@ impl Access {
     }
 
     /// Only while near an owned property. Restore only a lock we changed on this exact
-    /// object. A new save discards this state with the old world. `listed` are the registry's
-    /// live doors (the host matched each to an object); `status` reads one again with the
-    /// intents emitted so far applied, as a script tick's own native effect is. At most one
-    /// request a tick.
+    /// object. A new save discards this state with the old world. `live` are the registry's
+    /// live doors; the core matches each to an owner entrance itself (shopdoors.rs `listed`):
+    /// a rising overhead panel (Belville's [`PANELS[1]`]) stays listed after it leaves the
+    /// closed-position tolerance, but only the exact instance first verified while shut.
+    /// `status` reads one again with the intents emitted so far applied, as a script tick's
+    /// own native effect is. At most one request a tick.
     pub fn tick(
         &mut self,
         now: u64,
         near_owned: Option<u32>,
         pos: Point,
-        listed: &[Door],
+        live: &[LiveDoor],
         mut status: impl FnMut(&Door, &[Intent]) -> Option<DoorStatus>,
         out: &mut Vec<Intent>,
     ) {
@@ -216,11 +228,33 @@ impl Access {
         let restore = Some(key) != near_owned;
         self.next = now + period(key);
         let drive = matches!(key, BELVILLE | STAR_POINT);
-        self.changed.retain(|d| listed.contains(d));
-        self.refused.retain(|d| listed.contains(d));
-        self.seen.retain(|d| listed.contains(d));
-        self.opening.retain(|o| listed.contains(&o.door));
-        for door in listed {
+        // A rising overhead panel can leave the closed-position tolerance. Track only the exact
+        // instance first verified while shut.
+        let rising = self
+            .opening
+            .iter()
+            .find(|o| o.door.panel == Some(1))
+            .map(|o| o.door);
+        let listed = |l: &LiveDoor| {
+            let tracked = rising.is_some_and(|d| d.id == l.id && d.handle == l.handle);
+            (matches_panel(key, l.model, l.at) || tracked).then(|| Door {
+                id: l.id,
+                handle: l.handle,
+                panel: PANELS
+                    .iter()
+                    .position(|&(k, m, _, _)| k == key && m == l.model),
+            })
+        };
+        let keeps = |d: &Door| live.iter().any(|l| listed(l) == Some(*d));
+        self.changed.retain(keeps);
+        self.refused.retain(keeps);
+        self.seen.retain(keeps);
+        self.opening.retain(|o| keeps(&o.door));
+        for l in live {
+            let Some(d) = listed(l) else {
+                continue;
+            };
+            let door = &d;
             let first = !self.seen.contains(door);
             if first {
                 self.seen.push(*door);

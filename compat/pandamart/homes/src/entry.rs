@@ -4,7 +4,7 @@
 //! IS_INTERIOR_READY says so or after 8 s); standing where he came in, "Y  Leave" puts him
 //! back outside the door, facing away from it. Only for properties the player's inventory
 //! holds or the save keeps as a deed. In memory only; the title's files are not touched.
-use crate::doors::{self, Access, Door, DoorStatus};
+use crate::doors::{self, Access, Door, DoorStatus, LiveDoor};
 use crate::room::Rooms;
 use crate::way::*;
 use crate::way::{approaches, resumed_visit, within_belville};
@@ -16,7 +16,7 @@ use crate::*;
 pub struct Patient {
     pub session: (u64, Entity),
     pub home: u32,
-    /// How long ago the ambulance arrived.
+    /// The frame clock (ms since the start) when the ambulance arrived.
     pub arrived_ms: u64,
 }
 
@@ -24,11 +24,13 @@ pub fn patient_entry(
     pending: &mut Option<Patient>,
     session: (u64, Entity),
     door: Option<(u32, f32)>,
-    elapsed: u64,
+    now: u64,
 ) -> bool {
     let Some(p) = pending.as_ref() else {
         return false;
     };
+    // The time since the ambulance arrived, not since the start.
+    let elapsed = now.saturating_sub(p.arrived_ms);
     if session != p.session
         || elapsed > 6000
         || (elapsed > 500 && !door.is_some_and(|(key, distance)| key == p.home && distance <= 1.5))
@@ -92,8 +94,8 @@ pub struct Sight<'a> {
     pub any_game_prompt: bool,
     /// Belville's shell at its inside place (the walked-in check).
     pub belville_shell: u32,
-    /// The registry's live doors and their status, for the owner access.
-    pub doors: &'a [Door],
+    /// The registry's live doors, for the owner access.
+    pub doors: &'a [LiveDoor],
     pub door_status: &'a dyn Fn(&Door, &[Intent]) -> Option<DoorStatus>,
 }
 
@@ -128,6 +130,8 @@ pub struct Entry {
     /// Per way: owned (refreshed every few seconds).
     owned: u64,
     owned_at: u64,
+    /// The save's deeds as read this tick (a deed is owned the moment its line is in the save).
+    deeds: Deeds,
     /// The way whose interior was pinned because the player came near.
     pinned: Option<(usize, u32)>,
     access: Access,
@@ -147,19 +151,22 @@ fn nearby_owner(pos: Point, owned: u64, ready: bool) -> Option<usize> {
 }
 
 impl Entry {
-    /// Whether the player owns the way with this property key (as last read: the inventory
-    /// every 4 s, a deed every tick).
+    /// Whether the player owns the way with this property key: a deed as read this tick from
+    /// the save, an inventory item as last read (every 4 s).
     pub fn owned(&self, key: u32) -> bool {
+        if is_deed(key) {
+            return self.deeds.has(key);
+        }
         way_of(key).is_some_and(|i| self.owned >> i & 1 == 1)
     }
 
     /// The home occupied via a mod door, or via a physical entrance in Belville.
     pub fn inside_home(&self) -> Option<u32> {
         match self.at {
-            Where::Inside { i, .. } | Where::Leaving { i, .. } if is_deed(WAYS[i].key) => {
-                (self.owned >> i & 1 == 1).then_some(WAYS[i].key)
+            // (A deed home only while the deed is his; still in while the door area loads.)
+            Where::Inside { i, .. } | Where::Leaving { i, .. } => {
+                Some(WAYS[i].key).filter(|key| !is_deed(*key) || self.owned(*key))
             }
-            Where::Inside { i, .. } | Where::Leaving { i, .. } => Some(WAYS[i].key),
             Where::Outside if self.walked_in && self.owned(BELVILLE) => Some(BELVILLE),
             _ => None,
         }
@@ -200,6 +207,11 @@ impl Entry {
         if me == [0; 2] || now < self.next {
             return;
         }
+        self.deeds = if sight.ready {
+            *deeds
+        } else {
+            Deeds::default()
+        };
         self.next = now + ENTRY_MS;
         let pos = sight.pos;
         let belville_inside = [-1443.49, 2993.86, 15.24, 0.0];
@@ -254,13 +266,6 @@ impl Entry {
                 });
             }
         }
-        // A deed is read every tick (v7's `owned`), not every four seconds.
-        for (i, w) in WAYS.iter().enumerate() {
-            if is_deed(w.key) {
-                let mine = sight.ready && deeds.has(w.key);
-                self.owned = (self.owned & !(1 << i)) | (u64::from(mine) << i);
-            }
-        }
         // The line goes through the prompt arbiter (the nearest spot's line shows); the press
         // is taken before it is offered.
         let pressed = sight.pressed && !sight.gym_set_live;
@@ -278,13 +283,22 @@ impl Entry {
         } else {
             self.access = Access::default();
         }
-        if matches!(self.at, Where::Inside { i, .. } | Where::Entering { i, .. } if (WAYS[i].key == PENTHOUSE || needs_ready_room(WAYS[i].key)) && (!ready || self.owned >> i & 1 == 0))
+        // (A deed is read as of this tick: one gone from the save ends the claim at once, and
+        // the visit is not resumed from the 4 s list that still has it.)
+        if matches!(self.at, Where::Inside { i, .. } | Where::Entering { i, .. } if (WAYS[i].key == PENTHOUSE || needs_ready_room(WAYS[i].key)) && (!ready || !self.owned(WAYS[i].key)))
         {
             self.at = Where::Outside;
         }
+        let mut owned_now = self.owned;
+        for (i, w) in WAYS.iter().enumerate() {
+            if is_deed(w.key) {
+                let mine = sight.ready && deeds.has(w.key);
+                owned_now = (owned_now & !(1 << i)) | (u64::from(mine) << i);
+            }
+        }
         if matches!(self.at, Where::Outside)
             && let Some(visit @ Where::Inside { i, .. }) =
-                resumed_visit(pos, &owned_slice(&self.owned), ready, now, |inside| {
+                resumed_visit(pos, &owned_slice(&owned_now), ready, now, |inside| {
                     let shell = (sight.interior_at)([inside[0], inside[1], inside[2]]);
                     let here = sight.interior_of_me;
                     Shell {
