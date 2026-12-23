@@ -136,6 +136,7 @@ impl Input<'_> {
             "buy" => Kind::Buy(self.key(cfg)?),
             "sell" => Kind::Sell(self.key(cfg)?),
             "retire" => Kind::Retire(self.key(cfg)?, self.number()?, self.funds()?),
+            "charge" => Kind::Charge(self.key(cfg)?),
             "deposit" => {
                 self.expect("-")?;
                 Kind::Deposit
@@ -152,7 +153,7 @@ impl Input<'_> {
             Kind::Deposit | Kind::Payday => {
                 before.cash == after.cash && before.buckme > 0 && before.buckme < after.buckme
             }
-            Kind::Buy(_) => {
+            Kind::Buy(_) | Kind::Charge(_) => {
                 let price = u32::try_from(total(before).checked_sub(total(after))?).ok()?;
                 price <= LIMIT && before.debit(price).ok()? == after
             }
@@ -227,5 +228,27 @@ mod tests {
         let body = "4\nstate 3000 0 1 1\norder cat 1500 0 0 0\ntx 1 buy cat 3000 0 3000 0\n";
         let text = format!("PMW1 {:08x}\n{body}", checksum(body));
         assert!(read(&text, 4, None).is_err());
+    }
+
+    #[test]
+    fn a_charge_line_needs_its_own_debit_and_a_known_setting() {
+        // The paid deckhand: a debit without an order, so nothing is owned afterwards.
+        let body = "4\nstate 0 0 0 1\ntx 1 charge yacht_deckhand 40000 0 0 0\n";
+        let text = format!("PMW1 {:08x}\n{body}", checksum(body));
+        let (w, source) = read(&text, 4, None).unwrap();
+        assert_eq!(source, Loaded::Current);
+        assert_eq!(w.funds().cash, 0);
+        assert_eq!(w.count("yacht_deckhand"), 0);
+        // Money appearing, an unknown setting and a balance that does not match the state
+        // are not receipts, whatever the checksum says.
+        for body in [
+            "4\nstate 50000 0 0 1\ntx 1 charge yacht_deckhand 40000 0 50000 0\n",
+            "4\nstate 0 0 0 1\ntx 1 charge no_such_setting 40000 0 0 0\n",
+            "4\nstate 0 0 0 1\ntx 1 charge yacht_deckhand 40000 0 20000 0\n",
+            "4\nstate 0 0 0 1\ntx 1 charge yacht_deckhand 40000 0 0 0 0\n",
+        ] {
+            let text = format!("PMW1 {:08x}\n{body}", checksum(body));
+            assert!(read(&text, 4, None).is_err(), "{body:?}");
+        }
     }
 }

@@ -156,3 +156,48 @@ fn bounded_history_rollover_and_future_schema_never_downgraded() {
     assert!(w.save(dir, 70).is_err());
     assert_eq!(fs::read(&path).unwrap(), bytes);
 }
+
+#[test]
+fn charge_entries_survive_save_and_reload_without_becoming_orders() {
+    let tmp = Temp::new("charge");
+    let dir = &tmp.0;
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let mut a = Wallet::funded(
+        1,
+        Funds {
+            cash: 45_000,
+            buckme: 0,
+        },
+    )
+    .unwrap();
+    a.buy(&cfg, "cat", Prices::Normal, 1).unwrap();
+    a.sample(2000).unwrap();
+    a.charge(&cfg, "yacht_deckhand").unwrap();
+    assert!(
+        a.log()
+            .next_back()
+            .is_some_and(|t| matches!(t.kind, Kind::Charge(_)))
+    );
+    assert_eq!(
+        a.funds(),
+        Funds {
+            cash: 3_500,
+            buckme: 0
+        }
+    );
+    a.save(dir, 2100).unwrap();
+    let (mut b, status) = Wallet::load(dir, 1, None).unwrap();
+    assert_eq!(status, Loaded::Current);
+    assert_eq!(b.funds(), a.funds());
+    assert!(b.log().eq(a.log()));
+    assert_eq!(b.count("cat"), 1);
+    assert_eq!(b.count("yacht_deckhand"), 0);
+    assert_eq!(b.sell("yacht_deckhand"), Err(Error::NotOwned));
+    assert_eq!(b.sell("cat").unwrap().after.cash, 5_000);
+    // Matching the total before the charge lands on the cat order alone.
+    let (c, status) = Wallet::load(dir, 1, Some(43_500)).unwrap();
+    assert_eq!(status, Loaded::Earlier);
+    assert_eq!(c.count("cat"), 1);
+    assert_eq!(c.log().len(), 1);
+}

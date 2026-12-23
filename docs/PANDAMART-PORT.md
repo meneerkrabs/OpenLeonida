@@ -8,6 +8,7 @@ relies on game-specific inventory structures.[1][5] This offline review compares
 For gameplay beyond quotes and test purchases, see the [v7 behaviour roadmap](PANDAMART-V7-BEHAVIOUR-PORT.md), starting with the cruise ship.
 The [wallet and save-profile core](PANDAMART-WALLET-CORE.md) tests checkout, BuckMe and daily income separately on the host.
 The [app and navigation core](PANDAMART-APP-CORE.md) replays phone pages, wallet-dependent actions and explicit GPS requests offline.
+The [yachts core](PANDAMART-YACHTS-CORE.md) replays crew and deck-pack charges, the one-time delivery correction and the owner's berth recall on the [personal vehicles](PANDAMART-VEHICLES-CORE.md) identities; no hull is moved or crew made outside the host tests.
 
 ## Workspace and platform split
 
