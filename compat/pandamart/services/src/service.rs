@@ -19,6 +19,64 @@ pub enum Ride {
     Helicopter,
 }
 
+impl Ride {
+    /// The phone's key for this row (v7 `CAR` and `AIR`).
+    pub fn key(self) -> u32 {
+        match self {
+            Self::Chauffeur => 0x5254_0001,
+            Self::Helicopter => 0x5254_0002,
+        }
+    }
+    /// The phone's name for this row (v7 `rows`).
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Chauffeur => "Chauffeur",
+            Self::Helicopter => "Helicopter pickup",
+        }
+    }
+    /// The page's text and the model it pictures (v7 `detail`).
+    pub fn detail(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Chauffeur => (
+                "The driver leaves the conversation to you. Set a waypoint, then call from the roadside. Hold Y by the car to get in.",
+                crate::road::MODEL,
+            ),
+            Self::Helicopter => (
+                "A shorter trip, weather permitting. Set a waypoint at least 100 m away. Call from open ground. Hold Y within 15 m after landing.",
+                crate::flight::AIRCRAFT,
+            ),
+        }
+    }
+}
+
+/// A phone row now (v7 `menu::Live`): data for the host, in v7's own words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Live {
+    /// The page's button in place of "Buy for <price>"; `None` keeps the price button.
+    pub button: Option<&'static str>,
+    /// The price shown in place of the cost table's.
+    pub price: Option<&'static str>,
+    /// The button does nothing (owned, bought, not yet possible).
+    pub disabled: bool,
+    /// Lines on the row's page.
+    pub lines: Vec<Line>,
+    /// Other listings to open from this page: a home's key and name, shown as "View {name}".
+    pub links: Vec<(u32, &'static str)>,
+}
+
+/// A line of a row's page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Line {
+    /// "Recovery address: {name}".
+    RecoveryAddress(&'static str),
+    /// "Coverage paused. Set a main home to resume at no charge."
+    CoveragePaused,
+    /// "You need an eligible home. Open Homes to choose one."
+    NeedHome,
+    /// "Open a home below, select Make it your main home, then press Back."
+    ChooseMainHome,
+}
+
 /// One tick's collaborators.
 pub struct Host<'a, 'c, W: World, L: Loadout, A: MuutatieAdapter> {
     pub world: &'a mut W,
@@ -127,6 +185,52 @@ impl Services {
             .or_else(|| self.trip.as_ref().and_then(Trip::marker))
             .or_else(|| self.visit.as_ref().and_then(|v| v.spot))
     }
+    /// The second map pin, at the pad a helicopter is flying to when it chose one too far
+    /// from the caller to find on foot (v7 `landing_marker`).
+    pub fn landing_marker(&self) -> Option<Point> {
+        self.flight
+            .as_ref()
+            .filter(|f| f.marker().is_some())
+            .and_then(Flight::landing)
+    }
+    /// The phone's two transport rows in v7's order (shoprides.rs `live`).
+    pub fn ride_rows(&self, ready: bool) -> [Live; 2] {
+        let busy = self.current_ride();
+        [Ride::Chauffeur, Ride::Helicopter].map(|ride| {
+            let cancel = busy == Some(ride);
+            Live {
+                button: Some(if cancel {
+                    "Cancel ride"
+                } else if busy.is_some() {
+                    "Ride in progress"
+                } else if ride == Ride::Helicopter {
+                    "Call helicopter"
+                } else {
+                    "Call chauffeur"
+                }),
+                price: Some("No charge"),
+                disabled: !ready || (busy.is_some() && !cancel),
+                ..Live::default()
+            }
+        })
+    }
+    /// The phone's dealer row (shopdealertruck.rs `live`).
+    pub fn dealer_row(&self, ready: bool) -> Live {
+        let active = self.visit.is_some();
+        let busy = !active && self.current_ride().is_some();
+        Live {
+            button: Some(if active {
+                "Dismiss dealer"
+            } else if busy {
+                "Ride in progress"
+            } else {
+                "Call dealer"
+            }),
+            price: Some("No charge"),
+            disabled: busy || !ready,
+            ..Live::default()
+        }
+    }
     /// Drivers, pilot, clerk and medics, so other features leave them alone.
     pub fn actors(&self) -> impl Iterator<Item = Entity> + '_ {
         [
@@ -160,10 +264,13 @@ impl Services {
     /// Another save or player: old handles and tasks must never be touched.
     fn discard(&mut self, owner: Owner, out: &mut Vec<Intent>) {
         let ticket = self.ticket;
+        // The focus is global: release it only if our flight holds it (v7 `air::tick`).
+        if self.flight.as_ref().is_some_and(Flight::streaming) {
+            out.push(Intent::ClearFocus);
+        }
         *self = Self::new(owner);
         // Tickets stay unique; the policy stays off until `restore` reads it.
         self.ticket = ticket;
-        out.push(Intent::ClearFocus);
         for channel in [Channel::Ride, Channel::Chauffeur, Channel::Dealer] {
             out.push(Intent::Prompt(channel, None));
         }

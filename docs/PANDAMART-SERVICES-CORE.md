@@ -20,6 +20,8 @@
 ## Rules
 
 - **Booking.** Chauffeur and helicopter share one booking. The same request cancels; the other is refused. Rides are free. The dealer cannot be called during a ride, and a ride sends it away.
+- **Spawning.** The car or armored truck is spawned on a lane 12 to 55 m from the curb, the dealer truck 30 to 85 m, each facing the curb it is about to be driven to (v7 `approach` on both sides).
+- **Phone and map.** `ride_rows`, `dealer_row` and `Policy::live` are the three rows' data (button, price chip, lines, links) in v7's words; `Ride::key`, `name` and `detail` are the two transport pages. `pickup_marker` is the one service pin and `landing_marker` the second pin at a pad the helicopter chose more than 25 m from where it was called.
 - **PandaMed.** One charge, owned per save, needs an owned main home with an exterior door. It dispatches to the main home at the time of the injury. A main-home switch during the ride keeps the booked drive and skips the door handoff.
 - **Dealer.** No remote purchase: the player is on foot within 4.5 m of the cab, the truck is stopped and the sight line is clear, and the check is repeated before delivery. Ammunition needs a carried firearm and the whole pack must fit under its cap. An owned item, an unreadable closet or the other character's clothes are refused before payment.
 - **Money.** The charge is taken before delivery. A delivery not seen in the inventory is refunded; a request still pending is waited for, never repeated. A refund that cannot be paid stays owed. After an uncertain write the wallet is frozen and nothing is paid twice.
@@ -52,7 +54,7 @@ Relationship groups play no part in this choice, as in v7: medic setup (`EquipMe
 - The dealer charge is one wallet `withdraw` and the refund a `receive`; v7 issues asynchronous money requests and can see a partial charge.
 - At most eight attackers are kept per scan, the first in pool order; v7 keeps them all.
 - After a dealer notice the next confirm acts at once; v7 spends one press dismissing the line.
-- The offline test drills, log lines, HUD wording of the counter and map marker styling stay out. Prompts are data (`Prompt`); most status lines are v7's text.
+- The offline test drills, log lines, HUD wording of the counter and map marker styling stay out. Prompts, the map pins and the phone rows are data; most status lines are v7's text.
 - Medic setup is one `EquipMedic` intent.
 
 ## Native IDs
@@ -68,7 +70,14 @@ A handler address proves neither a cell layout nor behaviour. That applies to ev
 This is why the pull request is a draft.
 
 - v7's private two-attacker medic drill (`shopguardspair`).
-- No upstream comparison review by a second reader yet.
+
+## Review against v7
+
+A second reader compared every module branch by branch, apart from the medics' target selection and the helipad pad search (added alongside this review), with `shoprides`, `shopair`, `shopmed`, `shoprescue`, `shopconvoy`, `shopdealertruck`, `shopdealer`, `shopdealerstock` and `shopdealerluxury`, and the maker tick order in `shoprooms`: the booking and cancel rules, `begin`, `approach`, `step`, `finish` and `tick` of the ride and the flight, the pure curb and air decisions (ported verbatim), `through_speed`, `pull`, `escape`, `Momentum::step` and `RoadWatch::recover`, the truck's call, park and window, the dealer's `check`, `Counter::key`, `Order::advance` and `refund`, and the stock tables (identical). The money paths were followed first: one `withdraw` per order, one `receive` per failed delivery that tracks what is still owed, nothing dispatched on a frozen wallet.
+
+Two divergences were found and fixed, each with a test that fails on the old code. Both `approach` functions spawned the vehicle facing away from the curb: v7's `(p[0] - pickup[0]).atan2(pickup[1] - p[1])` is `bearing(p, pickup)`, and the port had `bearing(pickup, p)`. Another save or player cleared the global streaming focus even when no flight held it. One small difference was left alone: on a standing clock the last health reading is forgotten, where v7 keeps it, so damage taken during the pause does not dispatch.
+
+The phone rows, the two transport pages and the landing pin were reached in play by v7 and are now ported as data; see [review.rs](../compat/pandamart/services/tests/review.rs).
 
 ## Not proven
 

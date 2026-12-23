@@ -8,6 +8,11 @@ use pandamart_wallet::{Error as Money, MuutatieAdapter, Prices, Wallet};
 
 pub const JASON: u32 = 0x072b_3ff4;
 pub const LUCIA: u32 = 0xd058_819f;
+/// The phone's key for the row (v7 `KEY`).
+pub const DEALER_KEY: u32 = 0x504d_444c;
+pub const DEALER_NAME: &str = "Arms & Atelier";
+/// The row's page text (shopphone.rs).
+pub const DEALER_ABOUT: &str = "The private collection comes to you. Firearms, ammunition, tailored separates and luxury watches. Meet the armored truck on foot. Hold Y by the cab to browse. Pay only for what you buy.";
 const IDLE_MS: u64 = 90_000;
 const VERIFY_MS: u64 = 3_500;
 
