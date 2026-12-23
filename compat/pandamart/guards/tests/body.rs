@@ -363,3 +363,68 @@ fn a_refused_delete_keeps_ownership_and_is_asked_again() {
     r.run(500);
     assert!(!r.guards.owns(p) && !r.world.peds.contains_key(&p));
 }
+
+#[test]
+fn a_dismissed_waiting_place_does_not_hold_the_next_hire() {
+    let mut r = rig(100_000);
+    r.hire(0).unwrap();
+    r.run(3_000);
+    let f = r.frame();
+    r.guards.toggle_wait(f, true).unwrap();
+    r.run(1_000);
+    // Far from his place: taken away, his place remembered.
+    r.world.me().at = [400.0, 10.0, 5.0];
+    r.run(1_000);
+    assert!(r.peds().is_empty());
+    // Dismissed and hired again: the new one comes to the player, not to the old place.
+    let f = r.frame();
+    r.guards.dismiss(f, true, 0).unwrap();
+    r.hire(0).unwrap();
+    r.run(8_000);
+    assert_eq!(r.peds().len(), 1, "the new guard is made near the player");
+    let p = r.peds()[0];
+    assert!(dist(r.world.peds[&p].at, [400.0, 10.0, 5.0]) < 10.0);
+}
+
+#[test]
+fn a_same_tier_rehire_replaces_the_body() {
+    let mut r = three();
+    let old = r.peds()[0];
+    let f = r.frame();
+    r.guards.dismiss(f, true, 0).unwrap();
+    r.hire(0).unwrap();
+    r.run(5_000);
+    assert!(!r.world.peds.contains_key(&old), "the paid-for body goes");
+    assert_ne!(r.guards.ped(0), Some(old));
+    assert_eq!(r.peds().len(), 3);
+}
+
+#[test]
+fn a_task_follower_follows_again_after_wait() {
+    let mut r = rig(100_000);
+    r.world.no_join = true;
+    r.hire(0).unwrap();
+    r.run(8_000);
+    let task = |r: &Rig| {
+        count(r, |i| {
+            matches!(i, Intent::FollowOffset { persist: true, .. })
+        })
+    };
+    assert_eq!(task(&r), 1);
+    let f = r.frame();
+    r.guards.toggle_wait(f, true).unwrap();
+    r.run(2_000);
+    r.guards.toggle_wait(f, true).unwrap();
+    r.run(3_000);
+    assert_eq!(task(&r), 2, "his task was cleared with the wait");
+}
+
+#[test]
+fn a_load_forgets_the_group_setup() {
+    let mut r = three();
+    assert_eq!(count(&r, |i| matches!(i, Intent::SetUpGroup(_))), 1);
+    r.guards
+        .restore(OWNER, &["g 1 1".into(), "g 2 2".into(), "g 3 3".into()]);
+    r.run(5_000);
+    assert_eq!(count(&r, |i| matches!(i, Intent::SetUpGroup(_))), 2);
+}

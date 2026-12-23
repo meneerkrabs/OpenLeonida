@@ -30,8 +30,12 @@ pub const MOST_DAYS: i64 = 7;
 /// What the player buys (append only: saves use the index).
 #[derive(Clone, Copy, Debug)]
 pub struct Tier {
+    /// The phone's name and the name inside a sentence.
     pub name: &'static str,
     pub one: &'static str,
+    /// The phone's "Weapon" line and the tier's page text.
+    pub weapon: &'static str,
+    pub about: &'static str,
     pub fee: K,
     pub wage: K,
     /// Models in order of choice; the first the title has is used.
@@ -44,10 +48,15 @@ pub struct Tier {
     pub ability: u8,
 }
 
+/// The summary page's text (v7's `detail` of its summary row).
+pub const SUMMARY_TEXT: &str = "Your people on the payroll. Tell them to wait here or to follow you, or dismiss one. Their wages are taken from your money at midnight, game time.";
+
 pub const TIERS: [Tier; 3] = [
     Tier {
         name: "Doorman",
         one: "doorman",
+        weapon: "pistol",
+        about: "A doorman, armed with a pistol. He follows you on foot, rides in your car and fights anyone who attacks you, without being asked.",
         fee: K::GUARD_DOORMAN_FEE,
         wage: K::GUARD_DOORMAN_WAGE,
         models: &[
@@ -63,6 +72,8 @@ pub const TIERS: [Tier; 3] = [
     Tier {
         name: "Security detail",
         one: "security detail",
+        weapon: "submachine gun",
+        about: "A security detail, armed with a submachine gun, with half again a doorman's health. He follows you, rides in your car and fights anyone who attacks you, without being asked.",
         fee: K::GUARD_DETAIL_FEE,
         wage: K::GUARD_DETAIL_WAGE,
         models: &[
@@ -78,6 +89,8 @@ pub const TIERS: [Tier; 3] = [
     Tier {
         name: "Private contractor",
         one: "private contractor",
+        weapon: "carbine rifle",
+        about: "A private contractor, armed with a carbine rifle, with two and a half times a doorman's health. He follows you, rides in your car and fights anyone who attacks you, without being asked.",
         fee: K::GUARD_CONTRACTOR_FEE,
         wage: K::GUARD_CONTRACTOR_WAGE,
         models: &[
