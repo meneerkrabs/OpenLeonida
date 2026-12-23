@@ -338,3 +338,19 @@ fn the_sweep_takes_only_driven_bystanders_in_the_lane_ahead() {
     r.sight.pos = [10.0, 0.0, 0.0];
     assert_eq!(removed(r.after(500)), [12]);
 }
+
+#[test]
+fn another_profiles_wallet_buys_nothing_but_the_restore_still_happens() {
+    let mut r = rich();
+    r.ask(Action::Look);
+    r.wallet = Wallet::funded(
+        78,
+        Funds {
+            cash: RICH,
+            buckme: 0,
+        },
+    )
+    .unwrap();
+    assert_eq!(r.refused(Action::Clear), Refusal::NotReady);
+    assert!(r.after(300_000).contains(&RELEASE));
+}

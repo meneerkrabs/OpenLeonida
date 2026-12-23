@@ -248,7 +248,10 @@ impl Bribes {
         let price = match action {
             Action::Clear => Some(clear_price(s.stars.max(1), cfg)),
             Action::Look => Some(cfg.get(K::LOOK_PRICE) as u32),
-            Action::Road => s.marker().map(|_| road_price(s.distance(), cfg)),
+            Action::Road => s
+                .marker()
+                .filter(|_| s.distance() >= cfg.get(K::ROAD_MIN_METRES) as f32)
+                .map(|_| road_price(s.distance(), cfg)),
         };
         let blocked = if s.frame.owner != self.owner || !s.ready {
             Some(Refusal::NotReady)
@@ -277,7 +280,7 @@ impl Bribes {
         if s.frame.owner != self.owner || now < self.last_ms {
             return;
         }
-        if !s.ready || wallet.profile() != self.owner.profile {
+        if !s.ready {
             if let Some(action) = s.asked {
                 let why = Refusal::NotReady;
                 out.push(Intent::Status(Notice::Refused { action, why }));
@@ -291,7 +294,12 @@ impl Bribes {
             out.push(Intent::ClearWanted);
         }
         if let Some(action) = s.asked {
-            let done = self.buy(action, s, prices, cfg, wallet, out);
+            // Only a purchase needs the wallet; a restore never waits for it.
+            let done = if wallet.profile() == self.owner.profile {
+                self.buy(action, s, prices, cfg, wallet, out)
+            } else {
+                Err(Refusal::NotReady)
+            };
             if let Err(why) = done {
                 out.push(Intent::Status(Notice::Refused { action, why }));
             }
