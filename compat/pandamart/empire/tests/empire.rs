@@ -659,15 +659,22 @@ fn v7_island_order_prices_every_site_once_and_refuses_in_v7_order() {
         Err(IslandRefusal::Unavailable)
     );
 
-    // New stock at a site without a pickup: a load in progress is an operation that is busy.
+    // v7 sells with a load in the bag: only the sites' stock goes, the bag is left alone.
     r.stock(WESTLINE, 1);
     r.pockets.bag = true;
     r.press(op_spot(WESTLINE));
-    assert!(r.empire.load().is_some());
-    assert_eq!(
-        r.empire.sell_for_island(at(r.ms), true, &r.cfg, 0, false),
-        Err(IslandRefusal::Busy)
-    );
+    let load = r.empire.load();
+    assert!(load.is_some());
+    r.stock(0, 1);
+    let amounts = r.empire.island_prices(&r.cfg);
+    let bag_before = r.empire.goods();
+    let (got, _) = r
+        .empire
+        .sell_for_island(at(r.ms), true, &r.cfg, 0, false)
+        .unwrap();
+    assert_eq!(got, amounts);
+    assert_eq!((r.empire.load(), r.empire.goods()), (load, bag_before));
+    r.stock(WESTLINE, 1);
     // He sells the bag back at the operation once its "loaded" line has gone, then stands
     // at a pickup site's pile with the empty bag: the game can still complete a pickup
     // between two pile checks.
@@ -720,5 +727,5 @@ fn v7_island_order_prices_every_site_once_and_refuses_in_v7_order() {
         (b.earned, b.sales),
         (before.earned + total, before.sales + 1)
     );
-    assert_eq!(b.sales, 3);
+    assert_eq!(b.sales, 4);
 }
