@@ -164,6 +164,9 @@ pub struct Member {
     pub checked: bool,
     /// Let go on the next tick to be made again (made outside his interior).
     pub redo: bool,
+    /// Asked once and not made: the post stays empty for the rest of the visit (v7 keeps
+    /// the member as a placeholder so the post is not asked again).
+    pub failed: bool,
     /// How often her idle was looked at (5: done).
     pub idle_checked: u8,
     /// The service location (her post, a metre up).
@@ -171,8 +174,9 @@ pub struct Member {
 }
 
 impl Member {
+    /// Still being made.
     pub fn pending(&self) -> bool {
-        self.entity == [0; 2]
+        self.entity == [0; 2] && !self.failed
     }
 }
 
@@ -195,6 +199,9 @@ pub struct Sight<'a> {
     pub spawn_allowed: bool,
     /// A workout at one of the mod's gym pieces is under way (the butler then declines).
     pub gym_set_live: bool,
+    /// The player's health, for what the meal's line says.
+    pub health: i32,
+    pub max_health: u32,
     /// The business books (slice 7) for the butler's estimate: key, mine, takings.
     pub books: Option<&'a [(u32, bool, u32)]>,
 }
@@ -202,6 +209,8 @@ pub struct Sight<'a> {
 impl Default for Sight<'_> {
     fn default() -> Self {
         Self {
+            health: 0,
+            max_health: 0,
             me: [0; 2],
             pos: [0.0; 3],
             maker: None,
@@ -294,11 +303,12 @@ impl Staff {
             return;
         };
         let want = self.wanted(sight, fixtures);
-        // Let go: posts no longer wanted (not while a redo is pending).
+        // Let go: posts no longer wanted (not while a redo is pending). A creation under way is
+        // dropped too: its result is left to the title.
         let mut i = 0;
         while i < self.members.len() {
             let m = &self.members[i];
-            if (want >> m.post & 1 == 1 && !m.redo) || m.pending() {
+            if want >> m.post & 1 == 1 && !m.redo {
                 i += 1;
                 continue;
             }
@@ -309,7 +319,8 @@ impl Staff {
             }
         }
         self.remade.retain(|p| want >> *p & 1 == 1);
-        // Polls: a finished task yields its entity; a failed or timed-out ask is dropped.
+        // Polls: a finished task yields its entity; a failed or timed-out ask leaves the post
+        // empty for the visit (nobody is made again until he leaves and returns).
         for k in (0..self.members.len()).rev() {
             if !self.members[k].pending() {
                 continue;
@@ -320,14 +331,14 @@ impl Staff {
                 || sight.faulted.contains(&post)
                 || (made.is_none() && now > self.members[k].since + TASK_MS);
             if failed {
-                self.members.remove(k);
+                self.members[k].failed = true;
             } else if let Some(e) = made {
                 self.members[k].entity = e;
             }
         }
         // A new maker owns nothing yet: it takes the staff over. Set-ups and checks.
         for k in 0..self.members.len() {
-            if self.members[k].pending() {
+            if self.members[k].entity == [0; 2] {
                 continue;
             }
             let p = &POSTS[self.members[k].post];
@@ -415,7 +426,9 @@ impl Staff {
                 Service::Tidy => self.notice = Some((Notice::Tidy, now + STAFF_NOTICE_MS)),
                 Service::Meal | Service::Ready => {
                     out.push(Intent::Meal(sight.me));
-                    self.notice = Some((Notice::Meal { restored: true }, now + STAFF_NOTICE_MS));
+                    // "Health restored" only when health was below the maximum (shophome.rs `act`).
+                    let restored = sight.max_health > 0 && sight.health < sight.max_health as i32;
+                    self.notice = Some((Notice::Meal { restored }, now + STAFF_NOTICE_MS));
                 }
             }
         }
@@ -445,6 +458,7 @@ impl Staff {
             set_at: 0,
             checked: false,
             redo: false,
+            failed: false,
             idle_checked: 0,
             at: None,
         });

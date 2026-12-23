@@ -151,6 +151,8 @@ pub struct World {
     /// Whether the next staff task fails (the host's task returns no entity).
     pub staff_fault_next: bool,
     pub staff_faulted_total: u32,
+    /// A staff task that never lands (the title's creation under way).
+    pub staff_hold: bool,
     /// The interior the staff are read in (None: the player's).
     pub staff_interior: Option<u32>,
     pub staff: Vec<Entity>,
@@ -279,7 +281,9 @@ impl World {
                 self.next_entity += 1;
                 let e = [5, self.next_entity];
                 self.staff.push(e);
-                self.staff_made.push((post, e));
+                if !self.staff_hold {
+                    self.staff_made.push((post, e));
+                }
             }
             Intent::DeleteStaff(e) => {
                 self.staff.retain(|x| *x != e);
@@ -337,7 +341,7 @@ impl World {
         std::mem::take(&mut self.applied)
     }
 
-    pub fn doors(&self) -> &'static [pandamart_homes::doors::Door] {
+    pub fn doors(&self) -> &'static [pandamart_homes::doors::LiveDoor] {
         &[]
     }
 }
@@ -426,6 +430,8 @@ macro_rules! with_staff_sight {
             faulted: &$w.staff_faulted,
             spawn_allowed: $w.spawn_allowed,
             gym_set_live: $w.gym_set_live,
+            health: $w.health,
+            max_health: $w.max_health,
             books,
         };
         $body(&sight)

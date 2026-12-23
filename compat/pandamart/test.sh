@@ -15,3 +15,5 @@ cargo test --locked --offline --target "$host" --manifest-path vehicles/Cargo.to
 cargo test --locked --offline --target "$host" --manifest-path yachts/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path homes/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path furnish/Cargo.toml
+cargo test --locked --offline --target "$host" --manifest-path businesses/Cargo.toml
+cargo test --locked --offline --target "$host" --manifest-path empire/Cargo.toml

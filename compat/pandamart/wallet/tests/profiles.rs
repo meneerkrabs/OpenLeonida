@@ -229,3 +229,26 @@ fn withdraw_entries_survive_save_and_reload_without_becoming_orders() {
         [Kind::Withdraw(10_000), Kind::Withdraw(1)]
     );
 }
+
+#[test]
+fn collected_income_and_arrears_survive_reload() {
+    let tmp = Temp::new("collect");
+    let dir = &tmp.0;
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let coffee = "bump_and_grind_coffee_price";
+    for buckme in [0, LIMIT - 100] {
+        let profile = u64::from(buckme) + 1;
+        let mut a = Wallet::funded(profile, Funds { cash: 0, buckme }).unwrap();
+        a.buy(&cfg, coffee, Prices::Free, 1).unwrap();
+        a.collect(&cfg, coffee, 900, 86_401).unwrap();
+        a.save(dir, 10).unwrap();
+        let (b, _) = Wallet::load(dir, profile, None).unwrap();
+        assert_eq!(b.funds(), a.funds());
+        assert_eq!(
+            b.takings(&cfg, coffee, 86_401).unwrap(),
+            a.takings(&cfg, coffee, 86_401).unwrap()
+        );
+        assert!(b.log().eq(a.log()));
+    }
+}

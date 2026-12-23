@@ -280,7 +280,8 @@ pub enum Intent {
     /// to its original.
     SetRelation(Entity, u32),
     /// The vacate of a shell's ambient occupant: SET_ENTITY_AS_MISSION_ENTITY, DELETE_PED,
-    /// and SET_PED_AS_NO_LONGER_NEEDED when it stays.
+    /// and SET_PED_AS_NO_LONGER_NEEDED when it stays. Also the Watson compound's own guards
+    /// (DELETE_PED).
     DeleteAmbient(Entity),
     /// ADD_TO_CLOCK_TIME (hours, minutes), SET_ENTITY_HEALTH to the maximum, the three
     /// CLEAR_PED_* calls, _RESTORE_PED_STAMINA and SET_PED_SWEAT.
