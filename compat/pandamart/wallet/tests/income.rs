@@ -128,3 +128,44 @@ fn every_v7_deed_and_legal_upgrade_matches_the_shipped_ini() {
     }
     assert_eq!((deeds, upgrades), (15, 42));
 }
+
+#[test]
+fn storefront_collection_takes_the_quote_once_and_keeps_what_does_not_fit() {
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let mut w = Wallet::funded(
+        1,
+        Funds {
+            cash: 0,
+            buckme: LIMIT - 400,
+        },
+    )
+    .unwrap();
+    w.buy(&cfg, COFFEE, Prices::Free, DAY).unwrap();
+    let at = DAY + DAY / 2;
+    assert_eq!(w.collect(&cfg, COFFEE, 449, at), Err(Error::Stale));
+    assert_eq!(w.collect(&cfg, COMPANY, 1, at), Err(Error::Unknown));
+    assert_eq!(w.collect(&cfg, WASH, 0, at), Err(Error::NotOwned));
+    let tx = w.collect(&cfg, COFFEE, 450, at).unwrap();
+    assert_eq!((tx.kind, tx.after.buckme), (Kind::Income, LIMIT));
+    assert_eq!(w.takings(&cfg, COFFEE, at).unwrap().waiting, 50);
+    assert_eq!(w.collect(&cfg, COFFEE, 50, at), Err(Error::Full));
+    assert_eq!(w.collect(&cfg, COFFEE, 450, at), Err(Error::Stale));
+    assert_eq!(w.takings(&cfg, COFFEE, at).unwrap().waiting, 50);
+}
+
+#[test]
+fn income_without_a_buckme_stack_goes_to_cash_and_dates_start_once() {
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let mut w = Wallet::new(1);
+    w.buy(&cfg, COFFEE, Prices::Free, 0).unwrap();
+    assert_eq!(w.takings(&cfg, COFFEE, 5 * DAY).unwrap().waiting, 0);
+    w.start_dates(5 * DAY);
+    w.start_dates(9 * DAY);
+    assert_eq!(w.due(&cfg, 6 * DAY), 900);
+    assert_eq!(w.receive(0), Err(Error::NothingDue));
+    let tx = w.collect(&cfg, COFFEE, 900, 6 * DAY).unwrap();
+    assert_eq!((tx.after.cash, tx.after.buckme), (tx.before.cash + 900, 0));
+    assert_eq!(w.business_terms(&cfg, COFFEE), Ok((900, 2)));
+}
