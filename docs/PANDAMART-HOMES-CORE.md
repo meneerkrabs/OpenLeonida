@@ -31,6 +31,7 @@
 
 ## Differences from v7
 
+- `Rooms::set_claim` (not in v7 as an API) lets the [furniture core](PANDAMART-FURNISH-CORE.md) take over the props its editor moves.
 - A fixture prop that fails stays failed until it is no longer wanted. v7 queues it again every tick.
 - The hosts' readings are values and closures in `Sight`; v7 calls the game in place.
 - The wallet has a new ledger action `withdraw` (the stash deposit and the $1 save request). The save log writes `tx <n> withdraw <amount> <before> <after>`. **Older wallet readers cannot parse a log containing it.**

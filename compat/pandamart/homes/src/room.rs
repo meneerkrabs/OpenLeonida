@@ -402,8 +402,15 @@ pub struct Extra {
     pub prop: Prop,
 }
 
+/// Whether another module makes this prop of a home's room itself (the furniture editor,
+/// v7 `furniture::base_kind` and `is_movable`): `None` for a room prop, else the extra's
+/// channel.
+pub type Claim = fn(&Room, Option<u8>, &Prop) -> bool;
+
 #[derive(Default)]
 pub struct Rooms {
+    /// Props the maker leaves to another module.
+    claim: Option<Claim>,
     /// Whether the built-in extras were listed once (a fresh save's flags).
     extras_init: bool,
     /// The maker: the script thread whose program may create.
@@ -512,6 +519,12 @@ impl Rooms {
         {
             self.prepare = None;
         }
+    }
+
+    /// Leave the claimed props to their owner from the next room visit and extras pass on.
+    /// The host keeps that module's entities out of `Sight::objects`.
+    pub fn set_claim(&mut self, claim: Claim) {
+        self.claim = Some(claim);
     }
 
     /// The extras listed (diagnostics and tests).
@@ -783,7 +796,12 @@ impl Rooms {
                 self.cycles += 1;
                 let visit = u64::from(self.cycles);
                 let mut id = self.next_id;
-                for p in &r.props {
+                let claim = self.claim;
+                for p in r
+                    .props
+                    .iter()
+                    .filter(|&p| !claim.is_some_and(|c| c(r, None, p)))
+                {
                     self.props.push(Made {
                         id,
                         model: p.model,
@@ -1008,8 +1026,20 @@ impl Rooms {
         // Wanted: the extras of the home he is in, the gym's pieces only while the gym is
         // available this session.
         let gym = sight.gym_ready;
+        let claim = self.claim;
+        let claimed = |e: &Extra| {
+            claim.is_some_and(|c| {
+                table()
+                    .rooms
+                    .iter()
+                    .find(|r| r.home == Some(e.home))
+                    .is_some_and(|r| c(r, Some(e.channel), &e.prop))
+            })
+        };
         let wanted = |e: &Extra| {
-            Some(e.home) == home && !(e.channel == 1 && !gym && gym_piece(e.prop.model))
+            Some(e.home) == home
+                && !(e.channel == 1 && !gym && gym_piece(e.prop.model))
+                && !claimed(e)
         };
         // A live extra no longer wanted (he left, the group went off, the gym is out) is sent
         // away: its until is now.
