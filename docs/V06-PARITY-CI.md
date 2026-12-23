@@ -136,7 +136,7 @@ nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
 Alle 79 resterende rijen blijven `blocked`, ook waar een helper, een
 kandidaatnaam of een hostdubbel bestaat. Ronde 3 heeft iedere rij opnieuw
 afgezet tegen de bron: alleen 168 bleek een al getranscribeerde, nog niet
-aangesloten ingang van een geporte machine. Ronde 4 vond er vijf: in Self de
+aangesloten ingang van een geporte machine. Ronde 4 vond er zes: in Self de
 posemachine van Superman (163), al getranscribeerd in abilities_more.c en alleen
 nog niet gekoppeld aan de vlucht, en het tapijt (177), dat al door het
 oppervlakteblok van self_air.c vloog; in Vehicle de Funny-car-rijen (102, 103,
@@ -157,7 +157,6 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Handler | 5, 174 | `DELETE_PED` (`0x7033b20`) kent de eigenaar niet. Zonder eigen dieren- of kloonlijst met generatiecontrole kan een andere ped worden verwijderd. |
 | Handler | 8 | `CREATE_PICKUP` (`0x7019370`) levert geen bewijs voor een stashtas, de inhoud, de opdrachtgever of het antwoord van de taswachtrij. |
 | Handler | 101 | `SET_VEHICLE_MOD_KIT` (`0x7196de0`) vervangt niet de tokenpool van `0x63de9`, de 117 categorieën in vaste volgorde en de uitsluiting van XML-herstel. |
-| Overig | 177 (plank) | De vliegplank van het tapijt heeft geen modelhash of levenscyclus in de port; de rij telt als deels-poort voor zijn luchthelft (zie ronde 4). |
 | Handler | 109 | De vier slots van `0x717a0b0` horen bij de context van `bodyguard_more.c`. `0x71860f0` bewijst evenmin de opties, peduitsluitingen en voltooiing voor actie 45/1. Geen algemene NPC-gift. |
 | Handler | 116–118, 138 | `_REMOVE_OUTFIT_KIT_FROM_PED` (`0x6fac210`) vereist een bekende kit, geen bewezen complete garderobewis. Ook geen selectie en herstel voor dichtstbijzijnde, nabije of doorlopend bijgewerkte peds. |
 | Handler | 128 (zes sixpacks) | `0x6f68e40` leest een draagstatus, maar creëert geen gekoppeld object. De zes giften missen de tweede stap (`0x14cc2`/`0x14cfc`); zie hieronder. |
@@ -167,7 +166,6 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Handler | 190 | `_CREATE_VEHICLE_FROM_SETUP_ASYNC` (`0x7198bf0`) en taak `0x712b5b0` bewijzen geen groep-8-paar van auto en bestuurder met compensatie bij een bezette stoel of mislukte spawn. |
 | Gedrag | 6–7 | `REMOVE_BLIP` (`0x7113d60`) of `DELETE_ENTITY` (`0x6f5b2c0`) selecteert niet veilig eigen objecten, peds en voertuigen. Geen brede verwijdering op afstand alleen. |
 | Gedrag | 13–15 | De lijst van 17 heeft geen oude transformaties of oorspronkelijke bezitsset. `0x718c220` wist per categorie en bewijst geen omkeerbare reset. |
-| Overig | 23 (botsleutels) | Botindex en wereldpositie (`0x703c5b0`/`0x6f6f5e0`) zijn geen twee gevalideerde botsleutels; de skelettak blijft ongepoort en de rij telt als deels-poort voor de matrixfractie op `0xd4af0` (zie ronde 4). |
 | Gedrag | 33, 37–38 | Geen betrouwbare modelkeuze, streaming en voltooide ped-/voertuigspawn bij een schot. De cameraray maakt een geprojecteerd eindpunt niet tot een geldige grondtreffer. |
 | Gedrag | 100 | `spawn_nearby` kent de timers, niet de geldige stijltokens. |
 | Gedrag | 115, 173, 191 | Geen beheer van de zombielijst. De kloonkandidaten `0x7038160`/`0x7056230` zijn asynchroon; geen bewezen voltooiing of overname van uiterlijk en relatie. |
@@ -181,6 +179,8 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Overig | 82–83, 129 | Een missienaam bewijst geen gespeelde missie of herstelbare replaybackup. `playermodel_more` kan een buffer schrijven, maar bewaart niet bewezen alle bestaande `outfits.cfg`-velden. Geen savewijziging. |
 | Overig | 150–153, 157 | Geen bewezen rolwisseling, levenscyclus en afstandsbeheer van gespiegelde peds/auto's, schade-eigendom of onderhandelde sessiestatus. Geen fictieve online toestand. |
 | Overig | 195 | `0x7133f10` is een rijtaak, niet het bewijs dat de chauffeur op de juiste plek start, instapt en naar het waypoint rijdt. De vereiste consoleproef valt buiten deze ronde. |
+
+Twee deels-poorten tellen niet meer als geblokkeerd maar missen nog wel een deel: de plank van het tapijt (177) heeft geen modelhash of levenscyclus in de port, en de skelettak van Aim at (23) blijft ongepoort omdat botindex en wereldpositie (`0x703c5b0`/`0x6f6f5e0`) geen twee gevalideerde botsleutels zijn. Beide staan in de ronde-4-tabel hierboven met hun begrenzing.
 
 ### Ref 128 — Inventory, niet Ground
 
