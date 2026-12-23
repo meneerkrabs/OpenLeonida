@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 pandamart-core = { path = ".." }
+pandamart-lot = { path = "../lot" }
 pandamart-ship = { path = "../ship" }
 pandamart-vehicles = { path = "../vehicles" }
 pandamart-wallet = { path = "../wallet" }
