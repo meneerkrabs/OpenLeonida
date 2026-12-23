@@ -21,4 +21,13 @@ void self_noclip_tick(void);
 /* State of the last tick: 0 = off, 1 = on and frozen, -1 = wanted but there was no ped (retried next tick). */
 int self_noclip_state(void);
 
+/* Once per script tick, right after self_noclip_tick(): the v0.6 Superman pose (abilities_more.c
+ * am_superman_pose) on the ped the Superman fallback is flying, released on that same ped when the
+ * mode ends, the ped changes or the player enters a vehicle. Nothing to do in the other modes. */
+void self_superman_pose_tick(void);
+
+#ifdef SELF_NOCLIP_TEST
+int self_superman_pose_state(void); /* 0 idle, 1 dictionary requested, 2 clip playing */
+#endif
+
 #endif

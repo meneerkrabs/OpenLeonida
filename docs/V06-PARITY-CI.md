@@ -6,22 +6,22 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 184 geport op de host, 85 geblokkeerd, 0 open
+## Actuele werkvoorraad: 186 geport op de host, 83 geblokkeerd, 0 open
 
 De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
 identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
 de C-annotatie. Een ontbrekende consument is niet hetzelfde als een ontbrekend
 native-adres. Een veilige weigering telt niet als port.
 
-| Primaire blokkade | Na #48 (`28d8bd8`) | Ronde 2 | Nu (ronde 3) | Nieuwe hostports (ref) |
-| --- | ---: | ---: | ---: | --- |
-| `native_missing` | 0 | 0 | 0 | Geen rij wacht alleen op een adres. |
-| `handler_missing` | 32 | 28 | 28 | 12, 57, 149, 166 |
-| `behavior_unknown` | 46 | 31 | 30 | 17, 19, 34–36, 39–45, 99, 121, 168, 172 |
-| `ui_model_search` | 1 | 1 | 1 | — |
-| `pose_data` | 1 | 1 | 1 | — |
-| `other` | 25 | 25 | 25 | — |
-| **Geblokkeerd** | **105** | **86** | **85** | **19 + 1** |
+| Primaire blokkade | Na #48 (`28d8bd8`) | Ronde 2 | Ronde 3 | Nu (ronde 4) | Nieuwe hostports (ref) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `native_missing` | 0 | 0 | 0 | 0 | Geen rij wacht alleen op een adres. |
+| `handler_missing` | 32 | 28 | 28 | 27 | 177 |
+| `behavior_unknown` | 46 | 31 | 30 | 30 | — |
+| `ui_model_search` | 1 | 1 | 1 | 1 | — |
+| `pose_data` | 1 | 1 | 1 | 0 | 163 |
+| `other` | 25 | 25 | 25 | 25 | — |
+| **Geblokkeerd** | **105** | **86** | **85** | **83** | **2** |
 
 ### Ronde 2: wat de host bewijst
 
@@ -49,8 +49,16 @@ zijn bewust: geen claim dat de volledige oorspronkelijke functie is gereconstrue
 | --- | --- |
 | 168 | `fun_pinball_tick`: de v0.6-poort `0xed0b..0xed34` kiest moduswaarde en tabelindex. Forcefield wint wanneer die niet Off is; Pinball alleen loopt als waarde 1 met index 1. Forcefield **Push** (waarde 1) loopt nu met index 0 door dezelfde twee gelopen: `.rodata 0xd4780` geeft (9 m)² en `0xd49a0` schaal 1.0, tegen 6 m en 1.7 voor Pinball. Voertuigen één slot op vier met budget 8 en de negen bekende modellen buiten schot; peds: dood of met vlag `0x70374d0` elke tick snelheid, levende maximaal één struikelblast per 20 frames per slot (budget = de moduswaarde). Speler, eigen voertuig en tweede personage blijven buiten de loops; bij Off of een andere speler één keer herstel van de drie vastgelegde velden. **Destroy en Push + Destroy (waarde ≥ 2) blijven inert**: die tak schrijft stat 7 = f7 en heeft geen getranscribeerde blast- of kill-aanroep; er is geen destructieve standaard. De objectloop en de staart (`0x1002f..`, `0x10380..`) zijn voor geen van beide rijen geport. De hosttest `Pinball.test_forcefield_push_runs_the_walks_at_index_zero` controleert de 9 m-grens, schaal 1.0 voor beide loops, het budget, de voorrang boven Pinball en het eenmalige herstel bij Destroy en Off; de oude poort laat de proef falen. Geen PS5-effect gemeten. |
 
-`Rest.test_native_pairs` controleert nu 57 constanten voor 42 unieke paren,
-waarvan 19 constanten voor 16 paren in deze ronde. `tools/v06_port.py:candidates`
+### Ronde 4: de pose van Superman en het tapijt
+
+| Ref | Consument, bewijs en begrenzing |
+| --- | --- |
+| 163 | `self_superman_pose_tick` (self_noclip.c, direct na `self_noclip_tick`): de v0.6-posemachine FUN_0019a193 uit abilities_more.c (`am_superman_pose`) draait op de ped die de Superman-fallback laat vliegen. Volgorde: woordenboek `0x7acdb4fa` aanvragen (bestaat: `0x70d1830`, dan `0x70d12e0`), op frame `% 15 == 2` laden (`0x70d1940`), clip uit het animatieregister van het spel (voorkeur `0x44e21c90`, anders de eerste clip), `IS_ENTITY_PLAYING_ANIM` en met ruimte in de scriptcontext `PLAY_ENTITY_SCRIPTED_ANIM` met het 0x98-byte blok (loop). Uit: alleen op dezelfde ped `CLEAR_PED_TASKS` (te voet) en het woordenboek vrijgeven; een vervangende ped krijgt de herstart, nooit het herstel van de vorige. Het framewoord 0x1823a8 is hier een lokale teller. **De v0.6-vluchtblok 0x3feb3 (zwaartekrachtlatch, sonde, plaatsing van self_air.c) wordt niet gebruikt**: de beweging blijft de op de console gemeten No-clip-fallback met R1/L1/L3. De hosttests controleren de aanroepvolgorde, de slots, het blok, wachten zonder ruimte of clip, de voertuiginstap en de personagewissel. Geen PS5-effect gemeten. |
+| 177 | `self_air_surface_tick` (deels): het tapijtwoord 0x18234c kiest alleen al vliegmodus 2 van het gedeelde oppervlakteblok (v0.6 0x415b0/0x416c7, luchtoffset 0x42dd3) en plaatst de ped op de zweefhoogte; stilstaan geeft geen plaatsing, uit geeft niets. **De plank (model, aanhechten, losmaken) is niet geport**: de rij is de luchthelft van "air + board". `Air.test_surface_carpet_alone_hovers_in_air_and_off_stops`. Geen PS5-effect gemeten. |
+
+`Rest.test_native_pairs` controleert nu 64 constanten voor 49 unieke paren,
+waarvan 19 constanten voor 16 paren in ronde 2 en de zeven pose-constanten van
+`abilities_more.h` in ronde 4. `tools/v06_port.py:candidates`
 accepteert 6.647 unieke, uitgelijnde koppelingen uit de 6.649 adressen van de
 6.831 hashes. Het controleert niet de argumenten. In de lokale referentie-ELF
 gaven de volgende modules samen **98 geannoteerde instructies, 0 afwijkingen**:
@@ -85,9 +93,9 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | `menu_consumables.c` | 76 | 76 | 70 | 6 | — |
 | `menu_playermodel.c` | 20 | 20 | 0 | 20 | — |
 | `menu_viceonline.c` | 9 | 9 | 1 | 8 | — |
-| `menu_self.c` | 25 | 25 | 19 | 6 | — |
+| `menu_self.c` | 25 | 25 | 21 | 4 | — |
 | `menu_bodyguard.c` | 16 | 16 | 13 | 3 | — |
-| **Totaal** | **269** | **269** | **184** | **85** | — |
+| **Totaal** | **269** | **269** | **186** | **83** | — |
 
 ### Historisch: de 25 toevoegingen van #48 (139 → 164)
 
@@ -123,10 +131,13 @@ nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
 
 ### Definitief geblokkeerd voor deze ronde (`final-blocked`)
 
-Alle 85 resterende rijen blijven `blocked`, ook waar een helper, een
+Alle 83 resterende rijen blijven `blocked`, ook waar een helper, een
 kandidaatnaam of een hostdubbel bestaat. Ronde 3 heeft iedere rij opnieuw
 afgezet tegen de bron: alleen 168 bleek een al getranscribeerde, nog niet
-aangesloten ingang van een geporte machine. De overige rijen missen een
+aangesloten ingang van een geporte machine. Ronde 4 vond er twee in Self: de
+posemachine van Superman (163) was al getranscribeerd in abilities_more.c en
+miste alleen de koppeling aan de vlucht, en het tapijt (177) bleek al door het
+oppervlakteblok van self_air.c te vliegen. De overige rijen missen een
 onbekende native, een loadervermogen, een renderer, een sensor, een klok of
 netwerkstate; die zijn niet verzonnen. `reason` in de CSV verwijst naar de
 specifieke C-annotatie. Hieronder staan de beslissingen na vergelijking met de
@@ -140,7 +151,7 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Handler | 5, 174 | `DELETE_PED` (`0x7033b20`) kent de eigenaar niet. Zonder eigen dieren- of kloonlijst met generatiecontrole kan een andere ped worden verwijderd. |
 | Handler | 8 | `CREATE_PICKUP` (`0x7019370`) levert geen bewijs voor een stashtas, de inhoud, de opdrachtgever of het antwoord van de taswachtrij. |
 | Handler | 101 | `SET_VEHICLE_MOD_KIT` (`0x7196de0`) vervangt niet de tokenpool van `0x63de9`, de 117 categorieën in vaste volgorde en de uitsluiting van XML-herstel. |
-| Handler | 104, 177 | Aanhechten/losmaken (`0x6f63bb0`/`0x6f5b310`) is bruikbaar bij de UFO, niet voldoende voor laden, aanhechtingspunt, vrijgave en afbouw van vermomming of vliegplank. |
+| Handler | 104 | Aanhechten/losmaken (`0x6f63bb0`/`0x6f5b310`) is bruikbaar bij de UFO, niet voldoende voor laden, aanhechtingspunt, vrijgave en afbouw van de vermomming. De vliegplank van 177 is nu het ontbrekende deel van een deels-poort (zie ronde 4). |
 | Handler | 109 | De vier slots van `0x717a0b0` horen bij de context van `bodyguard_more.c`. `0x71860f0` bewijst evenmin de opties, peduitsluitingen en voltooiing voor actie 45/1. Geen algemene NPC-gift. |
 | Handler | 116–118, 138 | `_REMOVE_OUTFIT_KIT_FROM_PED` (`0x6fac210`) vereist een bekende kit, geen bewezen complete garderobewis. Ook geen selectie en herstel voor dichtstbijzijnde, nabije of doorlopend bijgewerkte peds. |
 | Handler | 128 (zes sixpacks) | `0x6f68e40` leest een draagstatus, maar creëert geen gekoppeld object. De zes giften missen de tweede stap (`0x14cc2`/`0x14cfc`); zie hieronder. |
@@ -158,7 +169,7 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Gedrag | 136–137, 140–143 | Ontbrekende slotindeling, eerder uiterlijk en bevestiging van een modelwissel. `CLEAR_PED_DECORATIONS` (`0x7063680`) selecteert niet uitsluitend tatoeages en is geen outfit-ABI. |
 | Gedrag | 146–148 | Geen stabiele levensduur of terugdraaiing van de gekopieerde modelgegevens, gang en stem van beide protagonisten. |
 | Gedrag | 179 | De impuls van 42 bewijst noch de Smash-doelfilters noch de afzonderlijke lift- en slamwaarden van de aanvraag `0x104`; `self_air_smash_request` zet alleen het fasewoord en geen tick verbruikt het. Geen destructieve standaard. |
-| UI en pose | 160, 163 | Eerst de modelzoeker met omkeerbaar bitbeheer, respectievelijk pose-ID en gedeelde Jetpack-besturing. |
+| UI en modelzoeker | 160 | Eerst de modelzoeker (menu 0x67a0e) met omkeerbaar bitbeheer op component +0xb9; de port kan geen menu-interne v0.6-code aanroepen. |
 | Overig | 60–70 | `patches_extra2` en de keuzewoorden zijn niet de loader. Bootbits, buildcontrole, exclusieve patchkeuze en teruglezing van oorspronkelijke bytes ontbreken per CSV-rij. Geen loaderwijziging. |
 | Overig | 71–75 | `GET_FRAME_COUNT` en `GET_FRAME_TIME` hebben geen gekoppeld PS5-adres. Een pad- of scriptcounter is geen onafhankelijke renderklok. Temperatuurnamen betreffen het weer, geen CPU/GPU of ventilator. |
 | Overig | 82–83, 129 | Een missienaam bewijst geen gespeelde missie of herstelbare replaybackup. `playermodel_more` kan een buffer schrijven, maar bewaart niet bewezen alle bestaande `outfits.cfg`-velden. Geen savewijziging. |
@@ -243,15 +254,18 @@ privépaden, meetgegevens of interne batchnotities in de fixture.
 
 ## W01 Self na de startinventaris
 
-**7 van 9 geport op de host; 160 en 163 geblokkeerd.** Refs 159 en 175
-zijn toegevoegd aan de geporteerde rijen (hele CSV bij deze stap: 69 geport,
-200 geblokkeerd, 0 open). Geen van deze wijzigingen levert PS5-bewijs.
+**8 van 9 geport op de host; alleen 160 geblokkeerd.** Refs 159 en 175
+zijn toegevoegd aan de geporteerde rijen (hele CSV bij die stap: 69 geport,
+200 geblokkeerd, 0 open); ronde 4 voegde de pose van Superman (163) toe en
+telde het luchthelft van het tapijt (177) als deels-poort. Geen van deze
+wijzigingen levert PS5-bewijs.
 
 `python3 tests/test_v06_parity.py SelfW01 -v` draait de aanvullende controles
 ook los van de inventaris. Ze gebruiken `self_menu_item()` met de echte tabel,
 `change()` uit `pad.c` en de effectticks. De host vervangt de spelgrens en de
 UI-feedback; hij simuleert niet de hele pad-hook. De integratietest controleert
-de aanroepplekken in de bron. De tests voor de twee blokkades tellen niet als
+de aanroepplekken in de bron. De test voor de ene resterende blokkade (160)
+telt niet als
 port. De volledige pariteitsrun voert deze selectie ook uit.
 
 Met `LEONIDA06_MENU_ELF` ingesteld toetst dezelfde selectie ook de acht
@@ -273,7 +287,7 @@ Meet in vrij spel; een menubevestiging is geen effectmeting.
 | 159 | Begin met een deels gevulde meter. Log meter, maximum en deler tijdens verbruik en na uitzetten. Herhaal met een personagewissel: geen herstel van het oude niveau op het nieuwe personage. |
 | 160 | Niet activeren. Bewijs eerst de modelzoeker en omkeerbare eigendom van de bits op `+0xb9`; vergelijk daarna beide modellen en het herstel per bit. |
 | 161–162, 164 | Meet rennen en zwemmen apart over gelijke intervallen per snelheid, met vrije en geblokkeerde route. Herhaal na uitzetten zonder extra verplaatsing. |
-| 163 | Eerst pose en Jetpack in één vluchtpad koppelen. De geteste No clip-variant is geen posebewijs. Meet daarna pose, hoogteverschil met R1/L1 en L3, botsingen en herstel na wissel en uitzetten. |
+| 163 | De pose draait nu op de ped van de No-clip-fallback (self_superman_pose_tick). Meet in beeld of de vliegclip speelt zonder te haperen, het hoogteverschil met R1/L1 en L3, botsingen en of de taak en het woordenboek na wissel en uitzetten zijn vrijgegeven. De v0.6-vluchtblok zelf blijft ongepoort. |
 | 167 | Vergelijk detectie en achtervolging op dezelfde route met dezelfde NPC's, ook na uitzetten. De aparte wanted-reset is niet aangesloten. |
 | 175 | Vergelijk Off → Crouch → Action mode → Off in beeld en via de controllerstatus. Herhaal bij instappen, wisselen en een al gehurkt personage. Verander geen andere eigenaar. |
 

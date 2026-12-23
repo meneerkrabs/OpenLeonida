@@ -54,13 +54,13 @@ class PortgenTest(unittest.TestCase):
         summary = (self.folder / "summary.md").read_text()
         self.assertIn("1672", summary)
         self.assertIn("63 row tasks", summary)
-        self.assertIn("184 ported, 85 blocked, 0 open", summary)
+        self.assertIn("186 ported, 83 blocked, 0 open", summary)
         worklist = load(self.folder / "v06_worklist.json")
         self.assertEqual(worklist["total"], 269)
         self.assertEqual(sum(worklist["blockers"].values()), worklist["blocked"])
         self.assertEqual(worklist["blockers"], {
-            "native_missing": 0, "handler_missing": 28, "behavior_unknown": 30,
-            "ui_model_search": 1, "pose_data": 1, "other": 25,
+            "native_missing": 0, "handler_missing": 27, "behavior_unknown": 30,
+            "ui_model_search": 1, "pose_data": 0, "other": 25,
         })
         pages = load(ROOT / "tools/parity/pages.json")
         with (ROOT / "tests/data/v06_rows.csv").open(encoding="utf-8", newline="") as stream:

@@ -96,7 +96,7 @@ const MenuItem kSelfMove[9] __attribute__((section(".table.kSelfMove"), used)) =
 
 /* v0.6 p80: abilities, the two nested pages, then the Powers section. */
 const MenuItem kSelfAbilities[12] __attribute__((section(".table.kSelfAbilities"), used)) = {
-    {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs the pose id word and shared Jetpack gate in one flight consumer (v0.6 0x3feb3/0x9a234); self_noclip.c is only an on-foot fallback, not proof of pose or flight; test_self_noclip */
+    {.type = 2, .label = "Superman (R1 up, L1 down, L3 fast)", .value = &g_selfSuperman}, /* effect: needs a console run; self_noclip.c flies the console-measured fallback and self_superman_pose_tick runs the v0.6 pose machine FUN_0019a193 on that ped (abilities_more.c am_superman_pose: dictionary 0x7acdb4fa, preferred clip 0x44e21c90 or the registry's first clip, frames % 15 == 2, clear tasks and release on the same ped only); the v0.6 flight block 0x3feb3 (gravity latch, probe, placement) is not used; test_self_noclip */
     {.type = 2, .label = "Freeze position", .value = &g_selfFreeze}, /* effect: connected; v0.6 0x13e60e.c @ 0x3fea7; test_freeze_position; immediate release, not the original state wait */
     {.type = 4, .label = "Fast swim", .value = &g_selfFastSwim, .min = 0, .max = 3, .names = kSelfFastSwim}, /* effect: needs a console displacement check in clear water and at a wall; self_swim.c placement flags {1,0,0,0} at v0.6 0x40668; test_self_swim */
     {.type = 0, .action = 58, .arg = 257, .label = "Ragdoll now"}, /* effect: connected; v0.6 0x13e60e.c @ 0x3e766/0x45879; test_ragdoll_now */
@@ -148,7 +148,7 @@ const MenuItem kSelfLook[9] __attribute__((section(".table.kSelfLook"), used)) =
 /* v0.6 p112: walking on water/air and flight. */
 const MenuItem kSelfFlight[7] __attribute__((section(".table.kSelfFlight"), used)) = {
     {.type = 4, .label = "Walk on", .value = &g_selfWalkOn, .min = 0, .max = 2, .names = kSelfWalkOn}, /* effect: needs verified surface query results and a placement ABI for water and air, including leaving the mode */
-    {.type = 2, .label = "Magic carpet (air + board)", .value = &g_selfMagicCarpet}, /* effect: needs the board model/attach/detach lifecycle and the air placement ABI */
+    {.type = 2, .label = "Magic carpet (air + board)", .value = &g_selfMagicCarpet}, /* effect: needs a console run; deels: self_air_surface_tick flies the air hover of the shared surface block (word 0x18234c, v0.6 0x415b0/0x416c7, air offset 0x42dd3) through the proven placement; the board prop (model, attach/detach lifecycle) is not ported; test_self_air */
     {.type = 2, .label = "Jetpack (Superman keys)", .value = &g_selfJetpack}, /* effect: needs the flight placement and effect lifecycle, including detach/cleanup on ped change */
     {.type = 0, .action = 58, .arg = 260, .label = "Smash (lift, then slam)"}, /* effect: needs the exact lift/slam velocity constants and both target filters for the timed request (0x104) (0x13e60e.c @ 0x3e60e, lines 439..441 and 1866..1939; 0x19c479.c @ 0x9c479) */
     {.type = 2, .label = "Psychokinesis (cars float round me)", .value = &g_selfPsychokinesis}, /* effect: needs the vehicle eligibility list and exact target/velocity packing for the timed float loop (0x13e60e.c @ 0x3e60e, branch at line 1941) */
