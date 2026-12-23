@@ -7,6 +7,7 @@ name = "pandamart-bribes"
 version = "0.1.0"
 dependencies = [
  "pandamart-core",
+ "pandamart-lot",
  "pandamart-ship",
  "pandamart-vehicles",
  "pandamart-wallet",
@@ -15,6 +16,16 @@ dependencies = [
 [[package]]
 name = "pandamart-core"
 version = "0.1.0"
+
+[[package]]
+name = "pandamart-lot"
+version = "0.1.0"
+dependencies = [
+ "pandamart-core",
+ "pandamart-ship",
+ "pandamart-vehicles",
+ "pandamart-wallet",
+]
 
 [[package]]
 name = "pandamart-ship"

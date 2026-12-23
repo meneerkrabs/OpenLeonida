@@ -12,7 +12,7 @@
 | `traffic` | `shopbribes` | The stretch ahead and which driven vehicles may be removed |
 | `run` | `shopbribes` | Refusals, one charge, grace, look-away, road, ceiling restore, load and unload; the deck hold; the one tick |
 | `blocks` | `shopbribes` | The junction survey, the posts across the side roads, camera visibility, patrol borrowing, displacement, making and removal |
-| `airport` | `shopairport` | Whether the airport warning is declined |
+| `airport` | `shopairport` | The warning's readings and state in the bribes tick; the ground bounds and decline rule are the [lot core](PANDAMART-LOT-CORE.md)'s |
 
 ## Rules
 
@@ -33,6 +33,7 @@
 
 - **Stuck ceiling.** v7 hands the grace's ceiling to a look-away or road bought inside it. If that one ends first (a short drive), v7 restores the ceiling and the still running grace sets it to 0 again without restoring it. Here there is one ceiling, put back when the last hold ends.
 - A restore is repeated until the ceiling reads back and is reported once after 5 s. A non-zero ceiling other than the old one counts as the game's own and is left. v7 writes it once.
+- **One airport rule, two callers.** The [lot core](PANDAMART-LOT-CORE.md) also offers `Police::decline`. The bribes core calls that rule from its tick, as v7 calls `shopairport` from `shopbribes`; a future host should wire one of the two, not both.
 - **Two threads in one tick.** v7 surveys on the shop's hook and makes on the room maker's own thread; here `tick` surveys in its sweep and `Blocks::step` follows in the same call, so a plan is always followed before the next is made. Without a maker thread (`Maker::maker` is `None`) nothing is made and nothing is retired, as v7 leaves every entity to the maker thread alone.
 - **Ground read.** v7's `ground` unfreezes a van, reads it on the ground and freezes it again in one call. Here `Intent::Settle` is that sequence and the host reports the reading through `Fleet::grounded`; the core consults it when the driver comes within 120 m of a van not yet seen on the ground, and settles it again only if it is not.
 - **Intent order at a sweep.** A pair released in a sweep is deleted after the pairs moved in the same sweep; v7 interleaves them. The entities are distinct, so no effect depends on the order.
