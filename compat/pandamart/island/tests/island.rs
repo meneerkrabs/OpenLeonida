@@ -644,7 +644,7 @@ fn a_sent_receipt_settles_once_and_a_lost_one_holds_further_pickups() {
     bank.answers.push(pay::Outcome::Refused);
     assert_eq!(
         r.island.settle(&mut bank, r.ms + 300, OWNER.generation),
-        Some(Line::Kept(Kept::Refused))
+        Some(Line::Kept(Kept::DepositRefused))
     );
     assert_eq!(r.island.ledger.safe, 400);
     // A lost receipt (uncertain) holds the vault until the save says otherwise.
@@ -775,7 +775,7 @@ fn state_round_trips_and_a_damaged_save_stays_summable() {
     assert!(e.deliver(0, 900));
     assert_eq!(
         e.settle(pay::Outcome::Credited(300)),
-        Some(Line::Paid {
+        Some(Line::PaidBank {
             paid: 300,
             rest: true
         })
@@ -785,7 +785,7 @@ fn state_round_trips_and_a_damaged_save_stays_summable() {
     e.transfer = Transfer::Pending(receipt.clone());
     assert_eq!(
         e.settle(pay::Outcome::Refused),
-        Some(Line::Kept(Kept::Refused))
+        Some(Line::Kept(Kept::DepositRefused))
     );
     assert!(matches!(e.transfer, Transfer::Idle));
     assert_eq!(e.safe, 1_100);
@@ -801,7 +801,7 @@ fn state_round_trips_and_a_damaged_save_stays_summable() {
     }
     assert_eq!(
         e.settle(pay::Outcome::Credited(500)),
-        Some(Line::Paid {
+        Some(Line::PaidBank {
             paid: 500,
             rest: true
         })

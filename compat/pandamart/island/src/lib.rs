@@ -115,6 +115,8 @@ impl Sites {
     }
     /// The props of site `key` are `props` from now on; an empty list with radius 0 retires it.
     pub fn set(&mut self, key: u32, at: Point, radius: f32, props: Vec<Prop>) {
+        // v7 keeps the made count while a list changes (the villa's skirt on entering).
+        let made = self.made(key).min(props.len());
         self.list.retain(|s| s.key != key);
         if radius > 0.0 && !props.is_empty() {
             self.list.push(Site {
@@ -122,7 +124,7 @@ impl Sites {
                 at,
                 radius,
                 props,
-                made: 0,
+                made,
             });
         }
     }
@@ -222,6 +224,8 @@ pub enum Line {
     Waiting,
     /// "{paid} paid into BuckMe." with " Collect the rest later." when `rest` is set.
     Paid { paid: i64, rest: bool },
+    /// "{paid} paid into your bank.": a sent receipt for an account other than BuckMe.
+    PaidBank { paid: i64, rest: bool },
     /// Why nothing moved: the cash stays in the vault.
     Kept(Kept),
     /// "Deposit unconfirmed. Further pickups are on hold."
@@ -237,6 +241,8 @@ pub enum Kept {
     Full,
     /// "Bank refused the deposit. Cash stays in the vault."
     Refused,
+    /// "Deposit refused. Cash stays in the vault." (a sent request's answer).
+    DepositRefused,
     /// "BuckMe could not accept the deposit. Cash stays in the vault."
     Unaccepted,
     /// "Vault busy. Try again in a moment."

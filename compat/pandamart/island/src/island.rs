@@ -5,7 +5,7 @@
 //! subsystems run from its maker tick and its frame.
 // Behaviour adapted from PandaMart v7 (c) 2026 Leering, MIT. See ../../LICENSE-PandaMart-MIT.txt.
 use crate::clear::{ClearSight, Clearing};
-use crate::collect::{self, Visit, available, distance};
+use crate::collect::{Visit, available, distance};
 use crate::couriers::{self, CourierSight, Service};
 use crate::deed::{self, Deeds, KEY};
 use crate::guards::{GuardSight, Team};
@@ -150,6 +150,7 @@ impl Ledger {
             return None;
         };
         let amount = r.amount;
+        let buckme = r.bank == crate::pay::BUCKME;
         // A held receipt is only accepted in full (shopvaultpay.rs `observed`).
         let (held, receipt_amount) = (r.held, i64::from(r.amount));
         let text = match result {
@@ -161,14 +162,16 @@ impl Ledger {
                         .is_some() =>
             {
                 self.transfer = Transfer::Idle;
-                Line::Paid {
-                    paid: i64::from(paid),
-                    rest: self.safe > 0,
+                let (paid, rest) = (i64::from(paid), self.safe > 0);
+                if buckme {
+                    Line::Paid { paid, rest }
+                } else {
+                    Line::PaidBank { paid, rest }
                 }
             }
             crate::pay::Outcome::Refused => {
                 self.transfer = Transfer::Idle;
-                Line::Kept(Kept::Refused)
+                Line::Kept(Kept::DepositRefused)
             }
             _ => {
                 if let Transfer::Pending(r) = &mut self.transfer {
@@ -234,7 +237,7 @@ impl Ledger {
                     }
                     Some(&"courier") => {
                         let Some(i) = field("op")
-                            .and_then(|n| usize::try_from(n - 1).ok())
+                            .and_then(|n| usize::try_from(n.checked_sub(1)?).ok())
                             .filter(|&i| i < COUNT)
                         else {
                             continue;
@@ -585,6 +588,7 @@ impl Island {
         let balance = view.map_or(0, |v| v.safe);
         let room = piles::space(s.table, s.props, s.now, self.couriers.occupied_slots());
         self.piles.tick(
+            s.now,
             active,
             balance,
             self.clearing.interior,
@@ -646,10 +650,11 @@ impl Island {
             })
             .flatten();
         let Some(d) = nearby else {
-            if self.visit.phase != collect::Phase::Idle {
+            // v7 drops the whole visit: every line it showed is withdrawn.
+            if self.visit != Visit::default() {
                 out.push(Intent::Offer(None));
+                self.visit = Visit::default();
             }
-            self.visit.phase = collect::Phase::Idle;
             return false;
         };
         let Some(view) = self.ledger.view(empire, cfg, s.generation, s.stable) else {
