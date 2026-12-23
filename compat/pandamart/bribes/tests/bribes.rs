@@ -487,12 +487,13 @@ fn the_airport_warning_is_declined_for_a_clean_owner_on_restricted_ground() {
 #[test]
 fn the_deck_hold_counts_a_held_level_as_clean_and_a_load_forgets_it() {
     let mut r = rich();
-    r.ask(Action::Look);
-    // A level returning under the look-away as he steps aboard is not one he brought.
+    r.sight.stars = 1;
+    r.ask(Action::Clear);
+    // A level returning in the clear's grace as he steps aboard is not one he brought.
     r.bribes.deck_hold(true);
     r.sight.stars = 1;
     assert_eq!(r.after(16), [Intent::ClearWanted, HOLD]);
-    r.after(300_000);
+    r.after(30_000);
     r.after(1);
     r.sight.stars = 1;
     assert_eq!(r.after(16), [Intent::ClearWanted]);

@@ -1368,7 +1368,10 @@ impl Blocks {
     /// game, which streams it out naturally. Also for a late result and an officer whose car
     /// is gone (`car` `NOBODY`).
     fn retire(view: View, car: Entity, officer: Entity, fleet: &Fleet<'_>, out: &mut Vec<Intent>) {
-        let location = |h: Entity| ((fleet.exists)(h)).then(|| (fleet.coords)(h)).flatten();
+        // v7 reads a place for every entity that exists. One the host cannot place counts as
+        // in sight (`View::protected`), so it is handed back, not deleted or left frozen.
+        let location =
+            |h: Entity| ((fleet.exists)(h)).then(|| (fleet.coords)(h).unwrap_or([f32::NAN; 3]));
         let at = if car == NOBODY { None } else { location(car) };
         let foot = if officer == NOBODY {
             None

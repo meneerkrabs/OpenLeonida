@@ -457,6 +457,7 @@ fn a_late_creation_after_the_road_ended_is_deleted_or_handed_back() {
         "the car in flight is waited for"
     );
     let e = r.maker.finish(id).expect("finished by hand");
+    r.world.borrow_mut().place(e, Some([0.0, -400.0, 0.0]));
     let out = r.after(16).to_vec();
     assert!(out.contains(&Intent::MissionEntity(e)) && out.contains(&Intent::DeleteVehicle(e)));
     assert_eq!(deletes(&out), (1, 0));
