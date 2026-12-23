@@ -97,9 +97,9 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 99,menu_vehsub.c,kVehsubSpawnOptions,Aircraft spawn in the air,type=2 value=&g_vehsubAircraftAir,needs,ported,,vehsub_effects,vehsub_spawn_height,VehsubEffects.test_effects,
 100,menu_vehsub.c,kVehsubSpawnOptions,Random style,type=2 value=&g_vehsubRandomStyle,needs,blocked,style timer target and eligible token pool,,,,behavior_unknown
 101,menu_vehsub.c,kVehsubSpawnOptions,Spawn customized,type=2 value=&g_vehsubSpawnCustom,needs,blocked,"timer consumer, category order and exclusion of XML restores",,,,handler_missing
-102,menu_vehsub.c,kVehsubFunny,Disguise,type=4 value=&g_vehsubDisguise max=11 names=kVehsubDisguise,needs,blocked,exact 12-index mapping,,,,behavior_unknown
-103,menu_vehsub.c,kVehsubFunny,Height (m),type=3 flags=2 value=&g_vehsubHeight min=-100 max=300 step=10,needs,blocked,argument units and reattachment,,,,behavior_unknown
-104,menu_vehsub.c,kVehsubFunny,Disguise my car,type=2 value=&g_vehsubDisguiseOn,needs,blocked,attach/release state machine,,,,handler_missing
+102,menu_vehsub.c,kVehsubFunny,Disguise,type=4 value=&g_vehsubDisguise max=11 names=kVehsubDisguise,needs,ported,,nearby_more,nearby_more_funny_tick,Funny.test_hide_spawn_attach_reheight_and_release,
+103,menu_vehsub.c,kVehsubFunny,Height (m),type=3 flags=2 value=&g_vehsubHeight min=-100 max=300 step=10,needs,ported,,nearby_more,nearby_more_funny_tick,Funny.test_hide_spawn_attach_reheight_and_release,
+104,menu_vehsub.c,kVehsubFunny,Disguise my car,type=2 value=&g_vehsubDisguiseOn,needs,ported,,nearby_more,nearby_more_funny_tick,Funny.test_off_and_on_foot_touch_nothing_and_refuse_once,
 106,menu_fun.c,kFunChaos,Chaos mode,type=2 value=(int32_t*)&g_funChaosMode,needs,ported,,chaos_more,chaos_scheduler,Chaos.test_chaos_event_pick_interval_and_restore,
 107,menu_fun.c,kFunChaos,Chaos every (s),type=3 value=(int32_t*)&g_funChaosEvery min=5 max=120 step=5,needs,ported,,chaos_more,chaos_scheduler,Chaos.test_chaos_interval_short_every_is_150_frames,
 108,menu_fun.c,kFunChaos,Ped chaos,type=4 value=(int32_t*)&g_funPedChaos max=3 names=kFunPedChaos,needs,ported,,chaos_more,ped_pass,Chaos.test_ped_chaos_pass_only_on_30_frame_boundary_and_within_60m,

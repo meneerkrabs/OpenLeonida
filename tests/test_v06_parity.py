@@ -27,10 +27,10 @@ class GateTests(unittest.TestCase):
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 186, "blocked": 83})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 189, "blocked": 80})
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
-            "native_missing": 0, "handler_missing": 27, "behavior_unknown": 30,
+            "native_missing": 0, "handler_missing": 26, "behavior_unknown": 28,
             "ui_model_search": 1, "pose_data": 0, "other": 25,
         })
         forcefield, = [r for r in ROWS if r["ref"] == "168"]
@@ -46,6 +46,13 @@ class GateTests(unittest.TestCase):
         self.assertEqual((carpet["status"], carpet["module"], carpet["handler"], carpet["case"]),
                          ("ported", "self_air", "self_air_surface_tick",
                           "Air.test_surface_carpet_alone_hovers_in_air_and_off_stops"))
+        funny = [r for r in ROWS if r["ref"] in {"102", "103", "104"}]
+        self.assertEqual([(r["status"], r["module"], r["handler"]) for r in funny],
+                         [("ported", "nearby_more", "nearby_more_funny_tick")] * 3)
+        self.assertEqual([r["case"] for r in funny], [
+            "Funny.test_hide_spawn_attach_reheight_and_release",
+            "Funny.test_hide_spawn_attach_reheight_and_release",
+            "Funny.test_off_and_on_foot_touch_nothing_and_refuse_once"])
         for row in ROWS:
             if row["ref"] == "128":
                 arg = re.search(r"arg=(\d+)", row["binding"])
@@ -229,6 +236,15 @@ class Rest(unittest.TestCase):
                 "H_COLLISION": "0xF6BAC47309907DF6",
                 "H_DETACH": "0x4071352C9B321629",
             },
+            "nearby_more.h": {
+                "NM_N_GET_PED_VEHICLE": "0xE5D157829F6B52FE",
+                "NM_N_CHECK": "0x805BFB3500369134",
+                "NM_N_CAR_FLAG": "0x37B27ED0E86B4B03",
+                "NM_N_DETACH": "0x4071352C9B321629",
+                "NM_N_ATTACH_PREP": "0xF6BAC47309907DF6",
+                "NM_N_ATTACH": "0x54F86920946442C7",
+                "NM_N_STRIP_STEP": "0x9D26A0FB82422FB7",
+            },
             "fun_pinball.c": {
                 "H_STAT_SET": "0x3E81CFC1C0233E07",
                 "H_FLAG_SET": "0xEC4B37BE93C4B292",
@@ -281,7 +297,7 @@ class Rest(unittest.TestCase):
                     address = int(value, 16)
                     self.assertEqual(registry[address][0], key)
                     seen.add(address)
-        self.assertEqual(len(seen), 49)
+        self.assertEqual(len(seen), 51)
 
     def test_script_tick_wiring(self):
         hooks = (parity.SRC / "hooks.c").read_text()
@@ -299,6 +315,7 @@ class Rest(unittest.TestCase):
                            "self_possess_hold_tick(g_padButtons, weaponBlocked);",
                            "weapon_gameplay_tick((uint32_t)g_scriptFrame, weaponBlocked,",
                            "self_noclip_tick();", "self_superman_pose_tick();"),
+            "hooks.c": ("nearby_more_funny_tick();",),
             "pad.c": ("*pad = weapon_gravity_filter(*pad,",),
             "hook_vehicle.inc": ("vehsub_spawn_height(pos.z, state.flags, state.indexed)",),
         }.items():

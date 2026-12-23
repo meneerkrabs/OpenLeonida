@@ -161,11 +161,11 @@ if mapped > 0x2f8000 or with_heap > 0x388000:
                      f"image + 576 KiB heap {with_heap:#x} (limit 0x388000)")
 PY
 python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
-MENU_SHA=021dcd2259afb89c6e66b12f025b6fb8437c6e23481352a97ba01783768559c6
-LOADER_SHA=9cc7897916281c40bf0048e40d68a2ba14dbcadfc556eb8c9c479b6de4b573bd
+MENU_SHA=afc7dd3087d7158d9678dc719c39cd43260e10e50de296d6932b723915fdea14
+LOADER_SHA=52b0c522b0e0b867c2fc7c0e007ab5594630a6d110408cbad59e0af33ad1533e
 if [[ ${PANDAMART:-0} == 1 ]]; then
-    MENU_SHA=ba06b885f5d3533b2bfaa315ccae7949c6f481408a1210dd69cbe9353d909627
-    LOADER_SHA=c44b6cb19318002adc1b6f8be12acd4b7e991552c0abda5e6368a3b775af6335
+    MENU_SHA=9b7c1dc03992bc8299c1cf2710b5b15f1a14c5edf1d198719c644d6befa42bd7
+    LOADER_SHA=4f9e19dd653bf2b9b6724c6e35ec63e3774bb8c278f46c666ef4efca4d20c34f
 fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')

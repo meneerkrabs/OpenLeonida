@@ -35,6 +35,7 @@
 #include "vehsub_menu.h"
 #include "vehx_menu.h"
 #include "vehsub_parts.h"
+#include "nearby_more.h"
 #include "pad.h"
 #include "patches_menu.h"
 
@@ -326,6 +327,7 @@ void script_hook(void)
 	veh_look_tick();
 	vehx_menu_tick();
 	vehsub_parts_tick(g_padButtons);
+	nearby_more_funny_tick(); /* Vehicle Menu > Funny car: Disguise / Height / Disguise my car (v0.6 p177), after the Spooner spawner */
 	esp_tick();
 	noclothing_tick();
 	visual_tick();
