@@ -233,10 +233,11 @@ class BodyguardMore(unittest.TestCase):
     def test_add_my_car_and_full_convoy(self):
         self.assertEqual(self.one('mine'), ['1', '3', 'Your car joins the convoy once you are out of it'])
         self.assertEqual(self.one('add'), ['0', '0', '-1'])       # duplicate, duplicate, full
-        self.assertEqual(self.one('add_full'), ['-1', '3'])
+        self.assertEqual(self.one('filled'), ['5', '8'])
+        self.assertEqual(self.one('add_full'), ['-1', '8'])
 
     def test_remove_convoy_cars(self):
-        self.assertEqual(self.one('remove'), ['1', '0,1,1000', '0,1,1000', '0,1,1000'])   # release flag + frame stamp
+        self.assertEqual(self.one('remove'), ['1'] + ['0,1,1000'] * 8)   # release flag + frame stamp
         self.assertEqual(self.one('after_tick'), ['0'])
         self.assertEqual(self.one('remove_sound'), ['ok=4', 'fail=0'])
         self.assertEqual(self.one('owned_del'), ['count=0', 'del=20001800'])   # owned + empty seats deleted, player car kept

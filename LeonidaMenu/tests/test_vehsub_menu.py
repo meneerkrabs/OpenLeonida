@@ -90,8 +90,8 @@ R|133|18|3|0|0|Wheel width front
 R|133|19|3|0|0|Wheel width rear
 R|133|20|1|0|0|Wheel design (Customize)
 R|133|21|6|0|0|Lights
-R|133|22|4|0|0|Tail light tint (?)
-R|133|23|4|0|0|Headlight tint (?)
+R|133|22|4|0|0|Tail light tint
+R|133|23|4|0|0|Headlight tint
 R|133|24|0|30|1|Reset to stock
 R|134|0|4|0|0|Disguise
 R|134|1|3|0|0|Height (m)

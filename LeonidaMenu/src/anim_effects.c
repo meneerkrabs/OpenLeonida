@@ -23,7 +23,7 @@
  *   `_DAT_002518a8 = 0x3e800000`, `_DAT_00251880 = 0xffffffff`, `_DAT_00251860 = dict`, `_DAT_00251864 = clip`,
  *   `_DAT_00251890 = param_4`, then `FUN_0015b9cf(0x6d3e140,&local_28,3,local_48)` with local_18 = &block.
  * These values belong to the v0.6 defaults: debug word 0x11a4f8 = 0 (it lives in .bss and the menu code only reads it;
- * whether the v0.6 loader can set it was not established), "Blend (smooth loop)" = Off, no sync partner, not a paired preset. The other
+ * whether the v0.6 loader can set it was not established), "Blend" = Off, no sync partner, not a paired preset. The other
  * branches of that code (blend 0.5/1.0/8.0/-1.0, +0x34, +0x40, +0x48, +0x58..+0x70) are not reproduced here.
  *
  * Not ported from the v0.6 loop (they need game memory, which fx.h does not offer):

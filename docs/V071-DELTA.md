@@ -82,6 +82,18 @@ Pair `v06-status.json` by record order after checking page, address hints and al
 | ViceOnline / Session options, #149–157 | 9 absent from **both** templates | Not evidence of removal. |
 | Remaining records | **178** present in both (175 unique) | Largest unchanged groups: Fun guns 13, Gun modes and aim 11, VI-Patches 11, Extras 10, Chaos 10. Presence does not prove a working effect. |
 
+### Reconciliation against the import
+
+Every one of the 48 occurrences has a recorded disposition in [reconcile.json](../data/parity/v0.7.1/reconcile.json), checked by `tests/parity/test_reconcile.py`. All 48 old keys are absent from both the placed pairs and the unplaced texts of the v0.7.1 import.
+
+| Disposition | Count | What changed |
+|---|---:|---|
+| Relabelled | 8 | The C rows now carry the v0.7.1 text. Actions, arguments and state are unchanged, and none of these labels is a saved-settings key. |
+| Removed | 1 | `Give all weapons`, retired with its grant path. |
+| Unconfirmed | 39 | Left as they are. A missing text does not show that a feature is gone, and no successor is established. |
+
+The convoy relabel is the one with behaviour attached: the header and the full-convoy message both say 8, so the port's convoy list holds 8 instead of 3. This follows release text; it is not a measured upstream capacity, and no console has run it. The eight relabels do not change the static parity totals, because their new texts have no placed pair on the page that holds the C row.
+
 ### All static v0.6 pages
 
 The separate `row-metadata.json` inventory contains **1,077 rows on 89 pages**, including headers and links (1,008 distinct labels). Match each `pages[page][row].label` literally against both templates, keeping repeated labels as separate rows.[5] **989** appear in both, **48** only in the old one, **13** only in the new one and **27** in neither. Those 13 were already v0.6 rows: 11 on ViceOnline (p67), 2 on Session options (p31). For example, `Send message` is new to the dictionary, not the menu.

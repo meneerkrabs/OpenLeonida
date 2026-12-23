@@ -124,15 +124,15 @@ const MenuItem kBodyguardAnimations[33] __attribute__((section(".table.kBodyguar
     /* effect: needs a console run; OSK prompt 3 + 0x1d644/0x21970, only Play on = Me with Sync = Off; needs FUN_00172f7e targets and the partner flow (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_TYPE, .label = "Type animation (dict clip)"},
     /* effect: needs a console run; OSK prompt 4, 0x703b2f0 4 slots (.text 0x1e349), only Play on = Me; needs FUN_00172f7e targets (built in bodyguard_more.c) */
-    {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_TYPE_FACE, .label = "Type facial animation (dict clip)"},
+    {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_TYPE_FACE, .label = "Type face clip (dict clip)"},
     {.type = 2, .label = "Loop", .value = &g_bodyguard.loop},
-    {.type = 4, .label = "Blend (smooth loop)", .value = &g_bodyguard.blend, .min = 0, .max = 2, .names = kAnimBlend},
+    {.type = 4, .label = "Blend", .value = &g_bodyguard.blend, .min = 0, .max = 2, .names = kAnimBlend},
     /* effect: bodyguard_extra.c; v0.6 VMA 0x1cd76 -> FUN_0016ba65, stop the tracked animation set */
     {.type = 0, .action = BODYGUARD_ACTION_ANIM, .arg = BODYGUARD_ANIM_STOP, .label = "Stop animation"},
     /* page: v0.6 p161 is not in this area's dump; visible, not selectable */
     {.type = 5, .arg = 0, .label = "Playing now", .text = "v0.6 p161 not ported"},
-    {.type = 4, .label = "Walk style (mood)", .value = &g_bodyguard.walk_style, .min = 0, .max = 16, .names = kAnimWalkStyle},
-    {.type = 4, .label = "Sync with partner (?)", .value = &g_bodyguard.sync_partner, .min = 0, .max = 4, .names = kAnimSyncPartner},
+    {.type = 4, .label = "Walk style", .value = &g_bodyguard.walk_style, .min = 0, .max = 16, .names = kAnimWalkStyle},
+    {.type = 4, .label = "Sync with partner", .value = &g_bodyguard.sync_partner, .min = 0, .max = 4, .names = kAnimSyncPartner},
     /* page: v0.6 p70 is not in this area's dump; visible, not selectable */
     {.type = 5, .arg = 1048581, .label = "Paired (ready)", .text = "v0.6 p70 not ported"},
     {.type = 1, .page = BODYGUARD_FACE_PAGE, .arg = 0, .label = "Face, scenarios, voice"},
@@ -201,7 +201,7 @@ const MenuItem kBodyguardConvoy[7] __attribute__((section(".table.kBodyguardConv
     {.type = 2, .label = "Convoy (guards drive behind me)", .value = &g_bodyguard.convoy},
     /* Status row: bodyguard_menu_item() fills in the convoy request state. */
     {.type = 5, .label = "Convoy", .text = ""},
-    {.type = 6, .label = "Convoy cars (up to 3)"},
+    {.type = 6, .label = "Convoy cars (up to 8)"},
     /* effect: needs a console run; v0.6 .text 0xf339..0xf6bd, FUN_0016b7b8; test_bodyguard_more (built in bodyguard_more.c) */
     {.type = 0, .action = BODYGUARD_ACTION_CONVOY, .arg = BODYGUARD_CONVOY_ADD_NEAREST, .label = "Add nearest empty car"},
     /* effect: needs a console run; v0.6 .text 0xf2bd..0xf32d (0x719f040), FUN_0016b7b8; test_bodyguard_more (built in bodyguard_more.c) */

@@ -15,13 +15,13 @@ SRC = HERE.parent / 'src'
 EXPECTED = """63|4|0|0|0|Play on
 63|3|0|0|0|Radius (m)
 63|0|53|3|0|Type animation (dict clip)
-63|0|53|4|0|Type facial animation (dict clip)
+63|0|53|4|0|Type face clip (dict clip)
 63|2|0|0|0|Loop
-63|4|0|0|0|Blend (smooth loop)
+63|4|0|0|0|Blend
 63|0|53|5|0|Stop animation
 63|1|0|0|161|Playing now
-63|4|0|0|0|Walk style (mood)
-63|4|0|0|0|Sync with partner (?)
+63|4|0|0|0|Walk style
+63|4|0|0|0|Sync with partner
 63|1|0|1048581|70|Paired (ready)
 63|1|0|0|85|Face, scenarios, voice
 63|6|0|0|0|Quick
@@ -86,7 +86,7 @@ EXPECTED = """63|4|0|0|0|Play on
 85|0|58|1286|0|Say ouch
 159|2|0|0|0|Convoy (guards drive behind me)
 159|5|0|0|0|Convoy
-159|6|0|0|0|Convoy cars (up to 3)
+159|6|0|0|0|Convoy cars (up to 8)
 159|0|74|1|0|Add nearest empty car
 159|0|74|2|0|Add my car (I take another)
 159|1|0|0|38|Spawn convoy car (vehicle list)

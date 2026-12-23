@@ -210,6 +210,10 @@ static void scenario_convoy(void)
 	/* full + duplicate through the FUN_0016b7b8 transcription */
 	int duplicate = bodyguard_more_convoy_add(H(2), 0);
 	int owned_duplicate = bodyguard_more_convoy_add(H(1), 1);
+	/* three listed; five more fill the v0.7.1 limit of eight, the ninth is refused */
+	int filled = 0;
+	for (int i = 8; i < 13; ++i) { live[i] = 1; filled += bodyguard_more_convoy_add(H(i), 0); }
+	printf("filled|%d|%d\n", filled, bodyguard_more_convoy_count());
 	int extra = bodyguard_more_convoy_add(H(5), 0);
 	printf("add|%d|%d|%d\n", duplicate, owned_duplicate, extra);
 	live[5] = 1; live[1] = 1;
@@ -218,7 +222,7 @@ static void scenario_convoy(void)
 	/* remove: marks release + stamp, upkeep clears unowned, deletes owned with empty seats */
 	fx_host_count = 0; fx_call_n = 0;
 	printf("remove|%d", bodyguard_more_action(BODYGUARD_CONVOY_PAGE, 74, 3));
-	for (int i = 0; i < 3; ++i) { bodyguard_more_convoy_slot(i, &h, &owned, &rel, &st); printf("|%d,%d,%u", owned, rel, st); }
+	for (int i = 0; i < 8; ++i) { bodyguard_more_convoy_slot(i, &h, &owned, &rel, &st); printf("|%d,%d,%u", owned, rel, st); }
 	printf("\n");
 	live[2] = 1;
 	bodyguard_more_tick();

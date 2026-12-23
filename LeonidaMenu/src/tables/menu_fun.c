@@ -28,7 +28,7 @@ static const char* const kFunWaypointBlasts[] = {"Off", "Visible", "Invisible", 
 static const char* const kFunBloodGore[] = {"Game", "No blood", "Extra gore", 0};
 
 const MenuItem kFunRoot[10] __attribute__((section(".table.kFunRoot"), used)) = {
-    {1, 61, 0, 0, 0, "Chaos & zombies", 0, 0, 0, 0, 0, 0, 0},
+    {1, 61, 0, 0, 0, "Chaos & Zombies", 0, 0, 0, 0, 0, 0, 0},
     {1, 62, 0, 0, 0, "Nearby peds & vehicles", 0, 0, 0, 0, 0, 0, 0},
     {1, 63, 0, 0, 0, "Insanity", 0, 0, 0, 0, 0, 0, 0},
     {1, 64, 0, 0, 0, "World & sky", 0, 0, 0, 0, 0, 0, 0},
