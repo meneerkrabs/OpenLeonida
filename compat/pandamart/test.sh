@@ -13,3 +13,4 @@ cargo test --locked --offline --target "$host" --manifest-path wallet/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path app/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path vehicles/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path yachts/Cargo.toml
+cargo test --locked --offline --target "$host" --manifest-path homes/Cargo.toml

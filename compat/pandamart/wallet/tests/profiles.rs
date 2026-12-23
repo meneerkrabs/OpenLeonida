@@ -201,3 +201,31 @@ fn charge_entries_survive_save_and_reload_without_becoming_orders() {
     assert_eq!(c.count("cat"), 1);
     assert_eq!(c.log().len(), 1);
 }
+
+#[test]
+fn withdraw_entries_survive_save_and_reload_without_becoming_orders() {
+    let tmp = Temp::new("withdraw");
+    let dir = &tmp.0;
+    let mut a = Wallet::funded(
+        1,
+        Funds {
+            cash: 20_000,
+            buckme: 0,
+        },
+    )
+    .unwrap();
+    assert_eq!(a.withdraw(0), Err(Error::NothingDue));
+    a.withdraw(10_000).unwrap();
+    assert!(matches!(a.withdraw(20_000), Err(Error::Short(_))));
+    a.withdraw(1).unwrap();
+    assert_eq!(a.funds().cash, 9_999);
+    a.save(dir, 2100).unwrap();
+    let (b, status) = Wallet::load(dir, 1, None).unwrap();
+    assert_eq!(status, Loaded::Current);
+    assert_eq!(b.funds(), a.funds());
+    assert!(b.log().eq(a.log()));
+    assert_eq!(
+        b.log().map(|t| t.kind).collect::<Vec<_>>(),
+        [Kind::Withdraw(10_000), Kind::Withdraw(1)]
+    );
+}

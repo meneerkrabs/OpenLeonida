@@ -178,6 +178,10 @@ pub enum Kind {
     /// No order, no refund and no ownership: a service such as a yacht's crew or deck pack,
     /// whose ownership lives with the yacht, not with the ledger.
     Charge(Key),
+    /// No order and no setting: a stated amount out of the accounts, as the home stash takes
+    /// (v7's `Ask::Charge(n)`) or the $1 that asks a save after sleeping. The stash, not the
+    /// ledger, keeps what was taken.
+    Withdraw(u32),
     Deposit,
     Payday,
 }
@@ -375,6 +379,17 @@ impl<A: MuutatieAdapter> Wallet<A> {
         let key = Key::parse(name)?;
         let price = cfg.price(name).ok_or(Error::Unknown)?;
         self.commit(Kind::Charge(key), self.funds.debit(price))
+    }
+
+    /// A stated amount out of the accounts through the one money route, never an order: the
+    /// home stash's deposit (shopstash.rs `Ask::Charge(n)`) or the $1 that asks a save after
+    /// sleeping. Nothing is owned; the caller keeps what moved. The log line carries the
+    /// amount, so older wallet readers cannot parse it.
+    pub fn withdraw(&mut self, amount: u32) -> Result<Transaction, Error> {
+        if amount == 0 {
+            return Err(Error::NothingDue);
+        }
+        self.commit(Kind::Withdraw(amount), self.funds.debit(amount))
     }
 
     fn buy_at(&mut self, key: Key, price: u32, epoch: u64) -> Result<Transaction, Error> {
