@@ -40,6 +40,32 @@ pub fn aircraft(spec: u32) -> Option<(&'static str, u64)> {
     (spec != AIRLINER && AIRCRAFT.contains(&row.name)).then(|| (row.name, model_key(row.name)))
 }
 
+/// The airfield's phone row (v7 `airfield_live`). A price of 0 reads as free.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AirfieldRow {
+    Buy {
+        price: u32,
+    },
+    /// The page links each of [`Hangar::aircraft`]; the host sorts them by shown name.
+    Owned {
+        aircraft: usize,
+    },
+}
+
+/// An aircraft's phone row (v7 `aircraft_live`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AircraftRow {
+    /// The airliner.
+    Unavailable,
+    /// The airfield is not owned: the row links to it.
+    HangarRequired,
+    Buy {
+        price: u32,
+    },
+    /// Owned, with the "request aircraft" button at no charge.
+    Stored,
+}
+
 /// One airfield deed and one example of each purchased aircraft per story save. Only
 /// catalogue specs persist; inventory, garages and the lot are independent of it.
 #[derive(Clone, Debug, PartialEq)]
@@ -66,6 +92,35 @@ impl Hangar {
     }
     pub fn aircraft(&self) -> &[u32] {
         &self.aircraft
+    }
+
+    pub fn airfield_row(&self, cfg: &Config<'_>, prices: Prices) -> AirfieldRow {
+        if self.owned {
+            AirfieldRow::Owned {
+                aircraft: self.aircraft.len(),
+            }
+        } else {
+            AirfieldRow::Buy {
+                price: prices.quote(cfg, AIRFIELD_PRICE).unwrap_or_default(),
+            }
+        }
+    }
+
+    /// `None` when `spec` is not an aircraft: it has no hangar row.
+    pub fn aircraft_row(&self, spec: u32, cfg: &Config<'_>, prices: Prices) -> Option<AircraftRow> {
+        if spec == AIRLINER {
+            return Some(AircraftRow::Unavailable);
+        }
+        let (name, _) = aircraft(spec)?;
+        Some(if !self.owned {
+            AircraftRow::HangarRequired
+        } else if self.contains(spec) {
+            AircraftRow::Stored
+        } else {
+            AircraftRow::Buy {
+                price: prices.quote(cfg, name).ok()?,
+            }
+        })
     }
 
     pub fn check(&self, key: u32) -> Result<(), Error> {

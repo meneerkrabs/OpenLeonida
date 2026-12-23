@@ -64,3 +64,29 @@ fn records_are_independent_of_garages_and_the_lot() {
         assert_eq!(Hangar::restore(bad), Err(Error::Damaged), "{bad}");
     }
 }
+
+#[test]
+fn hangar_rows_follow_the_deed_and_the_stored_aircraft() {
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let none = Hangar::default();
+    assert_eq!(
+        none.airfield_row(&cfg, Prices::Normal),
+        AirfieldRow::Buy { price: 1_500_000 }
+    );
+    let row = |h: &Hangar, spec| h.aircraft_row(spec, &cfg, Prices::Normal);
+    assert_eq!(row(&none, MAMMATUS), Some(AircraftRow::HangarRequired));
+    assert_eq!(row(&none, AIRLINER), Some(AircraftRow::Unavailable));
+    assert_eq!(row(&none, AIRFIELD), None);
+    let owned = Hangar::restore("a fac10001 1 cb7d618d\n").unwrap();
+    assert_eq!(
+        owned.airfield_row(&cfg, Prices::Normal),
+        AirfieldRow::Owned { aircraft: 1 }
+    );
+    assert_eq!(row(&owned, MAMMATUS), Some(AircraftRow::Stored));
+    assert_eq!(row(&owned, SWIFT), Some(AircraftRow::Buy { price: 5_400 }));
+    assert_eq!(
+        owned.aircraft_row(SWIFT, &cfg, Prices::Free),
+        Some(AircraftRow::Buy { price: 0 })
+    );
+}
