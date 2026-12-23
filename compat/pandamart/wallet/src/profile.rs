@@ -90,6 +90,7 @@ impl Wallet {
                 }
                 Kind::Deposit => ("deposit", "-"),
                 Kind::Payday => ("payday", "-"),
+                Kind::Income => ("income", "-"),
             };
             writeln!(
                 text,

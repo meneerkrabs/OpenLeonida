@@ -25,6 +25,10 @@ struct Street {
     fighting: Vec<Entity>,
     scripted: Vec<Entity>,
     shell: u32,
+    /// The running script and its thread; who owns a mission entity.
+    script: u32,
+    thread: u32,
+    owners: HashMap<Entity, u32>,
 }
 
 fn group_after(base: u32, e: Entity, out: &[Intent]) -> u32 {
@@ -41,41 +45,53 @@ fn blocked_after(base: bool, e: Entity, out: &[Intent]) -> bool {
     })
 }
 
+/// The host's readings for one tick, the closures kept alive in the block: the dock is
+/// borrowed apart from the fields the closures read.
+macro_rules! with_sight {
+    ($s:expr, $sight:ident => $body:expr) => {{
+        let count = |k: u32| $s.owned.contains(&k);
+        let ambient = |e: Entity, _: u64| !$s.scripted.contains(&e);
+        let fighting = |e: Entity| $s.fighting.contains(&e);
+        let group = |e: Entity, out: &[Intent]| {
+            group_after($s.groups.get(&e).copied().unwrap_or(0), e, out)
+        };
+        let blocked = |e: Entity, out: &[Intent]| blocked_after($s.blocked.contains(&e), e, out);
+        let shell_of = $s.shell;
+        let shell = |_: Entity| shell_of;
+        let shell_at = |_: Point| shell_of;
+        let owner_of = |e: Entity, _: u64| $s.owners.get(&e).copied();
+        let $sight = Sight {
+            me: ME,
+            pos: $s.pos,
+            generation: $s.generation,
+            ready: true,
+            free: $s.free,
+            count: &count,
+            people: &$s.people,
+            ambient: &ambient,
+            fighting: &fighting,
+            group: &group,
+            shell: &shell,
+            shell_at: &shell_at,
+            events_blocked: &blocked,
+            script: $s.script,
+            thread: $s.thread,
+            owner_of: &owner_of,
+        };
+        $body
+    }};
+}
+
 impl Street {
-    fn step(&mut self) -> Vec<Intent> {
-        self.now += 250;
-        let mut out = Vec::new();
-        {
-            let owned = &self.owned;
-            let count = |k: u32| owned.contains(&k);
-            let ambient = |e: Entity, _: u64| !self.scripted.contains(&e);
-            let fighting = |e: Entity| self.fighting.contains(&e);
-            let group = |e: Entity, out: &[Intent]| {
-                group_after(self.groups.get(&e).copied().unwrap_or(0), e, out)
-            };
-            let blocked =
-                |e: Entity, out: &[Intent]| blocked_after(self.blocked.contains(&e), e, out);
-            let shell_of = self.shell;
-            let shell = |_: Entity| shell_of;
-            let shell_at = |_: Point| shell_of;
-            let sight = Sight {
-                me: ME,
-                pos: self.pos,
-                generation: self.generation,
-                ready: true,
-                free: self.free,
-                count: &count,
-                people: &self.people,
-                ambient: &ambient,
-                fighting: &fighting,
-                group: &group,
-                shell: &shell,
-                shell_at: &shell_at,
-                events_blocked: &blocked,
-            };
-            self.dock.tick(self.now, &sight, &self.deeds, &mut out);
-        }
-        for i in &out {
+    /// The script tick's look for the compound's own guards (after the maker tick).
+    fn compound(&mut self, out: &mut Vec<Intent>) {
+        let now = self.now;
+        with_sight!(self, sight => self.dock.compound_tick(now, &sight, &self.deeds, out));
+        self.apply(out);
+    }
+
+    fn apply(&mut self, out: &[Intent]) {
+        for i in out {
             match *i {
                 Intent::SetRelation(e, g) => {
                     self.groups.insert(e, g);
@@ -86,6 +102,14 @@ impl Street {
                 _ => {}
             }
         }
+    }
+
+    fn step(&mut self) -> Vec<Intent> {
+        self.now += 250;
+        let mut out = Vec::new();
+        let now = self.now;
+        with_sight!(self, sight => self.dock.tick(now, &sight, &self.deeds, &mut out));
+        self.apply(&out);
         out
     }
 }
@@ -219,4 +243,45 @@ fn guard_rules_match_v7() {
     assert!(compound_guard(COMPOUND, 3, 3, SAFEHOUSE_GUARD, POLILLA));
     assert!(!compound_guard(COMPOUND, 3, 4, SAFEHOUSE_GUARD, POLILLA));
     assert!(locate([f32::NAN, 0.0, 0.0]).is_none());
+}
+
+#[test]
+fn the_watson_compounds_own_guards_are_cleared_by_the_script_tick() {
+    // The guard belongs to the compound's free-roam script: a mission entity, so the maker
+    // tick's vacate never takes it.
+    let mut s = watson();
+    s.scripted.push(GUARD);
+    s.owners.insert(GUARD, 7);
+    let other = [9, 1];
+    s.people.push(Person {
+        ped: other,
+        model: GUARDS[PALMER].0,
+        at: s.people[0].at,
+    });
+    s.scripted.push(other);
+    s.owners.insert(other, 8);
+    // The running script is not the compound's: nothing.
+    let out = s.step();
+    assert!(!has(&out, Intent::DeleteAmbient(GUARD)));
+    let mut again = Vec::new();
+    s.compound(&mut again);
+    assert!(again.is_empty());
+    // It is, on the thread that owns the guard: the guard goes, the other script's stays.
+    s.script = COMPOUND;
+    s.thread = 7;
+    s.compound(&mut again);
+    assert_eq!(again, vec![Intent::DeleteAmbient(GUARD)]);
+    assert!(s.people.iter().any(|p| p.ped == other));
+    // At most every 100 ms: the next tick so soon does nothing.
+    s.owners.insert(other, 7);
+    s.now += 50;
+    let mut soon = Vec::new();
+    s.compound(&mut soon);
+    assert!(soon.is_empty());
+    // Away from Watson: not his to clear any more.
+    s.now += 100;
+    s.pos = [s.pos[0] + 500.0, s.pos[1], s.pos[2]];
+    s.compound(&mut soon);
+    assert!(soon.is_empty());
+    assert!(s.people.iter().any(|p| p.ped == other));
 }

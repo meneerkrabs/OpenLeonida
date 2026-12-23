@@ -146,6 +146,10 @@ impl Input<'_> {
                 self.expect("-")?;
                 Kind::Payday
             }
+            "income" => {
+                self.expect("-")?;
+                Kind::Income
+            }
             _ => return None,
         };
         let before = self.funds()?;
@@ -153,6 +157,13 @@ impl Input<'_> {
         let valid = match kind {
             Kind::Deposit | Kind::Payday => {
                 before.cash == after.cash && before.buckme > 0 && before.buckme < after.buckme
+            }
+            Kind::Income => {
+                if before.buckme > 0 {
+                    before.cash == after.cash && before.buckme < after.buckme
+                } else {
+                    after.buckme == 0 && before.cash < after.cash
+                }
             }
             Kind::Buy(_) | Kind::Charge(_) => {
                 let price = u32::try_from(total(before).checked_sub(total(after))?).ok()?;

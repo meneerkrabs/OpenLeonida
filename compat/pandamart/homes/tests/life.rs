@@ -31,6 +31,7 @@ struct Room {
     clock: (u32, u32),
     health: i32,
     all: Vec<Intent>,
+    heading: f32,
 }
 
 const ME: [u64; 2] = [1, 1];
@@ -59,6 +60,7 @@ impl Room {
             clock: (22, 30),
             health: 40,
             all: Vec::new(),
+            heading: 0.0,
         }
     }
 
@@ -86,6 +88,7 @@ impl Room {
             clock: self.clock,
             health: self.health,
             max_health: 200,
+            heading: self.heading,
             stamina: 50.0,
             max_stamina: 100.0,
             faded_out: self.faded,
@@ -314,7 +317,9 @@ fn a_load_during_the_fade_gives_the_screen_back() {
         r.step();
     }
     assert!(r.faded && r.health == 40, "dark, not yet asleep");
-    r.life.reset();
+    let mut reset = Vec::new();
+    r.life.reset(&mut reset);
+    assert!(reset.is_empty(), "no chooser was up");
     r.using = false;
     r.step();
     assert!(!r.faded);
@@ -348,4 +353,36 @@ fn the_helpers_keep_v7s_numbers() {
     assert_eq!(clock_text(20, 0), "8:00 pm");
     assert_eq!(clock(135), (2, 15));
     assert!(beds().0.len() > 1);
+}
+
+#[test]
+fn he_gets_up_facing_where_he_stood_and_a_load_withdraws_the_chooser() {
+    let mut r = Room::trailer();
+    r.heading = 2.5;
+    let r = with_bed_in(r);
+    let lie = r.life.lie().expect("lying");
+    assert_eq!(lie.stand[3], 2.5);
+    let mut c = Room::trailer();
+    c.step();
+    c.press();
+    assert!(c.life.chooser().is_some());
+    let mut reset = Vec::new();
+    c.life.reset(&mut reset);
+    assert_eq!(reset, vec![Intent::Chooser(false)]);
+    assert!(c.life.chooser().is_none());
+}
+
+/// The lie-down begun (the bed object found, the chooser answered), on `r`.
+fn with_bed_in(mut r: Room) -> Room {
+    r.axes = vec![(
+        BED_MODEL,
+        BED,
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        ([-0.5, -1.0, 0.0], [0.5, 1.0, 0.8]),
+    )];
+    r.step();
+    r.press();
+    r.step_with(false, [false, false, true, false]);
+    r
 }

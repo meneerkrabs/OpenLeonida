@@ -34,10 +34,11 @@ fn a_fresh_save_keeps_every_original_fixture_and_a_bought_home_only_its_bed() {
                 && !f.has(w.key, "shower")
                 && !f.has(w.key, "workout:kettlebell")
         );
-        // Owned before this version: nothing changes.
-        assert!(!f.bought(w.key));
+        // Owned before this version, or bought again: the bed and the free decor only, whatever
+        // it had (shoprooms.rs `home_bought` replaces the flags).
         assert!(f.set(w.key, "fridge", true));
-        assert!(!f.bought(w.key) && f.has(w.key, "fridge"));
+        assert!(f.bought(w.key));
+        assert!(f.has(w.key, "bed") && f.has(w.key, "decor") && !f.has(w.key, "fridge"));
     }
     let mut again = Fixtures::default();
     again.bought(KEY_LENTO_HOUSE);

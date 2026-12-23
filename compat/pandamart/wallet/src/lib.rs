@@ -100,6 +100,28 @@ impl Funds {
         })
     }
 
+    /// The ordinary income path: one destination, clamped to its room. Nothing is split.
+    fn earn(self, amount: u32) -> Result<Self, Error> {
+        if amount == 0 {
+            return Err(Error::NothingDue);
+        }
+        let after = if self.buckme > 0 {
+            Self {
+                buckme: self.buckme + amount.min(LIMIT - self.buckme),
+                ..self
+            }
+        } else {
+            Self {
+                cash: self.cash.saturating_add(amount),
+                ..self
+            }
+        };
+        if after == self {
+            return Err(Error::Full);
+        }
+        Ok(after)
+    }
+
     fn debit(self, price: u32) -> Result<Self, Error> {
         // Direct extended debit reserves $1. Ordinary requests reserve $2.
         let reserve = if self.buckme >= NATIVE { 1 } else { 2 };
@@ -184,6 +206,9 @@ pub enum Kind {
     Withdraw(u32),
     Deposit,
     Payday,
+    /// Money earned: a storefront's takings or a sale. BuckMe when the stack is active, else
+    /// spendable cash (v7's ordinary `Ask::Income`). Older wallet readers cannot parse it.
+    Income,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -297,6 +322,16 @@ impl<A: MuutatieAdapter> Wallet<A> {
 
     pub fn deposit(&mut self, due: u64) -> Result<Transaction, Error> {
         self.commit(Kind::Deposit, self.funds.credit(due))
+    }
+
+    /// Pays `amount` in. The receipt says what came in, which may be less than asked.
+    pub fn receive(&mut self, amount: u32) -> Result<Transaction, Error> {
+        self.commit(Kind::Income, self.funds.earn(amount))
+    }
+
+    /// An earlier write was never confirmed: every further write is refused undispatched.
+    pub fn frozen(&self) -> bool {
+        self.uncertain
     }
 
     pub fn profile(&self) -> u64 {

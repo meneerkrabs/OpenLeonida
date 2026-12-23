@@ -184,6 +184,8 @@ pub struct Choose {
     pub at: Point,
     pub hour: u32,
     pub since: u64,
+    /// Whether the bed was his when the chooser opened (the save is asked only then).
+    pub owned: bool,
 }
 
 /// A lie-down under way (shophome.rs `Lie`).
@@ -248,6 +250,8 @@ pub struct Sight<'a> {
     pub clock: (u32, u32),
     pub health: i32,
     pub max_health: u32,
+    /// The player's heading in radians (restored when he gets up).
+    pub heading: f32,
     pub stamina: f32,
     pub max_stamina: f32,
     pub faded_out: bool,
@@ -278,6 +282,7 @@ impl Default for Sight<'_> {
             clock: (12, 0),
             health: 100,
             max_health: 100,
+            heading: 0.0,
             stamina: 100.0,
             max_stamina: 100.0,
             faded_out: false,
@@ -318,12 +323,16 @@ pub struct Pressed {
 impl Life {
     /// A load: a lie-down under way ends without a trace (the fade given back by the load
     /// itself); the wake chooser and the nudge go with it.
-    pub fn reset(&mut self) {
+    pub fn reset(&mut self, out: &mut Vec<Intent>) {
         if self.lie.is_some() && self.fade != 0 {
             self.fade = 3;
         }
         self.lie = None;
         self.lie_cam = None;
+        if self.choosing.is_some() {
+            // The chooser is withdrawn (v7 `set_chooser(false)`).
+            out.push(Intent::Chooser(false));
+        }
         self.choosing = None;
         self.wake = None;
         self.nudge = None;
@@ -435,6 +444,7 @@ impl Life {
                 at: sight.pos,
                 hour: h,
                 since: now,
+                owned,
             });
             out.push(Intent::Chooser(true));
             return;
@@ -478,7 +488,7 @@ impl Life {
             });
         }
         if a {
-            let (wake, owned) = (c.hour, sight.home.is_some());
+            let (wake, owned) = (c.hour, c.owned);
             self.choosing = None;
             out.push(Intent::Chooser(false));
             self.wake = Some(wake);
@@ -506,7 +516,8 @@ impl Life {
         true
     }
 
-    fn chooser(&self) -> Option<Choose> {
+    /// The wake chooser under way.
+    pub fn chooser(&self) -> Option<Choose> {
         self.choosing
     }
 
@@ -589,7 +600,8 @@ impl Life {
         });
         self.lie = Some(Lie {
             at,
-            stand: [sight.pos[0], sight.pos[1], sight.pos[2], 0.0],
+            // His heading before lying down, put back when he gets up.
+            stand: [sight.pos[0], sight.pos[1], sight.pos[2], sight.heading],
             owned,
             since: now,
             down: None,

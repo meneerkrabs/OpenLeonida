@@ -402,8 +402,15 @@ pub struct Extra {
     pub prop: Prop,
 }
 
+/// Whether another module makes this prop of a home's room itself (the furniture editor,
+/// v7 `furniture::base_kind` and `is_movable`): `None` for a room prop, else the extra's
+/// channel.
+pub type Claim = fn(&Room, Option<u8>, &Prop) -> bool;
+
 #[derive(Default)]
 pub struct Rooms {
+    /// Props the maker leaves to another module.
+    claim: Option<Claim>,
     /// Whether the built-in extras were listed once (a fresh save's flags).
     extras_init: bool,
     /// The maker: the script thread whose program may create.
@@ -512,6 +519,12 @@ impl Rooms {
         {
             self.prepare = None;
         }
+    }
+
+    /// Leave the claimed props to their owner from the next room visit and extras pass on.
+    /// The host keeps that module's entities out of `Sight::objects`.
+    pub fn set_claim(&mut self, claim: Claim) {
+        self.claim = Some(claim);
     }
 
     /// The extras listed (diagnostics and tests).
@@ -783,7 +796,12 @@ impl Rooms {
                 self.cycles += 1;
                 let visit = u64::from(self.cycles);
                 let mut id = self.next_id;
-                for p in &r.props {
+                let claim = self.claim;
+                for p in r
+                    .props
+                    .iter()
+                    .filter(|&p| !claim.is_some_and(|c| c(r, None, p)))
+                {
                     self.props.push(Made {
                         id,
                         model: p.model,
@@ -810,8 +828,11 @@ impl Rooms {
                 // The hides of this visit: the room's own and those of the home's groups on.
                 self.hides = r.hides.clone();
                 self.maphides = r.maphides.clone();
+                // The gym's groups as displayed: off while the gym is unavailable this session.
+                let flags =
+                    display_flags(self.fixtures.flags(r.home.unwrap_or(0)), sight.gym_ready);
                 for h in &r.group_hides {
-                    if self.fixtures.flags(r.home.unwrap_or(0)) >> h.3 & 1 == 1 {
+                    if flags >> h.3 & 1 == 1 {
                         if h.2 {
                             self.maphides.push((h.0, h.1));
                         } else {
@@ -887,8 +908,9 @@ impl Rooms {
                     let r = &t.rooms[i];
                     let mut hides = r.hides.clone();
                     let mut maphides = r.maphides.clone();
+                    let flags = display_flags(self.fixtures.flags(home), sight.gym_ready);
                     for h in &r.group_hides {
-                        if self.fixtures.flags(home) >> h.3 & 1 == 1 {
+                        if flags >> h.3 & 1 == 1 {
                             if h.2 {
                                 maphides.push((h.0, h.1));
                             } else {
@@ -1008,8 +1030,20 @@ impl Rooms {
         // Wanted: the extras of the home he is in, the gym's pieces only while the gym is
         // available this session.
         let gym = sight.gym_ready;
+        let claim = self.claim;
+        let claimed = |e: &Extra| {
+            claim.is_some_and(|c| {
+                table()
+                    .rooms
+                    .iter()
+                    .find(|r| r.home == Some(e.home))
+                    .is_some_and(|r| c(r, Some(e.channel), &e.prop))
+            })
+        };
         let wanted = |e: &Extra| {
-            Some(e.home) == home && !(e.channel == 1 && !gym && gym_piece(e.prop.model))
+            Some(e.home) == home
+                && !(e.channel == 1 && !gym && gym_piece(e.prop.model))
+                && !claimed(e)
         };
         // A live extra no longer wanted (he left, the group went off, the gym is out) is sent
         // away: its until is now.
@@ -1019,11 +1053,12 @@ impl Rooms {
         for p in self.props.iter_mut().filter(|p| p.extra.is_some()) {
             if held(p)
                 && !self.extras.iter().any(|e| {
-                    wanted(e)
-                        && p.extra == Some(e.home)
+                    // The claim is the dearest test: last.
+                    p.extra == Some(e.home)
                         && e.channel == p.channel
                         && e.prop.model == p.model
                         && e.prop.at == p.at
+                        && wanted(e)
                 })
             {
                 p.until = now;

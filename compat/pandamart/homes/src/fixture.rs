@@ -212,14 +212,18 @@ impl Fixtures {
         true
     }
 
-    /// A home was just bought: with FIXTURES_SOLD it has its bed only until its packs are
-    /// bought. False when its flags were already set (owned before this version).
+    /// A home was just bought: with FIXTURES_SOLD it has its bed and the free decor only until
+    /// its packs are bought, whatever it had (shoprooms.rs `home_bought` replaces the flags).
+    /// False only when fixtures are not sold.
     pub fn bought(&mut self, home: u32) -> bool {
-        if !FIXTURES_SOLD || self.flags.iter().any(|x| x.0 == home) {
+        if !FIXTURES_SOLD {
             return false;
         }
-        self.flags
-            .push((home, 1 | group_bit("decor").map_or(0, |b| 1 << b)));
+        let new = 1 | group_bit("decor").map_or(0, |b| 1 << b);
+        self.flags.retain(|x| x.0 != home);
+        if new != fixture_default(home) {
+            self.flags.push((home, new));
+        }
         true
     }
 
