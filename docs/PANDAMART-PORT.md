@@ -17,6 +17,7 @@ The [drugs and empire core](PANDAMART-EMPIRE-CORE.md) replays the business gate,
 The [Panda Key core](PANDAMART-ISLAND-CORE.md) replays the island deeds, bulk sale, couriers, vault collection and patrol of slice 9 offline; nothing is spawned or paid in the title.
 The [bribes core](PANDAMART-BRIBES-CORE.md) replays the paid wanted clear, the timed police look-away, the cleared road and the ceiling restore of slice 10 offline; no wanted level, police or traffic is changed.
 The [guards core](PANDAMART-GUARDS-CORE.md) replays hiring, wages, following, seats, combat, duty and release of slice 11 offline; no ped, group or game money is touched.
+The [services core](PANDAMART-SERVICES-CORE.md) replays the chauffeur and helicopter booking, PandaMed and the dealer truck of slice 12 offline; nothing is spawned or granted outside the host tests.
 
 ## Workspace and platform split
 
