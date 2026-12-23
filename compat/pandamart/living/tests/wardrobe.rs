@@ -40,6 +40,8 @@ struct Room {
     owned: bool,
     character: u32,
     component: bool,
+    /// The outfit helpers are available (v7's raw title functions).
+    helpers: bool,
     targeted: bool,
 }
 
@@ -64,6 +66,7 @@ impl Room {
             owned: true,
             character: JASON,
             component: false,
+            helpers: true,
             targeted: false,
         }
     }
@@ -92,6 +95,7 @@ impl Room {
             generation: 1,
             closets: &closets,
             equip_ready: true,
+            helpers_ready: self.helpers,
             component: self.component,
         };
         let mut out = Vec::new();
@@ -292,4 +296,28 @@ fn garments_and_the_front_of_the_wardrobe() {
     let behind = [back[0] - s, back[1] + c, back[2] + 1.0];
     assert!(front(VICE_SEVEN_CONDO, back, heading, r.at).is_some());
     assert!(front(VICE_SEVEN_CONDO, back, heading, behind).is_none());
+}
+
+#[test]
+fn the_outfit_helpers_are_read_when_he_chooses_not_to_open() {
+    // v7 opens the chooser on the equip native alone (shopwardrobe.rs `EQUIP != 0`) and reads
+    // `visual::prepare` on A: without the helpers the chooser opens and the choice refuses.
+    let mut r = Room::new();
+    r.helpers = false;
+    let choice = Line::Choice {
+        index: 1,
+        count: 2,
+        item: TOP,
+        kind: "top",
+        number: 2,
+        worn: false,
+    };
+    assert_eq!(r.open(), Prompt::Hold(Some(choice)));
+    let (p, out) = r.tick(false, [false, false, true, false]);
+    assert_eq!(p, Prompt::Hold(Some(Line::WardrobeUnavailable)));
+    assert_eq!(out, [Intent::Chooser(false)], "the chooser closes");
+    // With the helpers back the chooser opens again, once the line is gone.
+    r.helpers = true;
+    r.now += NOTICE_MS;
+    assert_eq!(r.open(), Prompt::Hold(Some(choice)));
 }

@@ -25,6 +25,9 @@ pub struct Fake {
     pub peds: Vec<(Entity, Reading)>,
     pub tasks: Vec<(u32, Task)>,
     pub stand: Option<u32>,
+    /// The next side table's creation is refused at once (no task starts).
+    pub stand_fault: bool,
+    stand_refused: Option<u32>,
     pub floor: Option<f32>,
     pub walls: bool,
     pub next: u64,
@@ -38,6 +41,8 @@ impl Default for Fake {
             peds: Vec::with_capacity(64),
             tasks: Vec::with_capacity(64),
             stand: None,
+            stand_fault: false,
+            stand_refused: None,
             floor: None,
             walls: false,
             next: 100,
@@ -75,6 +80,10 @@ impl World for Fake {
             .find(|p| p.0 == e)
             .map_or_else(Reading::default, |p| p.1)
     }
+    fn stand_refused(&self, home: u32) -> bool {
+        self.stand_refused == Some(home)
+    }
+
     fn stand(&self, home: u32) -> Option<(Point, f32)> {
         (self.stand == Some(home)).then(|| {
             let s = pandamart_living::spots::SPOTS
@@ -91,7 +100,12 @@ impl Fake {
     pub fn apply(&mut self, out: &[Intent]) {
         for &i in out {
             match i {
-                Intent::AskStand { home, .. } => self.stand = Some(home),
+                Intent::AskStand { home, .. } => {
+                    self.stand_refused = self.stand_fault.then_some(home);
+                    if !self.stand_fault {
+                        self.stand = Some(home);
+                    }
+                }
                 Intent::DeleteStand { .. } => self.stand = None,
                 Intent::AskPet { id, model, at } if self.auto => {
                     let e = [1, self.next];
@@ -137,6 +151,7 @@ pub struct Home {
     pub now: u64,
     pub home: Option<u32>,
     pub care: bool,
+    pub spawn: bool,
     pub furnishings: Vec<Furnishing>,
 }
 
@@ -156,6 +171,7 @@ impl Home {
             now: 0,
             home: Some(home),
             care: true,
+            spawn: true,
             furnishings: Vec::new(),
         }
     }
@@ -176,6 +192,7 @@ impl Home {
             home: self.home,
             pets: &self.pets,
             care_ready: self.care,
+            spawn_allowed: self.spawn,
             furnishings: &self.furnishings,
             staff: &[],
         };

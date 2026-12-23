@@ -41,7 +41,8 @@ pub struct Made {
 /// The host's creation reports and readings.
 #[derive(Clone, Copy)]
 pub struct Pool<'a> {
-    /// DOES_ENTITY_EXIST and GET_ENTITY_MODEL matches.
+    /// DOES_ENTITY_EXIST; the model is given for the host's log, as v7 logs a prop that
+    /// came back with another model and keeps it.
     pub exists: &'a dyn Fn(Entity, u64) -> bool,
     /// Finished creations `(id, entity)`; `[0; 2]` for one that gave no entity.
     pub made: &'a [(u32, Entity)],
@@ -79,10 +80,13 @@ impl Props {
                     p.state = State::Made;
                     out.push(Intent::MoveProp(entity, p.prop.at));
                     turn(entity, p.prop, out);
+                    // shoprooms.rs `props`: every prop that may snap is grounded where it
+                    // lands, a preview included; only then is a preview's collision taken off.
+                    if !p.prop.nosnap {
+                        out.push(Intent::GroundProp(entity));
+                    }
                     if p.preview {
                         out.push(Intent::PropCollision(entity, false));
-                    } else if !p.prop.nosnap {
-                        out.push(Intent::GroundProp(entity));
                     }
                     out.push(Intent::FreezeProp(entity));
                 }
@@ -211,5 +215,69 @@ fn put(p: &Made, next: Part, out: &mut Vec<Intent>) {
     }
     if !dragging {
         out.push(Intent::FreezeProp(e));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// shoprooms.rs `props`: a prop that may snap is grounded where it lands, a preview
+    /// included; only then is a preview's collision taken off; then it is frozen.
+    #[test]
+    fn a_landing_prop_is_grounded_before_a_preview_loses_its_collision() {
+        let prop = Prop {
+            model: 7,
+            at: [1.0, 2.0, 3.0],
+            heading: 90.0,
+            nosnap: false,
+            tilt: 0.0,
+        };
+        let e = [9, 9];
+        for (preview, nosnap) in [(false, false), (true, false), (true, true)] {
+            let mut props = Props::default();
+            let mut parts = vec![Part {
+                site: 1,
+                key: (1, 0),
+                prop: Prop { nosnap, ..prop },
+                preview,
+            }];
+            let empty = Pool {
+                exists: &|_, _| true,
+                made: &[],
+                faulted: &[],
+                refused: &[],
+                table: None,
+            };
+            let mut out = Vec::new();
+            props.sync(0, &empty, &mut parts, None, &mut out);
+            let [Intent::AskProp { id, prop: asked }] = out[..] else {
+                panic!("{out:?}")
+            };
+            assert_eq!(asked.nosnap, nosnap);
+            let made = [(id, e)];
+            let pool = Pool {
+                made: &made,
+                ..empty
+            };
+            let mut out = Vec::new();
+            props.poll(100, &pool, &mut out);
+            let mut expected = vec![
+                Intent::MoveProp(e, prop.at),
+                Intent::TurnProp {
+                    entity: e,
+                    tilt: 0.0,
+                    heading: 90.0,
+                },
+            ];
+            if !nosnap {
+                expected.push(Intent::GroundProp(e));
+            }
+            if preview {
+                expected.push(Intent::PropCollision(e, false));
+            }
+            expected.push(Intent::FreezeProp(e));
+            assert_eq!(out, expected, "preview {preview} nosnap {nosnap}");
+        }
     }
 }

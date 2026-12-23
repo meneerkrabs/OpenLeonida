@@ -256,3 +256,60 @@ fn grip_geometry() {
     let nan = [[-0.1, f32::NAN, 1.0], [0.1, f32::NAN, 1.0]];
     assert!(pose(rest, 0.24, nan, true).is_none());
 }
+
+#[test]
+fn a_load_puts_a_held_weight_back_if_it_still_exists() {
+    // v7 resets the Gym alone on a load (shoprooms.rs); its next frame sees the set gone and
+    // restores the held weight's pose and collision when the prop still exists.
+    let p = piece(PIECES[0], [0.0; 3], 1);
+    let g = pinned(p);
+    let props = [made(p)];
+    let mut m = Motion::default();
+    let hands = |z| Some([[-0.1, 0.0, z], [0.1, 0.0, z]]);
+    let free = |h| Sight {
+        collision: false,
+        ..sight(p.at, h)
+    };
+    assert_eq!(
+        frame(&mut m, 10, &g, &props, &sight(p.at, hands(0.24))),
+        [Intent::Collision {
+            entity: p.entity,
+            on: false
+        }]
+    );
+    frame(&mut m, 20, &g, &props, &free(hands(0.24)));
+    frame(&mut m, 30, &g, &props, &free(hands(0.6)));
+    let mut out = Vec::new();
+    m.reset(&free(hands(0.6)), &mut out);
+    assert_eq!(
+        out,
+        [
+            Intent::PutWeight {
+                entity: p.entity,
+                at: p.at,
+                radians: [0.0; 3]
+            },
+            Intent::Collision {
+                entity: p.entity,
+                on: true
+            }
+        ]
+    );
+    // Nothing is lifted now: no frame says anything, and the handoff is not attempted again.
+    assert!(frame(&mut m, 40, &g, &props, &free(hands(0.6))).is_empty());
+    assert_eq!(m.wants(&g, &props), None);
+    // A weight deleted by the load is left alone.
+    let mut m2 = Motion::default();
+    frame(&mut m2, 10, &g, &props, &sight(p.at, hands(0.24)));
+    frame(&mut m2, 20, &g, &props, &free(hands(0.24)));
+    frame(&mut m2, 30, &g, &props, &free(hands(0.6)));
+    let mut out = Vec::new();
+    m2.reset(
+        &Sight {
+            exists: false,
+            ..free(hands(0.6))
+        },
+        &mut out,
+    );
+    assert!(out.is_empty(), "{out:?}");
+}

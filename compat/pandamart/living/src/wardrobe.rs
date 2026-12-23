@@ -147,8 +147,11 @@ pub struct Sight<'a> {
     /// The save generation.
     pub generation: u64,
     pub closets: &'a [Closet<'a>],
-    /// The equip native and the outfit helpers are all available.
+    /// The equip native is resolved: v7's gate to open the chooser.
     pub equip_ready: bool,
+    /// v7's `visual::prepare` finds the outfit helpers (raw title functions). Read when he
+    /// chooses an item, not to open; without them the line is "Wardrobe unavailable.".
+    pub helpers_ready: bool,
     /// IS_META_PED_USING_COMPONENT of the chosen item: it is visible on him.
     pub component: bool,
 }
@@ -378,6 +381,9 @@ impl Wardrobe {
         let Some(closet) = closet_of(sight.closets, m.body) else {
             return self.end(Line::WardrobeUnavailable, now, out);
         };
+        if !sight.helpers_ready {
+            return self.end(Line::WardrobeUnavailable, now, out);
+        }
         let item = chosen.item;
         let live = closet.items.iter().find(|i| {
             i.guid == item.guid && i.id == item.id && i.slot == item.slot && allowed(i, closet.guid)

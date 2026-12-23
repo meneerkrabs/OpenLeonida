@@ -35,7 +35,8 @@ pub enum Intent {
     PropCollision(Entity, bool),
     /// SET_ENTITY_COORDS_NO_OFFSET.
     MoveProp(Entity, Point),
-    /// SET_ENTITY_ROTATION: tilt and heading in degrees.
+    /// SET_ENTITY_ROTATION: tilt and heading in degrees, after SET_ENTITY_HEADING of the
+    /// same heading where v7 calls both (a prop landing).
     TurnProp {
         entity: Entity,
         tilt: f32,
@@ -61,4 +62,7 @@ pub enum Intent {
         at: Point,
         color: [u8; 3],
     },
+    /// v7's `LIGHT_UNTIL.store(0)`: stop drawing the highlight now, whether or not the
+    /// 250 ms of the last `Light` have passed.
+    LightOff,
 }
