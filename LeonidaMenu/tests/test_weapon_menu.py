@@ -6,6 +6,9 @@ parity/v06/rea/leonida06-menu-tree.txt (the same order as the per-area dump of t
 page ids this build has free (90-95). A tuple is (page, v0.6 type, action, arg, label, submenu target); the
 target is the module page for a v0.6 type-1 row, or None when that page's rows are not part of the dump.
 
+v0.7.1 retired the v0.6 row in RETIRED (docs/V071-DELTA.md). It is not in REFERENCE: this file proves the
+current menu no longer carries it, while the historical record stays in tests/portgen/fixtures/v0.6.
+
 test_weapon_menu.c proves the mechanics (row shape, where the toggles point, the action map); this file proves
 the rows are the v0.6 ones, in order, and that the sources stay free of invented game addresses.
 """
@@ -44,7 +47,7 @@ REFERENCE = [
     (95, 2, 0, 0, 'Aim snap', None), (95, 2, 0, 0, 'Laser sight (L2)', None),
     (95, 4, 0, 0, 'Laser colour', None), (95, 6, 0, 0, 'Effects', None),
     (95, 4, 0, 0, 'Impact FX', None), (95, 2, 0, 0, 'Flamethrower (R2)', None),
-    (95, 2, 0, 0, 'Firework muzzle', None), (91, 0, 41, 3, 'Give all weapons', None),
+    (95, 2, 0, 0, 'Firework muzzle', None),
     (91, 0, 41, 5, 'Put moved weapons back', None), (91, 0, 41, 4, 'Remove all weapons (reset owned)', None),
     (91, 0, 41, 7, 'Reset owned weapons', None), (91, 6, 0, 0, 'Guns on you', None),
     (91, 2, 0, 0, 'Carry every gun', None), (91, 0, 41, 6, 'Next carried gun', None),
@@ -70,6 +73,9 @@ REFERENCE = [
     (94, 3, 0, 0, 'Punch power', None), (94, 2, 0, 0, 'Explosive punch', None),
     (94, 2, 0, 0, 'One hit kill (melee)', None),
 ]
+
+# Historical v0.6 rows the current menu must not offer: (page, action, arg, label).
+RETIRED = [(91, 41, 3, 'Give all weapons')]
 
 PAGES = [90, 91, 92, 93, 94, 95]
 TITLES = {90: 'Weapon Menu', 91: 'Inventory', 92: 'Aimbot', 93: 'Bullets', 94: 'Fun guns',
@@ -117,7 +123,7 @@ class WeaponMenu(unittest.TestCase):
             expected[page] = expected.get(page, 0) + 1
         self.assertEqual(counts, expected)
         self.assertEqual({page: len(items) for page, items in rows.items()}, expected)
-        self.assertEqual(sum(expected.values()), 83)
+        self.assertEqual(sum(expected.values()), 82)
 
     def test_every_row_is_the_v0_6_row_in_order(self):
         _, rows = self.dump()
@@ -136,8 +142,19 @@ class WeaponMenu(unittest.TestCase):
                 else:
                     self.assertEqual((gkind, gsub), (kind, 0), label + ': type and (empty) page')
             seen += len(got)
-        self.assertEqual(seen, 83)
+        self.assertEqual(seen, 82)
         self.assertEqual(len(UNPORTED), 3)
+
+    def test_retired_rows_are_gone_from_the_current_menu(self):
+        _, rows = self.dump()
+        current = {(page, row[2], row[3]) for page, items in rows.items() for row in items}
+        labels = {row[4] for items in rows.values() for row in items}
+        for page, action, arg, label in RETIRED:
+            self.assertNotIn(label, labels)
+            self.assertNotIn((page, action, arg), current)
+            self.assertNotIn(label, [r[4] for r in REFERENCE])
+        # "Give as pickup" is a separate, unported v0.7.1 action, not a relabel of the retired row.
+        self.assertNotIn('Give as pickup', labels)
 
     def test_page_ids_are_the_six_free_ids(self):
         header = HEADER.read_text()
@@ -187,8 +204,8 @@ class WeaponMenu(unittest.TestCase):
             else:
                 self.assertIn('effect: needs', previous, 'row without an effect note: ' + stripped)
             checked += 1
-        self.assertEqual(sum('/* effect: needs' in line for line in lines), 46)
-        self.assertEqual(checked, 61)  # the v0.6 rows that act on the game (11 + 10 + 35 + 5)
+        self.assertEqual(sum('/* effect: needs' in line for line in lines), 45)
+        self.assertEqual(checked, 60)  # the v0.6 rows that act on the game, minus the retired one
 
     def test_no_invented_game_addresses(self):
         for path in (TABLE, MODULE, HEADER):

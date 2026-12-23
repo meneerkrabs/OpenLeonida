@@ -54,7 +54,7 @@ class PortgenTest(unittest.TestCase):
         summary = (self.folder / "summary.md").read_text()
         self.assertIn("1672", summary)
         self.assertIn("63 row tasks", summary)
-        self.assertIn("190 ported, 79 blocked, 0 open", summary)
+        self.assertIn("189 ported, 79 blocked, 0 open, 1 retired", summary)
         worklist = load(self.folder / "v06_worklist.json")
         self.assertEqual(worklist["total"], 269)
         self.assertEqual(sum(worklist["blockers"].values()), worklist["blocked"])

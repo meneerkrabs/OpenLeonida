@@ -81,10 +81,11 @@ const MenuItem kWeaponMenu[WEAPON_MENU_ROWS] __attribute__((section(".table.kWea
     {4, 0, 0, 0, 0, "Crosshair style", (int32_t *)&g_weapon.crosshairStyle, 0, 10, 0, 0, kCrosshairStyle, 0},
 };
 
-/* v0.6 p220 Inventory: what the player owns and carries, the loadout slots and the parachute. */
+/* v0.6 p220 Inventory: what the player owns and carries, the loadout slots and the parachute.
+ * v0.6 row 0 (action 41/3, "Give all weapons") is retired: v0.7.1 removed it after reports of stalled story
+ * progress, and "Give as pickup" drops one selected weapon instead of renaming it (docs/V071-DELTA.md).
+ * No row here, and weapon_menu.c records no request for 41/3. */
 const MenuItem kWeaponInventory[WEAPON_INVENTORY_ROWS] __attribute__((section(".table.kWeaponInventory"), used)) = {
-    /* effect: needs a console run; weapon_loadout_tick: bounded standard grant queue with receipt and ownership check (0x3896f..0x38c10) */
-    {0, 0, 41, 0, 3, "Give all weapons", 0, 0, 0, 0, 0, 0, 0},
     /* effect: needs trace .text 0x189ed to the list of moved handles and the source of their original transforms. */
     {0, 0, 41, 0, 5, "Put moved weapons back", 0, 0, 0, 0, 0, 0, 0},
     /* effect: needs separate the pending flag at .text 0x18f01 from the 0x390fc ammo cleanup; prove the owned-set mutation and non-removable items. */

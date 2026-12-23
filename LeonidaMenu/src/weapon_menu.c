@@ -68,8 +68,9 @@ static int32_t weapon_request(unsigned action, int32_t arg)
 		switch (arg) {
 		case 1: request = WEAPON_REQ_MAX_AMMO; break;
 		case 2: request = WEAPON_REQ_REFILL_CLIP; break;
-		/* effect: needs the owned-weapon operations for args 3..7 */
-		case 3: request = WEAPON_REQ_GIVE_ALL; break;
+		/* Arg 3 was the v0.6 row "Give all weapons". v0.7.1 removed it after reports of stalled story
+		 * progress, so it records nothing; "Give as pickup" is a different action, not a rename. */
+		/* effect: needs the owned-weapon operations for args 4..7 */
 		case 4: request = WEAPON_REQ_REMOVE_ALL; break;
 		case 5: request = WEAPON_REQ_PUT_BACK; break;
 		case 6: request = WEAPON_REQ_NEXT_CARRIED; break;

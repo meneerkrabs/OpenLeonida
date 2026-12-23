@@ -1,6 +1,6 @@
 # Leonida Menu v0.6 → v0.7.1: what changes for Vicewave
 
-**Retire `Give all weapons` from the parity target first.** The new release removes it after reports of blocked story progress. `Give as pickup` drops one selected weapon; it is not a rename. Vicewave still lists the old action in `menu_weapon.c` and pins it in `test_weapon_menu.py`.[1][7]
+**Retire `Give all weapons` from the parity target first.** The new release removes it after reports of blocked story progress. `Give as pickup` drops one selected weapon; it is not a rename. **Done:** the row is gone from `menu_weapon.c`, an old 41/3 request grants nothing (`test_weapon_loadout.c`) and `test_weapon_menu.py` keeps it as a retired v0.6 row. `Give as pickup` is still unported.[1][7]
 
 | Comparison | Result | What it measures |
 |---|---:|---|

@@ -6,12 +6,19 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 190 geport op de host, 79 geblokkeerd, 0 open
+## Actuele werkvoorraad: 189 geport op de host, 79 geblokkeerd, 0 open, 1 vervallen
 
 De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
 identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
 de C-annotatie. Een ontbrekende consument is niet hetzelfde als een ontbrekend
 native-adres. Een veilige weigering telt niet als port.
+
+**Ref 12 (`Give all weapons`) is vervallen (`retired`).** v0.7.1 heeft de massagift
+verwijderd na meldingen van geblokkeerde verhaalvoortgang. De rij blijft als
+historie in de CSV, staat niet meer in `menu_weapon.c` en `weapon_loadout_tick`
+weigert een oude 41/3-aanvraag zonder gift. `Give as pickup` is een andere actie
+en is niet geport. Zie [de releaseverschillen](V071-DELTA.md). De tabellen over
+eerdere rondes hieronder beschrijven de stand van toen.
 
 | Primaire blokkade | Na #48 (`28d8bd8`) | Ronde 2 | Ronde 3 | Nu (ronde 4) | Nieuwe hostports (ref) |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -86,7 +93,7 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | C-tabelbestand | v0.6-werkvoorraad | Rijen in de bronbuild | Hostports | Geblokkeerd | Spelwerking gemeten |
 | --- | ---: | ---: | ---: | ---: | --- |
 | `menu_spooner.c` | 9 | 9 | 3 | 6 | — |
-| `menu_weapon.c` | 46 | 46 | 40 | 6 | — |
+| `menu_weapon.c` | 46 | 45 (+1 vervallen) | 39 | 6 | — |
 | `menu_teleport_rest.c` | 1 | 1 | 1 | 0 | — |
 | `menu_tp_move.c` | 1 | 1 | 1 | 0 | — |
 | `menu_patches.c` | 24 | 24 | 6 | 18 | — |
@@ -97,7 +104,7 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | `menu_viceonline.c` | 9 | 9 | 1 | 8 | — |
 | `menu_self.c` | 25 | 25 | 21 | 4 | — |
 | `menu_bodyguard.c` | 16 | 16 | 13 | 3 | — |
-| **Totaal** | **269** | **269** | **190** | **79** | — |
+| **Totaal** | **269** | **268 (+1 vervallen)** | **189** | **79** | — |
 
 ### Historisch: de 25 toevoegingen van #48 (139 → 164)
 
