@@ -159,6 +159,9 @@ pub fn nearby_spot(pos: Point, home: Option<Point>) -> Option<(Point, f32)> {
 #[derive(Default)]
 pub struct Stash {
     main: Option<u32>,
+    /// The main home left by the last change: its pile's extras are cleared by the host
+    /// (shoprooms.rs `set_extras(old, Vec::new())`), once.
+    vacated: Option<u32>,
     amount: i64,
     /// The line's options and when the line started showing them.
     since: Option<u64>,
@@ -194,6 +197,12 @@ impl Stash {
         pile::tier_of(self.amount)
     }
 
+    /// The home whose pile extras the host clears (`Rooms::set_extras(home, 0, &[])`) after the
+    /// main home changed or a save was read; answered once.
+    pub fn take_vacated(&mut self) -> Option<u32> {
+        self.vacated.take()
+    }
+
     /// Makes `key` (a mod-made home with a spot) the main home; the stash moves with it.
     pub fn set_main_home(&mut self, key: u32) -> Status {
         let Some(i) = WAYS
@@ -205,6 +214,8 @@ impl Stash {
         if self.main == Some(key) {
             return Status::AlreadyMain(i);
         }
+        // The old main home's pile is taken away (the host clears its extras).
+        self.vacated = self.main;
         self.main = Some(key);
         self.tier = None;
         Status::MainHome {
@@ -279,6 +290,7 @@ impl Stash {
 
     /// The state of the save loaded. A main home without a stash spot is kept as saved.
     pub fn restore(&mut self, lines: &[String]) {
+        self.vacated = self.main;
         self.main = None;
         self.amount = 0;
         self.since = None;

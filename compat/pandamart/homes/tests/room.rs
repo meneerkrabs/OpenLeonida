@@ -660,3 +660,41 @@ fn a_fixture_the_game_cannot_make_is_not_queued_again_every_tick() {
     s.run(1000);
     assert_eq!(s.rooms.props().len(), held);
 }
+
+#[test]
+fn a_gym_groups_hides_wait_for_the_gym() {
+    // v7 masks the workout groups through display_flags(.., gym_ready()): with the gym
+    // unavailable, a bought bench pack hides nothing (no hovering barbell, no missing table).
+    let t = table();
+    let Some((ri, bit)) = t.rooms.iter().enumerate().find_map(|(i, r)| {
+        r.group_hides
+            .iter()
+            .find(|h| {
+                pandamart_homes::fixture::FIXTURE_GROUPS[usize::from(h.3)].starts_with("workout:")
+            })
+            .map(|h| (i, h.3))
+    }) else {
+        panic!("a home with a workout group's hides");
+    };
+    let home = t.rooms[ri].home.unwrap();
+    let group = pandamart_homes::fixture::FIXTURE_GROUPS[usize::from(bit)];
+    let model = t.rooms[ri]
+        .group_hides
+        .iter()
+        .find(|h| h.3 == bit)
+        .unwrap()
+        .0;
+    let mut hidden = Vec::new();
+    for gym in [true, false] {
+        let mut s = Sim::new(&[home]);
+        s.rooms.fixtures_mut().set(home, group, true);
+        s.w.gym_ready = gym;
+        assert!(s.enter(home) < 600, "{:08x}", home);
+        hidden.push(
+            s.all
+                .iter()
+                .any(|x| matches!(x, Intent::HideModel { model: m, .. } if *m == model)),
+        );
+    }
+    assert_eq!(hidden, [true, false], "{group} in {:08x}", home);
+}

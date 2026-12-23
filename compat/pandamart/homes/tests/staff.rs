@@ -348,8 +348,21 @@ fn the_butler_must_be_present_and_declines_while_a_workout_is_under_way() {
     assert!(!s.all[before..].iter().any(|x| matches!(x, Intent::Meal(_))));
 }
 
+/// Out through the door: the Leave line where he stands, the 6 s wait, then away.
+pub fn leave(s: &mut Sim) {
+    s.w.scene_loaded = true;
+    s.w.pressed = true;
+    let n = s.run_until(leaving, 5);
+    assert!(n < 5, "the leave line takes the press");
+    s.w.pressed = false;
+    let n = s.run_until(outside, 5);
+    assert!(n < 5);
+    s.at([-2400.0, -5560.0, 3.0]);
+    s.run(1);
+}
+
 #[test]
-fn a_failed_or_timed_out_ask_is_dropped_and_asked_again() {
+fn a_failed_or_timed_out_ask_leaves_the_post_empty_for_the_visit() {
     let mut s = Sim::new(&[KEY_LENTO_HOUSE]);
     s.rooms.fixtures_mut().set(KEY_LENTO_HOUSE, "staff", true);
     let keeper = keeper_of(KEY_LENTO_HOUSE);
@@ -358,7 +371,31 @@ fn a_failed_or_timed_out_ask_is_dropped_and_asked_again() {
     assert!(s.enter(KEY_LENTO_HOUSE) < 600);
     let n = s.run_until(|s| s.w.staff_faulted_total == 1, 20);
     assert!(n < 20);
-    // The failed one is dropped and asked again, this time made.
+    // Not made: the post stays empty for the rest of the visit (nobody is asked again), as
+    // v7 keeps a placeholder member.
+    s.run(200);
+    let asked = |s: &Sim| {
+        s.all
+            .iter()
+            .filter(|x| matches!(x, Intent::AskStaff { post, .. } if *post == keeper))
+            .count()
+    };
+    assert_eq!(asked(&s), 1, "not asked again while he stays");
+    assert!(
+        s.staff
+            .members()
+            .iter()
+            .any(|m| m.post == keeper && m.failed)
+    );
+    assert!(
+        !s.staff
+            .line(s.w.now, s.w.pos, s.rooms.fixtures())
+            .is_some_and(|(_, l, _)| matches!(l, Line::Staff(_)))
+    );
+    // Leaving lets the placeholder go; returning asks again, this time made.
+    leave(&mut s);
+    assert!(!s.staff.members().iter().any(|m| m.post == keeper));
+    assert!(s.enter(KEY_LENTO_HOUSE) < 600);
     let n = s.run_until(
         |s| {
             s.staff
@@ -369,12 +406,7 @@ fn a_failed_or_timed_out_ask_is_dropped_and_asked_again() {
         20,
     );
     assert!(n < 20);
-    let asked = s
-        .all
-        .iter()
-        .filter(|x| matches!(x, Intent::AskStaff { post, .. } if *post == keeper))
-        .count();
-    assert_eq!(asked, 2, "one failed, one made");
+    assert_eq!(asked(&s), 2, "one failed, one made after his return");
     // Spawning not allowed: no ask.
     let mut t = Sim::new(&[KEY_LENTO_HOUSE]);
     t.rooms.fixtures_mut().set(KEY_LENTO_HOUSE, "staff", true);
@@ -382,4 +414,51 @@ fn a_failed_or_timed_out_ask_is_dropped_and_asked_again() {
     assert!(t.enter(KEY_LENTO_HOUSE) < 600);
     t.run(5);
     assert!(!t.all.iter().any(|x| matches!(x, Intent::AskStaff { .. })));
+}
+
+#[test]
+fn a_creation_under_way_is_dropped_with_its_post_and_its_result_ignored() {
+    let mut s = Sim::new(&[KEY_LENTO_HOUSE]);
+    s.rooms.fixtures_mut().set(KEY_LENTO_HOUSE, "staff", true);
+    let keeper = keeper_of(KEY_LENTO_HOUSE);
+    s.w.staff_hold = true;
+    assert!(s.enter(KEY_LENTO_HOUSE) < 600);
+    let n = s.run_until(|s| s.staff.members().iter().any(|m| m.post == keeper), 20);
+    assert!(n < 20 && s.staff.members()[0].pending());
+    // He leaves at once: the post is no longer wanted, the creation under way is dropped too
+    // (v7 unpins the task; nothing is deleted, nothing is set up when it lands).
+    leave(&mut s);
+    assert!(s.staff.members().is_empty());
+    let before = s.all.len();
+    s.w.staff_made.push((keeper, [5, 99]));
+    s.run(60);
+    assert!(
+        !s.all[before..]
+            .iter()
+            .any(|x| matches!(x, Intent::Scenario { entity, .. } if *entity == [5, 99]))
+    );
+    // Back inside: asked again.
+    assert!(s.enter(KEY_LENTO_HOUSE) < 600);
+    let n = s.run_until(|s| s.staff.members().iter().any(|m| m.post == keeper), 20);
+    assert!(n < 20);
+}
+
+#[test]
+fn the_meal_line_says_health_restored_only_when_it_was_below_the_maximum() {
+    let mut s = Sim::new(&[KEY_LENTO_HOUSE]);
+    s.rooms.fixtures_mut().set(KEY_LENTO_HOUSE, "staff", true);
+    s.w.health = s.w.max_health as i32;
+    assert!(s.enter(KEY_LENTO_HOUSE) < 600);
+    s.run(120);
+    let keeper = keeper_of(KEY_LENTO_HOUSE);
+    assert!(
+        s.staff
+            .line(s.w.now, s.w.pos, s.rooms.fixtures())
+            .is_none_or(|(_, _, p)| p != Some(keeper))
+    );
+    s.staff.press(keeper);
+    let before = s.all.len();
+    s.step();
+    assert!(s.all[before..].iter().any(|x| matches!(x, Intent::Meal(_))));
+    assert_eq!(s.staff.notice.unwrap().0, Notice::Meal { restored: false });
 }

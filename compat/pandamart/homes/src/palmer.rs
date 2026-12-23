@@ -435,9 +435,19 @@ pub struct Sight<'a> {
     pub count: &'a dyn Fn(u32) -> bool,
     /// People within reach of the player (the player excluded).
     pub people: &'a [Person],
-    /// A live ambient ped: exists, of its model, no player, no mission entity, no script, no
-    /// cop, not dead.
+    /// v7 `ambient_guest`: a live ambient ped that is nobody's companion. The host answers
+    /// `palmer::ambient` (exists, of its model, no player, no mission entity, no script, no cop,
+    /// not dead) AND `unaccompanied_guest` (not in a vehicle; its relationship group not
+    /// `rel_player`, `rel_player_ally` or the player's own; not a member of the player's group;
+    /// not a protected model: a protagonist, a herring gull; not one of the mod's own actors).
+    /// Only such a one may be deleted.
     pub ambient: &'a dyn Fn(Entity, u64) -> bool,
+    /// The running script's hash and thread id (v7 `SCRIPT_HASH`, `THREAD_ID`).
+    pub script: u32,
+    pub thread: u32,
+    /// A mission entity of a script (its owner) that is no player, no cop, not dead and
+    /// unaccompanied as `ambient` says; `None` otherwise. For the Watson compound's guards.
+    pub owner_of: &'a dyn Fn(Entity, u64) -> Option<u32>,
     pub fighting: &'a dyn Fn(Entity) -> bool,
     /// The relationship group and whether events are blocked, read with the intents emitted so
     /// far applied, as a script tick's own native effects are.
@@ -458,6 +468,9 @@ impl Default for Sight<'_> {
             count: &|_| false,
             people: &[],
             ambient: &|_, _| false,
+            script: 0,
+            thread: 0,
+            owner_of: &|_, _| None,
             fighting: &|_| false,
             group: &|_, _| 0,
             shell: &|_| 0,
@@ -471,6 +484,10 @@ impl Default for Sight<'_> {
 /// Never restore a group on a reused handle.
 #[derive(Default)]
 pub struct Dock {
+    /// Until when the Watson compound's own guards are looked for after he left (v7
+    /// `CHECK_COMPOUND_UNTIL`), and when the look last ran.
+    compound_until: u64,
+    next_compound: u64,
     generation: u64,
     next_scan: u64,
     changed: HashMap<(Entity, u64), Change>,
@@ -498,6 +515,46 @@ impl Dock {
             .then_some(area)
     }
 
+    /// The Watson compound's own guards (shoppalmer.rs `compound_tick`), called on the script
+    /// tick: while the running script is the compound's, at most every 100 ms, and until 400 ms
+    /// after the owner left the grounds, a mission entity owned by this thread of a guard
+    /// model in the Polilla group, no player, no cop, not dead and unaccompanied, is deleted.
+    pub fn compound_tick(&mut self, now: u64, sight: &Sight, deeds: &Deeds, out: &mut Vec<Intent>) {
+        if now >= self.compound_until
+            || now < self.next_compound
+            || sight.script != COMPOUND
+            || !sight.ready
+        {
+            return;
+        }
+        self.next_compound = now + 100;
+        if sight.me == [0; 2] || !sight.free {
+            return;
+        }
+        let Some(area) = self
+            .owner_area(sight.pos, sight, deeds)
+            .filter(|a| a.site == Site::Way(WATSON))
+        else {
+            return;
+        };
+        for person in sight
+            .people
+            .iter()
+            .filter(|p| dist(p.at, sight.pos) <= area.search() && p.ped != sight.me && p.model != 0)
+        {
+            if !local(area, sight.pos, person.at) {
+                continue;
+            }
+            let Some(owner) = (sight.owner_of)(person.ped, person.model) else {
+                continue;
+            };
+            let group = (sight.group)(person.ped, out);
+            if compound_guard(sight.script, sight.thread, owner, person.model, group) {
+                out.push(Intent::DeleteAmbient(person.ped));
+            }
+        }
+    }
+
     /// Called on the maker thread with the current player: rescan near an owned site on each
     /// tick (a guard may stream in or become ambient well after arrival), the owned room's
     /// people vacated, the site's guards made friendly to the owner and their events blocked,
@@ -510,6 +567,13 @@ impl Dock {
         let owned = self.owner_area(sight.pos, sight, deeds);
         self.next_scan = now + if owned.is_some() { 95 } else { 200 };
         let active = owned.filter(|_| sight.free);
+        // The Watson compound repopulates on its own: its guards are looked for by the script
+        // tick for a moment after he left too (v7 `CHECK_COMPOUND_UNTIL`).
+        self.compound_until = if active.is_some_and(|a| a.site == Site::Way(WATSON)) {
+            now + 400
+        } else {
+            0
+        };
         let inside = if sight.free {
             owned_interior(sight.pos, true, deeds, sight.count, sight.shell_at)
         } else {

@@ -6,17 +6,37 @@ use pandamart_homes::doors::*;
 use pandamart_homes::way::*;
 use pandamart_homes::{Intent, Point};
 
-const BELVILLE_HALL: Door = Door {
+/// The registry's live doors as the host reads them (model and place included).
+const BELVILLE_HALL: LiveDoor = LiveDoor {
+    id: 1,
+    handle: 0x02_0005,
+    model: PANELS[0].1,
+    at: PANELS[0].2,
+};
+const BELVILLE_DRIVE: LiveDoor = LiveDoor {
+    id: 2,
+    handle: 0x02_0006,
+    model: PANELS[1].1,
+    at: PANELS[1].2,
+};
+const STAR_ROOF: LiveDoor = LiveDoor {
+    id: 3,
+    handle: 0x02_0007,
+    model: PANELS[2].1,
+    at: PANELS[2].2,
+};
+/// The same three once the core matched them.
+const HALL: Door = Door {
     id: 1,
     handle: 0x02_0005,
     panel: Some(0),
 };
-const BELVILLE_DRIVE: Door = Door {
+const DRIVE: Door = Door {
     id: 2,
     handle: 0x02_0006,
     panel: Some(1),
 };
-const STAR_ROOF: Door = Door {
+const ROOF: Door = Door {
     id: 3,
     handle: 0x02_0007,
     panel: Some(2),
@@ -85,35 +105,36 @@ fn excludes_unloaded_reused_inert_and_broken_objects() {
 #[test]
 fn roof_door_is_limited_to_the_top_landing() {
     let landing = [-7440.60, 669.61, 11.70];
-    assert!(STAR_ROOF.in_range(landing, false));
+    assert!(ROOF.in_range(landing, false));
     assert_eq!(nearby(landing), Some(STAR_POINT));
-    assert!(STAR_ROOF.in_range([-7436.22, 668.20, 11.70], true));
-    assert!(!STAR_ROOF.in_range([-7439.77, 668.77, 7.69], false));
+    assert!(ROOF.in_range([-7436.22, 668.20, 11.70], true));
+    assert!(!ROOF.in_range([-7439.77, 668.77, 7.69], false));
     assert!(!matches_panel(
         STAR_POINT,
         PANELS[2].1,
         [-7436.15, 667.18, 2.67]
     ));
     assert!(!matches_panel(BELVILLE, PANELS[2].1, PANELS[2].2));
+    assert!(matches_panel(STAR_POINT, STAR_ROOF.model, STAR_ROOF.at));
 }
 
 #[test]
 fn only_the_measured_thresholds_drive_on_approach() {
     let start = [-1436.92, 2998.47, 15.27]; // run 160733, before crossing
-    assert!(BELVILLE_HALL.in_range(start, false));
-    assert!(!BELVILLE_DRIVE.in_range(start, false));
-    assert!(BELVILLE_DRIVE.in_range([-1435.24, 2985.20, 15.21], false));
+    assert!(HALL.in_range(start, false));
+    assert!(!DRIVE.in_range(start, false));
+    assert!(DRIVE.in_range([-1435.24, 2985.20, 15.21], false));
     assert!(
         !Door {
             panel: None,
-            ..BELVILLE_HALL
+            ..HALL
         }
         .in_range(start, true)
     );
-    assert!(!BELVILLE_HALL.in_range([-1437.0, 2994.05, 15.27], false));
-    assert!(BELVILLE_HALL.in_range([-1437.0, 2994.05, 15.27], true));
-    assert!(!BELVILLE_HALL.in_range([-1437.0, 2989.93, 15.27], true));
-    assert!(!BELVILLE_HALL.in_range([-1437.0, 2997.01, 19.5], false));
+    assert!(!HALL.in_range([-1437.0, 2994.05, 15.27], false));
+    assert!(HALL.in_range([-1437.0, 2994.05, 15.27], true));
+    assert!(!HALL.in_range([-1437.0, 2989.93, 15.27], true));
+    assert!(!HALL.in_range([-1437.0, 2997.01, 19.5], false));
 }
 
 #[test]
@@ -171,12 +192,15 @@ fn drive_requires_verified_unlock_and_a_resting_closed_panel() {
 
 /// A registry whose doors change as the host would apply the intents.
 struct Registry {
-    status: Vec<(Door, DoorStatus)>,
+    status: Vec<(LiveDoor, DoorStatus)>,
 }
 
 impl Registry {
     fn get(&self, d: &Door) -> Option<DoorStatus> {
-        self.status.iter().find(|(x, _)| x == d).map(|(_, s)| *s)
+        self.status
+            .iter()
+            .find(|(x, _)| x.id == d.id && x.handle == d.handle)
+            .map(|(_, s)| *s)
     }
     /// The host applies a request: bit 0 of the flags, or the target and mode of the ratio.
     fn apply(&mut self, i: &Intent) {
@@ -229,13 +253,13 @@ fn step(
     reg: &mut Registry,
     out: &mut Vec<Intent>,
 ) {
-    let doors: Vec<Door> = reg.status.iter().map(|(d, _)| *d).collect();
+    let live: Vec<LiveDoor> = reg.status.iter().map(|(d, _)| *d).collect();
     let status: Vec<(u64, DoorStatus)> = reg.status.iter().map(|(d, s)| (d.id, *s)).collect();
     access.tick(
         now,
         near,
         pos,
-        &doors,
+        &live,
         |d, out| status_after(&status, out, d),
         out,
     );
@@ -271,11 +295,7 @@ fn an_owned_hard_lock_is_unlocked_once_in_range_and_restored_on_leaving() {
             locked: false
         }]
     );
-    assert_eq!(
-        reg.get(&BELVILLE_HALL).unwrap().flags & 1,
-        0,
-        "the host unlocked it"
-    );
+    assert_eq!(reg.get(&HALL).unwrap().flags & 1, 0, "the host unlocked it");
     // The same tick's readback accepted it: no second request. Unlocked, closed and in reach,
     // the measured panel then drives open.
     out.clear();
@@ -309,7 +329,7 @@ fn an_owned_hard_lock_is_unlocked_once_in_range_and_restored_on_leaving() {
             locked: true
         }]
     );
-    assert_eq!(reg.get(&BELVILLE_HALL).unwrap().flags & 1, 1);
+    assert_eq!(reg.get(&HALL).unwrap().flags & 1, 1);
     out.clear();
     step(
         &mut a,
@@ -371,7 +391,7 @@ fn a_verified_panel_drives_open_on_approach_and_closes_when_he_steps_away() {
     let mut out = Vec::new();
     step(&mut a, 0, Some(BELVILLE), hall, &mut reg, &mut out);
     assert_eq!(out, vec![Intent::DoorRatio { door: 1, open: 1.0 }]);
-    let s = reg.get(&BELVILLE_HALL).unwrap();
+    let s = reg.get(&HALL).unwrap();
     assert!(s.our_target() && !s.closed(), "the host took the target");
     // Within reach (held margin): nothing more.
     out.clear();
@@ -402,13 +422,14 @@ fn a_verified_panel_drives_open_on_approach_and_closes_when_he_steps_away() {
 
 #[test]
 fn the_penthouse_sliders_get_the_lock_request_only_and_one_request_a_tick() {
-    let sliders: Vec<(Door, DoorStatus)> = (0..3)
+    let sliders: Vec<(LiveDoor, DoorStatus)> = (0..3)
         .map(|i| {
             (
-                Door {
+                LiveDoor {
                     id: 10 + i as u64,
                     handle: 0x10_0000 + i,
-                    panel: None,
+                    model: 0x16b3_13cd_6f64_1afe,
+                    at: [-4.71 - i as f32, -913.5, 183.33],
                 },
                 DoorStatus {
                     flags: 0x0100_10c1,
@@ -443,4 +464,50 @@ fn the_penthouse_sliders_get_the_lock_request_only_and_one_request_a_tick() {
         },
         "one door a tick, in registry order"
     );
+}
+
+#[test]
+fn a_rising_overhead_panel_stays_tracked_until_he_steps_away() {
+    // Belville's garage door, verified shut at its hinge and driven open; the panel then rises
+    // out of the 0.20 m closed-position tolerance (shopdoors.rs `listed` keeps it).
+    let mut reg = Registry {
+        status: vec![(BELVILLE_DRIVE, UNLOCKED_SHUT)],
+    };
+    let drive_at = [-1435.24, 2985.20, 15.21];
+    let mut a = Access::default();
+    let mut out = Vec::new();
+    step(&mut a, 0, Some(BELVILLE), drive_at, &mut reg, &mut out);
+    assert_eq!(out, vec![Intent::DoorRatio { door: 2, open: 1.0 }]);
+    // Risen: no longer an exact panel, still the one we opened.
+    reg.status[0].0.at[2] += 0.5;
+    out.clear();
+    step(&mut a, 1000, Some(BELVILLE), drive_at, &mut reg, &mut out);
+    assert!(out.is_empty(), "still within reach: nothing");
+    step(
+        &mut a,
+        2000,
+        Some(BELVILLE),
+        [-1435.24, 2975.0, 15.21],
+        &mut reg,
+        &mut out,
+    );
+    assert_eq!(
+        out,
+        vec![Intent::DoorRatio { door: 2, open: 0.0 }],
+        "the risen panel is closed again when he walks away"
+    );
+    // The same model 0.5 m off its hinge, never verified shut, is not an owner entrance.
+    let mut stray = Registry {
+        status: vec![(
+            LiveDoor {
+                at: [PANELS[1].2[0] + 0.5, PANELS[1].2[1], PANELS[1].2[2]],
+                ..BELVILLE_DRIVE
+            },
+            UNLOCKED_SHUT,
+        )],
+    };
+    let mut b = Access::default();
+    let mut out = Vec::new();
+    step(&mut b, 0, Some(BELVILLE), drive_at, &mut stray, &mut out);
+    assert!(out.is_empty());
 }

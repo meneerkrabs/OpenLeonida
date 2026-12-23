@@ -27,14 +27,27 @@
 - A stash the accounts cannot pay, a press on arrival, a corner spot too small for the pile.
 - A civilian on the public street, a scripted ped, a cutscene, a new world with old handles.
 
-`tests/steady.rs` runs 4,000 steady ticks (furnished condo, housekeeper, stash, fridge, guard grounds) with no allocation. Transitions (entering a room, restoring a save) do allocate.
+`tests/steady.rs` runs 4,000 steady ticks (furnished condo, housekeeper, stash, fridge, guard grounds, Belville's garage door) with no allocation. Transitions (entering a room, restoring a save) do allocate.
+
+## Host duties
+
+The core decides; the host reads and applies. Besides applying every `Intent` and reading each effect back on the next step (as a script tick's own native effect is), the host:
+
+- Answers `palmer::Sight::ambient` with v7's whole `ambient_guest`: `palmer::ambient` (exists, of its model, no player, no mission entity, no script, no cop, not dead) **and** `unaccompanied_guest` (not in a vehicle; relationship not `rel_player`, `rel_player_ally` or the player's own; no member of the player's group; no protagonist or herring gull; none of the mod's own actors). A shortened predicate would delete the player's companions inside an owned home.
+- Calls `Dock::compound_tick` on the script tick as well as `Dock::tick` on the maker thread. It clears the Watson compound script's own guards while the running script is that compound's.
+- Passes every live door of the registry to `Access::tick` as `LiveDoor { id, handle, model, at }`; the core matches owner entrances itself. If the registry cannot be read, skip the call (v7's `listed() == None`).
+- After the main home changed or a save was read, takes `Stash::take_vacated()` and clears that home's pile with `Rooms::set_extras(home, 0, &[])`.
+- Calls `Life::reset(&mut out)` on a load and applies what it returns (the chooser is withdrawn).
 
 ## Differences from v7
 
 - A fixture prop that fails stays failed until it is no longer wanted. v7 queues it again every tick.
+- The visit of a deed home is not resumed from the 4 s ownership list once the deed is gone from the save. v7 sets him outside and resumes him again on the cached bit for up to 4 s (its `inside_home` says None all the same).
 - The hosts' readings are values and closures in `Sight`; v7 calls the game in place.
 - The wallet has a new ledger action `withdraw` (the stash deposit and the $1 save request). The save log writes `tx <n> withdraw <amount> <before> <after>`. **Older wallet readers cannot parse a log containing it.**
 - Rows of later slices are absent: cruise-ship crew and moving stash spot (slice 1), furniture editor, fitness and pets (6b), business sites (7 and up). `Intent::Train` is emitted for the 6b fitness core.
+
+A read-only comparison of every module with upstream (after the first merge) found and fixed: the ambulance handoff timed from the start of the frame clock instead of the arrival; a gym group's hides applied from the raw flags; a failed staff creation asked again; a creation under way kept after its post was dropped; the meal line always claiming a restore; the heading after getting up lost; the compound guards never cleared; a rising overhead door dropped from the list; the old main home's pile left; a home bought again keeping its packs' flags.
 
 ## Native IDs
 

@@ -186,7 +186,7 @@ fn a_deed_home_dropped_from_the_save_ends_the_claim_at_the_next_tick() {
     // title itself moves a restored player; nothing is put anywhere).
     s.deeds = Deeds::default();
     let n = s.run_until(outside, 60);
-    assert!(outside(&s) && n <= 3, "a deed is read every tick: {n}");
+    assert!(outside(&s) && n <= 3, "a deed is read as of this tick: {n}");
     assert_eq!(
         s.all
             .iter()
@@ -344,4 +344,70 @@ fn another_character_starts_over_and_is_resumed_where_he_stands() {
     s.deeds = Deeds::default();
     let n = s.run_until(outside, 5);
     assert!(outside(&s) && n < 5);
+}
+
+#[test]
+fn ownership_is_listed_every_four_seconds_but_a_deed_is_his_at_once() {
+    let door = [-1444.20, 2986.36, 15.19];
+    let mut s = Sim::new(&[]);
+    s.at(door);
+    s.run(2);
+    assert!(!s.entry.owned(BELVILLE));
+    s.deeds.buy(BELVILLE);
+    // The door's line follows at the next 4 s listing, the ownership at once.
+    s.run(1);
+    assert!(
+        s.entry.owned(BELVILLE),
+        "owned() reads the deed as of this tick"
+    );
+    assert!(!door_line(BELVILLE, Line::Enter)(&s));
+    let n = s.run_until(door_line(BELVILLE, Line::Enter), 45);
+    assert!((20..45).contains(&n), "listed every 4 s: {n}");
+    let mut t = Sim::new(&[]);
+    t.at(door);
+    t.run(2);
+    t.w.owned.push(BELVILLE);
+    t.run(1);
+    assert!(
+        !t.entry.owned(BELVILLE),
+        "an inventory item as last read: every 4 s"
+    );
+}
+
+#[test]
+fn the_patient_handoff_waits_for_the_ambulance() {
+    // Admitted after a bust at 3 s: at 2.4 s not yet, from 2.5 s yes; 6.5 s after the arrival,
+    // or 0.6 s away from the door, cancelled.
+    let door = Some((BELVILLE, 1.0));
+    use pandamart_homes::entry::{Patient, patient_entry};
+    let mut p = Some(Patient {
+        session: (1, [1, 1]),
+        home: BELVILLE,
+        arrived_ms: 3000,
+    });
+    assert!(!patient_entry(&mut p, (1, [1, 1]), door, 5399));
+    assert!(patient_entry(&mut p, (1, [1, 1]), door, 5500));
+    assert!(p.is_none());
+    p = Some(Patient {
+        session: (1, [1, 1]),
+        home: BELVILLE,
+        arrived_ms: 100_000,
+    });
+    assert!(
+        !patient_entry(&mut p, (1, [1, 1]), door, 106_501),
+        "not the clock since the start"
+    );
+    assert!(p.is_none());
+    p = Some(Patient {
+        session: (1, [1, 1]),
+        home: BELVILLE,
+        arrived_ms: 100_000,
+    });
+    assert!(!patient_entry(
+        &mut p,
+        (1, [1, 1]),
+        Some((BELVILLE, 1.6)),
+        100_600
+    ));
+    assert!(p.is_none(), "away from the door");
 }
