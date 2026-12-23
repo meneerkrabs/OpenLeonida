@@ -63,10 +63,13 @@ pub enum Call {
     PIN_CLOSEST_MAP_ENTITY = 0x75B661AD90CF97DA,
     IS_MAP_ENTITY_PINNED = 0x6AB078F6E00BBE28,
     _GET_PINNED_MAP_ENTITY = 0x447C2625B8CA1D5B,
+    IS_PED_DEAD_OR_DYING = 0x7736AFC7CCE82124,
+    INVENTORY_GET_GUID_FROM_ITEMID = 0xE7A37576779202C1,
+    _INVENTORY_GET_INVENTORY_ITEM_CHILD = 0xD4C7C4BB3265B7A0,
 }
 
 impl Call {
-    pub const ALL: [Call; 55] = [
+    pub const ALL: [Call; 58] = [
         Call::DOES_ENTITY_EXIST,
         Call::GET_ENTITY_COORDS,
         Call::GET_ENTITY_ROTATION,
@@ -122,6 +125,9 @@ impl Call {
         Call::PIN_CLOSEST_MAP_ENTITY,
         Call::IS_MAP_ENTITY_PINNED,
         Call::_GET_PINNED_MAP_ENTITY,
+        Call::IS_PED_DEAD_OR_DYING,
+        Call::INVENTORY_GET_GUID_FROM_ITEMID,
+        Call::_INVENTORY_GET_INVENTORY_ITEM_CHILD,
     ];
 }
 
@@ -200,6 +206,7 @@ impl Read {
                 PIN_CLOSEST_MAP_ENTITY,
                 IS_MAP_ENTITY_PINNED,
                 _GET_PINNED_MAP_ENTITY,
+                IS_PED_DEAD_OR_DYING,
             ],
             Self::Weight => &[
                 DOES_ENTITY_EXIST,
@@ -214,6 +221,8 @@ impl Read {
             Self::Wardrobe => &[
                 VI_GET_PLAYER_CHARACTER_HASH,
                 _INVENTORY_GET_INVENTORY_ID_FROM_PED,
+                INVENTORY_GET_GUID_FROM_ITEMID,
+                _INVENTORY_GET_INVENTORY_ITEM_CHILD,
                 INVENTORY_GET_INVENTORY_ITEM,
                 ITEMDATABASE_FILLOUT_ITEM_INFO,
                 IS_META_PED_USING_COMPONENT,
@@ -224,6 +233,7 @@ impl Read {
             Self::Pet => &[
                 DOES_ENTITY_EXIST,
                 GET_ENTITY_MODEL,
+                GET_ENTITY_COORDS,
                 IS_PED_A_PLAYER,
                 GET_PED_RELATIONSHIP_GROUP_HASH,
                 _GET_BLOCKING_OF_NON_TEMPORARY_EVENTS,

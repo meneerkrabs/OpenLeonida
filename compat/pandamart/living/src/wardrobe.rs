@@ -70,7 +70,8 @@ pub struct Item {
     pub worn: Option<bool>,
 }
 
-/// A closet of one of the inventory's actors.
+/// A closet ([`CLOSET`]) under one of the actor rows (item 0x4f31c2d3) of the inventory's
+/// top item.
 #[derive(Clone, Copy, Debug)]
 pub struct Closet<'a> {
     pub guid: Guid,

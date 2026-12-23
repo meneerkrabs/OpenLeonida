@@ -132,7 +132,7 @@ impl Gym {
     }
 
     /// The made pieces now (the host lists only live, non-preview gym props, and none while
-    /// he is in a vehicle as v7 does).
+    /// the player is dead or dying).
     pub fn refresh(&mut self, player: Entity, at: Point, made: &[Piece], now: u64) {
         if player != self.player {
             self.pending.clear();

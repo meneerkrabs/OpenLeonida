@@ -35,6 +35,7 @@ Pets belong to the home, not to the character. The wardrobe and the stamina day 
 - Writes are intents, so read-backs move to the next tick: the weight's collision is checked one frame after it is asked off, a pet's calm one tick after its protections, a deleted pet one tick after the request. v7 reads each in the same call.
 - `Intent::Dress` is answered with `Wardrobe::queued`. An unanswered request ends after 2.5 s as unconfirmed; v7 has the answer at once.
 - A weight whose set was replaced is restored on one frame and the new one begins on the next.
+- v7 makes the bird's side table as a room prop whenever the home's `pet:macaw` fixture is on, as soon as the room loads. Here `House` asks for it once the player is inside and the bird is selected.
 - A second `t` line for one character replaces the first; at most eight are kept.
 - One change in the homes core: `Fixtures::pose` no longer copies the model name when it is already lower case, so the wardrobe tick does not allocate.
 
