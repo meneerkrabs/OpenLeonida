@@ -121,6 +121,20 @@ impl Flight {
         })
     }
 
+    /// The pad the aircraft is flying to, pinned on the map only while it is too far from
+    /// where it was called to be found on foot (v7 `Flight::marker`'s `landing`).
+    pub(crate) fn landing(&self) -> Option<Pos> {
+        (matches!(self.phase, Phase::Reposition | Phase::Approach)
+            && self.pickup.iter().all(|n| n.is_finite())
+            && distance(self.origin, self.pickup) > 25.)
+            .then_some(self.pickup)
+    }
+
+    /// The host's streaming focus is ours right now.
+    pub(crate) fn streaming(&self) -> bool {
+        self.stream_focus.is_some()
+    }
+
     fn change(&mut self, phase: Phase, now: u64) {
         self.phase = phase;
         self.since = now;
@@ -558,6 +572,11 @@ fn descend<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) {
             return;
         }
     }
+    // v7 settles the gear first, so an aircraft left above the ground is put down again on
+    // every tick until it reads there.
+    if !raised {
+        c.out.push(Intent::OnGround(h));
+    }
     // The route is predictive. Confirm the actual aircraft reached the site before
     // cutting power or asking the passenger to exit.
     let actual = c.w.body(h).map_or([f32::NAN; 3], |b| b.pos);
@@ -568,9 +587,6 @@ fn descend<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) {
             prompt(c.out, Prompt::Settling);
         }
         return;
-    }
-    if !raised {
-        c.out.push(Intent::OnGround(h));
     }
     c.out.push(Intent::Engine(h, false));
     if pickup {

@@ -258,7 +258,8 @@ fn approach(
             if (p[2] - pickup[2]).abs() > 5.0 {
                 continue;
             }
-            let at = [p[0], p[1], p[2], bearing(pickup, p).to_degrees()];
+            // v7 spawns the car facing the pickup it is about to drive to.
+            let at = [p[0], p[1], p[2], bearing(p, pickup).to_degrees()];
             if let Some(person) = patient {
                 let Some(score) = lane_cost(person, pickup, p, missed) else {
                     continue;

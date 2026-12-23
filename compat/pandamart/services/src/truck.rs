@@ -121,8 +121,9 @@ fn approach(w: &mut impl World, t: &Visit, player: Pos, yaw: f32) -> Option<[f32
     if !spawn_lane(p, t.curb, player, yaw) || w.vehicle_within(p, 6.) != Some(false) {
         return None;
     }
-    // The vehicle census misses people and barriers.
-    let h = bearing([x, y, z], p);
+    // The vehicle census misses people and barriers. v7 faces the truck
+    // toward the curb it is called to.
+    let h = bearing(p, [x, y, z]);
     let (sin, cos) = h.sin_cos();
     for side in [0., 1., -1.] {
         let point = |d: f32| {
