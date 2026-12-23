@@ -6,7 +6,7 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 186 geport op de host, 83 geblokkeerd, 0 open
+## Actuele werkvoorraad: 189 geport op de host, 80 geblokkeerd, 0 open
 
 De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
 identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
@@ -16,12 +16,12 @@ native-adres. Een veilige weigering telt niet als port.
 | Primaire blokkade | Na #48 (`28d8bd8`) | Ronde 2 | Ronde 3 | Nu (ronde 4) | Nieuwe hostports (ref) |
 | --- | ---: | ---: | ---: | ---: | --- |
 | `native_missing` | 0 | 0 | 0 | 0 | Geen rij wacht alleen op een adres. |
-| `handler_missing` | 32 | 28 | 28 | 27 | 177 |
-| `behavior_unknown` | 46 | 31 | 30 | 30 | — |
+| `handler_missing` | 32 | 28 | 28 | 26 | 104, 177 |
+| `behavior_unknown` | 46 | 31 | 30 | 28 | 102, 103 |
 | `ui_model_search` | 1 | 1 | 1 | 1 | — |
 | `pose_data` | 1 | 1 | 1 | 0 | 163 |
 | `other` | 25 | 25 | 25 | 25 | — |
-| **Geblokkeerd** | **105** | **86** | **85** | **83** | **2** |
+| **Geblokkeerd** | **105** | **86** | **85** | **80** | **5** |
 
 ### Ronde 2: wat de host bewijst
 
@@ -49,16 +49,17 @@ zijn bewust: geen claim dat de volledige oorspronkelijke functie is gereconstrue
 | --- | --- |
 | 168 | `fun_pinball_tick`: de v0.6-poort `0xed0b..0xed34` kiest moduswaarde en tabelindex. Forcefield wint wanneer die niet Off is; Pinball alleen loopt als waarde 1 met index 1. Forcefield **Push** (waarde 1) loopt nu met index 0 door dezelfde twee gelopen: `.rodata 0xd4780` geeft (9 m)² en `0xd49a0` schaal 1.0, tegen 6 m en 1.7 voor Pinball. Voertuigen één slot op vier met budget 8 en de negen bekende modellen buiten schot; peds: dood of met vlag `0x70374d0` elke tick snelheid, levende maximaal één struikelblast per 20 frames per slot (budget = de moduswaarde). Speler, eigen voertuig en tweede personage blijven buiten de loops; bij Off of een andere speler één keer herstel van de drie vastgelegde velden. **Destroy en Push + Destroy (waarde ≥ 2) blijven inert**: die tak schrijft stat 7 = f7 en heeft geen getranscribeerde blast- of kill-aanroep; er is geen destructieve standaard. De objectloop en de staart (`0x1002f..`, `0x10380..`) zijn voor geen van beide rijen geport. De hosttest `Pinball.test_forcefield_push_runs_the_walks_at_index_zero` controleert de 9 m-grens, schaal 1.0 voor beide loops, het budget, de voorrang boven Pinball en het eenmalige herstel bij Destroy en Off; de oude poort laat de proef falen. Geen PS5-effect gemeten. |
 
-### Ronde 4: de pose van Superman en het tapijt
+### Ronde 4: de pose van Superman, het tapijt en de vermomde auto
 
 | Ref | Consument, bewijs en begrenzing |
 | --- | --- |
 | 163 | `self_superman_pose_tick` (self_noclip.c, direct na `self_noclip_tick`): de v0.6-posemachine FUN_0019a193 uit abilities_more.c (`am_superman_pose`) draait op de ped die de Superman-fallback laat vliegen. Volgorde: woordenboek `0x7acdb4fa` aanvragen (bestaat: `0x70d1830`, dan `0x70d12e0`), op frame `% 15 == 2` laden (`0x70d1940`), clip uit het animatieregister van het spel (voorkeur `0x44e21c90`, anders de eerste clip), `IS_ENTITY_PLAYING_ANIM` en met ruimte in de scriptcontext `PLAY_ENTITY_SCRIPTED_ANIM` met het 0x98-byte blok (loop). Uit: alleen op dezelfde ped `CLEAR_PED_TASKS` (te voet) en het woordenboek vrijgeven; een vervangende ped krijgt de herstart, nooit het herstel van de vorige. Het framewoord 0x1823a8 is hier een lokale teller. **De v0.6-vluchtblok 0x3feb3 (zwaartekrachtlatch, sonde, plaatsing van self_air.c) wordt niet gebruikt**: de beweging blijft de op de console gemeten No-clip-fallback met R1/L1/L3. De hosttests controleren de aanroepvolgorde, de slots, het blok, wachten zonder ruimte of clip, de voertuiginstap en de personagewissel. Geen PS5-effect gemeten. |
 | 177 | `self_air_surface_tick` (deels): het tapijtwoord 0x18234c kiest alleen al vliegmodus 2 van het gedeelde oppervlakteblok (v0.6 0x415b0/0x416c7, luchtoffset 0x42dd3) en plaatst de ped op de zweefhoogte; stilstaan geeft geen plaatsing, uit geeft niets. **De plank (model, aanhechten, losmaken) is niet geport**: de rij is de luchthelft van "air + board". `Air.test_surface_carpet_alone_hovers_in_air_and_off_stops`. Geen PS5-effect gemeten. |
+| 102, 103, 104 | `nearby_more_funny_tick` (hooks.c, na `vehsub_parts_tick` en de Spooner-spawner): de getranscribeerde machine 0x43dc2..0x44f8a (`nm_funny_tick`) draait op de bouwstenen die de port al heeft. Disguise kiest de prop-hash uit de getranscribeerde tabel 0xfb260 via de indexkaart 0x1024bc; Height (cm) gaat als cm/100 in de 14-slot-aanhechting en haakt het eigen prop opnieuw aan als de schuifregelaar wijzigt (0x43f01..0x43f39); Disguise my car is de schakelaar. Volgorde: auto vragen (0x43dc2), alleen een **zichtbare** auto verbergen (0x43e21/0x440fc: een onzichtbare auto is van iemand anders, één weigering per auto), de prop aanvragen bij de Spooner-creator (`spooner_spawn_request_loose_at`, het pad van spawn_moving.c en fun_ufo.c; v0.6's eigen wachtrij FUN_001649b1 en antwoordring 0x146640 zijn niet geport, het resultaat van de aanvraag is de ring), aanhechten met de UFO-volgorde (DETACH, SET_ENTITY_COLLISION, 14-slot ATTACH), opnieuw aanhechten bij een andere hoogte, en op elke uitweg (uit, andere auto) DETACH en de auto weer tonen (0x9af15). **Afwijkingen, bewust**: de spawnbasis (6 m achter de auto, 0,9 m lager) neemt "achter" uit de forward van de zittende speler (+0x50/+0x54, het leespad van de Spooner-creator), niet uit 0x9af4f; bij loslaten blijft de prop als Spooner-object in de wereld (de Spooner-verwijderrijen halen hem weg); de v0.6-tekst "Stap in een voertuig" klinkt hier één keer per schakelperiode in plaats van elke tick; een prop die niet meer bestaat wordt direct losgelaten en opnieuw aangevraagd; uit tijdens het wachten toont de auto meteen. Te voet blijft de vermomming op de auto staan (0x43ecf). `Funny.test_hide_spawn_attach_reheight_and_release`, `Funny.test_off_and_on_foot_touch_nothing_and_refuse_once`, `Funny.test_other_car_leaving_the_car_and_a_dead_prop`, `Funny.test_busy_spooner_waits_and_gives_up_once_per_period`. Geen PS5-effect gemeten. |
 
-`Rest.test_native_pairs` controleert nu 64 constanten voor 49 unieke paren,
-waarvan 19 constanten voor 16 paren in ronde 2 en de zeven pose-constanten van
-`abilities_more.h` in ronde 4. `tools/v06_port.py:candidates`
+`Rest.test_native_pairs` controleert nu 71 constanten voor 51 unieke paren,
+waarvan 19 constanten voor 16 paren in ronde 2, de zeven pose-constanten van
+`abilities_more.h` en de zeven Funny-car-constanten van `nearby_more.h` in ronde 4. `tools/v06_port.py:candidates`
 accepteert 6.647 unieke, uitgelijnde koppelingen uit de 6.649 adressen van de
 6.831 hashes. Het controleert niet de argumenten. In de lokale referentie-ELF
 gaven de volgende modules samen **98 geannoteerde instructies, 0 afwijkingen**:
@@ -88,14 +89,14 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | `menu_teleport_rest.c` | 1 | 1 | 1 | 0 | — |
 | `menu_tp_move.c` | 1 | 1 | 1 | 0 | — |
 | `menu_patches.c` | 24 | 24 | 6 | 18 | — |
-| `menu_vehsub.c` | 20 | 20 | 15 | 5 | — |
+| `menu_vehsub.c` | 20 | 20 | 18 | 2 | — |
 | `menu_fun.c` | 22 | 22 | 16 | 6 | — |
 | `menu_consumables.c` | 76 | 76 | 70 | 6 | — |
 | `menu_playermodel.c` | 20 | 20 | 0 | 20 | — |
 | `menu_viceonline.c` | 9 | 9 | 1 | 8 | — |
 | `menu_self.c` | 25 | 25 | 21 | 4 | — |
 | `menu_bodyguard.c` | 16 | 16 | 13 | 3 | — |
-| **Totaal** | **269** | **269** | **186** | **83** | — |
+| **Totaal** | **269** | **269** | **189** | **80** | — |
 
 ### Historisch: de 25 toevoegingen van #48 (139 → 164)
 
@@ -131,13 +132,16 @@ nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
 
 ### Definitief geblokkeerd voor deze ronde (`final-blocked`)
 
-Alle 83 resterende rijen blijven `blocked`, ook waar een helper, een
+Alle 80 resterende rijen blijven `blocked`, ook waar een helper, een
 kandidaatnaam of een hostdubbel bestaat. Ronde 3 heeft iedere rij opnieuw
 afgezet tegen de bron: alleen 168 bleek een al getranscribeerde, nog niet
-aangesloten ingang van een geporte machine. Ronde 4 vond er twee in Self: de
-posemachine van Superman (163) was al getranscribeerd in abilities_more.c en
-miste alleen de koppeling aan de vlucht, en het tapijt (177) bleek al door het
-oppervlakteblok van self_air.c te vliegen. De overige rijen missen een
+aangesloten ingang van een geporte machine. Ronde 4 vond er vijf: in Self de
+posemachine van Superman (163), al getranscribeerd in abilities_more.c en alleen
+nog niet gekoppeld aan de vlucht, en het tapijt (177), dat al door het
+oppervlakteblok van self_air.c vloog; in Vehicle de Funny-car-rijen (102, 103,
+104), waarvan de machine (`nm_funny_tick`) en de aanhechthelpers al stonden te
+wachten op de bouwstenen die de UFO en de Spooner-creator sinds #48 bewezen
+hebben. De overige rijen missen een
 onbekende native, een loadervermogen, een renderer, een sensor, een klok of
 netwerkstate; die zijn niet verzonnen. `reason` in de CSV verwijst naar de
 specifieke C-annotatie. Hieronder staan de beslissingen na vergelijking met de
@@ -151,7 +155,7 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Handler | 5, 174 | `DELETE_PED` (`0x7033b20`) kent de eigenaar niet. Zonder eigen dieren- of kloonlijst met generatiecontrole kan een andere ped worden verwijderd. |
 | Handler | 8 | `CREATE_PICKUP` (`0x7019370`) levert geen bewijs voor een stashtas, de inhoud, de opdrachtgever of het antwoord van de taswachtrij. |
 | Handler | 101 | `SET_VEHICLE_MOD_KIT` (`0x7196de0`) vervangt niet de tokenpool van `0x63de9`, de 117 categorieën in vaste volgorde en de uitsluiting van XML-herstel. |
-| Handler | 104 | Aanhechten/losmaken (`0x6f63bb0`/`0x6f5b310`) is bruikbaar bij de UFO, niet voldoende voor laden, aanhechtingspunt, vrijgave en afbouw van de vermomming. De vliegplank van 177 is nu het ontbrekende deel van een deels-poort (zie ronde 4). |
+| Overig | 177 (plank) | De vliegplank van het tapijt heeft geen modelhash of levenscyclus in de port; de rij telt als deels-poort voor zijn luchthelft (zie ronde 4). |
 | Handler | 109 | De vier slots van `0x717a0b0` horen bij de context van `bodyguard_more.c`. `0x71860f0` bewijst evenmin de opties, peduitsluitingen en voltooiing voor actie 45/1. Geen algemene NPC-gift. |
 | Handler | 116–118, 138 | `_REMOVE_OUTFIT_KIT_FROM_PED` (`0x6fac210`) vereist een bekende kit, geen bewezen complete garderobewis. Ook geen selectie en herstel voor dichtstbijzijnde, nabije of doorlopend bijgewerkte peds. |
 | Handler | 128 (zes sixpacks) | `0x6f68e40` leest een draagstatus, maar creëert geen gekoppeld object. De zes giften missen de tweede stap (`0x14cc2`/`0x14cfc`); zie hieronder. |
@@ -163,7 +167,7 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Gedrag | 13–15 | De lijst van 17 heeft geen oude transformaties of oorspronkelijke bezitsset. `0x718c220` wist per categorie en bewijst geen omkeerbare reset. |
 | Gedrag | 23 | Botindex en wereldpositie (`0x703c5b0`/`0x6f6f5e0`) zijn geen twee gevalideerde botsleutels. De fractietabel op `0xd4af0` is geen skeletbewijs. |
 | Gedrag | 33, 37–38 | Geen betrouwbare modelkeuze, streaming en voltooide ped-/voertuigspawn bij een schot. De cameraray maakt een geprojecteerd eindpunt niet tot een geldige grondtreffer. |
-| Gedrag | 100, 102–103 | `spawn_nearby` kent de timers, niet de geldige stijltokens. Voor vermomming ontbreken de twaalf modelindices, hoogte-eenheid en opnieuw aanhechten. |
+| Gedrag | 100 | `spawn_nearby` kent de timers, niet de geldige stijltokens. |
 | Gedrag | 115, 173, 191 | Geen beheer van de zombielijst. De kloonkandidaten `0x7038160`/`0x7056230` zijn asynchroon; geen bewezen voltooiing of overname van uiterlijk en relatie. |
 | Gedrag | 131–135 | Geen accessoiremasker, volgorde voor wapenherstel bij modelwissel, diergebonden R2-filter of gecontroleerd herstel van animatiesets. Ref 19 weigert juist een ander model. |
 | Gedrag | 136–137, 140–143 | Ontbrekende slotindeling, eerder uiterlijk en bevestiging van een modelwissel. `CLEAR_PED_DECORATIONS` (`0x7063680`) selecteert niet uitsluitend tatoeages en is geen outfit-ABI. |

@@ -8,7 +8,8 @@
  * kVehsubFunny[0..2] (Disguise, Height, Disguise my car) and kVehsubSpawnOptions[1/3/4] (Aircraft in the air,
  * Random style, Spawn customized). Everything is transcribed from leonida06-menu.elf (v0.6); natives are the v0.6
  * dispatcher constant + 0x400000 (tools/v06_port.py --verify). Game access only through fx.h and a NmOps table so
- * the same code runs in host tests. Nothing is wired into a tick; nearby_more_blocker(row) names what is missing. */
+ * the same code runs in host tests. Only the Funny car rows are live (nearby_more_funny_tick, round 4);
+ * nearby_more_blocker(row) names what each row still lacks. */
 
 typedef enum {
 	NM_FUNNY_DISGUISE, NM_FUNNY_HEIGHT, NM_FUNNY_ON,
@@ -130,4 +131,15 @@ typedef struct NmAirReq { float dz; int apply; } NmAirReq;
 void nm_air_request(uint64_t model, int toggle, int busy, int guard, const float pos[3], float out[3], NmAirReq* r);
 /* Style apply order: prep once per new token (0x63bb1) then apply (0x63bd2), args {veh0, veh1, token}. */
 int nm_style_calls(uint32_t token, uint32_t saved, uint64_t veh0, uint64_t veh1, uint64_t args[2][3]);
+
+/* ---------------- Disguise my car: the live row (kVehsubFunny, v0.6 p177) ----------------
+ * Once per script tick, after spooner_spawn_tick(): the Disguise choice (the prop), Height (cm) and the
+ * Disguise my car toggle of vehsub_menu.h through nm_funny_tick with the port's proven blocks (see
+ * nearby_more.c). Reads g_vehsubDisguise, g_vehsubHeight and g_vehsubDisguiseOn and never writes them.
+ * Without the toggle and nothing owned the tick makes no game call at all. */
+void nearby_more_funny_tick(void);
+#ifdef NEARBY_MORE_TEST
+void nearby_more_funny_reset(void);
+int nearby_more_funny_hidden(void); /* 1 while this module hid the player's car */
+#endif
 #endif

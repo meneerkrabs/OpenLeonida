@@ -137,9 +137,9 @@ const MenuItem kVehsubStance[25] __attribute__((section(".table.kVehsubStance"),
 
 /* v0.6 p177: Funny car. The Height slider shows two decimals in v0.6 (record flags = 2): 50 is 0.50 m. */
 const MenuItem kVehsubFunny[3] __attribute__((section(".table.kVehsubFunny"), used)) = {
-    {.type = 4, .label = "Disguise", .value = &g_vehsubDisguise, .min = 0, .max = 11, .names = kVehsubDisguise}, /* effect: needs the exact 12-index mapping into the 0xfb260 prop table at .text 0x4517c, with replacement semantics */
-    {.type = 3, .flags = 2, .label = "Height (m)", .value = &g_vehsubHeight, .min = -100, .max = 300, .step = 10}, /* effect: needs .text 0x43f2c argument units and reattachment of the current owned prop */
-    {.type = 2, .label = "Disguise my car", .value = &g_vehsubDisguiseOn}, /* effect: needs the .text 0x43e6d attach/release state machine including car change, prop creation failure and cleanup */
+    {.type = 4, .label = "Disguise", .value = &g_vehsubDisguise, .min = 0, .max = 11, .names = kVehsubDisguise}, /* effect: needs a console run; nearby_more_funny_tick: the choice picks the prop hash of the transcribed 0xfb260 table through the index map 0x1024bc (nearby_more.c kFunnyIndex/kFunnyHash), only while Disguise my car is on; test_nearby_more */
+    {.type = 3, .flags = 2, .label = "Height (m)", .value = &g_vehsubHeight, .min = -100, .max = 300, .step = 10}, /* effect: needs a console run; nearby_more_funny_tick: cm / 100 into the 14-slot attach (0x9ed94..0x9edea) and the reattach of the owned prop when the slider changes (0x43f01..0x43f39, nm_funny_height); test_nearby_more */
+    {.type = 2, .label = "Disguise my car", .value = &g_vehsubDisguiseOn}, /* effect: needs a console run; nearby_more_funny_tick runs the v0.6 machine 0x43dc2..0x44f8a (nm_funny_tick): hide a visible car (0x43e21/0x440fc), spawn the prop through the Spooner creator (v0.6 queue FUN_001649b1 not ported), attach at the height, reattach on car change or slider, detach and show the car on off (0x9af15); on release the prop stays a Spooner object; test_nearby_more */
 };
 
 /* Page registry, in menu order. Counts are the v0.6 row counts. */
