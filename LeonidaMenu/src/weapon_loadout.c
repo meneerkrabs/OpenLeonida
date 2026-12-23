@@ -77,15 +77,16 @@ static int next_carried(void)
 /* 0x3896f..0x38c10: at most eight entries per pass, at most one
  * transaction, four ticks between passes. 0x40..0x67 except 0x49
  * are not ordinary grants. 0x68..0x6e are excluded entirely.
- * Restore uses this same bounded path, not the script proxy: add only
- * missing saved weapons, never drop extras. A receipt without ownership
+ * Only Restore uses this bounded path, not the script proxy: add only
+ * missing saved weapons, never drop extras. The v0.6 Give all weapons
+ * row (41/3) that shared it is retired with its menu row; the tick
+ * below refuses a stale request for it. A receipt without ownership
  * is not a success, and a delayed receipt is never retried as a grant. */
 static struct {
     FxEntity ped;
     uint64_t model;
     uintptr_t info;
     unsigned next, wait, pending, polls;
-    int restore;
 } queue;
 
 static int owner_matches(void)
@@ -95,16 +96,15 @@ static int owner_matches(void)
            identity(now) == queue.model && wim_ped_info() == queue.info;
 }
 
-static int start_grants(int restore)
+static int start_grants(void)
 {
     if (!fx_player(&queue.ped)) return 0;
     uint64_t model = identity(queue.ped);
-    if (!model || (restore && !wi_owned_can_restore(&loadout, model))) return 0;
+    if (!model || !wi_owned_can_restore(&loadout, model)) return 0;
     queue.info = wim_ped_info();
     if (!queue.info) return 0;
     queue.model = model;
     queue.next = queue.pending = queue.wait = 0;
-    queue.restore = restore;
     return 1;
 }
 
@@ -120,11 +120,8 @@ static int grant_step(void)
     }
     for (unsigned budget = 8; budget && queue.next < WIM_N; --budget) {
         unsigned i = queue.next++;
-        if (queue.restore && !wi_owned_test(&loadout, i)) continue;
-        int supported = i < 0x40 || i == 0x49;
-        if (!queue.restore && !supported) continue;
-        if (wim_has_weapon(queue.ped, kWiHash[i])) continue;
-        if (!supported) return -1;
+        if (!wi_owned_test(&loadout, i) || wim_has_weapon(queue.ped, kWiHash[i])) continue;
+        if (i >= 0x40 && i != 0x49) return -1; /* saved, missing and not an ordinary grant */
         unsigned amount = wim_grant_amount(i);
         if (!amount || !owner_matches() || !wim_give(i, amount)) return -1;
         queue.pending = i + 1;
@@ -137,15 +134,17 @@ static int grant_step(void)
 void weapon_loadout_tick(void)
 {
     int32_t req = __atomic_load_n(&g_weapon.request, __ATOMIC_ACQUIRE);
-    if ((req == WEAPON_REQ_SAVE_LOADOUT || req == WEAPON_REQ_RESTORE_LOADOUT ||
-         req == WEAPON_REQ_GIVE_ALL || req == WEAPON_REQ_NEXT_CARRIED) &&
+    /* Retired with its row: a stale 41/3 request is drained with a refusal and never granted. */
+    int retired = req == WEAPON_REQ_GIVE_ALL;
+    if ((retired || req == WEAPON_REQ_SAVE_LOADOUT || req == WEAPON_REQ_RESTORE_LOADOUT ||
+         req == WEAPON_REQ_NEXT_CARRIED) &&
         __atomic_compare_exchange_n(&g_weapon.request, &req, WEAPON_REQ_NONE, 0,
                                     __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
-        if (queue.model) fx_sound_fail();
+        if (retired || queue.model) fx_sound_fail();
         else if (req == WEAPON_REQ_SAVE_LOADOUT || req == WEAPON_REQ_NEXT_CARRIED) {
             if (req == WEAPON_REQ_SAVE_LOADOUT ? save() : next_carried()) fx_sound_ok();
             else fx_sound_fail();
-        } else if (!start_grants(req == WEAPON_REQ_RESTORE_LOADOUT)) fx_sound_fail();
+        } else if (!start_grants()) fx_sound_fail();
     }
     if (queue.model) {
         int result = grant_step();

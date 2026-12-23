@@ -29,3 +29,8 @@ are consumed by `weapon_effects_tick`; `Type weapon name` (53/2) is handled by
 these three commands only. Neither the name nor a weapon ID is supplied by the
 file. The three browse rows without destinations and the owned-weapon and
 loadout requests without consumers are not runnable MDSL commands.
+
+The v0.6 row `Give all weapons` (41/3) is retired: upstream v0.7.1 removed it
+after reports of stalled story progress. The module records nothing for 41/3 and
+`weapon_loadout_tick` drains a stale value with a refusal. `Give as pickup` is a
+different, unported action.

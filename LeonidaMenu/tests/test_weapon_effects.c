@@ -189,7 +189,7 @@ static void test_parachute(void)
 {
 	MenuItem row;
 	fresh();
-	CHECK(weapon_menu_item(WEAPON_INVENTORY_PAGE, 11, &row, NULL));
+	CHECK(weapon_menu_item(WEAPON_INVENTORY_PAGE, 10, &row, NULL));
 	CHECK(press(row.action, row.arg, WEAPON_INVENTORY_PAGE) == 0);
 	weapon_effects_tick();
 	CHECK(t_count_queries == 0 && t_gives == 0 && fx_host_fail == 1);
@@ -211,7 +211,7 @@ static void test_parachute(void)
 static void test_infinite_parachutes(void)
 {
 	MenuItem row;
-	CHECK(weapon_menu_item(WEAPON_INVENTORY_PAGE, 12, &row, NULL));
+	CHECK(weapon_menu_item(WEAPON_INVENTORY_PAGE, 11, &row, NULL));
 	CHECK(row.value == &g_weapon.infiniteParachutes);
 	*row.value = 1;
 	t_chutes = 0;
@@ -237,7 +237,8 @@ static void test_unresolved_rows_stay_requests(void)
 		int page;
 		int32_t request;
 	} kRows[] = {
-	    {41, 3, WEAPON_INVENTORY_PAGE, WEAPON_REQ_GIVE_ALL},        {41, 4, WEAPON_INVENTORY_PAGE, WEAPON_REQ_REMOVE_ALL},
+	    /* 41/3 (Give all weapons) is retired and checked below: it must record no request at all. */
+	    {41, 4, WEAPON_INVENTORY_PAGE, WEAPON_REQ_REMOVE_ALL},
 	    {41, 5, WEAPON_INVENTORY_PAGE, WEAPON_REQ_PUT_BACK},        {41, 6, WEAPON_INVENTORY_PAGE, WEAPON_REQ_NEXT_CARRIED},
 	    {41, 7, WEAPON_INVENTORY_PAGE, WEAPON_REQ_RESET_OWNED},     {53, 2, WEAPON_MENU_PAGE, WEAPON_REQ_TYPE_NAME},
 	    {58, 774, WEAPON_INVENTORY_PAGE, WEAPON_REQ_SAVE_LOADOUT}, {58, 775, WEAPON_INVENTORY_PAGE, WEAPON_REQ_RESTORE_LOADOUT},
@@ -252,6 +253,11 @@ static void test_unresolved_rows_stay_requests(void)
 		CHECK(g_weapon.request == kRows[i].request);
 		CHECK(fx_host_ok == 0);
 	}
+	weapon_menu_take();
+	fresh();
+	press(41, 3, WEAPON_INVENTORY_PAGE);
+	weapon_effects_tick();
+	CHECK(g_weapon.request == WEAPON_REQ_NONE && fx_host_count == 0 && fx_host_ok == 0);
 	weapon_menu_take();
 }
 

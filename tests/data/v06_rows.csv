@@ -9,7 +9,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 8,menu_spooner.c,kSpoonerExtras,Drop stash bag,type=0 action=SPOONER_MENU_ACTION_DROP_STASH arg=3,needs,blocked,BLOCKED_BAG_CONSUMER,,,,handler_missing
 9,menu_spooner.c,kSpoonerExtras,Spawn animal,type=0 action=SPOONER_MENU_ACTION_SPAWN_ANIMAL arg=4,needs,blocked,BLOCKED_PED_CREATE,,,,handler_missing
 11,menu_weapon.c,kWeaponMenu,Crosshair style,type=4 value=(int32_t*)&g_weapon.crosshairStyle max=10 names=kCrosshairStyle,needs,ported,,xhair_style,xhair_style_tick,XhairStyle.test_harness_reports_no_failures,
-12,menu_weapon.c,kWeaponInventory,Give all weapons,type=0 action=41 arg=3,needs,ported,,weapon_loadout,weapon_loadout_tick,Loadout.test_inventory,
+12,menu_weapon.c,kWeaponInventory,Give all weapons,type=0 action=41 arg=3,needs,retired,removed upstream in v0.7.1,,,,
 13,menu_weapon.c,kWeaponInventory,Put moved weapons back,type=0 action=41 arg=5,needs,blocked,list of moved handles,,,,behavior_unknown
 14,menu_weapon.c,kWeaponInventory,Remove all weapons (reset owned),type=0 action=41 arg=4,needs,blocked,owned-set mutation,,,,behavior_unknown
 15,menu_weapon.c,kWeaponInventory,Reset owned weapons,type=0 action=41 arg=7,needs,blocked,source of the original owned set,,,,behavior_unknown

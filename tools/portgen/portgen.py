@@ -141,7 +141,7 @@ def generate(args, dest):
         stats = v06_worklist.counts(csv.DictReader(stream))
     parity.save(dest / "v06_worklist.json", stats)
     summary += (f"\nv0.6 worklist (separate host gate): {stats['ported']} ported, "
-                f"{stats['blocked']} blocked, {stats['open']} open.\n\n{v06_worklist.breakdown(stats)}\n")
+                f"{stats['blocked']} blocked, {stats['open']} open, {stats['retired']} retired.\n\n{v06_worklist.breakdown(stats)}\n")
     summary += definition.emit(dest / "definition", new, evidence, args.luau_compile)
     (dest / "summary.md").write_text(summary, encoding="utf-8")
     (dest / "delta.md").write_text(details, encoding="utf-8")

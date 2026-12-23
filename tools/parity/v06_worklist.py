@@ -6,7 +6,8 @@ BLOCKERS = ("native_missing", "handler_missing", "behavior_unknown", "ui_model_s
 
 
 def counts(rows):
-    statuses = Counter(ported=0, blocked=0, open=0)
+    # retired: a v0.6 row a later release removed; kept as history, absent from the menu.
+    statuses = Counter(ported=0, blocked=0, open=0, retired=0)
     gates = dict.fromkeys(BLOCKERS, 0)
     for row in rows:
         status, gate = row["status"], row.get("blocker", "")

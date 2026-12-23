@@ -109,25 +109,32 @@ int main(void)
         WiOwned after = weapon_loadout_saved();
         assert(!memcmp(&saved, &after, sizeof saved) && fail == empty && !g_weapon.request);
     }
+    /* Retired 41/3 (Give all weapons): the menu records nothing, and a stale request value is
+     * drained with a refusal. Neither path may reach a single grant. */
     scan = 1;
-    memset(owned, 1, sizeof owned);
-    owned[55] = owned[56] = 0;
+    memset(owned, 0, sizeof owned);
     weapon_menu_action(41, 3);
+    assert(!g_weapon.request);
+    for (int j=0; j<180; ++j) weapon_loadout_tick();
+    assert(!grants && !checks && ok == 1 && fail == 2);
+    g_weapon.request = WEAPON_REQ_GIVE_ALL;
+    for (int j=0; j<180; ++j) weapon_loadout_tick();
+    assert(!g_weapon.request && !grants && !checks && ok == 1 && fail == 3);
+    /* Restore stops on identity drift, even mid-queue. */
+    scan = 2;
+    memset(owned, 0, sizeof owned);
+    owned[55] = owned[32] = 1;
+    weapon_menu_action(58, 774);
     weapon_loadout_tick();
-    assert(!g_weapon.request && checks <= 8 && !grants);
-    for (int j=0; j<180; ++j) {
-        unsigned start = grants;
-        weapon_loadout_tick();
-        assert(grants <= start + 1);
-    }
-    assert(owned[55] && owned[56] && grants == 2 && ok == 2 && fail == 2);
-    /* Stop on identity drift, even mid-queue. */
+    assert(ok == 2);
+    scan = 1;
     owned[55] = 0;
-    weapon_menu_action(41, 3);
+    weapon_menu_action(58, 775);
     weapon_loadout_tick();
     ++owner;
     for (int i=0; i<180; ++i) weapon_loadout_tick();
-    assert(!owned[55] && grants == 2 && fail == 3);
+    assert(!owned[55] && !grants && fail == 4);
+    --owner;
     scan = 2;
     memset(owned, 0, sizeof owned);
     owned[55] = owned[32] = 1;
@@ -138,15 +145,15 @@ int main(void)
     ++owner;
     weapon_menu_action(58, 775);
     weapon_loadout_tick();
-    assert(!g_weapon.request && fail == 4 && grants == 2);
+    assert(!g_weapon.request && fail == 5 && !grants);
     --owner;
     for (int j=0; j<3; ++j) {
         refuse = j == 0; missed = j == 1;
         weapon_menu_action(58, 775);
         for (int i=0; i<180; ++i) weapon_loadout_tick();
-        assert(!g_weapon.request && grants == (unsigned)(3+j) && owned[55] == (j == 2));
+        assert(!g_weapon.request && grants == (unsigned)(1+j) && owned[55] == (j == 2));
     }
-    assert(ok == 4 && fail == 6 && !writes);
+    assert(ok == 4 && fail == 7 && !writes);
     owned[0] = 1;
     for (unsigned j = 0; j < 3; ++j) {
         if (j == 2) pool_size = 0xffffffffu;
@@ -154,7 +161,7 @@ int main(void)
         weapon_loadout_tick();
         assert(!g_weapon.request && equipped == (j == 2 ? 2 : j+1));
     }
-    assert(ok == 6 && fail == 7);
+    assert(ok == 6 && fail == 8);
     weapon_menu_action(41, 5);
     weapon_loadout_tick();
     assert(g_weapon.request == WEAPON_REQ_PUT_BACK);

@@ -67,9 +67,9 @@ def summary(rows, success):
 
 Inventory across {len({r['table'] for r in rows})} C tables (not a PS5 measurement):
 
-| Ported | Blocked | Open | Total |
-| ---: | ---: | ---: | ---: |
-| {counts['ported']} | {counts['blocked']} | {counts['open']} | {len(rows)} |
+| Ported | Blocked | Open | Retired | Total |
+| ---: | ---: | ---: | ---: | ---: |
+| {counts['ported']} | {counts['blocked']} | {counts['open']} | {counts['retired']} | {len(rows)} |
 
 {v06_worklist.breakdown(counts)}
 
@@ -111,6 +111,9 @@ def functions(path):
 
 def check_row(row, items, definitions):
     matches = [i for i in items if (i.table, i.label) == (row["table"], row["label"])]
+    if row["status"] == "retired":
+        check_retired(row, items, matches)
+        return
     if len(matches) != 1:
         raise AssertionError(f"expected exactly one initializer, found {len(matches)}")
     item, = matches
@@ -136,6 +139,16 @@ def check_row(row, items, definitions):
         observed = {"needs": "blocked", "open": "open"}.get(item.marker)
     if observed != row["status"]:
         raise AssertionError(f"status: inventory {row['status']!r}, source evidence {observed!r}")
+
+
+def check_retired(row, items, matches):
+    """A retired row stays as history: it needs a reason, no handler claim and no way back into the menu."""
+    if matches:
+        raise AssertionError(f"retired row is still an initializer: {row['label']!r}")
+    if any(i.table == row["table"] and i.binding == row["binding"] for i in items):
+        raise AssertionError(f"retired binding is still offered: {row['binding']!r}")
+    if not row["reason"].strip() or row["module"] or row["handler"] or row["case"]:
+        raise AssertionError("a retired row needs a reason and no handler evidence")
 
 
 def read_table(path):

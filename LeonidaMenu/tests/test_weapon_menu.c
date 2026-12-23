@@ -27,18 +27,18 @@ static const char* const kPageTitles[] = {WEAPON_MENU_TITLE,    WEAPON_INVENTORY
 static const int kSubPages[] = {WEAPON_INVENTORY_PAGE, WEAPON_AIMBOT_PAGE, WEAPON_BULLETS_PAGE, WEAPON_FUNGUNS_PAGE,
                                 WEAPON_GUNMODES_PAGE};
 
-/* Every action a v0.6 weapon row carries, and the request it must record. */
+/* Every action a v0.6 weapon row still carries, and the request it must record. The retired 41/3
+ * (Give all weapons) is deliberately absent: it must record nothing, see the end of main(). */
 static const struct {
 	unsigned action;
 	int32_t arg;
 	int32_t request;
 } kActions[] = {
     {WEAPON_ACTION_AMMO, 1, WEAPON_REQ_MAX_AMMO},          {WEAPON_ACTION_AMMO, 2, WEAPON_REQ_REFILL_CLIP},
-    {WEAPON_ACTION_AMMO, 3, WEAPON_REQ_GIVE_ALL},          {WEAPON_ACTION_AMMO, 4, WEAPON_REQ_REMOVE_ALL},
-    {WEAPON_ACTION_AMMO, 5, WEAPON_REQ_PUT_BACK},          {WEAPON_ACTION_AMMO, 6, WEAPON_REQ_NEXT_CARRIED},
-    {WEAPON_ACTION_AMMO, 7, WEAPON_REQ_RESET_OWNED},       {WEAPON_ACTION_TYPE, 2, WEAPON_REQ_TYPE_NAME},
-    {WEAPON_ACTION_ITEM, 770, WEAPON_REQ_GIVE_PARACHUTE},  {WEAPON_ACTION_ITEM, 774, WEAPON_REQ_SAVE_LOADOUT},
-    {WEAPON_ACTION_ITEM, 775, WEAPON_REQ_RESTORE_LOADOUT},
+    {WEAPON_ACTION_AMMO, 4, WEAPON_REQ_REMOVE_ALL},        {WEAPON_ACTION_AMMO, 5, WEAPON_REQ_PUT_BACK},
+    {WEAPON_ACTION_AMMO, 6, WEAPON_REQ_NEXT_CARRIED},      {WEAPON_ACTION_AMMO, 7, WEAPON_REQ_RESET_OWNED},
+    {WEAPON_ACTION_TYPE, 2, WEAPON_REQ_TYPE_NAME},         {WEAPON_ACTION_ITEM, 770, WEAPON_REQ_GIVE_PARACHUTE},
+    {WEAPON_ACTION_ITEM, 774, WEAPON_REQ_SAVE_LOADOUT},    {WEAPON_ACTION_ITEM, 775, WEAPON_REQ_RESTORE_LOADOUT},
 };
 
 static int expected_request(unsigned action, int32_t arg)
@@ -78,7 +78,7 @@ int main(void)
 	const int32_t* seen[MENU_ROWS_MAX];
 	unsigned seen_n = 0;
 
-	CHECK(WEAPON_MENU_TOTAL_ROWS == 83);
+	CHECK(WEAPON_MENU_TOTAL_ROWS == 82);
 	CHECK(sizeof g_weapon == 52 * sizeof(int32_t));
 
 	for (unsigned p = 0; p < sizeof kPages / sizeof *kPages; ++p) {
@@ -93,6 +93,8 @@ int main(void)
 			printf("F\t%d\t%d\t%u\t%u\t%u\t%d\t%s\n", page, row, (unsigned)item.type, (unsigned)item.page,
 			       (unsigned)item.action, item.arg, item.label);
 			CHECK(item.label && *item.label);
+			/* v0.7.1 removed the v0.6 row "Give all weapons" (41/3); no page may carry it back. */
+			CHECK(strcmp(item.label, "Give all weapons") && !(item.action == WEAPON_ACTION_AMMO && item.arg == 3));
 			CHECK(item.type <= 4 || item.type == 6 || item.type == MENU_ITEM_BROWSE);
 			if (item.type == 1) {
 				int found = 0;
@@ -175,6 +177,17 @@ int main(void)
 	weapon_menu_action(99, 0);
 	weapon_menu_action(0, 0);
 	CHECK(g_weapon.request == WEAPON_REQ_NONE && g_weapon.handled == 0);
+
+	/* The retired 41/3 records nothing, neither directly nor through the guarded try path, and it never
+	 * overwrites a request another row posted. weapon_loadout_tick refuses a stale value without a grant. */
+	weapon_menu_action(WEAPON_ACTION_AMMO, 3);
+	CHECK(g_weapon.request == WEAPON_REQ_NONE && g_weapon.handled == 0);
+	CHECK(weapon_menu_try_action(WEAPON_ACTION_AMMO, 3) == 0);
+	CHECK(g_weapon.request == WEAPON_REQ_NONE && g_weapon.handled == 0);
+	g_weapon.request = WEAPON_REQ_PUT_BACK;
+	weapon_menu_action(WEAPON_ACTION_AMMO, 3);
+	CHECK(g_weapon.request == WEAPON_REQ_PUT_BACK && g_weapon.handled == 0);
+	g_weapon.request = WEAPON_REQ_NONE;
 
 	printf("failures\t%d\n", failures);
 	return failures != 0;

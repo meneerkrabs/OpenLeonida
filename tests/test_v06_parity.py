@@ -24,10 +24,13 @@ class GateTests(unittest.TestCase):
     def test_report_includes_zero_counts_and_failures(self):
         report = parity.summary([dict(status="blocked", blocker="other", table="kDemo")], False)
         self.assertIn("FAIL", report)
-        self.assertIn("| 0 | 1 | 0 | 1 |", report)
+        self.assertIn("| 0 | 1 | 0 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 190, "blocked": 79})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 189, "blocked": 79, "retired": 1})
+        bulk, = [r for r in ROWS if r["ref"] == "12"]
+        self.assertEqual((bulk["label"], bulk["status"], bulk["reason"], bulk["module"], bulk["case"]),
+                         ("Give all weapons", "retired", "removed upstream in v0.7.1", "", ""))
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
             "native_missing": 0, "handler_missing": 26, "behavior_unknown": 27,
@@ -96,6 +99,18 @@ class GateTests(unittest.TestCase):
                 parity.check_row({**row, **change}, [item], {})
         with self.assertRaises(AssertionError):
             parity.check_row(row, [item, item], {})
+
+    def test_retired_row_must_stay_gone(self):
+        row = dict(table="kExample", label="Grant", binding="type=0 action=41 arg=3", marker="needs",
+                   status="retired", reason="removed upstream", module="", handler="", case="")
+        other = parity.Item("kExample", "Other", "type=0 action=41 arg=5", "needs", "")
+        parity.check_row(row, [other], {})
+        for items, change in (
+                ([parity.Item("kExample", "Grant", "type=0 action=99", "needs", "")], {}),
+                ([parity.Item("kExample", "Renamed", row["binding"], "needs", "")], {}),
+                ([other], dict(reason="")), ([other], dict(module="foo"))):
+            with self.subTest(change=change, items=items), self.assertRaises(AssertionError):
+                parity.check_row({**row, **change}, items, {})
 
     def test_prototypes_and_comments_are_not_handlers(self):
         with TemporaryDirectory() as tmp:

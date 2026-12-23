@@ -24,7 +24,7 @@
 
 /* Row counts: the tables in tables/menu_weapon.c are sized with them, the v0.6 row count per page. */
 #define WEAPON_MENU_ROWS 16
-#define WEAPON_INVENTORY_ROWS 13
+#define WEAPON_INVENTORY_ROWS 12 /* v0.6 p220 had 13; row 0 (Give all weapons) is retired, see tables/menu_weapon.c */
 #define WEAPON_AIMBOT_ROWS 11
 #define WEAPON_BULLETS_ROWS 8
 #define WEAPON_FUNGUNS_ROWS 16
@@ -35,8 +35,9 @@
 
 /* v0.6 action ids, kept verbatim so pad.c can forward the row unchanged. */
 enum {
-	/* Ammo/inventory operation; arg picks the operation: 1 max ammo, 2 refill clip, 3 give all weapons,
-	 * 4 remove all weapons (reset owned), 5 put moved weapons back, 6 next carried gun, 7 reset owned. */
+	/* Ammo/inventory operation; arg picks the operation: 1 max ammo, 2 refill clip, 4 remove all weapons (reset
+	 * owned), 5 put moved weapons back, 6 next carried gun, 7 reset owned. Arg 3 (Give all weapons) was removed
+	 * upstream in v0.7.1 after reports of stalled story progress; this menu records no request for it. */
 	WEAPON_ACTION_AMMO = 41,
 	/* Single row, arg 2 (Type weapon name); the game side is where the text entry belongs. */
 	WEAPON_ACTION_TYPE = 53,
@@ -51,7 +52,7 @@ typedef enum {
 	WEAPON_REQ_NONE = 0,
 	WEAPON_REQ_MAX_AMMO,       /* 41/1 */
 	WEAPON_REQ_REFILL_CLIP,    /* 41/2 */
-	WEAPON_REQ_GIVE_ALL,       /* 41/3 */
+	WEAPON_REQ_GIVE_ALL,       /* 41/3, retired: never recorded; weapon_loadout_tick drains a stale value without granting */
 	WEAPON_REQ_REMOVE_ALL,     /* 41/4 */
 	WEAPON_REQ_PUT_BACK,       /* 41/5 */
 	WEAPON_REQ_NEXT_CARRIED,   /* 41/6 */
