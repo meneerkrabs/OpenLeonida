@@ -9,6 +9,7 @@ For gameplay beyond quotes and test purchases, see the [v7 behaviour roadmap](PA
 The [wallet and save-profile core](PANDAMART-WALLET-CORE.md) tests checkout, BuckMe and daily income separately on the host.
 The [app and navigation core](PANDAMART-APP-CORE.md) replays phone pages, wallet-dependent actions and explicit GPS requests offline.
 The [yachts core](PANDAMART-YACHTS-CORE.md) replays crew and deck-pack charges, the one-time delivery correction and the owner's berth recall on the [personal vehicles](PANDAMART-VEHICLES-CORE.md) identities; no hull is moved or crew made outside the host tests.
+The [lot and hangar core](PANDAMART-LOT-CORE.md) replays parking and taking out street cars at Vice Dock, the airfield deed, aircraft pickup and airport access of slice 4b offline; nothing is spawned, moved or saved outside the host tests.
 The [homes core](PANDAMART-HOMES-CORE.md) replays ways in, rooms, fixtures, staff, sleeping and eating and the cash stash of slice 6a offline; nothing is spawned or moved outside the host tests.
 The [furniture core](PANDAMART-FURNISH-CORE.md) replays the Pandakea preview, buy on place, move, store and reset half of slice 6b offline; it spawns, charges and saves nothing outside the host tests.
 The [living core](PANDAMART-LIVING-CORE.md) replays the daily stamina gain, the pinned weight, the protagonist wardrobe and the per-home pets of slice 6b offline; no stat, item, ped or prop is changed outside the host tests.
