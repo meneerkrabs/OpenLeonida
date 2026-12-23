@@ -552,7 +552,8 @@ impl Empire {
         if waiting {
             return Err(IslandRefusal::Waiting);
         }
-        if self.load.is_some() || self.job.is_some() {
+        // Only work in flight (v7's money and bag jobs): a carried load stays in the bag.
+        if self.job.is_some() {
             return Err(IslandRefusal::Busy);
         }
         let amounts = self.island_prices(cfg);

@@ -225,6 +225,7 @@ impl Piles {
     #[allow(clippy::too_many_arguments)] // One maker tick's readings.
     pub fn tick(
         &mut self,
+        now: u64,
         active: bool,
         balance: i64,
         interior: bool,
@@ -255,10 +256,12 @@ impl Piles {
         self.top = SAFE[2];
         if n > 0 {
             let bundle = model_key(BUNDLE);
-            for p in props
-                .iter()
-                .filter(|p| p.site == Some(SITE) && p.state == PropState::Made && p.model == bundle)
-            {
+            for p in props.iter().filter(|p| {
+                p.site == Some(SITE)
+                    && p.state == PropState::Made
+                    && p.model == bundle
+                    && p.until > now
+            }) {
                 self.top = self.top.max(p.at[2] + HEIGHT);
             }
             let made = sites.made(SITE);
@@ -442,10 +445,10 @@ mod tests {
         let mut sites = Sites::default();
         let none = |_: u64| false;
         // Inactive: nothing is shown whatever the balance.
-        d.tick(false, 500_000, false, 300, &[], &mut sites, &none);
+        d.tick(0, false, 500_000, false, 300, &[], &mut sites, &none);
         assert!(sites.all().is_empty());
         // A first delivery: one bundle, and the drop point sits on its top.
-        d.tick(true, 1, false, 300, &[], &mut sites, &none);
+        d.tick(0, true, 1, false, 300, &[], &mut sites, &none);
         assert_eq!(sites.expected(SITE), 1);
         assert_eq!(sites.get(SITE).unwrap().radius, 80.0);
         assert_eq!(d.drop_point(), SAFE);
@@ -458,33 +461,33 @@ mod tests {
             site: Some(SITE),
             until: u64::MAX,
         };
-        d.tick(true, 1, false, 300, &[bundle], &mut sites, &none);
+        d.tick(0, true, 1, false, 300, &[bundle], &mut sites, &none);
         assert_eq!(d.made, 1);
         let want = SAFE[2] + HEIGHT;
         assert!((d.drop_point()[2] - want).abs() < 0.001);
         // More cash: the tier grows and extends what stands. From the hall the cap is 46.
-        d.tick(true, 25_000, true, 300, &[bundle], &mut sites, &none);
+        d.tick(0, true, 25_000, true, 300, &[bundle], &mut sites, &none);
         assert_eq!(sites.expected(SITE), 8);
         assert!(sites.get(SITE).unwrap().props.starts_with(&layout(1)));
         // A tight table keeps the previous size; it never shrinks from a transient count.
-        d.tick(true, 500_000, true, 0, &[bundle], &mut sites, &none);
+        d.tick(0, true, 500_000, true, 0, &[bundle], &mut sites, &none);
         assert_eq!(sites.expected(SITE), 8);
-        d.tick(true, 500_000, true, 18, &[bundle], &mut sites, &none);
+        d.tick(0, true, 500_000, true, 18, &[bundle], &mut sites, &none);
         assert_eq!(sites.expected(SITE), 18);
-        d.tick(true, 500_000, true, 300, &[bundle], &mut sites, &none);
+        d.tick(0, true, 500_000, true, 300, &[bundle], &mut sites, &none);
         assert_eq!(sites.expected(SITE), FULL);
         // Collecting most of it: the display follows the balance down.
-        d.tick(true, 5_000, true, 300, &[bundle], &mut sites, &none);
+        d.tick(0, true, 5_000, true, 300, &[bundle], &mut sites, &none);
         assert_eq!(sites.expected(SITE), 2);
         // Leaving the villa shows at most eight; emptying it retires the site.
-        d.tick(true, 500_000, false, 300, &[bundle], &mut sites, &none);
+        d.tick(0, true, 500_000, false, 300, &[bundle], &mut sites, &none);
         assert_eq!(sites.expected(SITE), OUTSIDE);
-        d.tick(true, 0, false, 300, &[bundle], &mut sites, &none);
+        d.tick(0, true, 0, false, 300, &[bundle], &mut sites, &none);
         assert!(sites.all().is_empty());
         assert_eq!(d.requested, 0);
         assert_eq!(d.drop_point(), SAFE);
         // A model the game offers as loot is never shown: the top course's two notes.
-        d.tick(true, 400_000, true, 300, &[], &mut sites, &|m| {
+        d.tick(0, true, 400_000, true, 300, &[], &mut sites, &|m| {
             m == key(NOTES)
         });
         assert_eq!(sites.expected(SITE), 32 - 2);
@@ -496,5 +499,24 @@ mod tests {
                 .iter()
                 .all(|p| p.model != key(NOTES))
         );
+    }
+
+    #[test]
+    fn an_expired_bundle_no_longer_holds_the_drop_point_up() {
+        let bundle = Made {
+            model: model_key(BUNDLE),
+            at: [SAFE[0], SAFE[1], SAFE[2] + 1.0],
+            entity: [1, 1],
+            state: PropState::Made,
+            site: Some(SITE),
+            until: 100,
+        };
+        let mut piles = Piles::default();
+        let mut sites = Sites::default();
+        let none = |_| false;
+        piles.tick(99, true, 500_000, true, 300, &[bundle], &mut sites, &none);
+        assert!(piles.top > SAFE[2] + 1.0);
+        piles.tick(100, true, 500_000, true, 300, &[bundle], &mut sites, &none);
+        assert_eq!(piles.top, SAFE[2]);
     }
 }

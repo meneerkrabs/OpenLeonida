@@ -387,6 +387,16 @@ impl Trip {
 
     /// Polls the ped request; a late result after the trip stopped is still retired.
     fn poll(&mut self, maker: &mut dyn PedMaker, now: u64) {
+        // v7's room maker owns a late duffel too and deletes it.
+        if self.cancelled
+            && let Some(r) = self.bag_request
+            && let Some((bag, status)) = maker.poll(r.task, r.since, now)
+        {
+            self.bag_request = None;
+            if matches!(status, 5..=7) {
+                self.bag = bag;
+            }
+        }
         let Some(r) = self.request else { return };
         if let Some((ped, status)) = maker.poll(r.task, r.since, now) {
             self.request = None;
@@ -397,19 +407,20 @@ impl Trip {
         }
     }
 
-    fn remove(&mut self, out: &mut Vec<Intent>) {
-        if self.bag != [0; 2] {
+    fn remove(&mut self, peds: &Peds<'_>, me: Entity, out: &mut Vec<Intent>) {
+        // Never delete a recycled handle or the player.
+        if self.live_bag(peds) {
             out.push(Intent::DeleteProp(self.bag));
-            self.bag = [0; 2];
         }
-        if self.ped != [0; 2] {
+        self.bag = [0; 2];
+        if self.ped != me && self.porter(self.ped, peds) {
             out.push(Intent::MissionEntity(self.ped));
             if self.leg != Leg::Loading {
                 out.push(Intent::Freeze(self.ped, false));
             }
             out.push(Intent::DeletePed(self.ped));
-            self.ped = [0; 2];
         }
+        self.ped = [0; 2];
     }
 
     fn begin_walk(&mut self, peds: &Peds<'_>, now: u64, out: &mut Vec<Intent>) {
@@ -488,8 +499,9 @@ impl Trip {
         if leaving || dist(root, SAFE) >= 24.0 || !self.live_bag(peds) {
             return Some(until);
         }
-        let hand = (peds.bone_pos)(self.ped, self.hand)?;
-        let Some(hand) = grip(hand, before, root) else {
+        let Some(hand) =
+            (peds.bone_pos)(self.ped, self.hand).and_then(|hand| grip(hand, before, root))
+        else {
             return Some(until);
         };
         let (pitch, point) = match self.leg {
@@ -682,7 +694,7 @@ impl Service {
         if now < until {
             return;
         }
-        self.next_frame = None;
+        // v7 leaves the next frame due while the safe is away: carry on when it is back.
         let ready = self.safe_ready(generation);
         if let Some(t) = self.trip.as_mut()
             && ready
@@ -740,24 +752,26 @@ impl Service {
                         .as_ref()
                         .is_some_and(|v| v.pending[trip.op] != trip.amount));
             let was_leaving = leaving;
+            let was_loading = trip.leg == Leg::Loading;
             let keep = trip.advance(&s.peds, s.me, s.pos, s.now, target, maker, out);
             if !was_leaving && matches!(trip.leg, Leg::Leaving(_)) {
                 self.schedule.due[trip.op] = 0;
                 deposit = Some((trip.op, trip.amount, trip.generation));
-                self.next_frame = None;
             }
             if !keep {
                 trip.cancelled = true;
-                trip.remove(out);
+                trip.remove(&s.peds, s.me, out);
                 self.next_frame = None;
-                if trip.request.is_none() {
+                if trip.request.is_none() && trip.bag_request.is_none() {
                     self.retry =
                         s.now
                             .saturating_add(if was_leaving { RETRY_SOON_MS } else { RETRY_MS });
                     return deposit;
                 }
             }
-            if trip.leg == Leg::Walking && self.next_frame.is_none() && !trip.cancelled {
+            // Frames run from the first step until the trip is removed: they also turn the
+            // porter and carry him back to the landing after the deposit.
+            if was_loading && trip.leg == Leg::Walking {
                 self.next_frame = Some(0);
             }
             self.trip = Some(trip);

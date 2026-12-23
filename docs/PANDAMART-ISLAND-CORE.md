@@ -22,7 +22,7 @@
 ## Rules
 
 - **Deeds.** Additions need the land. Mansion, helipad, dock and security unlock the vault and the sale; the gym does not count.
-- **Sale.** All operation stock at 80 %, never what is in the Stash Bag. Refused while a delivery is on its way, an operation is busy, the player stands at a pile or the safe cannot take it.
+- **Sale.** All operation stock at 80 %, never what is in the Stash Bag. Refused while a delivery is on its way, a money or bag job is in flight, the player stands at a pile or the safe cannot take it.
 - **Delivery.** Money reaches the safe only when a bag is inside: two seconds of transit per kilometre, then a real walk, one porter at a time, while the owner is in the hall. Only the expected amount clears an order.
 - **Collection.** A hold inside the vault, with Y released first. The amount shown when the hold starts is the most that moves. An empty or full account keeps the cash in the safe.
 - **Receipts.** An unanswered or unclear transfer holds the vault; a held receipt is accepted only in full. A damaged `e transfer` line loads as held.
