@@ -16,7 +16,7 @@ SRC = HERE.parent / 'src'
 TREE = HERE.parents[1] / 'parity' / 'v06' / 'rea' / 'leonida06-menu-tree.txt'
 
 EXPECTED = [
-    (60, 1, 0, 0, 'Chaos & zombies'),
+    (60, 1, 0, 0, 'Chaos & Zombies'),
     (60, 1, 0, 0, 'Nearby peds & vehicles'),
     (60, 1, 0, 0, 'Insanity'),
     (60, 1, 0, 0, 'World & sky'),
@@ -199,7 +199,7 @@ class FunMenu(unittest.TestCase):
     def test_root_links_to_the_five_v06_subpages(self):
         root = [row for row in self.rows() if row[0] == '60']
         links = [(int(row[3]), int(row[4]), row[10]) for row in root if row[1] == '1']
-        self.assertEqual(links, [(0, 0, 'Chaos & zombies'), (0, 0, 'Nearby peds & vehicles'),
+        self.assertEqual(links, [(0, 0, 'Chaos & Zombies'), (0, 0, 'Nearby peds & vehicles'),
                                  (0, 0, 'Insanity'), (0, 0, 'World & sky'), (0, 0, 'Alien & UFO')])
         self.assertEqual([int(row[2]) for row in root if row[1] == '1'], [61, 62, 63, 64, 65])
         alien = [row for row in self.rows() if row[0] == '65' and row[1] == '1']

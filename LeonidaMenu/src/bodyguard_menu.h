@@ -81,9 +81,9 @@ typedef struct BodyguardState {
 	int32_t play_on;         /* Animations > Play on */
 	int32_t radius;          /* Animations > Radius (m): area the animation is applied in */
 	int32_t loop;            /* Animations > Loop */
-	int32_t blend;           /* Animations > Blend (smooth loop) */
-	int32_t walk_style;      /* Animations > Walk style (mood) */
-	int32_t sync_partner;    /* Animations > Sync with partner (?) */
+	int32_t blend;           /* Animations > Blend */
+	int32_t walk_style;      /* Animations > Walk style */
+	int32_t sync_partner;    /* Animations > Sync with partner */
 	int32_t max_chase;       /* Bodyguard Menu > Max chase distance (m) */
 	int32_t count;           /* Bodyguard Menu > Count */
 	int32_t weapon;          /* Bodyguard Menu > Weapon */

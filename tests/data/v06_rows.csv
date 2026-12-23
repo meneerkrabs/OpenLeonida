@@ -254,7 +254,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 182,menu_self.c,kSelfFlight,Sink in water (infinite breath),type=2 value=&g_selfSinkWater,needs,ported,,self_air,self_air_sink_tick,Air.test_sink_clear_water_places_one_step_down,
 183,menu_bodyguard.c,kBodyguard,Type weapon name for guards,type=0 action=53 arg=6,needs,ported,,bodyguard_more,guard_weapon_text,BodyguardMore.test_type_weapon_for_guards,
 184,menu_bodyguard.c,kBodyguardAnimations,Type animation (dict clip),type=0 action=53 arg=3,needs,ported,,bodyguard_more,typed_request,BodyguardMore.test_type_animation,
-185,menu_bodyguard.c,kBodyguardAnimations,Type facial animation (dict clip),type=0 action=53 arg=4,needs,ported,,bodyguard_more,face_request,BodyguardMore.test_type_facial_animation,
+185,menu_bodyguard.c,kBodyguardAnimations,Type face clip (dict clip),type=0 action=53 arg=4,needs,ported,,bodyguard_more,face_request,BodyguardMore.test_type_facial_animation,
 186,menu_bodyguard.c,kBodyguardConvoy,Add nearest empty car,type=0 action=74 arg=1,needs,ported,,bodyguard_more,convoy_nearest,BodyguardMore.test_add_nearest_empty_car,
 187,menu_bodyguard.c,kBodyguardConvoy,Add my car (I take another),type=0 action=74 arg=2,needs,ported,,bodyguard_more,convoy_mine,BodyguardMore.test_add_my_car_and_full_convoy,
 188,menu_bodyguard.c,kBodyguardConvoy,Remove convoy cars,type=0 action=74 arg=3,needs,ported,,bodyguard_more,convoy_remove,BodyguardMore.test_remove_convoy_cars,

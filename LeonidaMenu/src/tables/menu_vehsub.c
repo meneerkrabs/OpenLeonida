@@ -130,8 +130,8 @@ const MenuItem kVehsubStance[25] __attribute__((section(".table.kVehsubStance"),
     {.type = 3, .label = "Wheel width rear", .value = &g_vehsubWheelWidthRear, .min = -6, .max = 10, .step = 1}, /* werkt: vehsub_parts: FUN_001a7e48 + FUN_001a7fd3, .text 0x35d5d..0x35faa */
     {.type = 1, .page = 40, .arg = 0, .label = "Wheel design (Customize)"}, /* werkt: the open Customize page (page 40) is the v0.6 p40 target */
     {.type = 6, .label = "Lights"},
-    {.type = 4, .label = "Tail light tint (?)", .value = &g_vehsubTailTint, .min = 0, .max = 13, .names = kVehsubLightTint}, /* werkt: vehsub_parts: FUN_001a7e48 index 19, .text 0x35faa */
-    {.type = 4, .label = "Headlight tint (?)", .value = &g_vehsubHeadTint, .min = 0, .max = 13, .names = kVehsubLightTint}, /* werkt: vehsub_parts: FUN_001a7e48 index 18, .text 0x35faa */
+    {.type = 4, .label = "Tail light tint", .value = &g_vehsubTailTint, .min = 0, .max = 13, .names = kVehsubLightTint}, /* werkt: vehsub_parts: FUN_001a7e48 index 19, .text 0x35faa */
+    {.type = 4, .label = "Headlight tint", .value = &g_vehsubHeadTint, .min = 0, .max = 13, .names = kVehsubLightTint}, /* werkt: vehsub_parts: FUN_001a7e48 index 18, .text 0x35faa */
     {.type = 0, .action = 30, .arg = 1, .label = "Reset to stock"}, /* werkt: FUN_001ab7a9 case 0x1d sets zero; vehsub_parts restores the prior items at .text 0x35f5c..0x35faa */
 };
 

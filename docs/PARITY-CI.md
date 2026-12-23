@@ -44,7 +44,8 @@ their setting IDs are recorded in `config_without_key`, not silently renamed.
 The other groups are hypotheses, especially where a feature moved (the old
 Fun Menu vs World). The static scanner has no mapped rows for plugin lifecycle
 controls or hunger/thirst settings. `Give all weapons` was removed upstream;
-`Give as pickup` is a new target, not a synonym. See [release changes](V071-DELTA.md).
+`Give as pickup` is a new target, not a synonym. See [release changes](V071-DELTA.md),
+including the recorded disposition of the 48 v0.6 labels that lost their key.
 
 ### Static wiring versus MDSL
 

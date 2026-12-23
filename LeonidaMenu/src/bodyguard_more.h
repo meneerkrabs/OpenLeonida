@@ -20,7 +20,9 @@
 #include <stdint.h>
 #include "fx.h"
 
-#define BM_CONVOY_SLOTS 3  /* ELF 0x6b7b8: 0x90 bytes of 0x30 at 0x152600 */
+/* v0.6 holds 3 (ELF 0x6b7b8: 0x90 bytes of 0x30 at 0x152600). v0.7.1 raises it to 8: its header reads "Convoy cars
+ * (up to 8)" and its refusal "The convoy is full (8 cars)". Both are release texts, not a measured capacity. */
+#define BM_CONVOY_SLOTS 8
 #define BM_PET_MAX 8       /* v0.6 shares one 32-entry roster; this module keeps its own */
 #define BM_GUARD_MAX 8     /* ELF 0x2dfa8: guard slots 0..7 of 0x60 bytes at 0x128a20 */
 

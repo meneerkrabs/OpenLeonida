@@ -252,6 +252,11 @@ int main(void)
 '''
 
 
+# v0.6 label -> current label, for rows renamed with v0.7.1 (data/parity/v0.7.1/reconcile.json).
+RELABELS = {'Blend (smooth loop)': 'Blend', 'Walk style (mood)': 'Walk style',
+            'Sync with partner (?)': 'Sync with partner'}
+
+
 class Tables(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -276,7 +281,7 @@ class Tables(unittest.TestCase):
 
     def reference(self, page, index, label):
         ref = self.meta[str(page)][int(index)]
-        self.assertEqual(ref['label'], label, 'p%s row %s' % (page, index))
+        self.assertEqual(RELABELS.get(ref['label'], ref['label']), label, 'p%s row %s' % (page, index))
         return ref
 
     def test_every_slider_has_the_v06_range(self):

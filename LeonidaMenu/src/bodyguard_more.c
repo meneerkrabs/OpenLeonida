@@ -94,7 +94,7 @@ static const int kPetModel[3] = {419, 414, 399};
 static const uint8_t kChauffeurSpeed[3] = {15, 30, 45}; /* .rodata 0x102278 */
 
 static const char kMsgNoCarNear[] = "No empty car within 40 m";       /* 0xe37d2 */
-static const char kMsgConvoyFull[] = "The convoy is full (3 cars)";   /* 0xe64bd */
+static const char kMsgConvoyFull[] = "The convoy is full (8 cars)";   /* v0.7.1 text; v0.6 0xe64bd said 3 */
 static const char kMsgCarAdded[] = "Convoy car added";               /* 0xe4dc4 */
 static const char kMsgNoOwnCar[] = "No car of yours to add";         /* 0xdbea4 */
 static const char kMsgCarJoins[] = "Your car joins the convoy once you are out of it"; /* 0xe23b3 */
