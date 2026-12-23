@@ -575,3 +575,150 @@ fn a_bag_moved_seconds_after_the_load_is_still_brought_back_within_twenty() {
         assert_eq!(r.empire.load().is_some(), fetched);
     }
 }
+
+/// v7 `island_sale_prices_all_seven_sites_once_and_leaves_the_bag_alone`: the island order
+/// (slice 9) takes 80 % of every owned site's stock, counts once and leaves the bag alone.
+#[test]
+fn v7_island_order_prices_every_site_once_and_refuses_in_v7_order() {
+    let mut r = tycoon();
+    let full = |stock: u32| Site {
+        owned: true,
+        stock,
+        supplies: 7,
+        progress: 350,
+        equipment: true,
+        staff: true,
+        security: true,
+        full_since: 100,
+        ..Site::default()
+    };
+    let prices = [400, 960, 2_720, 4_000, 6_384, 11_200, 16_000];
+    for (i, &p) in prices.iter().enumerate() {
+        assert_eq!(island_price(i, &full(i as u32 + 2), &r.cfg), p);
+    }
+    assert_eq!(
+        island_price(
+            1,
+            &Site {
+                stock: 2,
+                ..Site::default()
+            },
+            &r.cfg
+        ),
+        0
+    );
+    let premium = Site {
+        upgrades: PREMIUM,
+        ..full(2)
+    };
+    assert_eq!(island_price(0, &premium, &r.cfg), 440);
+
+    for op in 0..COUNT {
+        r.buy(op, Purchase::Site);
+        r.buy(op, Purchase::Supplies);
+    }
+    r.go(AWAY);
+    r.epoch += 3 * 3600;
+    r.go(AWAY);
+    let amounts = r.empire.island_prices(&r.cfg);
+    assert!(amounts.iter().all(|&n| n > 0), "{amounts:?}");
+    assert_eq!(r.empire.island_quote(&r.cfg), amounts.iter().sum::<i64>());
+    let bag_before = r.empire.goods();
+    let (got, total) = r
+        .empire
+        .sell_for_island(at(r.ms), true, &r.cfg, 200, false)
+        .unwrap();
+    assert_eq!((got, total), (amounts, amounts.iter().sum::<i64>()));
+    for op in 0..COUNT {
+        let s = r.empire.site(op).unwrap();
+        assert!(s.owned && s.stock == 0 && s.full_since == 0);
+    }
+    let b = r.empire.books();
+    assert_eq!((b.earned, b.sales), (total, 1));
+    assert_eq!(r.empire.goods(), bag_before);
+    assert_eq!(r.empire.load(), None);
+
+    // v7's refusals, in its order: a courier out, nothing left to sell.
+    assert_eq!(
+        r.empire.sell_for_island(at(r.ms), true, &r.cfg, 0, true),
+        Err(IslandRefusal::Waiting)
+    );
+    assert_eq!(
+        r.empire.sell_for_island(at(r.ms), true, &r.cfg, 0, false),
+        Err(IslandRefusal::NoStock)
+    );
+    // Another save or a load screen never sells.
+    let mut other = at(r.ms);
+    other.owner.generation += 1;
+    assert_eq!(
+        r.empire.sell_for_island(other, true, &r.cfg, 0, false),
+        Err(IslandRefusal::Unavailable)
+    );
+    assert_eq!(
+        r.empire.sell_for_island(at(r.ms), false, &r.cfg, 0, false),
+        Err(IslandRefusal::Unavailable)
+    );
+
+    // New stock at a site without a pickup: a load in progress is an operation that is busy.
+    r.stock(WESTLINE, 1);
+    r.pockets.bag = true;
+    r.press(op_spot(WESTLINE));
+    assert!(r.empire.load().is_some());
+    assert_eq!(
+        r.empire.sell_for_island(at(r.ms), true, &r.cfg, 0, false),
+        Err(IslandRefusal::Busy)
+    );
+    // He sells the bag back at the operation once its "loaded" line has gone, then stands
+    // at a pickup site's pile with the empty bag: the game can still complete a pickup
+    // between two pile checks.
+    for _ in 0..7 {
+        r.go(op_spot(WESTLINE));
+    }
+    r.press(op_spot(WESTLINE));
+    assert!(r.empire.load().is_none());
+    r.stock(0, 1);
+    r.go(pile_spot(0));
+    let stock = r.empire.site(0).unwrap().stock;
+    assert!(stock > 0);
+    assert_eq!(
+        r.empire.sell_for_island(at(r.ms), true, &r.cfg, 0, false),
+        Err(IslandRefusal::AtPile)
+    );
+    // v7 checks the safe last: at the pile the pile is refused first.
+    assert_eq!(
+        r.empire
+            .sell_for_island(at(r.ms), true, &r.cfg, i64::MAX, false),
+        Err(IslandRefusal::AtPile)
+    );
+    r.go(AWAY);
+    // The safe cannot hold it all.
+    assert_eq!(
+        r.empire
+            .sell_for_island(at(r.ms), true, &r.cfg, i64::MAX, false),
+        Err(IslandRefusal::SafeFull)
+    );
+    let amounts = r.empire.island_prices(&r.cfg);
+    assert_eq!(amounts[0], (i64::from(stock) * 250 * 4 + 2) / 5);
+    let west = r.empire.site(WESTLINE).unwrap().stock;
+    assert_eq!(amounts[WESTLINE], (i64::from(west) * 2000 * 4 + 2) / 5);
+    let before = r.empire.books();
+    let total: i64 = amounts.iter().sum();
+    assert_eq!(
+        r.empire.sell_for_island(at(r.ms), true, &r.cfg, 200, false),
+        Ok((amounts, total))
+    );
+    #[allow(clippy::needless_range_loop)] // `op` names the site as well as its price.
+    for op in 0..COUNT {
+        let s = r.empire.site(op).unwrap();
+        assert_eq!(s.stock, if amounts[op] > 0 { 0 } else { s.stock });
+    }
+    assert_eq!(r.empire.site(0).unwrap().stock, 0);
+    assert_eq!(r.empire.site(WESTLINE).unwrap().stock, 0);
+    let b = r.empire.books();
+    // The sale back at the operation counted too; the island order counts once more.
+    assert_eq!(
+        (b.earned, b.sales),
+        (before.earned + total, before.sales + 1)
+    );
+    assert_eq!(b.sales, 3);
+}

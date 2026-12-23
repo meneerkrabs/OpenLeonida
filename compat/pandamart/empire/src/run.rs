@@ -108,6 +108,36 @@ pub enum Refusal {
     Payment(Money),
 }
 
+/// Why the island order (slice 9) left the stock alone (shopempire.rs `sell_for_island`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IslandRefusal {
+    /// "Wait for the last delivery to reach the island."
+    Waiting,
+    /// "An operation is busy. Try again in a moment."
+    Busy,
+    /// "No stock to sell at your operations."
+    NoStock,
+    /// "Step away from the stock pile before selling."
+    AtPile,
+    /// "Collect the cash in your island safe first."
+    SafeFull,
+    /// "Your operations are not ready. Try again in a moment."
+    Unavailable,
+}
+
+impl IslandRefusal {
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Waiting => "Wait for the last delivery to reach the island.",
+            Self::Busy => "An operation is busy. Try again in a moment.",
+            Self::NoStock => "No stock to sell at your operations.",
+            Self::AtPile => "Step away from the stock pile before selling.",
+            Self::SafeFull => "Collect the cash in your island safe first.",
+            Self::Unavailable => "Your operations are not ready. Try again in a moment.",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Notice {
     Bought {
@@ -491,6 +521,65 @@ impl Empire {
             Purchase::Upgrade(u) => s.upgrades |= 1 << u,
         }
         Ok(price)
+    }
+
+    /// v7 `island_prices`: 80 % of each owned site's stock at the phone's buyer price
+    /// (Premium product included), each site rounded to the nearest dollar. A site with a
+    /// zero price keeps its stock. Slice 9 sells everything but the bag.
+    pub fn island_prices(&self, cfg: &Config<'_>) -> [i64; COUNT] {
+        core::array::from_fn(|i| island_price(i, &self.sites[i], cfg))
+    }
+
+    /// The phone's "Sell all stock (-20%)" quote: every site's island price together.
+    pub fn island_quote(&self, cfg: &Config<'_>) -> i64 {
+        self.island_prices(cfg).iter().sum()
+    }
+
+    /// v7 `sell_for_island`: the order, its stock and the stats change together. Like a mixed
+    /// bag sale this counts once, even with many sites. `safe` is the island safe now and
+    /// `waiting` whether a courier of his is still out (the island core keeps both).
+    pub fn sell_for_island(
+        &mut self,
+        f: Frame,
+        ready: bool,
+        cfg: &Config<'_>,
+        safe: i64,
+        waiting: bool,
+    ) -> Result<([i64; COUNT], i64), IslandRefusal> {
+        if f.owner != self.owner || !ready {
+            return Err(IslandRefusal::Unavailable);
+        }
+        if waiting {
+            return Err(IslandRefusal::Waiting);
+        }
+        if self.load.is_some() || self.job.is_some() {
+            return Err(IslandRefusal::Busy);
+        }
+        let amounts = self.island_prices(cfg);
+        let total = amounts.iter().sum::<i64>();
+        if total == 0 {
+            return Err(IslandRefusal::NoStock);
+        }
+        // The game can still complete a pickup between two pile checks.
+        if amounts
+            .iter()
+            .enumerate()
+            .any(|(i, &n)| n > 0 && self.pile_seen[i].is_some())
+        {
+            return Err(IslandRefusal::AtPile);
+        }
+        if safe.checked_add(total).is_none() {
+            return Err(IslandRefusal::SafeFull);
+        }
+        for (site, amount) in self.sites.iter_mut().zip(amounts) {
+            if amount > 0 {
+                site.stock = 0;
+                site.full_since = 0;
+            }
+        }
+        self.books.earned = self.books.earned.saturating_add(total);
+        self.books.sales = self.books.sales.saturating_add(1);
+        Ok((amounts, total))
     }
 
     /// Pays owed sale money in (the summary row). What does not fit stays owed.

@@ -28,7 +28,7 @@
 - A request with no answer keeps the bag busy and reports `Unconfirmed` once; v7 gives up after ten seconds and reads the count. A removal that changes nothing is not repeated.
 - v7's refill of a bag for saves from before the bag existed (`Restore`) is absent.
 - Purchases are wallet `withdraw` entries, not orders. Sale money goes to one destination through the wallet's `receive`; v7 can split it over accounts. v7 has no `unconfirmed` figure.
-- The Panda Key bulk sale, couriers and island safe are slice 9. The garage and vehicle-trunk search is behind `BagAdapter::stray_bag` and not implemented.
+- The Panda Key bulk sale is `sell_for_island`; couriers and the island safe are in the [Panda Key core](PANDAMART-ISLAND-CORE.md). The garage and vehicle-trunk search is behind `BagAdapter::stray_bag` and not implemented.
 - Phone row texts, blip sprites, prompt wording and test switches stay with the future host. `RefreshMarkers` only says that markers changed.
 - Upgrades are bits of the empire's own state (`u o`), as in v7, not wallet orders.
 

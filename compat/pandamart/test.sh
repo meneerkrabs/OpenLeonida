@@ -18,3 +18,4 @@ cargo test --locked --offline --target "$host" --manifest-path furnish/Cargo.tom
 cargo test --locked --offline --target "$host" --manifest-path living/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path businesses/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path empire/Cargo.toml
+cargo test --locked --offline --target "$host" --manifest-path island/Cargo.toml
