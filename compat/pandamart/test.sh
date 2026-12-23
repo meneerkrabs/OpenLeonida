@@ -20,3 +20,4 @@ cargo test --locked --offline --target "$host" --manifest-path businesses/Cargo.
 cargo test --locked --offline --target "$host" --manifest-path empire/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path island/Cargo.toml
 cargo test --locked --offline --target "$host" --manifest-path bribes/Cargo.toml
+cargo test --locked --offline --target "$host" --manifest-path guards/Cargo.toml
