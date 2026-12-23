@@ -15,6 +15,7 @@ The [living core](PANDAMART-LIVING-CORE.md) replays the daily stamina gain, the 
 The [businesses core](PANDAMART-BUSINESSES-CORE.md) replays deeds, tiers, elapsed in-game days, payouts and storefront collection of slice 7 offline; no game money moves.
 The [drugs and empire core](PANDAMART-EMPIRE-CORE.md) replays the business gate, timed stock, the Stash Bag, sales, loss and unpaid proceeds of slice 8 offline; no inventory is touched.
 The [Panda Key core](PANDAMART-ISLAND-CORE.md) replays the island deeds, bulk sale, couriers, vault collection and patrol of slice 9 offline; nothing is spawned or paid in the title.
+The [guards core](PANDAMART-GUARDS-CORE.md) replays hiring, wages, following, seats, combat, duty and release of slice 11 offline; no ped, group or game money is touched.
 
 ## Workspace and platform split
 
