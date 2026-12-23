@@ -281,9 +281,11 @@ impl Bribes {
             r.until = 0;
             r.ended = true;
         }
+        // The new session's clock may differ: an unread restore is timed from its first tick.
         if let Some((_, since)) = self.restoring.as_mut() {
-            *since = 0;
+            *since = u64::MAX;
         }
+        self.warned = false;
         self.airport.reset();
         // shopcruise.rs says again whether he is aboard.
         (self.deck, self.deck_start) = (false, None);
@@ -295,9 +297,15 @@ impl Bribes {
         out.clear();
         (self.grace, self.look, self.road) = (None, None, None);
         self.blocks.stop();
-        let now = self.last_ms;
+        // Right after a load there is no time yet: the first tick starts the count.
+        let now = if self.last_ms == 0 {
+            u64::MAX
+        } else {
+            self.last_ms
+        };
         if let Some(c) = self.ceiling.take() {
             self.restoring = Some((c, now));
+            self.warned = false;
         }
         if let Some((ceiling, _)) = self.restoring {
             out.push(Intent::Release { ceiling });
@@ -389,8 +397,10 @@ impl Bribes {
         // is cleared (the game's off-limits parts); a level he brought stays.
         let mut cleared = false;
         if self.deck && self.deck_start.is_none() {
-            // A level returning during a hold is cleared first, as in v7.
-            self.deck_start = Some(self.stars(s));
+            // v7 clears a returning level before this for the road and the grace, after it
+            // for the look-away alone.
+            let cleared_first = self.grace.is_some() || self.road.is_some();
+            self.deck_start = Some(if cleared_first { 0 } else { s.stars });
         } else if self.deck && self.deck_start == Some(0) && s.stars > 0 {
             out.push(Intent::ClearWanted);
             cleared = true;
@@ -400,10 +410,15 @@ impl Bribes {
         if self.holding() && s.stars > 0 && !cleared {
             out.push(Intent::ClearWanted);
         }
+        // v7 zeroes what the deck hold cleared before it reads the press.
+        let seen = Sight {
+            stars: if cleared { 0 } else { s.stars },
+            ..*s
+        };
         if let Some(action) = s.asked {
             // Only a purchase needs the wallet; a restore never waits for it.
             let done = if wallet.profile() == self.owner.profile {
-                self.buy(action, s, prices, cfg, wallet, out)
+                self.buy(action, &seen, prices, cfg, wallet, out)
             } else {
                 Err(Refusal::NotReady)
             };
@@ -437,11 +452,15 @@ impl Bribes {
     /// A release is done when the ceiling reads back. A ceiling that is neither the old one
     /// nor our 0 is the game's own newer value and is left alone.
     fn confirm(&mut self, s: &Sight, out: &mut Vec<Intent>) {
-        let Some((ceiling, since)) = self.restoring else {
+        let Some((ceiling, since)) = self.restoring.as_mut() else {
             return;
         };
+        if *since == u64::MAX {
+            *since = s.frame.ms;
+        }
+        let (ceiling, since) = (*ceiling, *since);
         match s.max_wanted {
-            Some(m) if m == ceiling || m != 0 => self.restoring = None,
+            Some(m) if m == ceiling || (1..=6).contains(&m) => self.restoring = None,
             _ => {
                 out.push(Intent::Release { ceiling });
                 if !self.warned && s.frame.ms.saturating_sub(since) >= UNRESTORED_MS {
