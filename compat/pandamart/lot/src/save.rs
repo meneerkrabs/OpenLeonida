@@ -55,10 +55,12 @@ impl Lot {
     }
 
     /// A load of `slot`. `state` is that save's mod state (other owners' lines are skipped);
-    /// `cars` is its lot file, `None` if there is none. As v7, a state that owns the lot
-    /// without its file is `Damaged`, not an empty lot. An error builds nothing, so the file
-    /// on disk is never overwritten from a partial read. The caller gives every load a fresh
-    /// generation; handles are never restored.
+    /// `cars` is its lot file, `None` if there is none. As v7 (`restore_cars`), a state that
+    /// owns the lot without its file is an empty lot: v7 writes the file at every save of the
+    /// title, so this is a lot that never got one, not a lost one. A file that is there but
+    /// torn or altered is `Damaged`. An error builds nothing, so a file is never overwritten
+    /// from a partial read. The caller gives every load a fresh generation; handles are never
+    /// restored.
     pub fn restore(owner: Owner, slot: u64, state: &str, cars: Option<&str>) -> Result<Lot, Error> {
         let mut lot = Lot::new(owner);
         lot.slot = slot;
@@ -76,10 +78,9 @@ impl Lot {
         if rows.next().is_some() {
             return Err(Error::Damaged);
         }
-        if lot.bays == 0 {
+        let Some(text) = cars.filter(|_| lot.bays > 0) else {
             return Ok(lot);
-        }
-        let text = cars.ok_or(Error::Damaged)?;
+        };
         if text.starts_with("larp-lot ") {
             return Err(Error::Legacy);
         }

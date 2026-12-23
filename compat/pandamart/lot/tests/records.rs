@@ -124,10 +124,11 @@ fn cars_beyond_the_paid_capacity_wait_for_the_expansion() {
 }
 
 #[test]
-fn an_owned_lot_without_its_file_is_not_an_empty_lot() {
-    assert_eq!(
-        Lot::restore(OWNER, 5, "l lot 50\n", None).err(),
-        Some(Error::Damaged)
-    );
+fn an_owned_lot_without_its_file_is_an_empty_lot_as_in_v7() {
+    // v7 writes the file at every save of the title, so a state with bays and no file is a
+    // lot that never got one. It loads empty and usable, never as an error that would leave
+    // the player without the lot he bought.
+    let empty = Lot::restore(OWNER, 5, "l lot 50\n", None).unwrap();
+    assert_eq!((empty.bays(), empty.parked().len()), (50, 0));
     assert!(Lot::restore(OWNER, 5, "", None).is_ok());
 }

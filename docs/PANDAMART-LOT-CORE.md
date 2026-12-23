@@ -13,7 +13,7 @@
 
 ### Records
 
-Two records, as in v7: `state_line` (`l lot 50|100`, matched to the save's cash) and the car file. `cars_text` is the working copy for `Persist` (it includes a car still being parked). `slot_text` is what the host writes beside the slot after `saved(slot)`. Write to a temporary file, sync and rename. `restore` takes the slot's own file and rejects a wrong profile or slot (`Stale`) an owned lot without its file, and any torn, altered or non-canonical text (`Damaged`), so a partial read never replaces a file. Cars beyond the paid capacity are kept on disk until the expansion is owned. The checksum catches accidents, not tampering.
+Two records, as in v7: `state_line` (`l lot 50|100`, matched to the save's cash) and the car file. `cars_text` is the working copy for `Persist` (it includes a car still being parked). `slot_text` is what the host writes beside the slot after `saved(slot)`. Write to a temporary file, sync and rename. `restore` takes the slot's own file and rejects a wrong profile or slot (`Stale`) and any torn, altered or non-canonical text (`Damaged`), so a partial read never replaces a file. As in v7, a state that owns the lot without its file loads as an empty lot, because v7 writes the file at every save of the title. Cars beyond the paid capacity are kept on disk until the expansion is owned. The checksum catches accidents, not tampering.
 
 The `PML1` header and checksum are new. The car lines are v7's `lot-rt` fields without its `state` tail. v7 `larp-lot 1` files are refused (`Legacy`) and not imported.
 
