@@ -28,6 +28,11 @@ pub fn fee(tier: usize, cfg: &Config<'_>) -> u32 {
     cfg.get(TIERS[tier].fee) as u32
 }
 
+/// One day's wages of the guards hired (the summary page's "Wages" line).
+pub fn daily(hired: &[Option<usize>; CAP], cfg: &Config<'_>) -> u32 {
+    hired.iter().flatten().map(|&t| wage(t, cfg)).sum()
+}
+
 /// Who leaves when wages cannot be paid: the highest wage, the last slot of those.
 pub fn leaver(hired: &[Option<usize>; CAP], cfg: &Config<'_>) -> Option<usize> {
     (0..CAP)
@@ -156,7 +161,7 @@ impl Guards {
         Ok(slot)
     }
 
-    /// The dismiss row. The body goes at the next step.
+    /// The dismiss row. The body goes at the next step; the slot forgets his waiting place.
     pub fn dismiss(&mut self, f: Frame, ready: bool, slot: usize) -> Result<(), Refusal> {
         if !ready || !self.mine(f) {
             return Err(Refusal::NotReady);
@@ -166,6 +171,7 @@ impl Guards {
             .get_mut(slot)
             .and_then(Option::take)
             .ok_or(Refusal::NotHired)?;
+        self.vacate(slot);
         self.say(Notice::Dismissed { slot, tier });
         Ok(())
     }
@@ -233,8 +239,7 @@ impl Guards {
         if today.saturating_sub(self.paid_day) > MOST_DAYS {
             self.paid_day = today - MOST_DAYS;
         }
-        let daily: u32 = self.hired.iter().flatten().map(|&t| wage(t, cfg)).sum();
-        let amount = daily.saturating_mul(days as u32);
+        let amount = daily(&self.hired, cfg).saturating_mul(days as u32);
         if amount == 0 {
             self.paid_day = today;
             return;
@@ -250,6 +255,7 @@ impl Guards {
                 };
                 if let Some(tier) = self.hired[i].take() {
                     let wage = wage(tier, cfg);
+                    self.vacate(i);
                     self.say(Notice::Unpaid { tier, wage });
                 }
             }
@@ -274,11 +280,14 @@ impl Guards {
         v
     }
 
-    /// The state of the save loaded. Bodies of the state before it go at the next step.
+    /// The state of the save loaded. Bodies of the state before it go at the next step, and
+    /// every group is new: the groups set up so far are forgotten.
     pub fn restore(&mut self, owner: Owner, lines: &[String]) {
         self.owner = owner;
         self.hired = [None; CAP];
         (self.paid_day, self.wait, self.wage_retry) = (0, false, 0);
+        self.group = None;
+        self.ranged.clear();
         self.reload = true;
         for line in lines {
             let mut w = line.split('#').next().unwrap_or("").split_whitespace();
