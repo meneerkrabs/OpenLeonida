@@ -27,17 +27,25 @@ class GateTests(unittest.TestCase):
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 184, "blocked": 85})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 186, "blocked": 83})
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
-            "native_missing": 0, "handler_missing": 28, "behavior_unknown": 30,
-            "ui_model_search": 1, "pose_data": 1, "other": 25,
+            "native_missing": 0, "handler_missing": 27, "behavior_unknown": 30,
+            "ui_model_search": 1, "pose_data": 0, "other": 25,
         })
         forcefield, = [r for r in ROWS if r["ref"] == "168"]
         self.assertEqual((forcefield["status"], forcefield["module"], forcefield["handler"],
                           forcefield["case"], forcefield["blocker"]),
                          ("ported", "fun_pinball", "fun_pinball_tick",
                           "Pinball.test_forcefield_push_runs_the_walks_at_index_zero", ""))
+        superman, = [r for r in ROWS if r["ref"] == "163"]
+        carpet, = [r for r in ROWS if r["ref"] == "177"]
+        self.assertEqual((superman["status"], superman["module"], superman["handler"], superman["case"]),
+                         ("ported", "self_noclip", "self_superman_pose_tick",
+                          "Noclip.test_superman_pose_follows_the_flight_and_releases_on_the_same_ped"))
+        self.assertEqual((carpet["status"], carpet["module"], carpet["handler"], carpet["case"]),
+                         ("ported", "self_air", "self_air_surface_tick",
+                          "Air.test_surface_carpet_alone_hovers_in_air_and_off_stops"))
         for row in ROWS:
             if row["ref"] == "128":
                 arg = re.search(r"arg=(\d+)", row["binding"])
@@ -146,7 +154,10 @@ class SelfW01(unittest.TestCase):
             "loose_rows": ["LooseRows.test_flight_gate"],
             "self_noclip": ["Noclip.test_superman_fallback_is_on_foot_only",
                             "Noclip.test_superman_reanchors_after_character_swap",
-                            "Noclip.test_superman_off_does_not_restore_on_replacement"],
+                            "Noclip.test_superman_off_does_not_restore_on_replacement",
+                            "Noclip.test_superman_pose_follows_the_flight_and_releases_on_the_same_ped",
+                            "Noclip.test_superman_pose_without_room_or_clip_waits_and_a_vehicle_skips_the_clear",
+                            "Noclip.test_superman_pose_never_moves_to_a_replacement_ped"],
         }
         targets = [dict(module=m, case=c) for m, selectors in cases.items() for c in selectors]
         failures = asyncio.run(parity.run_hosts(targets))
@@ -186,6 +197,13 @@ class Rest(unittest.TestCase):
             "abilities_more.h": {
                 "AM_N_HEALTH": "0x158C3F087DC97878",
                 "AM_N_WEAPON_ID": "0x465FE2ABC5781BB4",
+                "AM_N_ANIM_PLAYING": "0x593B6EB7211B62A3",
+                "AM_N_CLEAR_TASKS": "0xE9500D321E10C3ED",
+                "AM_N_ANIM_RELEASE": "0xAC5CC2B9B89CEBAF",
+                "AM_N_ANIM_REQUEST": "0xF280EAF2AC80BB34",
+                "AM_N_ANIM_REQUEST2": "0xCDE06B4B579D5D52",
+                "AM_N_ANIM_LOADED": "0xFF64BF35D8009017",
+                "AM_N_TASK_PLAY": "0xB818030E885E113A",
             },
             "loose_rows.h": {
                 "LR_H_EXPLOSION": "0x9B2B2FE927B56E85",
@@ -263,7 +281,7 @@ class Rest(unittest.TestCase):
                     address = int(value, 16)
                     self.assertEqual(registry[address][0], key)
                     seen.add(address)
-        self.assertEqual(len(seen), 42)
+        self.assertEqual(len(seen), 49)
 
     def test_script_tick_wiring(self):
         hooks = (parity.SRC / "hooks.c").read_text()
@@ -279,7 +297,8 @@ class Rest(unittest.TestCase):
         for file, calls in {
             "teleport.c": ("teleport_rest_menu_tick();", "viceonline_menu_tick();",
                            "self_possess_hold_tick(g_padButtons, weaponBlocked);",
-                           "weapon_gameplay_tick((uint32_t)g_scriptFrame, weaponBlocked,"),
+                           "weapon_gameplay_tick((uint32_t)g_scriptFrame, weaponBlocked,",
+                           "self_noclip_tick();", "self_superman_pose_tick();"),
             "pad.c": ("*pad = weapon_gravity_filter(*pad,",),
             "hook_vehicle.inc": ("vehsub_spawn_height(pos.z, state.flags, state.indexed)",),
         }.items():

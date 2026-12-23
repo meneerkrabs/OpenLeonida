@@ -4,6 +4,7 @@
 #include "fx.h"
 #include "pad.h"
 #include "self_menu.h"
+#include "abilities_more.h"
 
 /* Bewegingsmodus zonder collisie (v0.6 p206: "No clip / No clip speed / Walk through walls").
  *
@@ -213,3 +214,37 @@ void self_noclip_tick(void)
 }
 
 int self_noclip_state(void) { return s_state; }
+
+/* Superman pose (v0.6 Abilities row "Superman (R1 up, L1 down, L3 fast)"): FUN_0019a193 (.text 0x9a193),
+ * transcribed in abilities_more.c as am_superman_pose. v0.6 plays the flying clip next to its flight
+ * block (the 0x3feb3 gate it shares with Jetpack). This port flies the row through the fallback above
+ * (position and collision, the console-measured No clip natives); this tick couples the pose to that
+ * same path so the row is one flight path with its pose, as the test plan asks. The frame word v0.6's
+ * flight code counts (0x1823a8) is a local counter, zeroed on entry. The pose is released on the ped it
+ * was applied to and never on a replacement; the v0.6 flight block itself (gravity latch, probe and
+ * placement of self_air.c) is not used here. Once per script tick, after self_noclip_tick(). */
+static AmSuper s_pose;
+static _Alignas(16) FxEntity s_pose_owner;
+static int s_pose_on;
+
+void self_superman_pose_tick(void)
+{
+    int flying = s_state == 1 && s_mode == 2;
+    int same = s_pose_owner.slot[0] == s_owner.slot[0] && s_pose_owner.slot[1] == s_owner.slot[1];
+    if (s_pose_on && (!flying || !same)) {
+        am_superman_pose(&s_pose, s_pose_owner, 0); /* 0x9a272..0x9a2c5: clear tasks (on foot), release the dict */
+        s_pose_on = 0;
+    }
+    if (!flying) return;
+    if (!s_pose_on) {
+        s_pose_on = 1;
+        s_pose_owner = s_owner;
+        s_pose.frames = 0;
+    }
+    ++s_pose.frames;
+    am_superman_pose(&s_pose, s_pose_owner, 1);
+}
+
+#ifdef SELF_NOCLIP_TEST
+int self_superman_pose_state(void) { return s_pose.state; }
+#endif

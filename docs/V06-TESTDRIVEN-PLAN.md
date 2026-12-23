@@ -3,9 +3,11 @@
 **Start with Self, Spooner and Inventory.** First reconcile the import (W00), then ship one observable behavior at a time. The 18 work packages below cover the 198 records in the v0.6 worklist, not the whole game or every item in the menu. A port is not a working effect.
 
 For the current public CI inventory use [v0.6 parity](V06-PARITY-CI.md):
-269 concrete rows, 184 host ports and 85 blocked (was 164/105 after #48 and 183/86 after round 2).
-The 19 additions cover inventory, gravity and melee, launch, aircraft spawn
-height, nearby gravity, local nickname selection, Hulk and hold-to-possess.
+269 concrete rows, 186 host ports and 83 blocked (was 164/105 after #48, 183/86 after
+round 2 and 184/85 after round 3). The 19 additions of round 2 cover inventory,
+gravity and melee, launch, aircraft spawn height, nearby gravity, local nickname
+selection, Hulk and hold-to-possess; round 3 added the Forcefield Push walk and
+round 4 the Superman pose (163) and the air half of the Magic carpet (177).
 The CI document lists all remaining refs and their evidence gates. A safe refusal,
 host-only capability or unsupported operation is still blocked. No PS5 validation.
 The 198-record package and gate tables below are the original planning snapshot;

@@ -635,6 +635,7 @@ void teleport_tick(void)
 	/* Self -> Movement: no clip (positie elke tick gezet) en walk through walls (collisie uit).
 	 * De native-paren zijn op de console gemeten op 2026-12-12; zie de kop van self_noclip.c. */
 	self_noclip_tick();
+	self_superman_pose_tick(); /* v0.6 Abilities Superman: the pose on the flying ped of the fallback above */
 	ship_link_tick();
 	ship_deck_tick();   /* proef: draagplatform met de speler erop */   /* meethaak: objecten aan een voertuig hangen (scratch-aanvraag) */
 	/* self_noclip_tick(): row and module exist, but the measured build crashed the game when it ran (see

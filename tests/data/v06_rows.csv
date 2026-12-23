@@ -232,7 +232,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 160,menu_self.c,kSelfHealth,Focus on any model,type=2 value=&g_selfFocusAny,needs,blocked,menu-internal object lookup,,,,ui_model_search
 161,menu_self.c,kSelfMove,Super run,type=2 value=&g_selfSuperRun,needs,ported,,self_move,self_move_tick,SelfMove.test_happy_path_pins_every_address_lane_and_constant,
 162,menu_self.c,kSelfMove,Run speed,type=4 value=&g_selfRunSpeed max=3 names=kSelfRunSpeed,needs,ported,,self_move,self_move_tick,SelfMove.test_run_speed_scale_and_dt_choice,
-163,menu_self.c,kSelfAbilities,"Superman (R1 up, L1 down, L3 fast)",type=2 value=&g_selfSuperman,needs,blocked,pose id word,,,,pose_data
+163,menu_self.c,kSelfAbilities,"Superman (R1 up, L1 down, L3 fast)",type=2 value=&g_selfSuperman,needs,ported,,self_noclip,self_superman_pose_tick,Noclip.test_superman_pose_follows_the_flight_and_releases_on_the_same_ped,
 164,menu_self.c,kSelfAbilities,Fast swim,type=4 value=&g_selfFastSwim max=3 names=kSelfFastSwim,needs,ported,,self_swim,self_swim_tick,Swim.test_free_swim_step_probe_and_place,
 165,menu_self.c,kSelfAbilities,Ghost rider,type=2 value=&g_selfGhostRider,needs,ported,,self_powers,self_powers_ghost_tick,Powers.test_ghost_rider_starts_the_fire_loop_on_three_ped_bones,
 166,menu_self.c,kSelfAbilities,"Hulk: god, jump, punch",type=2 value=&g_selfHulk,needs,ported,,self_powers,self_powers_tick,Powers.test_hulk_through_the_tick_drives_the_port_toggles_without_game_calls,
@@ -246,7 +246,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 174,menu_self.c,kSelfPossess,Delete clones,type=0 action=50 arg=4,needs,blocked,cleanup limited to still-valid handles,,,,handler_missing
 175,menu_self.c,kSelfLook,Stance,type=4 value=&g_selfStance max=2 names=kSelfStance,needs,ported,,self_stance,self_stance_crouch,Stance.test_menu_crouch_to_action_and_off,
 176,menu_self.c,kSelfFlight,Walk on,type=4 value=&g_selfWalkOn max=2 names=kSelfWalkOn,needs,ported,,self_air,self_air_surface_tick,Air.test_surface_mode_entry_and_per_tick,
-177,menu_self.c,kSelfFlight,Magic carpet (air + board),type=2 value=&g_selfMagicCarpet,needs,blocked,board model/attach/detach lifecycle,,,,handler_missing
+177,menu_self.c,kSelfFlight,Magic carpet (air + board),type=2 value=&g_selfMagicCarpet,needs,ported,,self_air,self_air_surface_tick,Air.test_surface_carpet_alone_hovers_in_air_and_off_stops,
 178,menu_self.c,kSelfFlight,Jetpack (Superman keys),type=2 value=&g_selfJetpack,needs,ported,,self_air,self_air_jetpack_tick,Air.test_jetpack_flight_call_sequence,
 179,menu_self.c,kSelfFlight,"Smash (lift, then slam)",type=0 action=58 arg=260,needs,blocked,exact lift/slam velocity constants,,,,behavior_unknown
 180,menu_self.c,kSelfFlight,Psychokinesis (cars float round me),type=2 value=&g_selfPsychokinesis,needs,ported,,self_air,self_air_psychokinesis_tick,Air.test_pk_float_loop_calls,

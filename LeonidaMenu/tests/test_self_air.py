@@ -430,6 +430,29 @@ class Air(unittest.TestCase):
         self.assertEqual(len(place), 1)
         self.assertAlmostEqual(self.fa(place[0][1][3]), 2.6, places=4)
 
+    def test_surface_carpet_alone_hovers_in_air_and_off_stops(self):
+        # Magic carpet without Walk on (word 0x18234c alone): mode 2, the air hover of 0x415b0/0x416c7.
+        # The board prop of the v0.6 row is not ported; this is the air half of "air + board".
+        C.c_int.in_dll(self.lib, 'g_selfMagicCarpet').value = 1
+        self.lib.self_air_surface_tick()
+        rec = self.recorded()
+        self.assertEqual([r[0] for r in rec], [PLAYER_PED, GET_COORDS, GROUND, SPEED_VECTOR, PED_PLACE])
+        self.assertEqual(rec[4][1][:2], [11, 22])
+        self.assertAlmostEqual(self.fa(rec[4][1][3]), 4.0 + GROUND_LIFT - 0.4, places=4)   # 0x42dd3 air offset
+        self.assertEqual(rec[4][1][4:], [1, 1, 1, 1])
+        C.c_int.in_dll(self.lib, 'calls').value = 0
+        (C.c_float * 3).in_dll(self.lib, 'vel')[:] = (0, 0, 0)     # standing still: probe only, no placement
+        self.lib.self_air_surface_tick()
+        self.assertNotIn(PED_PLACE, [r[0] for r in self.recorded()])
+        C.c_int.in_dll(self.lib, 'calls').value = 0
+        C.c_int.in_dll(self.lib, 'g_selfMagicCarpet').value = 0    # off: no probe, no placement, no board to drop
+        self.lib.self_air_surface_tick()
+        self.assertEqual(self.recorded(), [])
+        C.c_int.in_dll(self.lib, 'g_selfMagicCarpet').value = 1
+        C.c_int.in_dll(self.lib, 'no_ped').value = 1               # no player ped: one lookup, nothing else
+        self.lib.self_air_surface_tick()
+        self.assertEqual([r[0] for r in self.recorded()], [PLAYER_PED])
+
 
 if __name__ == '__main__':
     unittest.main()
