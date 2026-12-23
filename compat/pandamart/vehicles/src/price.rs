@@ -110,8 +110,9 @@ pub fn quote(cfg: &Config<'_>, name: &str, title: &PriceReader<'_>) -> Result<Qu
 /// MurmurHash3_x64_128 (Austin Appleby, public domain), seed 0: the low 64
 /// bits, the title's model key of a (lower-cased) name. Written here from
 /// the algorithm; checked against keys the game uses (prop_am_tv_04a
-/// 0x5e8929157760868e).
-pub(crate) fn model_key(text: &str) -> u64 {
+/// 0x5e8929157760868e). Shared with the yacht, home and business crates,
+/// which match pool models and name crew and prop models.
+pub fn model_key(text: &str) -> u64 {
     const C1: u64 = 0x87c3_7b91_1142_53d5;
     const C2: u64 = 0x4cf5_ad43_2745_937f;
     fn fmix(mut k: u64) -> u64 {

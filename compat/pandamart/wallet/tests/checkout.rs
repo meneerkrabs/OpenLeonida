@@ -155,3 +155,63 @@ fn split_charge_keeps_the_last_dollar_and_never_partially_refunds() {
     assert_eq!(w.count("banshee"), 1);
     assert_eq!(w.funds().cash, 0);
 }
+
+#[test]
+fn charge_pays_the_quote_once_without_an_order_or_ownership() {
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let mut w = Wallet::funded(
+        1,
+        Funds {
+            cash: 150_000,
+            buckme: 0,
+        },
+    )
+    .unwrap();
+    let tx = w.charge(&cfg, "yacht_deckhand").unwrap();
+    assert!(matches!(tx.kind, Kind::Charge(k) if k.name() == "yacht_deckhand"));
+    assert_eq!(
+        tx.after,
+        Funds {
+            cash: 110_000,
+            buckme: 0
+        }
+    );
+    assert_eq!(w.count("yacht_deckhand"), 0);
+    assert_eq!(w.offer(&cfg, "yacht_deckhand"), Ok(Offer::Buy));
+    assert_eq!(w.sell("yacht_deckhand"), Err(Error::NotOwned));
+    // The yacht keeps the ownership per hull; the ledger only pays, so a second ask pays again.
+    let tx = w.charge(&cfg, "Yacht_Bartender").unwrap();
+    assert_eq!(
+        tx.after,
+        Funds {
+            cash: 50_000,
+            buckme: 0
+        }
+    );
+    let tx = w.charge(&cfg, "yacht_steward").unwrap();
+    assert_eq!(tx.after, Funds { cash: 0, buckme: 0 });
+    assert_eq!(w.charge(&cfg, "yacht_sun_deck"), Err(Error::Short(30_000)));
+    assert_eq!(w.charge(&cfg, "no_such_key"), Err(Error::Unknown));
+    assert_eq!(w.charge(&cfg, "not a key"), Err(Error::Unknown));
+    assert_eq!(w.funds(), Funds { cash: 0, buckme: 0 });
+    assert_eq!(w.log().len(), 3);
+    // The debit takes BuckMe first and keeps its $2 reserve, like every other charge.
+    let mut s = Wallet::funded(
+        1,
+        Funds {
+            cash: 10_000,
+            buckme: 50_000,
+        },
+    )
+    .unwrap();
+    let tx = s.charge(&cfg, "yacht_steward").unwrap();
+    assert_eq!(
+        tx.after,
+        Funds {
+            cash: 9_998,
+            buckme: 2
+        }
+    );
+    assert_eq!(s.offer(&cfg, "yacht_steward"), Ok(Offer::Buy));
+}

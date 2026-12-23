@@ -175,6 +175,9 @@ pub enum Kind {
     Sell(Key),
     /// No refund. Retain the per-model ordinal and split to validate the log backwards.
     Retire(Key, usize, Funds),
+    /// No order, no refund and no ownership: a service such as a yacht's crew or deck pack,
+    /// whose ownership lives with the yacht, not with the ledger.
+    Charge(Key),
     Deposit,
     Payday,
 }
@@ -363,6 +366,15 @@ impl<A: MuutatieAdapter> Wallet<A> {
     ) -> Result<Transaction, Error> {
         let price = prices.quote(cfg, name)?;
         self.buy_at(Key::parse(name)?, price, epoch)
+    }
+
+    /// A charge without an order: the quoted setting is paid once per call and is never owned,
+    /// sold or refunded through the ledger. v7's `Ask::Charge` for a yacht's crew or deck pack,
+    /// whose ownership the yacht keeps per hull. Older wallet readers cannot parse the new action.
+    pub fn charge(&mut self, cfg: &Config<'_>, name: &str) -> Result<Transaction, Error> {
+        let key = Key::parse(name)?;
+        let price = cfg.price(name).ok_or(Error::Unknown)?;
+        self.commit(Kind::Charge(key), self.funds.debit(price))
     }
 
     fn buy_at(&mut self, key: Key, price: u32, epoch: u64) -> Result<Transaction, Error> {
