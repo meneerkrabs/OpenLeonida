@@ -245,6 +245,10 @@ impl Team {
         waiting: usize,
         out: &mut Vec<Intent>,
     ) {
+        // v7 does nothing without a room maker; a new maker thread sets the guards up again.
+        let Some(thread) = maker.maker() else {
+            return;
+        };
         if s.now < self.next {
             return;
         }
@@ -281,7 +285,6 @@ impl Team {
                 Self::remove(g.ped, out);
                 continue;
             }
-            let thread = g.thread;
             g.patrol(thread, s.now, &s.peds, out);
             *member = Some(g);
         }
