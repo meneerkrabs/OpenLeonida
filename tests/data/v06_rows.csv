@@ -20,7 +20,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 20,menu_weapon.c,kWeaponAimbot,Aimbot (hold L2),type=2 value=(int32_t*)&g_weapon.aimbotHold,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_aim_write_lanes,
 21,menu_weapon.c,kWeaponAimbot,Silent aim,type=2 value=(int32_t*)&g_weapon.silentAim,needs,ported,,weapon_aimbot2,weapon_aimbot2_tick,Aimbot2.test_projectile_lanes,
 22,menu_weapon.c,kWeaponAimbot,Silent aim mode,type=4 value=(int32_t*)&g_weapon.silentAimMode max=1 names=kSilentAimMode,needs,ported,,weapon_aimbot2,knockdown_tick,Aimbot2.test_knockdown_lock_and_force_lanes,
-23,menu_weapon.c,kWeaponAimbot,Aim at,type=4 value=(int32_t*)&g_weapon.aimAt max=1 names=kAimAt,needs,blocked,bone identifiers and position-query ABI,,,,behavior_unknown
+23,menu_weapon.c,kWeaponAimbot,Aim at,type=4 value=(int32_t*)&g_weapon.aimAt max=1 names=kAimAt,needs,ported,,weapon_aimbot2,aim_point,Aimbot2.test_aim_at_fraction_switches_the_pitch,
 24,menu_weapon.c,kWeaponAimbot,Target animals,type=2 value=(int32_t*)&g_weapon.targetAnimals,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_animal_gate,
 25,menu_weapon.c,kWeaponAimbot,Target police,type=2 value=(int32_t*)&g_weapon.targetPolice,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_police_gate,
 26,menu_weapon.c,kWeaponAimbot,Target people in vehicles,type=2 value=(int32_t*)&g_weapon.targetVehicleOccupants,needs,ported,,weapon_aimbot2,target_search,Aimbot2.test_occupant_gate,

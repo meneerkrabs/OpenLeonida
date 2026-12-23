@@ -27,10 +27,10 @@ class GateTests(unittest.TestCase):
         self.assertIn("| 0 | 1 | 0 | 1 |", report)
 
     def test_reviewed_worklist_and_primary_blockers(self):
-        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 189, "blocked": 80})
+        self.assertEqual(Counter(r["status"] for r in ROWS), {"ported": 190, "blocked": 79})
         counts = parity.v06_worklist.counts(ROWS)
         self.assertEqual(counts["blockers"], {
-            "native_missing": 0, "handler_missing": 26, "behavior_unknown": 28,
+            "native_missing": 0, "handler_missing": 26, "behavior_unknown": 27,
             "ui_model_search": 1, "pose_data": 0, "other": 25,
         })
         forcefield, = [r for r in ROWS if r["ref"] == "168"]
@@ -46,6 +46,10 @@ class GateTests(unittest.TestCase):
         self.assertEqual((carpet["status"], carpet["module"], carpet["handler"], carpet["case"]),
                          ("ported", "self_air", "self_air_surface_tick",
                           "Air.test_surface_carpet_alone_hovers_in_air_and_off_stops"))
+        aim_at, = [r for r in ROWS if r["ref"] == "23"]
+        self.assertEqual((aim_at["status"], aim_at["module"], aim_at["handler"], aim_at["case"]),
+                         ("ported", "weapon_aimbot2", "aim_point",
+                          "Aimbot2.test_aim_at_fraction_switches_the_pitch"))
         funny = [r for r in ROWS if r["ref"] in {"102", "103", "104"}]
         self.assertEqual([(r["status"], r["module"], r["handler"]) for r in funny],
                          [("ported", "nearby_more", "nearby_more_funny_tick")] * 3)
