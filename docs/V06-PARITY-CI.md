@@ -263,7 +263,7 @@ privépaden, meetgegevens of interne batchnotities in de fixture.
 **8 van 9 geport op de host; alleen 160 geblokkeerd.** Refs 159 en 175
 zijn toegevoegd aan de geporteerde rijen (hele CSV bij die stap: 69 geport,
 200 geblokkeerd, 0 open); ronde 4 voegde de pose van Superman (163) toe en
-telde het luchthelft van het tapijt (177) als deels-poort. Geen van deze
+telde de luchthelft van het tapijt (177) als deels-poort. Geen van deze
 wijzigingen levert PS5-bewijs.
 
 `python3 tests/test_v06_parity.py SelfW01 -v` draait de aanvullende controles
