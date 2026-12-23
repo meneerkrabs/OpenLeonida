@@ -38,7 +38,7 @@ pub enum Error {
     Full,
     /// Another park or aircraft request is in progress.
     Busy,
-    /// Not an aircraft the hangar takes.
+    /// Not an aircraft the hangar takes, or not a lot row.
     Unsupported,
     /// The host cannot deliver aircraft, so nothing is charged.
     Unavailable,

@@ -19,17 +19,19 @@ fn fifty_then_fifty_more_are_charged_and_nothing_else() {
     let mut lot = Lot::new(OWNER);
     let mut poor = Wallet::new(77);
     assert!(matches!(
-        lot.buy(at(0), &cfg, &mut poor, Prices::Normal),
+        lot.buy(at(0), LOT_ROW, &cfg, &mut poor, Prices::Normal),
         Err(Error::Payment(_))
     ));
     assert_eq!((lot.bays(), lot.state_line().as_str()), (0, ""));
     let mut w = wallet();
-    lot.buy(at(0), &cfg, &mut w, Prices::Normal).unwrap();
+    lot.buy(at(0), LOT_ROW, &cfg, &mut w, Prices::Normal)
+        .unwrap();
     assert_eq!((lot.bays(), w.funds().cash), (50, 98_500_000));
-    lot.buy(at(0), &cfg, &mut w, Prices::Normal).unwrap();
+    lot.buy(at(0), MORE_ROW, &cfg, &mut w, Prices::Normal)
+        .unwrap();
     assert_eq!((lot.bays(), w.funds().cash), (100, 97_500_000));
     assert_eq!(
-        lot.buy(at(0), &cfg, &mut w, Prices::Normal),
+        lot.buy(at(0), MORE_ROW, &cfg, &mut w, Prices::Normal),
         Err(Error::Full)
     );
     assert_eq!(lot.state_line(), "l lot 100\n");
@@ -310,7 +312,68 @@ fn another_owner_or_a_backwards_clock_is_stale() {
     .unwrap();
     let catalog = Catalog::bundled();
     assert_eq!(
-        lot.buy(at(20), &Config::new(&catalog), &mut w, Prices::Normal),
+        lot.buy(
+            at(20),
+            LOT_ROW,
+            &Config::new(&catalog),
+            &mut w,
+            Prices::Normal
+        ),
         Err(Error::Stale)
+    );
+}
+
+#[test]
+fn a_repeated_press_never_buys_the_other_half() {
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let mut lot = Lot::new(OWNER);
+    let mut w = wallet();
+    let mut press = |lot: &mut Lot, row| lot.buy(at(0), row, &cfg, &mut w, Prices::Normal);
+    assert_eq!(press(&mut lot, MORE_ROW), Err(Error::NotOwned));
+    assert_eq!(press(&mut lot, AIRFIELD), Err(Error::Unsupported));
+    press(&mut lot, LOT_ROW).unwrap();
+    assert_eq!(press(&mut lot, LOT_ROW), Err(Error::Owned));
+    assert_eq!((lot.bays(), w.funds().cash), (50, 98_500_000));
+}
+
+#[test]
+fn lot_rows_carry_price_use_and_the_second_half() {
+    let catalog = Catalog::bundled();
+    let cfg = Config::new(&catalog);
+    let row = |key, state| Row {
+        key,
+        disabled: false,
+        state,
+    };
+    let mut lot = Lot::new(OWNER);
+    assert_eq!(
+        lot.rows(true, &cfg, Prices::Normal),
+        [
+            row(LOT_ROW, RowState::Buy { price: 1_500_000 }),
+            row(MORE_ROW, RowState::Hidden),
+        ]
+    );
+    assert!(lot.rows(false, &cfg, Prices::Normal)[0].disabled);
+    lot.saved(5);
+    lot.buy(at(0), LOT_ROW, &cfg, &mut wallet(), Prices::Free)
+        .unwrap();
+    let t = park(&mut lot, 0, CAR, &look(), &mut Vec::new());
+    assert_eq!(
+        lot.rows(true, &cfg, Prices::Normal),
+        [
+            row(LOT_ROW, RowState::Owned { used: 1, bays: 50 }),
+            row(MORE_ROW, RowState::MoreBays { price: 1_000_000 }),
+        ]
+    );
+    assert_eq!(
+        lot.rows(true, &cfg, Prices::Free)[1].state,
+        RowState::MoreBays { price: 0 }
+    );
+    lot.buy(at(t), MORE_ROW, &cfg, &mut wallet(), Prices::Free)
+        .unwrap();
+    assert_eq!(
+        lot.rows(true, &cfg, Prices::Normal)[1].state,
+        RowState::Hidden
     );
 }

@@ -93,16 +93,15 @@ fn other_state_lines_and_an_unowned_lot() {
     assert_eq!((none.bays(), none.parked().len()), (0, 0));
     assert!(!none.cars_text().contains("lot-rt"));
     let catalog = Catalog::bundled();
-    none.buy(at(0), &Config::new(&catalog), &mut wallet(), Prices::Free)
-        .unwrap();
+    none.buy(
+        at(0),
+        LOT_ROW,
+        &Config::new(&catalog),
+        &mut wallet(),
+        Prices::Free,
+    )
+    .unwrap();
     assert_eq!(none.parked().len(), 0);
-    assert_eq!(
-        Lot::restore(OWNER, 5, "l lot 50\n", None)
-            .unwrap()
-            .parked()
-            .len(),
-        0
-    );
 }
 
 #[test]
@@ -113,7 +112,22 @@ fn cars_beyond_the_paid_capacity_wait_for_the_expansion() {
     assert_eq!(lot.parked().len(), 0);
     assert_eq!(lot.cars_text(), far);
     let catalog = Catalog::bundled();
-    lot.buy(at(0), &Config::new(&catalog), &mut wallet(), Prices::Free)
-        .unwrap();
+    lot.buy(
+        at(0),
+        MORE_ROW,
+        &Config::new(&catalog),
+        &mut wallet(),
+        Prices::Free,
+    )
+    .unwrap();
     assert_eq!(lot.parked().next().unwrap().0, 99);
+}
+
+#[test]
+fn an_owned_lot_without_its_file_is_not_an_empty_lot() {
+    assert_eq!(
+        Lot::restore(OWNER, 5, "l lot 50\n", None).err(),
+        Some(Error::Damaged)
+    );
+    assert!(Lot::restore(OWNER, 5, "", None).is_ok());
 }
