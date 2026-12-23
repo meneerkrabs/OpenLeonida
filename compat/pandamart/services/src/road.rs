@@ -37,6 +37,8 @@ pub(crate) struct Ctx<'a, W: World> {
     pub(crate) w: &'a mut W,
     pub(crate) rescue: &'a mut Rescue,
     pub(crate) home: Option<Destination>,
+    /// The island's deeds: the helipad is a landing candidate only while `owned(HELIPAD)`.
+    pub(crate) deeds: pandamart_island::Deeds,
     pub(crate) ticket: &'a mut u64,
     pub(crate) out: &'a mut Vec<Intent>,
 }

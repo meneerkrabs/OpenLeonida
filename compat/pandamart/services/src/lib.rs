@@ -23,6 +23,7 @@ pub use dealer::*;
 pub use flight::FlightPhase;
 pub use intent::*;
 pub use med::*;
+pub use pandamart_island::Deeds;
 pub use road::Phase as RidePhase;
 pub use service::*;
 pub use truck::VisitPhase;
@@ -37,6 +38,10 @@ pub const NONE: Entity = [0; 2];
 
 pub(crate) fn flat(a: Point, b: Point) -> f32 {
     (b[0] - a[0]).hypot(b[1] - a[1])
+}
+/// Distance in the three axes.
+pub(crate) fn slant(a: Point, b: Point) -> f32 {
+    (b[0] - a[0]).hypot(b[1] - a[1]).hypot(b[2] - a[2])
 }
 pub(crate) fn valid(p: Point) -> bool {
     p.iter().all(|v| v.is_finite() && v.abs() < 100_000.0)

@@ -9,6 +9,7 @@ use crate::{
     Channel, Entity, Intent, Loadout, Make, NONE, Point as Pos, Prompt, Spawned, World,
     flat as distance, valid,
 };
+use pandamart_island::Deeds;
 
 pub(crate) const AIRCRAFT: &str = "swift";
 pub(crate) const PILOT: &str = "s_m_x_aa_yachtcaptainmid_00";
@@ -39,6 +40,8 @@ pub(crate) struct Flight {
     pub(crate) client: Entity,
     target: Pos,
     origin: Pos,
+    /// When the owned helipad may be probed again (v7 `pad_retry`).
+    pad_retry: u64,
     pickup_focus: Option<Pos>,
     pickup: Pos,
     pub(crate) phase: FlightPhase,
@@ -72,6 +75,7 @@ impl Flight {
             // Never ask for collision at a missing-ground sentinel's altitude.
             target: [to[0], to[1], to[2].clamp(0.0, 400.0)],
             origin: from,
+            pad_retry: now,
             pickup_focus: None,
             pickup: from,
             phase: Phase::SearchPickup,
@@ -125,7 +129,9 @@ impl Flight {
     }
 
     fn retry_pickup(&mut self, now: u64, out: &mut Vec<Intent>) {
-        // Keep the aircraft, its pilot and the next untried ring.
+        // Keep the aircraft, its pilot and the next untried ring. A failed final check is
+        // not a new order; give the helipad two seconds before it is probed again.
+        self.pad_retry = now + 2000;
         self.change(Phase::SearchPickup, now);
         out.push(Intent::Status(
             "Pickup area blocked. Looking for another landing spot.",
@@ -252,8 +258,18 @@ fn climbing_from_pickup(f: &mut Flight, dt: f32) -> bool {
     true
 }
 
-/// Check the ground, water, skids, rotor disk, vertical approach and nearby vehicles.
-fn pad(w: &mut impl World, f: &Flight, at: Pos, pickup: bool) -> Option<Pos> {
+/// The surface under a skid sample: the pad's slab on the owned helipad, else the ground.
+fn surface(w: &mut impl World, f: &Flight, paid_pad: bool, u: f32, v: f32, h: f32) -> Option<f32> {
+    if paid_pad {
+        slab_height(w, u, v, f.heli)
+    } else {
+        w.ground([u, v, h])
+    }
+}
+
+/// Check the ground, water, skids, rotor disk, vertical approach and nearby vehicles. On the
+/// owned helipad every sample is the slab's own height (v7 `paid_pad`).
+fn pad(w: &mut impl World, f: &Flight, at: Pos, pickup: bool, deeds: Deeds) -> Option<Pos> {
     let [x, y, base] = at;
     let local = distance(if pickup { f.origin } else { f.course() }, at) < 87.0;
     let known_floor = (pickup || f.returning) && local;
@@ -262,12 +278,14 @@ fn pad(w: &mut impl World, f: &Flight, at: Pos, pickup: bool) -> Option<Pos> {
     } else {
         f.altitude - 10.0
     };
-    let z = w.ground([x, y, from_z])?;
+    let paid_pad = island_surface(at, deeds);
+    let z = surface(w, f, paid_pad, x, y, from_z)?;
     if known_floor && (z - base).abs() > 3.0 {
         return None;
     }
-    // Do not strand the passenger on a rooftop: a path, road or open field.
-    if !known_floor {
+    // Do not strand the passenger on a rooftop: a path, road or open field. The pad's own
+    // approaches are the island's.
+    if !known_floor && !paid_pad {
         let here = [x, y, z];
         let walk = w.safe_coord([x, y, z + 0.5]);
         if !walk.is_some_and(|p| walkable(here, p))
@@ -290,7 +308,7 @@ fn pad(w: &mut impl World, f: &Flight, at: Pos, pickup: bool) -> Option<Pos> {
     }
     for j in 0..8 {
         let (s, c) = (j as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
-        let floor = w.ground([x + c * 2.6, y + s * 2.6, z + 4.0])?;
+        let floor = surface(w, f, paid_pad, x + c * 2.6, y + s * 2.6, z + 4.0)?;
         if (floor - z).abs() > 0.4 {
             return None;
         }
@@ -341,22 +359,49 @@ fn search_pickup<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) -> Optio
     }
     let player = c.s.pos;
     let clearance = f.rotor.max(11.0);
-    let (spot, focus) = pickup_probe(f.origin, f.trial);
-    if f.trial >= PICKUP_LOCAL && f.pickup_focus != Some(focus) {
-        c.out.push(Intent::RequestCollision(focus));
-        f.pickup_focus = Some(focus);
-        f.next = now + 600;
-        return None;
-    }
-    if f.trial.is_multiple_of(8) {
-        prompt(c.out, Prompt::Searching(distance(f.origin, spot)));
-    }
-    f.trial += 1;
-    if distance(player, spot) < clearance {
-        return None;
-    }
+    // The owner's helipad is the first candidate of a booked ride, never of Platinum's.
+    let preferred = if f.rescue {
+        None
+    } else {
+        owned_pad(f.origin, true, c.deeds)
+    };
+    let use_pad = preferred.is_some_and(|_| now >= f.pad_retry);
+    let spot = if let Some(p) = preferred.filter(|_| use_pad) {
+        // If the owner called from the H, wait for them to step off it.
+        if distance(player, p) < clearance {
+            prompt(c.out, Prompt::StepOffPad(clearance));
+            f.next = now + 250;
+            return None;
+        }
+        f.pad_retry = now + 2000;
+        p
+    } else {
+        let (spot, focus) = pickup_probe(f.origin, f.trial);
+        if f.trial >= PICKUP_LOCAL && f.pickup_focus != Some(focus) {
+            c.out.push(Intent::RequestCollision(focus));
+            f.pickup_focus = Some(focus);
+            f.next = now + 600;
+            return None;
+        }
+        if f.trial.is_multiple_of(8) {
+            prompt(c.out, Prompt::Searching(distance(f.origin, spot)));
+        }
+        f.trial += 1;
+        if distance(player, spot) < clearance {
+            return None;
+        }
+        spot
+    };
     c.out.push(Intent::RequestCollision(spot));
-    let site = pad(c.w, f, spot, true)?;
+    let site = pad(c.w, f, spot, true, c.deeds);
+    if site.is_none() && use_pad && wait_for_pad(f.trial, f.since, now) {
+        // The island's panels stream individually: hold the search here for a while.
+        f.next = now + 350;
+        f.pad_retry = f.next;
+        prompt(c.out, Prompt::PadWaiting);
+        return None;
+    }
+    let site = site?;
     f.pickup = site;
     if f.heli != NONE {
         f.change(Phase::Reposition, now);
@@ -447,8 +492,9 @@ fn finish_task<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight) -> Option<&'static 
     None
 }
 
-/// Recheck the skids' footprint after streaming and again near touchdown.
-fn final_clear(w: &mut impl World, f: &Flight, [x, y, z]: Pos) -> bool {
+/// Recheck the skids' footprint after streaming and again near touchdown. On the owned helipad
+/// the slab itself must stand under the centre and every skid sample (v7 `island_surface`).
+fn final_clear(w: &mut impl World, f: &Flight, [x, y, z]: Pos, deeds: Deeds) -> bool {
     let top = (f.pos[2] - f.skid - 0.2).min(z + 15.0);
     if top > z + 0.7 {
         for [dx, dy] in [[0.0, 0.0], [-2.0, 0.0], [2.0, 0.0], [0.0, -2.0], [0.0, 2.0]] {
@@ -456,6 +502,9 @@ fn final_clear(w: &mut impl World, f: &Flight, [x, y, z]: Pos) -> bool {
                 return false;
             }
         }
+    }
+    if island_surface([x, y, z], deeds) {
+        return supported_pad([x, y, z], |u, v| slab_height(w, u, v, f.heli));
     }
     top <= z + 0.7 || w.ground([x, y, top]).is_some_and(|h| (h - z).abs() <= 0.45)
 }
@@ -480,7 +529,7 @@ fn descend<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) {
     if now >= f.next {
         f.next = now + 250;
         c.out.push(Intent::RequestCollision(site));
-        if left < 40.0 && !final_clear(c.w, f, site) {
+        if left < 40.0 && !final_clear(c.w, f, site, c.deeds) {
             go_around(f, now, c.out);
             return;
         }
@@ -500,18 +549,29 @@ fn descend<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) {
     if !landed {
         return;
     }
+    let raised = island_surface(site, c.deeds);
+    if raised {
+        // The normal ground snap would settle on the soil underneath. Validate the actual
+        // footprint even between the timed probes, and never snap to the ground.
+        if !final_clear(c.w, f, site, c.deeds) {
+            go_around(f, now, c.out);
+            return;
+        }
+    }
     // The route is predictive. Confirm the actual aircraft reached the site before
     // cutting power or asking the passenger to exit.
     let actual = c.w.body(h).map_or([f32::NAN; 3], |b| b.pos);
-    if !touchdown_ok(f.pos, actual, false) {
-        if pickup {
+    if !touchdown_ok(f.pos, actual, raised) {
+        if pickup || raised {
             go_around(f, now, c.out);
         } else {
             prompt(c.out, Prompt::Settling);
         }
         return;
     }
-    c.out.push(Intent::OnGround(h));
+    if !raised {
+        c.out.push(Intent::OnGround(h));
+    }
     c.out.push(Intent::Engine(h, false));
     if pickup {
         f.trial = 0;
@@ -715,7 +775,13 @@ fn travel<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) {
             if now < f.next {
                 return;
             }
-            let (spot, focus) = landing_probe(course, f.trial);
+            // The owner's helipad is the first probe of a drop-off within reach of it.
+            let (spot, focus) = if !f.returning && f.trial == 0 {
+                owned_pad(course, false, c.deeds)
+                    .map_or_else(|| landing_probe(course, f.trial), |p| (p, p))
+            } else {
+                landing_probe(course, f.trial)
+            };
             let radius = distance(course, spot);
             prompt(c.out, Prompt::LandingSearch(radius));
             if f.stream_focus != Some(focus) {
@@ -731,7 +797,15 @@ fn travel<W: World>(c: &mut Ctx<'_, W>, f: &mut Flight, dt: f32) {
             }
             f.next = now + 90;
             c.out.push(Intent::RequestCollision(spot));
-            let result = pad(c.w, f, spot, false);
+            let result = pad(c.w, f, spot, false, c.deeds);
+            if result.is_none()
+                && wait_for_pad(f.trial, f.since, now)
+                && island_surface(spot, c.deeds)
+            {
+                f.next = now + 350;
+                return;
+            }
+            // Only advance after probing: a go-around resumes at the next point.
             f.trial += 1;
             if let Some(site) = result {
                 f.landing = site;

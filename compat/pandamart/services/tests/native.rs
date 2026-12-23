@@ -65,9 +65,7 @@ fn every_id_has_a_handler_and_nothing_is_dispatched() {
         Intent::CheckWeapon(e),
         Intent::Cover {
             medic: e,
-            index: 0,
-            targets: [e; 8],
-            count: 1,
+            target: e,
         },
         Intent::RemoveMedic(e),
         Intent::HomeHandoff {
@@ -82,8 +80,8 @@ fn every_id_has_a_handler_and_nothing_is_dispatched() {
         }
         assert_eq!(table.apply(intent), Err(Unsupported::Disconnected));
     }
-    // Scene includes the ground query, which the PS5 table has no handler for: no
-    // helicopter landing, home handoff or lane recovery can be enabled there.
+    // The ground query has no handler in the PS5 table: no ordinary helicopter landing, home
+    // handoff or lane recovery can be enabled there (the helipad's slab is sounded by ray).
     assert_eq!(
         table
             .lookup(Call::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD as u64)

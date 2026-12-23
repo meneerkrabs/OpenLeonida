@@ -1,8 +1,12 @@
 //! shopair.rs: flight path, landing search, touchdown and parachute decisions. The surveyed
-//! Panda Key helipad is slice 9 and not included.
+//! Panda Key helipad (slice 9) is the first candidate when its deed is owned: the island
+//! core's pad, site and dock decide where, and the slab under the skids is sounded by ray.
 // Behaviour adapted from PandaMart v7 (c) 2026 Leering, MIT. See ../../LICENSE-PandaMart-MIT.txt.
 use crate::flight::Flight;
+use crate::world::Ray;
 use crate::{Entity, Point as Pos, World, clear, flat as distance};
+use pandamart_island::deed::{Deeds, HELIPAD, RADIUS, SITE};
+use pandamart_island::scenery::{PAD, on_dock};
 
 pub(crate) fn heading(a: Pos, b: Pos) -> f32 {
     (a[0] - b[0]).atan2(b[1] - a[1])
@@ -75,6 +79,58 @@ pub(crate) fn candidate(origin: Pos, pickup: bool, i: usize) -> Pos {
         origin[1] + radius * angle.sin(),
         origin[2],
     ]
+}
+
+/// The surveyed pad within reach of the caller or the course.
+pub(crate) const PAD_REACH: f32 = 55.0;
+
+/// v7 `owned_pad` and `island_candidate`: the surveyed pad is the first candidate when its deed is owned and
+/// the caller is on the island, on its dock or within 55 m of the pad (a drop-off only within
+/// 55 m of its course). The ordinary site checks still apply to it.
+pub(crate) fn owned_pad(origin: Pos, pickup: bool, deeds: Deeds) -> Option<Pos> {
+    let d = distance(origin, PAD);
+    let in_range = if pickup {
+        distance(origin, SITE) <= RADIUS || on_dock(origin) || d <= PAD_REACH
+    } else {
+        d <= PAD_REACH
+    };
+    (deeds.owned(HELIPAD) && in_range).then_some(PAD)
+}
+
+/// v7 `island_surface`: a site on the owned pad stands on its slab, above the soil.
+pub(crate) fn island_surface(at: Pos, deeds: Deeds) -> bool {
+    distance(at, PAD) < 0.5 && deeds.owned(HELIPAD)
+}
+
+/// v7 `slab_height`: the ground native can return the soil below the spawned platform. Sound
+/// the slab itself with a short ray at the pad's height, excluding the aircraft, and accept
+/// only physical support within 0.20 m of it.
+pub(crate) fn slab_height(w: &mut impl World, x: f32, y: f32, heli: Entity) -> Option<f32> {
+    let z = PAD[2];
+    match w.ray([x, y, z + 0.5], [x, y, z - 0.25], heli, crate::SOUNDING) {
+        // Nothing under the skid (the slab not made or streamed), or no result: no pad.
+        Ray::First(_, p) => ((p[2] - z).abs() <= 0.20).then_some(p[2]),
+        Ray::Clear | Ray::Unfinished => None,
+    }
+}
+
+/// v7 `supported_pad`: the centre and all eight skid samples stand on the slab.
+pub(crate) fn supported_pad(
+    [x, y, z]: Pos,
+    mut floor: impl FnMut(f32, f32) -> Option<f32>,
+) -> bool {
+    let mut supported = |u, v| floor(u, v).is_some_and(|h| (h - z).abs() <= 0.20);
+    supported(x, y)
+        && (0..8).all(|j| {
+            let (s, c) = (j as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+            supported(x + c * 2.6, y + s * 2.6)
+        })
+}
+
+/// v7 `wait_for_pad`: the island's panels stream individually. Give the first probe 5.5 s
+/// before the search moves on; never reset the grace on an unsuccessful probe.
+pub(crate) fn wait_for_pad(trial: usize, since: u64, now: u64) -> bool {
+    trial == 0 && now.saturating_sub(since) < 5500
 }
 
 // Preserve the original close search (centre, then ten points per ring).
@@ -303,5 +359,84 @@ mod tests {
             3.3
         })));
         assert!(!open_field(3.3, |_, _| Some(f32::NAN)));
+    }
+
+    /// Land and every addition: the island core's `Deeds` as a full record.
+    fn everything() -> Deeds {
+        let mut d = Deeds::default();
+        for key in pandamart_island::deed::ROWS {
+            d.buy(key);
+        }
+        d
+    }
+
+    #[test]
+    fn the_island_pad_requires_its_own_purchase_and_a_near_caller() {
+        use pandamart_island::deed::{DOCK, GYM, KEY, MANSION, SECURITY};
+        let site = SITE;
+        let pad = PAD;
+        let all = everything();
+        let mut land_only = Deeds::default();
+        for key in [KEY, MANSION, DOCK, SECURITY, GYM] {
+            land_only.buy(key);
+        }
+        assert!(all.owned(HELIPAD));
+        assert!(!land_only.owned(HELIPAD) && !Deeds::default().owned(HELIPAD));
+        assert_eq!(owned_pad(site, false, Deeds::default()), None);
+        assert_eq!(owned_pad(site, true, land_only), None);
+        assert_eq!(owned_pad(site, true, all), Some(pad));
+        // The player's current distance is checked on each approach.
+        assert_eq!(owned_pad(pad, true, all), Some(pad));
+        let pier = [-7665.0, -5699.0, 2.0];
+        assert!(on_dock(pier) && distance(pier, pad) > PAD_REACH);
+        assert_eq!(owned_pad(pier, true, all), Some(pad));
+        assert_eq!(owned_pad(pier, true, land_only), None);
+        assert_eq!(
+            owned_pad([site[0] + 59.0, site[1], site[2]], true, all),
+            Some(pad)
+        );
+        assert_eq!(owned_pad(pad, false, all), Some(pad));
+        assert_eq!(owned_pad([0.0; 3], false, all), None);
+        assert!(island_surface(pad, all));
+        assert!(!island_surface(pad, land_only));
+        assert!(!island_surface([pad[0] + 0.6, pad[1], pad[2]], all));
+    }
+
+    #[test]
+    fn a_paid_pad_needs_its_slab_under_the_centre_and_every_skid() {
+        let pad = PAD;
+        let mut samples = 0;
+        assert!(supported_pad(pad, |_, _| {
+            samples += 1;
+            Some(pad[2])
+        }));
+        assert_eq!(samples, 9);
+        for missing in 0..9 {
+            let mut i = 0;
+            assert!(!supported_pad(pad, |_, _| {
+                i += 1;
+                (i != missing + 1).then_some(pad[2])
+            }));
+        }
+        // The soil below the slab is not support.
+        assert!(!supported_pad(pad, |_, _| Some(2.3)));
+        let expected = [pad[0], pad[1], pad[2] + 1.2];
+        let soil = [pad[0], pad[1], 2.3 + 1.2];
+        assert!(touchdown_ok(expected, expected, true));
+        assert!(!touchdown_ok(expected, soil, true));
+        assert!(touchdown_ok(expected, soil, false));
+        assert!(!touchdown_ok(
+            expected,
+            [pad[0] + 0.6, pad[1], expected[2]],
+            true
+        ));
+    }
+
+    #[test]
+    fn the_first_pad_probe_waits_for_the_slab_with_a_deadline() {
+        assert!(wait_for_pad(0, 1000, 1000));
+        assert!(wait_for_pad(0, 1000, 6499));
+        assert!(!wait_for_pad(0, 1000, 6500));
+        assert!(!wait_for_pad(1, 1000, 3500));
     }
 }

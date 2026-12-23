@@ -54,6 +54,9 @@ pub enum Call {
     SET_CURRENT_PED_WEAPON = 0xAB6883F352096D4D,
     IS_PED_IN_COMBAT = 0x9959D871B7A60E03,
     TASK_COMBAT_PED = 0xF8453B7B0E991B7B,
+    /// v7 gymmotion `BONE_INDEX` and `BONE_POSITION`: the medics' head sight lines.
+    GET_ENTITY_BONE_INDEX_BY_NAME = 0x3893EDB145357016,
+    GET_WORLD_POSITION_OF_ENTITY_BONE = 0xCB97E35A7D305AF1,
     SET_ENTITY_HEADING = 0xBA3B9AE430D463F9,
     PLAYER_PED_ID = 0x6471F11FF69D8A77,
     GET_ENTITY_COORDS = 0x6C660BB25792A0F9,
@@ -194,6 +197,8 @@ pub enum Read {
     Ground,
     Entity,
     Model,
+    /// The rescue scan (`World::person`, `in_combat`, `is_player`, `dead_or_dying`, `mod_actor`,
+    /// `head`, `ray`): the pool, combat, the head bones and the sight lines.
     Attackers,
     Weapons,
     Closet,
@@ -246,7 +251,17 @@ impl Read {
                 IS_MODEL_A_PED,
                 GET_MODEL_DIMENSIONS,
             ],
-            Self::Attackers => &[IS_PED_IN_COMBAT, IS_PED_A_PLAYER, IS_PED_DEAD_OR_DYING],
+            Self::Attackers => &[
+                GET_ENTITY_MODEL,
+                GET_ENTITY_COORDS,
+                IS_PED_IN_COMBAT,
+                IS_PED_A_PLAYER,
+                IS_PED_DEAD_OR_DYING,
+                GET_ENTITY_BONE_INDEX_BY_NAME,
+                GET_WORLD_POSITION_OF_ENTITY_BONE,
+                START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE,
+                GET_SHAPE_TEST_RESULT,
+            ],
             Self::Weapons => &[
                 IS_WEAPON_VALID,
                 HAS_PED_GOT_WEAPON,

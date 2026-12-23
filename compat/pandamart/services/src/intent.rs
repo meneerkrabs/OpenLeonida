@@ -40,6 +40,10 @@ pub enum Prompt {
     },
     PressToGetOut,
     Settling,
+    /// "Step {ceil} m away from the helipad centre" (the owner called from the H).
+    StepOffPad(f32),
+    /// "Waiting for the helipad to clear" (the slab is still streaming).
+    PadWaiting,
     HoldToShop(f32),
     MeetDealer(f32),
     Counter(crate::View),
@@ -110,12 +114,11 @@ pub enum Intent {
     SetHealth(Entity, i32),
     EquipMedic(Entity),
     CheckWeapon(Entity),
-    /// Defend the patient against a positively identified attacker; `index` spreads targets.
+    /// TASK_COMBAT_PED: the medic, not yet fighting, defends the patient against `target`, a
+    /// confirmed attacker of this scan whose head he saw (v7 `cover`). The engine owns the weapon.
     Cover {
         medic: Entity,
-        index: usize,
-        targets: [Entity; crate::THREATS],
-        count: usize,
+        target: Entity,
     },
     RemoveMedic(Entity),
     /// Ask the host to set the patient down at the booked home's exterior door.

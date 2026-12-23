@@ -3,6 +3,7 @@
 
 use pandamart_core::{Catalog, Config, dealer};
 use pandamart_homes::way::{BELVILLE, EAST_GRACE, WAYS};
+use pandamart_island::scenery::PAD;
 use pandamart_services::*;
 use pandamart_wallet::{Funds, MuutatieAdapter, Prices, TestFunds, Wallet};
 use std::collections::BTreeMap;
@@ -47,21 +48,45 @@ pub struct Scene {
     /// Spawns never answer.
     pub stuck_spawns: bool,
     pub vehicles_stuck: bool,
-    pub attacker: Option<Entity>,
+    /// The ped pool the rescue scans.
+    pub people: Vec<Person>,
+    /// (who, whom): IS_PED_IN_COMBAT.
+    pub combat: Vec<(Entity, Entity)>,
+    pub players: Vec<Entity>,
+    pub staff: Vec<Entity>,
+    pub down: Vec<Entity>,
+    /// Who stands in the way of every sight line.
+    pub in_the_way: Option<Entity>,
+    /// Peds whose head bone cannot be read.
+    pub headless: Vec<Entity>,
+    /// Peds whose head bone reads 5 m away from them.
+    pub stray_heads: Vec<Entity>,
+    /// The helipad's slab is made and streamed.
+    pub slab: bool,
+    /// The only road; without it every place has a road and a footpath.
+    pub only_road: Option<Point>,
 }
 
 impl Scene {
     fn thing(&self, e: Entity) -> Option<&Thing> {
         self.things.get(&e[0])
     }
+
+    /// Someone of the street `x` metres east of the player.
+    pub fn stranger(&mut self, id: u64, x: f32) -> Entity {
+        let ped = [id, 1];
+        let at = [self.player[0] + x, self.player[1], self.player[2]];
+        self.people.push(Person { ped, model: 7, at });
+        ped
+    }
 }
 
 impl World for Scene {
     fn road_node(&mut self, at: Point) -> Option<(Point, f32)> {
-        Some(([at[0], at[1], self.level], 0.0))
+        Some((self.only_road.unwrap_or([at[0], at[1], self.level]), 0.0))
     }
     fn safe_coord(&mut self, at: Point) -> Option<Point> {
-        Some(at)
+        self.only_road.is_none().then_some(at)
     }
     fn probe(&mut self, a: Point, _: Point, _: Entity, mask: u64) -> Probe {
         // The dedicated traffic ray finds none unless the map is blocked.
@@ -126,21 +151,54 @@ impl World for Scene {
     fn dimensions(&mut self, _: &'static str) -> Option<(Point, Point)> {
         Some(([-2.0, -7.0, -1.5], [2.0, 7.0, 2.0]))
     }
-    fn attackers(
-        &mut self,
-        _: Entity,
-        _: Point,
-        _: &[Entity],
-        _: Option<&[Entity]>,
-        out: &mut [Entity; THREATS],
-    ) -> usize {
-        match self.attacker {
-            Some(a) => {
-                out[0] = a;
-                1
-            }
-            None => 0,
+    fn person(&mut self, index: usize) -> Option<Person> {
+        self.people.get(index).copied()
+    }
+    fn in_combat(&mut self, ped: Entity, target: Entity) -> Option<bool> {
+        Some(
+            self.combat
+                .iter()
+                .any(|&(a, b)| a == ped && (target == NONE || b == target)),
+        )
+    }
+    fn is_player(&mut self, ped: Entity) -> Option<bool> {
+        Some(ped == ME || self.players.contains(&ped))
+    }
+    fn dead_or_dying(&mut self, ped: Entity) -> bool {
+        self.down.contains(&ped)
+    }
+    fn mod_actor(&mut self, ped: Entity) -> bool {
+        self.staff.contains(&ped)
+    }
+    fn head(&mut self, ped: Entity) -> Option<Point> {
+        if self.headless.contains(&ped) {
+            return None;
         }
+        let at = self
+            .people
+            .iter()
+            .find(|p| p.ped == ped)
+            .map(|p| p.at)
+            .or_else(|| self.body(ped).map(|b| b.pos))?;
+        let off = if self.stray_heads.contains(&ped) {
+            5.0
+        } else {
+            0.7
+        };
+        Some([at[0], at[1], at[2] + off])
+    }
+    fn ray(&mut self, a: Point, b: Point, _: Entity, options: u64) -> Ray {
+        if options == SOUNDING {
+            // The slab's top, wherever the short ray crosses it over the pad's panels.
+            let z = PAD[2];
+            let over = (a[0] - PAD[0]).abs() < 9.0 && (a[1] - PAD[1]).abs() < 9.0;
+            return if self.slab && over && a[2] >= z && b[2] <= z {
+                Ray::First([1, 2], [a[0], a[1], z])
+            } else {
+                Ray::Clear
+            };
+        }
+        self.in_the_way.map_or(Ray::Clear, |e| Ray::First(e, a))
     }
 }
 
@@ -263,6 +321,7 @@ pub struct Rig<A: MuutatieAdapter = TestFunds> {
     pub can_spawn: bool,
     pub character: u32,
     pub waypoint: Option<Point>,
+    pub deeds: Deeds,
     pub press: Option<Channel>,
     pub ms: u64,
     pub out: Vec<Intent>,
@@ -294,6 +353,7 @@ pub fn funded<A: MuutatieAdapter>(wallet: Wallet<A>) -> Rig<A> {
         can_spawn: true,
         character: JASON,
         waypoint: Some([600.0, 0.0, 2.0]),
+        deeds: Deeds::default(),
         press: None,
         ms: 1_000,
         out: Vec::new(),
@@ -374,6 +434,7 @@ impl<A: MuutatieAdapter> Rig<A> {
                 cfg: &self.cfg,
                 prices: Prices::Normal,
                 key,
+                deeds: self.deeds,
             },
             &mut self.out,
         );
@@ -497,6 +558,7 @@ impl<A: MuutatieAdapter> Rig<A> {
                 s.things.remove(&e[0]);
             }
             Intent::SetHealth(e, hp) if e == ME => self.health = hp,
+            Intent::Cover { medic, target } => s.combat.push((medic, target)),
             _ => {}
         }
     }

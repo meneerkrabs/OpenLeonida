@@ -1,10 +1,13 @@
 //! shoprescue.rs: one live injury per dispatch, six medics, air first with one road
-//! fallback. The v7 offline test drills (forced injury, pursuit staging) are not ported.
+//! fallback. The medics' defence is shopguards.rs `attackers` and `cover`, decided here from
+//! host readings: never the player, staff or passers-by. The v7 offline test drills (forced
+//! injury, pursuit staging) are not ported.
 // Behaviour adapted from PandaMart v7 (c) 2026 Leering, MIT. See ../../LICENSE-PandaMart-MIT.txt.
 use crate::med::Destination;
-use crate::world::belongs;
+use crate::world::{Ray, belongs};
 use crate::{
     Entity as Ped, Intent, Make, NONE, Point as Pos, Sight, Spawned, THREATS, World, flat as dist,
+    slant, valid,
 };
 
 pub(crate) const MEDIC: &str = "s_m_x_aa_emt_00";
@@ -209,6 +212,149 @@ fn ours(w: &mut impl World, ped: Ped, me: Ped, model: &'static str) -> bool {
     team_member(ped, me, model) && belongs(w, ped, model)
 }
 
+/// v7 `people_within`'s reach around the patient.
+pub(crate) const REACH: f32 = 50.0;
+
+/// v7 `protected_guest_model`: both versions of each protagonist (shoplook::protagonist), the
+/// one not controlled too, a herring gull and no model at all; model keys as GET_ENTITY_MODEL
+/// reports them.
+fn protected_model(model: u64) -> bool {
+    matches!(
+        model,
+        0 | 0xf531_fc25_3ec0_dcaa
+            | 0x6b13_b6b4_3f95_9856
+            | 0xa6b9_10d6_4a40_0959
+            | 0xfbf1_dae4_1545_b75d
+            | 0xb743_1d4f_0c0a_634f
+    )
+}
+
+/// v7 `possible_attacker`: not nobody, the patient, the team or a protagonist.
+fn possible_attacker(h: Ped, model: u64, me: Ped, team: &[Ped]) -> bool {
+    h != NONE && h != me && !team.contains(&h) && !protected_model(model)
+}
+
+/// v7 `defending`: before boarding, whoever fights the patient; once aboard, only an attacker
+/// already confirmed, while they still fight the patient or any medic.
+fn defending(
+    h: Ped,
+    prior: Option<&[Ped]>,
+    patient: bool,
+    responders: impl FnOnce() -> bool,
+) -> bool {
+    match prior {
+        None => patient,
+        Some(confirmed) => confirmed.contains(&h) && (patient || responders()),
+    }
+}
+
+/// v7 `exposed_head`: the probe finished and met nothing before the target, or the target first.
+fn exposed_head(ray: Ray, target: Ped) -> bool {
+    target != NONE
+        && match ray {
+            Ray::Clear => true,
+            Ray::First(first, _) => first == target,
+            Ray::Unfinished => false,
+        }
+}
+
+/// v7 `medic_target`: split the team across the attackers from this medic's index and limit
+/// the synchronous probes per scan to four.
+fn medic_target(
+    targets: &[Ped],
+    index: usize,
+    mut visible: impl FnMut(Ped) -> bool,
+) -> Option<Ped> {
+    if targets.is_empty() {
+        return None;
+    }
+    targets
+        .iter()
+        .copied()
+        .cycle()
+        .skip(index % targets.len())
+        .take(targets.len().min(4))
+        .find(|&h| visible(h))
+}
+
+/// shopguards.rs `attackers`, decided here from host readings: the people within 50 m of
+/// `origin` who are not the patient, the team or a protagonist, fight the patient (or, once
+/// boarded, are confirmed and still fight the patient or a medic), are no player, are not down
+/// and are not one of the mod's own actors (`crew` is this core's own, `World::mod_actor` the
+/// rest). Never the player, staff or passers-by. Writes at most `THREATS` and returns the
+/// count.
+#[allow(clippy::too_many_arguments)]
+fn attackers(
+    w: &mut impl World,
+    me: Ped,
+    origin: Pos,
+    team: &[Ped],
+    crew: &[Ped],
+    prior: Option<&[Ped]>,
+    out: &mut [Ped; THREATS],
+    places: &mut [Pos; THREATS],
+) -> usize {
+    let mut n = 0;
+    let mut index = 0;
+    while let Some(p) = w.person(index) {
+        index += 1;
+        let h = p.ped;
+        if !(0.3..=REACH).contains(&slant(p.at, origin))
+            || !possible_attacker(h, p.model, me, team)
+            || crew.contains(&h)
+        {
+            continue;
+        }
+        let patient = w.in_combat(h, me) == Some(true);
+        let responders = || {
+            team.iter()
+                .any(|t| *t != NONE && w.body(*t).is_some() && w.in_combat(h, *t) == Some(true))
+        };
+        if !defending(h, prior, patient, responders) {
+            continue;
+        }
+        // An unreadable player check refuses the person, as v7 refuses everyone without IS_PLAYER.
+        if w.is_player(h) != Some(false) || w.dead_or_dying(h) || w.mod_actor(h) {
+            continue;
+        }
+        if n < THREATS {
+            out[n] = h;
+            places[n] = p.at;
+            n += 1;
+        }
+    }
+    n
+}
+
+/// v7 `medic_head`: the head bone, only when it is read and lies within 2.2 m of its ped.
+fn head(w: &mut impl World, ped: Ped, at: Pos) -> Option<Pos> {
+    w.head(ped)
+        .filter(|h| valid(*h) && *h != [0.; 3] && slant(*h, at) <= 2.2)
+}
+
+/// shopguards.rs `cover`: a medic who is up and not yet fighting is given the first attacker
+/// of this scan, from his own index, whose head he can see. `places` are where this scan found
+/// the targets. The engine owns the weapon, cover, aim tracking, shots and damage.
+fn cover(
+    w: &mut impl World,
+    medic: Ped,
+    targets: &[Ped],
+    places: &[Pos],
+    index: usize,
+) -> Option<Ped> {
+    if w.dead_or_dying(medic) || w.in_combat(medic, NONE) == Some(true) {
+        return None;
+    }
+    let at = w.body(medic)?.pos;
+    let from = head(w, medic, at)?;
+    medic_target(targets, index, |h| {
+        let found = targets.iter().zip(places).find(|(t, _)| **t == h);
+        found
+            .and_then(|(_, &at)| head(w, h, at))
+            .is_some_and(|to| exposed_head(w.ray(from, to, medic, crate::SIGHT), h))
+    })
+}
+
 /// Treat a living patient up to full health.
 pub(crate) fn transit_aid(s: &Sight, out: &mut Vec<Intent>) {
     if (1..=10000).contains(&s.max_health) && (1..s.max_health).contains(&s.health) {
@@ -292,6 +438,7 @@ impl Rescue {
         covered: bool,
         home: Option<Destination>,
         busy: bool,
+        crew: [Ped; 3],
         ticket: &mut u64,
         out: &mut Vec<Intent>,
     ) {
@@ -363,7 +510,7 @@ impl Rescue {
                 out.push(Intent::SetHealth(me, floor));
             }
         }
-        units(i, s, w, ticket, out);
+        units(i, s, w, &crew, ticket, out);
         if i.finishing && i.task.is_none() {
             for model in i.requested {
                 if !model.is_empty() {
@@ -376,7 +523,14 @@ impl Rescue {
 }
 
 /// A pending create is always polled, including during teardown.
-fn units(i: &mut Incident, s: &Sight, w: &mut impl World, ticket: &mut u64, out: &mut Vec<Intent>) {
+fn units(
+    i: &mut Incident,
+    s: &Sight,
+    w: &mut impl World,
+    crew: &[Ped],
+    ticket: &mut u64,
+    out: &mut Vec<Intent>,
+) {
     let (me, pos, now) = (s.frame.owner.actor, s.pos, s.frame.ms);
     if let Some(t) = i.task {
         let spawned = w.spawned(t.ticket);
@@ -454,6 +608,8 @@ fn units(i: &mut Incident, s: &Sight, w: &mut impl World, ticket: &mut u64, out:
         && !i.finishing
         && (!i.boarded || i.threat_count > 0)
         && i.team.iter().any(|p| p.ped != NONE);
+    // Where this scan found its targets; only read on the tick that scans.
+    let mut places = [[0.; 3]; THREATS];
     if scan {
         i.scan_at = now + 300;
         let origin = if i.boarded {
@@ -462,17 +618,19 @@ fn units(i: &mut Incident, s: &Sight, w: &mut impl World, ticket: &mut u64, out:
             pos
         };
         let team = i.team.map(|p| p.ped);
-        let prior = i.threats;
         let mut found = [NONE; THREATS];
-        let n = w.attackers(
+        let n = attackers(
+            w,
             me,
             origin,
             &team,
-            i.boarded.then_some(&prior[..i.threat_count]),
+            crew,
+            i.boarded.then_some(&i.threats[..i.threat_count]),
             &mut found,
+            &mut places,
         );
         i.threats = found;
-        i.threat_count = n.min(THREATS);
+        i.threat_count = n;
     }
     for (index, m) in i.team.iter_mut().enumerate() {
         if !ours(w, m.ped, me, i.model) {
@@ -503,13 +661,17 @@ fn units(i: &mut Incident, s: &Sight, w: &mut impl World, ticket: &mut u64, out:
                 out.push(Intent::CheckWeapon(ped));
                 m.check_weapon = 0;
             }
-            if scan && i.threat_count > 0 {
-                out.push(Intent::Cover {
-                    medic: ped,
+            if scan
+                && i.threat_count > 0
+                && let Some(target) = cover(
+                    w,
+                    ped,
+                    &i.threats[..i.threat_count],
+                    &places[..i.threat_count],
                     index,
-                    targets: i.threats,
-                    count: i.threat_count,
-                });
+                )
+            {
+                out.push(Intent::Cover { medic: ped, target });
             }
         }
     }
@@ -532,6 +694,69 @@ mod tests {
             assert!(!critical(Some(a), b, m));
         }
         assert!(!critical(None, 60, 178));
+    }
+
+    #[test]
+    fn a_possible_attacker_is_never_the_patient_the_team_or_a_protagonist() {
+        let (me, ally, target) = ([1, 2], [1, 3], [1, 4]);
+        for h in [NONE, me, ally] {
+            assert!(!possible_attacker(h, 7, me, &[ally]));
+        }
+        for model in [
+            0,
+            0xf531_fc25_3ec0_dcaa,
+            0x6b13_b6b4_3f95_9856,
+            0xa6b9_10d6_4a40_0959,
+            0xfbf1_dae4_1545_b75d,
+            0xb743_1d4f_0c0a_634f,
+        ] {
+            assert!(
+                !possible_attacker(target, model, me, &[ally]),
+                "{model:016x}"
+            );
+        }
+        assert!(possible_attacker(target, 7, me, &[ally]));
+    }
+
+    #[test]
+    fn departure_cover_never_expands_to_new_or_inactive_targets() {
+        let a = [1, 2];
+        let confirmed = [[1, 2], [3, 4]];
+        assert!(defending(a, None, true, || unreachable!()));
+        assert!(!defending(a, None, false, || true));
+        assert!(defending(a, Some(&confirmed), false, || true));
+        assert!(!defending(a, Some(&confirmed), false, || false));
+        assert!(!defending([9, 8], Some(&confirmed), true, || true));
+    }
+
+    #[test]
+    fn a_medic_sees_only_an_exposed_head_and_probes_at_most_four_per_scan() {
+        let h = [9, 3];
+        assert!(exposed_head(Ray::Clear, h));
+        assert!(
+            exposed_head(Ray::First(h, [0.; 3]), h),
+            "the target's own head"
+        );
+        assert!(
+            !exposed_head(Ray::First([9, 2], [0.; 3]), h),
+            "a bystander in the way"
+        );
+        assert!(!exposed_head(Ray::Unfinished, h));
+        assert!(!exposed_head(Ray::Clear, NONE));
+        let group = [h, [9, 4]];
+        assert_eq!(medic_target(&group, 1, |_| true), Some(group[1]));
+        assert_eq!(medic_target(&group, 1, |p| p == h), Some(h));
+        assert_eq!(medic_target(&group, 0, |_| false), None);
+        assert_eq!(medic_target(&[], 3, |_| true), None);
+        let mut probes = 0;
+        assert_eq!(
+            medic_target(&[h; 20], 2, |_| {
+                probes += 1;
+                false
+            }),
+            None
+        );
+        assert_eq!(probes, 4);
     }
 
     #[test]

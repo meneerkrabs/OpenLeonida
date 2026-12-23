@@ -223,16 +223,193 @@ fn the_next_dispatch_uses_the_current_main_home_and_none_without_one() {
     });
 }
 
-#[test]
-fn medics_cover_only_reported_attackers() {
+fn covers(r: &Rig) -> Vec<(Entity, Entity)> {
+    r.seen
+        .iter()
+        .filter_map(|i| match i {
+            Intent::Cover { medic, target } => Some((*medic, *target)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The six medics stand around a patient near home; nobody is fighting yet.
+fn team_on_the_street() -> Rig {
     let mut r = covered();
-    r.scene.attacker = Some([999, 0]);
+    stand_near(&mut r, door(BELVILLE), 90.0);
     hurt(&mut r, 40);
-    r.run(20_000);
+    r.until(60_000, |r| {
+        r.count(|i| matches!(i, Intent::EquipMedic(_))) == 6
+    });
+    // Out of the truck's reach: the patient does not board, so the scene stays open.
+    r.scene.player[1] += 30.0;
+    r.run(1_000);
+    assert!(covers(&r).is_empty());
+    assert!(r.services.responding());
+    r
+}
+
+fn team(r: &Rig) -> Vec<Entity> {
+    r.seen
+        .iter()
+        .filter_map(|i| match i {
+            Intent::EquipMedic(ped) => Some(*ped),
+            _ => None,
+        })
+        .collect()
+}
+
+/// One more scan, with every medic free to be given a target again.
+fn rescan(r: &mut Rig) {
+    let medics = team(r);
+    r.scene.combat.retain(|(a, _)| !medics.contains(a));
+    r.seen.clear_covers();
+    r.run(350);
+}
+
+trait ClearCovers {
+    fn clear_covers(&mut self);
+}
+impl ClearCovers for Vec<Intent> {
+    fn clear_covers(&mut self) {
+        self.retain(|i| !matches!(i, Intent::Cover { .. }));
+    }
+}
+
+#[test]
+fn the_medics_never_target_the_player_staff_or_passers_by() {
+    let mut r = team_on_the_street();
+    let passer_by = r.scene.stranger(901, 4.0);
+    let staff = r.scene.stranger(902, 5.0);
+    let other_protagonist = r.scene.stranger(903, 6.0);
+    let player_model = r.scene.stranger(904, 7.0);
+    let down = r.scene.stranger(905, 8.0);
+    let far = r.scene.stranger(906, 60.0);
+    let fights_others = r.scene.stranger(907, 9.0);
+    let attacker = r.scene.stranger(908, 10.0);
+    // The player himself is in the ped pool too.
+    let at = r.scene.player;
+    r.scene.people.push(Person {
+        ped: ME,
+        model: 7,
+        at: [at[0] + 1.0, at[1], at[2]],
+    });
+    r.scene.staff.push(staff);
+    r.scene.players.push(other_protagonist);
+    r.scene.people[3].model = 0x6b13_b6b4_3f95_9856;
+    r.scene.down.push(down);
+    for h in [
+        ME,
+        staff,
+        other_protagonist,
+        player_model,
+        down,
+        far,
+        attacker,
+    ] {
+        r.scene.combat.push((h, ME));
+    }
+    r.scene.combat.push((fights_others, passer_by));
+    let medic = team(&r)[0];
+    r.scene.combat.push((medic, NONE));
+    rescan(&mut r);
+    let got = covers(&r);
+    assert_eq!(got.len(), 6, "{got:?}");
+    assert!(got.iter().all(|&(_, t)| t == attacker), "{got:?}");
+}
+
+#[test]
+fn with_nobody_fighting_the_patient_no_medic_is_tasked() {
+    let mut r = team_on_the_street();
+    let passer_by = r.scene.stranger(901, 4.0);
+    let medic = team(&r)[0];
+    // A quarrel of others, and someone after a medic only: neither is the patient's attacker.
+    let other = r.scene.stranger(902, 5.0);
+    r.scene.combat.push((other, passer_by));
+    r.scene.combat.push((passer_by, medic));
+    r.run(3_000);
+    assert!(covers(&r).is_empty());
+}
+
+#[test]
+fn the_medics_spread_over_the_attackers_and_need_a_clear_head_shot() {
+    let mut r = team_on_the_street();
+    let a = r.scene.stranger(901, 10.0);
+    let b = r.scene.stranger(902, 12.0);
+    let c = r.scene.stranger(903, 14.0);
+    for h in [a, b, c] {
+        r.scene.combat.push((h, ME));
+    }
+    rescan(&mut r);
+    let targets: Vec<Entity> = covers(&r).iter().map(|c| c.1).collect();
+    assert_eq!(targets, [a, b, c, a, b, c]);
+    // Fighting medics keep their fight.
+    r.seen.clear_covers();
+    r.run(2_000);
+    assert!(covers(&r).is_empty());
+    // A hidden head is skipped for the next attacker.
+    r.scene.headless.push(a);
+    rescan(&mut r);
+    assert!(covers(&r).iter().all(|&(_, t)| t != a));
+    assert_eq!(covers(&r).len(), 6);
+    // So is a head bone that reads far from its ped.
+    r.scene.headless.clear();
+    r.scene.stray_heads.push(b);
+    rescan(&mut r);
+    assert!(covers(&r).iter().all(|&(_, t)| t != b));
+    assert_eq!(covers(&r).len(), 6);
+    // Someone in the way of every line: nobody shoots past him.
+    r.scene.in_the_way = Some([999, 9]);
+    rescan(&mut r);
+    assert!(covers(&r).is_empty());
+}
+
+#[test]
+fn a_driver_or_pilot_of_ours_is_refused_without_the_host_saying_so() {
+    let mut r = team_on_the_street();
+    r.until(60_000, |r| {
+        r.services.ride_phase() == Some(RidePhase::Waiting)
+    });
+    let driver = r.services.actors().next().unwrap();
+    let at = r.scene.player;
+    r.scene.people.push(Person {
+        ped: driver,
+        model: 7,
+        at: [at[0] + 3.0, at[1], at[2]],
+    });
+    r.scene.combat.push((driver, ME));
+    rescan(&mut r);
+    assert!(covers(&r).is_empty());
+}
+
+#[test]
+fn after_boarding_only_confirmed_attackers_stay_targets() {
+    let mut r = covered();
+    armored(&mut r);
+    r.until(60_000, |r| {
+        r.count(|i| matches!(i, Intent::EquipMedic(_))) == 6
+    });
+    let first = r.scene.stranger(901, 10.0);
+    r.scene.combat.push((first, ME));
+    rescan(&mut r);
+    assert!(covers(&r).iter().any(|c| c.1 == first));
+    r.until(60_000, |r| {
+        r.services.ride_phase() == Some(RidePhase::Driving)
+    });
     assert!(
-        r.count(|i| matches!(i, Intent::Cover { targets, count: 1, .. } if targets[0] == [999, 0]))
-            > 0
+        r.services.responding(),
+        "the detail stays for eight seconds"
     );
+    let late = r.scene.stranger(902, 11.0);
+    r.scene.combat.push((late, ME));
+    // The first one turns on a medic instead.
+    let medic = team(&r)[0];
+    r.scene.combat.retain(|&c| c != (first, ME));
+    r.scene.combat.push((first, medic));
+    rescan(&mut r);
+    let got = covers(&r);
+    assert!(!got.is_empty());
+    assert!(got.iter().all(|&(_, t)| t == first), "{got:?}");
 }
 
 #[test]

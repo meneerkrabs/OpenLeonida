@@ -10,6 +10,7 @@ use crate::{
     Channel, Entity, Homes, Intent, Key, Loadout, NONE, Owner, Point, Policy, Sight, World, valid,
 };
 use pandamart_core::Config;
+use pandamart_island::Deeds;
 use pandamart_wallet::{MuutatieAdapter, Prices, Wallet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +29,9 @@ pub struct Host<'a, 'c, W: World, L: Loadout, A: MuutatieAdapter> {
     pub prices: Prices,
     /// A pad edge for the open counter.
     pub key: Option<Key>,
+    /// The island core's deeds: the Panda Key helipad is a landing candidate only while
+    /// `Deeds::owned(HELIPAD)`.
+    pub deeds: Deeds,
 }
 
 pub struct Services {
@@ -183,13 +187,20 @@ impl Services {
             rescue: &mut self.rescue,
             // Without the policy there is no recovery address.
             home: h.homes.destination().filter(|_| self.policy.covered()),
+            deeds: h.deeds,
             ticket: &mut self.ticket,
             out,
         };
         let covered = self.policy.covered();
         let busy = self.trip.is_some() || self.flight.is_some();
+        // Our own driver, pilot and dealer driver are never a medic's target.
+        let crew = [
+            self.trip.as_ref().map_or(NONE, |t| t.driver),
+            self.flight.as_ref().map_or(NONE, |f| f.pilot),
+            self.visit.as_ref().map_or(NONE, |v| v.driver),
+        ];
         c.rescue
-            .tick(s, c.w, covered, c.home, busy, c.ticket, c.out);
+            .tick(s, c.w, covered, c.home, busy, crew, c.ticket, c.out);
 
         // v7 `rides::tick`: a PandaMed order first, else the menu request.
         let order = if busy { None } else { c.rescue.order() };

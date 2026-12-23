@@ -42,6 +42,7 @@ fn counted(r: &mut Rig, ticks: usize) -> usize {
                 cfg: &r.cfg,
                 prices: pandamart_wallet::Prices::Normal,
                 key: None,
+                deeds: r.deeds,
             },
             &mut r.out,
         );
@@ -96,4 +97,38 @@ fn steady_ticks_do_not_allocate() {
         r.services.flight_phase() == Some(FlightPhase::Waiting)
     });
     assert_eq!(counted(&mut air, 500), 0, "waiting helicopter");
+
+    // PandaMed's medics scanning, probing heads and keeping a fight.
+    let mut medics = rig();
+    medics.insure();
+    medics.run(100);
+    let door = door(pandamart_homes::way::BELVILLE);
+    medics.scene.level = door[2] - 0.5;
+    medics.scene.player = [door[0] + 90.0, door[1], door[2] + 0.5];
+    medics.health = 40;
+    medics.until(60_000, |r| {
+        r.count(|i| matches!(i, Intent::EquipMedic(_))) == 6
+    });
+    for n in 0..3 {
+        let h = medics.scene.stranger(900 + n, 10.0 + n as f32);
+        medics.scene.combat.push((h, ME));
+    }
+    medics.scene.in_the_way = Some([999, 9]);
+    assert_eq!(counted(&mut medics, 100), 0, "covering medics");
+
+    // Sounding the helipad's slab on the way down.
+    let mut pad = rig();
+    pad.scene.level = 2.3;
+    let site = pandamart_island::deed::SITE;
+    pad.scene.player = [site[0], site[1], 3.3];
+    pad.scene.slab = true;
+    for key in pandamart_island::deed::ROWS {
+        pad.deeds.buy(key);
+    }
+    pad.waypoint = Some([site[0] + 900.0, site[1], 2.0]);
+    pad.services.ask(Ride::Helicopter).unwrap();
+    pad.until(60_000, |r| {
+        r.services.flight_phase() == Some(FlightPhase::Approach)
+    });
+    assert_eq!(counted(&mut pad, 100), 0, "helipad approach");
 }

@@ -54,6 +54,30 @@ pub enum Probe {
     Unknown,
 }
 
+/// What a ray through everything met first (v7 `probe_against` with the hit entity of
+/// GET_SHAPE_TEST_RESULT): the entity and place it stopped at, or that it did not finish.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Ray {
+    Clear,
+    First(Entity, Point),
+    /// Unfinished or unavailable: never permission for anything.
+    Unfinished,
+}
+
+/// Ray options of v7's START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE: a sight line, or
+/// the short sounding of a surface (the island survey's slab rays).
+pub const SIGHT: u64 = 0;
+pub const SOUNDING: u64 = 7;
+
+/// A person of the ped pool (v7 `people_within`): handle, the title's 64-bit model key and
+/// position.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Person {
+    pub ped: Entity,
+    pub model: u64,
+    pub at: Point,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spawned {
     Pending,
@@ -88,16 +112,27 @@ pub trait World {
     fn spawned(&mut self, ticket: u64) -> Spawned;
     /// Model bounds; `None` when unavailable.
     fn dimensions(&mut self, model: &'static str) -> Option<(Point, Point)>;
-    /// People positively identified as fighting the patient or the medics, never the
-    /// player or staff. With `prior`, only those already confirmed. Returns the count.
-    fn attackers(
-        &mut self,
-        me: Entity,
-        origin: Point,
-        team: &[Entity],
-        prior: Option<&[Entity]>,
-        out: &mut [Entity; THREATS],
-    ) -> usize;
+    /// The `index`th live ped of the pool with its model key and position (v7
+    /// `people_within` reads the pool); `None` past the last.
+    fn person(&mut self, index: usize) -> Option<Person>;
+    /// IS_PED_IN_COMBAT(ped, target); `NONE` asks whether with anyone. `None` when unreadable:
+    /// nobody is then fighting.
+    fn in_combat(&mut self, ped: Entity, target: Entity) -> Option<bool>;
+    /// IS_PED_A_PLAYER. `None` when unreadable: the person is then refused as a target.
+    fn is_player(&mut self, ped: Entity) -> Option<bool>;
+    /// IS_PED_DEAD_OR_DYING; true when unreadable.
+    fn dead_or_dying(&mut self, ped: Entity) -> bool;
+    /// One of the mod's own actors (v7 staff::other_mod_actor): a PandaMart staff ped, a hired
+    /// bodyguard, the island's security or a courier, a ride's driver or pilot, the dealer
+    /// truck's driver, yacht or cruise crew, a bribe's contact. True when a registry cannot be
+    /// read. This core's own driver, pilot, dealer driver and medics are refused without it.
+    fn mod_actor(&mut self, ped: Entity) -> bool;
+    /// GET_WORLD_POSITION_OF_ENTITY_BONE of the `skel_head` bone (v7 `medic_head`); `None`
+    /// without one. The core rejects a position far from its ped.
+    fn head(&mut self, ped: Entity) -> Option<Point>;
+    /// A shape test through everything from `a` to `b`, ignoring `ignore`, with v7's ray
+    /// `options` ([`SIGHT`] or [`SOUNDING`]): what it met first.
+    fn ray(&mut self, a: Point, b: Point, ignore: Entity, options: u64) -> Ray;
 }
 
 pub const THREATS: usize = 8;
