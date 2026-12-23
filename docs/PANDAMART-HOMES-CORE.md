@@ -41,6 +41,7 @@ The core decides; the host reads and applies. Besides applying every `Intent` an
 
 ## Differences from v7
 
+- `Rooms::set_claim` (not in v7 as an API) lets the [furniture core](PANDAMART-FURNISH-CORE.md) take over the props its editor moves.
 - A fixture prop that fails stays failed until it is no longer wanted. v7 queues it again every tick.
 - The visit of a deed home is not resumed from the 4 s ownership list once the deed is gone from the save. v7 sets him outside and resumes him again on the cached bit for up to 4 s (its `inside_home` says None all the same).
 - The hosts' readings are values and closures in `Sight`; v7 calls the game in place.
