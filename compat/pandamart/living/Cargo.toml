@@ -1,0 +1,13 @@
+[package]
+name = "pandamart-living"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+pandamart-core = { path = ".." }
+pandamart-homes = { path = "../homes" }
+pandamart-ship = { path = "../ship" }
+pandamart-vehicles = { path = "../vehicles" }
+pandamart-wallet = { path = "../wallet" }

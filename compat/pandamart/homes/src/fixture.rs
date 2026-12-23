@@ -246,7 +246,12 @@ impl Fixtures {
     /// fixture prop of the group with that model.
     pub fn pose(&self, home: u32, group: &str, model: &str) -> Option<(Point, f32)> {
         let bit = group_bit(group)?;
-        let key = pandamart_vehicles::model_key(&model.to_ascii_lowercase());
+        // The callers' names are lower case already: no copy of them on a tick.
+        let key = if model.bytes().any(|b| b.is_ascii_uppercase()) {
+            pandamart_vehicles::model_key(&model.to_ascii_lowercase())
+        } else {
+            pandamart_vehicles::model_key(model)
+        };
         room::table()
             .fixtures
             .iter()

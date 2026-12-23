@@ -10,6 +10,7 @@ The [wallet and save-profile core](PANDAMART-WALLET-CORE.md) tests checkout, Buc
 The [app and navigation core](PANDAMART-APP-CORE.md) replays phone pages, wallet-dependent actions and explicit GPS requests offline.
 The [yachts core](PANDAMART-YACHTS-CORE.md) replays crew and deck-pack charges, the one-time delivery correction and the owner's berth recall on the [personal vehicles](PANDAMART-VEHICLES-CORE.md) identities; no hull is moved or crew made outside the host tests.
 The [homes core](PANDAMART-HOMES-CORE.md) replays ways in, rooms, fixtures, staff, sleeping and eating and the cash stash of slice 6a offline; nothing is spawned or moved outside the host tests.
+The [living core](PANDAMART-LIVING-CORE.md) replays the daily stamina gain, the pinned weight, the protagonist wardrobe and the per-home pets of slice 6b offline; no stat, item, ped or prop is changed outside the host tests.
 
 ## Workspace and platform split
 
