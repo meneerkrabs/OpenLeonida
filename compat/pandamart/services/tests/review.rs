@@ -268,3 +268,43 @@ fn another_save_releases_the_streaming_focus_only_when_a_flight_holds_it() {
     assert!(cleared(&r), "{:?}", r.out);
     assert!(r.services.current_ride().is_none());
 }
+
+// shopair.rs `descend`: ON_GROUND is applied before the touchdown is confirmed, so an
+// aircraft that has not settled is snapped again on every tick it is waited for.
+#[test]
+fn an_unsettled_drop_off_keeps_being_put_on_the_ground() {
+    let mut r = rig();
+    r.services.ask(Ride::Helicopter).unwrap();
+    r.until(60_000, |r| {
+        r.services.flight_phase() == Some(FlightPhase::Waiting)
+    });
+    let (heli, thing) = r.thing("swift").unwrap();
+    r.scene.player = [thing.body.pos[0] + 10.0, thing.body.pos[1], 3.0];
+    r.step();
+    r.press = Some(Channel::Ride);
+    r.step();
+    r.until(300_000, |r| {
+        r.services.flight_phase() == Some(FlightPhase::Descent)
+    });
+    let settling = |r: &Rig| {
+        r.out
+            .iter()
+            .any(|i| matches!(i, Intent::Prompt(_, Some(Prompt::Settling))))
+    };
+    for _ in 0..2_000 {
+        r.step();
+        if settling(&r) {
+            assert!(
+                r.out
+                    .iter()
+                    .any(|i| matches!(i, Intent::OnGround(e) if *e == heli)),
+                "{:?}",
+                r.out
+            );
+            return;
+        }
+        // The aircraft reads back well above where it was put.
+        r.scene.things.get_mut(&heli[0]).unwrap().body.pos[2] += 10.0;
+    }
+    panic!("never waited for the touchdown; said {:?}", r.said);
+}
