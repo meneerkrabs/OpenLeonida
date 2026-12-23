@@ -34,9 +34,9 @@ class TestWorldRest(unittest.TestCase):
                 # Exercise the exact integration without changing any shared file.
                 start = shared.index('const MenuItem kWorld[3]')
                 end = shared.index('\n};', start)
-                shared = shared[:start] + shared[start:end].replace('kWorld[3]', 'kWorld[10]', 1) + '\n    WORLD_REST_ROOT_ROWS' + shared[end:]
-                shared = shared.replace('{ kWorld, 3u }', '{ kWorld, 10u }')
-            (tmp / 'tables.h').write_text((SRC / 'tables.h').read_text().replace('kWorld[3]', 'kWorld[10]'))
+                shared = shared[:start] + shared[start:end].replace('kWorld[3]', 'kWorld[12]', 1) + '\n    WORLD_REST_ROOT_ROWS' + shared[end:]
+                shared = shared.replace('{ kWorld, 3u }', '{ kWorld, 12u }')
+            (tmp / 'tables.h').write_text((SRC / 'tables.h').read_text().replace('kWorld[3]', 'kWorld[12]'))
             # Keep the actual shared World definitions and kPages counts, without pulling
             # in unrelated area modules that may be integrated independently.
             used = ['#include "world_rest_menu.h"', '#include "tables.h"', '#include "globals.h"']
@@ -52,10 +52,11 @@ class TestWorldRest(unittest.TestCase):
             (tmp / 'menu_pages.c').write_text('\n'.join(used + ['};']))
             fixture = []
             for page, rows in expected_rows().items():
-                fixture.append(f'check_count({page}, {len(rows)});')
-                for index, row in enumerate(rows):
-                    label = json.dumps(row['label'])
-                    fixture.append(f'check_row({page}, {index}, {row["type"]}, {row["action"]}, {row["arg"]}, {label});')
+                # v0.7.1 adds two World Menu links after the v0.6 rows (annotations.json, from CONFIG.md).
+                extra = [(1, 0, 0, 'Chaos & Zombies'), (1, 0, 0, 'Sky & Physics')] if page == 29 else []
+                fixture.append(f'check_count({page}, {len(rows) + len(extra)});')
+                for index, (kind, action, arg, label) in enumerate([(r['type'], r['action'], r['arg'], r['label']) for r in rows] + extra):
+                    fixture.append(f'check_row({page}, {index}, {kind}, {action}, {arg}, {json.dumps(label)});')
             (tmp / 'world_expected.inc').write_text('\n'.join(fixture))
             exe = tmp / 'world'
             subprocess.run(CC + ['-std=gnu17', '-Wall', '-Wextra', '-Werror', '-D__attribute__(x)=',

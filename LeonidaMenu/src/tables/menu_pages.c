@@ -234,7 +234,7 @@ const MenuItem kEsp[19] __attribute__((section(".table.kEsp"), used)) = {
     {3, 0, 0, 1, 0, "\114\141\147\040\143\157\155\160\145\156\163\141\164\151\157\156\040\050\146\162\141\155\145\163\051", (int32_t *)((char *)&g_espLead + 0), 0, 30, 1, 0, 0, 0},
 };
 
-const MenuItem kWorld[10] __attribute__((section(".table.kWorld"), used)) = {
+const MenuItem kWorld[12] __attribute__((section(".table.kWorld"), used)) = {
     {1, 30, 0, 0, 0, "\127\145\141\164\150\145\162\040\115\145\156\165", 0, 0, 0, 0, 0, 0, 0},
     {1, 32, 0, 0, 0, "\124\151\155\145\040\115\145\156\165", 0, 0, 0, 0, 0, 0, 0},
     {1, 36, 0, 0, 0, "\127\141\164\145\162\040\115\145\156\165", 0, 0, 0, 0, 0, 0, 0},
@@ -372,7 +372,7 @@ const MenuPage kPages[84] __attribute__((section(".table.kPages"), used)) = {
     { 0, 0u },
     { 0, 39u },
     { kEsp, 19u },
-    { kWorld, 10u },
+    { kWorld, 12u },
     { kWeatherPage, 19u },
     { 0, 0u },
     { kTime, 15u },

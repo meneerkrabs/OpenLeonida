@@ -127,6 +127,51 @@ class SourceTest(unittest.TestCase):
         (self.src / "items.c").write_text("// no dispatch")
         self.assertEqual(inventory(self.root)["Main Menu", "Switch"]["status"], "unknown")
 
+    def weapon_family(self, header, entry="weapon_menu_action(", handler=None):
+        """Rows whose action a header names, dispatched by their family's own handler as the real weapon menu does."""
+        (self.src / "weapon_menu.h").write_text(header)
+        (self.tables / "menu_weapon.c").write_text(r'''
+            const MenuItem kWeaponMenu[] = {
+                {.type = 0, .action = 41, .arg = 1, .label = "Max ammo"},
+                {.type = 0, .action = 53, .arg = 2, .label = "Type weapon name"},
+            };
+        ''')
+        (self.src / "weapon_menu.c").write_text(handler or (
+            'static const MenuPage kWeaponPages[] = {{90, 2, kWeaponMenu, "Weapon Menu"}};\n'
+            'int weapon_menu_item(int32_t page, int32_t row, MenuItem* item, char* label);\n'
+            'int weapon_menu_action(unsigned action, int32_t arg)\n{\n'
+            '    switch (action) {\n    case WEAPON_ACTION_AMMO: return request(arg);\n'
+            '    case WEAPON_ACTION_TYPE: return request(arg);\n    }\n    return 0;\n}\n'))
+        (self.src / "items.c").write_text('*item = kPages[page].items[index];\nif (weapon_menu_item(page, index, item, label)) return 1;')
+        (self.src / "pad.c").write_text('if (item.type == 1) push(item.page);\n'
+                                      'if (g_page == 90) { if (!' + entry + 'g_page, item->action, item->arg)) return; }\n')
+        return inventory(self.root)
+
+    def test_named_action_constants_count_when_defined_once(self):
+        enum = 'enum { WEAPON_ACTION_AMMO = 41, WEAPON_ACTION_TYPE = 53 };\n'
+        index = self.weapon_family(enum)
+        self.assertEqual(index["Weapon Menu", "Max ammo"]["reason"], "action 41 in weapon_menu.c")
+        self.assertEqual(index["Weapon Menu", "Type weapon name"]["status"], "implemented")
+        for header in ('', enum + '#define WEAPON_ACTION_AMMO 42\n', '#define WEAPON_ACTION_AMMO (41 + 1)\n'):
+            index = self.weapon_family(header)
+            self.assertEqual(index["Weapon Menu", "Max ammo"]["status"], "unknown", header)
+            self.assertEqual(index["Weapon Menu", "Max ammo"]["reason"], "no matching action dispatch")
+        index = self.weapon_family('#define WEAPON_ACTION_AMMO (41) /* v0.6 id */\n')
+        self.assertEqual(index["Weapon Menu", "Max ammo"]["status"], "implemented")
+
+    def test_family_queue_is_a_dispatch_entry_only_for_its_own_handler(self):
+        enum = 'enum { WEAPON_ACTION_AMMO = 41, WEAPON_ACTION_TYPE = 53 };\n'
+        guard = ('static const MenuPage kWeaponPages[] = {{90, 2, kWeaponMenu, "Weapon Menu"}};\n'
+                 'static int command_known(unsigned action) { if (action != WEAPON_ACTION_AMMO) return 0; return 1; }\n'
+                 'int weapon_menu_enqueue(int32_t page, unsigned action, int32_t arg) { return command_known(action); }\n')
+        index = self.weapon_family(enum, entry="weapon_menu_enqueue(", handler=guard)
+        self.assertEqual(index["Weapon Menu", "Max ammo"]["status"], "implemented")
+        self.assertEqual(index["Weapon Menu", "Type weapon name"]["status"], "unknown")
+        index = self.weapon_family(enum, entry="weapon_menu_post(", handler=guard)
+        self.assertEqual(index["Weapon Menu", "Max ammo"]["status"], "unknown")
+        # Reading headers must not thin the inline pages or the other tables.
+        self.assertEqual(index["Main Menu", "Self Menu"]["status"], "implemented")
+
     def make_ref(self, tag="v9.2.0"):
         data = self.root / "data/parity" / tag
         data.mkdir(parents=True)

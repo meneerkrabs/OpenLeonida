@@ -45,7 +45,7 @@ CSV (189 ported, 79 blocked, 0 open, 1 retired); only the v0.6 gate actually run
 contracts. A new classic consumer does not authorize an MDSL adapter. For
 example, `Next carried gun`, `Restore loadout` and `Launch vehicle up` remain
 disabled on the v0.7.1 virtual pages. The v0.7.1
-[static proposal](PARITY-CI.md#static-wiring-versus-mdsl) covers **544** pairs:
+[static proposal](PARITY-CI.md#static-wiring-versus-mdsl) covers **552** pairs:
 473 pinned, 70 more from Inventory and one from `Vehicle Menu / Fix engine`.
 The 63 row tasks and 930 descriptors do not change: 76 MDSL spawn descriptors
 already existed, including six partial six-pack rows. No release baseline is rewritten.

@@ -1,6 +1,7 @@
 #ifndef OL_WORLD_REST_MENU_H
 #define OL_WORLD_REST_MENU_H
 #include "types.h"
+#include "fun_menu.h"
 
 /* v0.6 p86, p87, p149, p218, and dynamic p150, respectively. */
 enum {
@@ -27,7 +28,10 @@ extern int32_t g_worldClearAnimals, g_worldClearObjects;
 extern int32_t g_worldTrafficDensity, g_worldTrafficFreeze, g_worldTrafficGhost, g_worldTrafficDoors;
 extern int32_t g_worldGodAllies, g_worldGodNearby, g_worldMissionProps;
 
-/* Append to kWorld. v0.6 p29 records 0xc1700..0xc1880; the header is out of scope. */
+/* Append to kWorld. v0.6 p29 records 0xc1700..0xc1880; the header is out of scope.
+ * The last two rows are v0.7.1's: CONFIG.md ("Not saved on purpose") lists Chaos & Zombies and Sky & Physics under
+ * World. They open the port's v0.6 p209 and p212 pages, which keep their v0.6 titles and rows; their v0.7.1
+ * content is not known. */
 #define WORLD_REST_ROOT_ROWS \
     {.type = 4, .label = "Blackout", .value = &g_worldBlackout, .max = 2, .names = kWorldRestBlackoutNames}, \
     {.type = 2, .label = "EMP mode", .value = &g_worldEmp}, \
@@ -35,7 +39,9 @@ extern int32_t g_worldGodAllies, g_worldGodNearby, g_worldMissionProps;
     {.type = 2, .label = "Ghost town", .value = &g_worldGhostTown}, \
     {.type = 1, .page = OL_WORLD_PED_GOD_PAGE, .label = "Ped god mode"}, \
     {.type = 1, .page = OL_WORLD_INTERIORS_PAGE, .label = "Interiors"}, \
-    {.type = 1, .page = OL_WORLD_TRAFFIC_PAGE, .label = "Traffic"},
+    {.type = 1, .page = OL_WORLD_TRAFFIC_PAGE, .label = "Traffic"}, \
+    {.type = 1, .page = FUN_MENU_CHAOS_PAGE, .label = "Chaos & Zombies"}, \
+    {.type = 1, .page = FUN_MENU_WORLD_PAGE, .label = "Sky & Physics"}
 
 /* Latest unsupported action, with a sequence counter for observers. */
 extern int32_t g_worldRestReqPage, g_worldRestReqArg;

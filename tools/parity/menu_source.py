@@ -14,6 +14,11 @@ MACROS = {"ACT": "0", "CMD": "0", "SUB": "1", "LINK": "1", "TOG": "2",
 ROW = re.compile(r"\{([^{}]*)\}|\b(" + "|".join(MACROS) + r")\((.*)\)", re.M)
 GLOBAL = re.compile(r"\bg(?:_|[A-Z])\w*(?:\.\w+)?")
 PENDING = re.compile(r"effect:\s*needs|request:|\bblocked\b|blocked_|not ported|unimplemented", re.I)
+# A named integer the sources define once: #define NAME 41, or NAME = 41 inside an enum.
+DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Z][A-Z0-9_]{3,})[ \t]+\(?[ \t]*([0-9]+)[ \t]*\)?[ \t]*$", re.M)
+ENUM = re.compile(r"\benum[ \t]*\w*[ \t]*\{([^}]*)\}", re.S)
+ENUM_VALUE = re.compile(r"\b([A-Z][A-Z0-9_]{3,})[ \t]*=[ \t]*([0-9]+)\b")
+DISPATCH = re.compile(r"\b(?:case[ \t]+|action[ \t]*[!=]=[ \t]*)(\w+)")
 
 
 def clean(text, keep_strings=False):
@@ -81,7 +86,29 @@ def registration(table, family, source, code):
                for reg in registry.finditer(source[family] + module))
 
 
-def evidence(row, pending, registered, family, code, readers):
+def constants(texts):
+    """Names the sources define with exactly one integer value. A clash disables the name."""
+    found, clash = {}, set()
+    for text in texts:
+        pairs = DEFINE.findall(text)
+        pairs += [pair for block in ENUM.findall(text) for pair in ENUM_VALUE.findall(block)]
+        for name, value in pairs:
+            if name in found and found[name] != int(value):
+                clash.add(name)
+            found[name] = int(value)
+    return {name: value for name, value in found.items() if name not in clash}
+
+
+def dispatches(handler, action, known):
+    """case N / case NAME / action == N / action != NAME in a handler, with NAME a defined alias of N."""
+    for token in DISPATCH.findall(handler):
+        if token == action or (action.isdigit() and known.get(token) == int(action)):
+            return True
+    return False
+
+
+def evidence(row, pending, registered, family, code, readers, known=None):
+    known = known or {}
     kind = row.get("type", "0")
     action = row.get("action", "0")
     pad = code["pad.c"]
@@ -110,10 +137,10 @@ def evidence(row, pending, registered, family, code, readers):
     effects = code.get(family + "_effects.c", "")
     if re.search(r"_effects_action\([^)]*\)\s*\{(?:\s*\(void\)\w+;)*\s*return 0;\s*\}", effects):
         return "unknown", "stub effect handler"
-    pattern = rf"\b(?:case\s+|action\s*[!=]=\s*){action}\b"
-    if family + "_menu_action(" in pad:
+    # A row posted to the family's own queue reaches that handler on the next tick.
+    if family + "_menu_action(" in pad or family + "_menu_enqueue(" in pad:
         for suffix, handler in (("menu", local), ("effects", effects)):
-            if re.search(pattern, handler):
+            if dispatches(handler, action, known):
                 return "implemented", f"action {action} in {family}_{suffix}.c"
     if action in ("43", "50", "58") and family != "self":
         return "unknown", "shared action; pad fallback restricted to Self"
@@ -164,13 +191,18 @@ def inventory(root):
     items = ""
     code = {}
     readers = {}
+    texts = []
     for path in sorted(src.iterdir()):
-        if path.suffix not in (".c", ".inc"):
+        if path.suffix not in (".c", ".inc", ".h"):
             continue
-        content = path.read_text(encoding="utf-8")
-        code[path.name] = clean(content)
+        raw_text = path.read_text(encoding="utf-8")
+        content = clean(raw_text)
+        texts.append(content)
+        if path.suffix == ".h":
+            continue  # headers only name the constants a dispatch may use
+        code[path.name] = content
         if path.name == "items.c":
-            items = clean(content, keep_strings=True)
+            items = clean(raw_text, keep_strings=True)
         if path.name.endswith("_menu.c") or path.name in ("settings.c", "globals.c", "items.c"):
             continue  # declarations, storage and serialization aren't proof
         for symbol in GLOBAL.findall(code[path.name]):
@@ -184,6 +216,7 @@ def inventory(root):
     if "pages" not in source:
         raise ValueError("missing menu_pages.c")
     veto = worklist(root, code)
+    known = constants(texts)
     result = {}
     # The world page includes a multiline initializer macro from its header.
     if "WORLD_REST_ROOT_ROWS" in source["pages"]:
@@ -200,7 +233,7 @@ def inventory(root):
                 continue
             if table not in registered:
                 registered[table] = registration(table, family, source, code)
-            status, reason = evidence(row, pending, registered[table], family, code, readers)
+            status, reason = evidence(row, pending, registered[table], family, code, readers, known)
             if status == "implemented" and (table, key) in veto:
                 status, reason = "unknown", veto[table, key]
             page = pages[table]
@@ -221,7 +254,7 @@ def inventory(root):
             row = fields(match)
             if row.get("type") not in ("0", "1") or not re.fullmatch(STRING, row.get("label", "")):
                 continue
-            status, reason = evidence(row, False, True, "pages", code, readers)
+            status, reason = evidence(row, False, True, "pages", code, readers, known)
             result[page, ast.literal_eval(row["label"])] = dict(
                 status=status, reason=reason, table="inline", location=location)
     if not result:

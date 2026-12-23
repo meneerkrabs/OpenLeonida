@@ -53,6 +53,7 @@ int main(void)
     assert(row_at(29, 0).page == 30 && row_at(29, 1).page == 32 && row_at(29, 2).page == 36);
     assert(row_at(29, 5).page == 149 && row_at(29, 7).page == 151);
     assert(row_at(29, 8).page == 152 && row_at(29, 9).page == 150);
+    assert(row_at(29, 10).page == 61 && row_at(29, 11).page == 64); /* v0.7.1 World links */
     assert(strcmp(world_rest_menu_title(149), "Clear area") == 0);
     assert(strcmp(world_rest_menu_title(150), "Traffic") == 0);
     assert(strcmp(world_rest_menu_title(151), "Ped god mode") == 0);

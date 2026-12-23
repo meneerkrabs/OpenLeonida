@@ -5,7 +5,7 @@
 | Comparison | Result | What it measures |
 |---|---:|---|
 | `language.json` | 2,647 → 4,240; **+1,672 / −79** | Distinct English keys, including messages, fragments and choices. 2,568 unchanged; net +1,593. |
-| Static v0.6 menu | **48** row occurrences lose their exact key on 17 pages | **8** plausible relabels, **1** explicit removal, **39** other occurrences without a confirmed disposition. |
+| Static v0.6 menu | **48** row occurrences lose their exact key on 17 pages | **8** plausible relabels, **1** explicit removal, **39** other occurrences without a confirmed disposition. All 48 have a recorded disposition in `reconcile.json`. |
 | v0.6 worklist | **6** of 193 item labels drop out | A subset of those 48: 1 likely relabel, 1 removal, 4 unresolved. |
 | `CONFIG.md` | **184 → 184** | No documented key additions, deletions, renames or changed key-to-row mappings. Vicewave uses a different file format. |
 
@@ -23,7 +23,7 @@ This is an offline comparison, not a PS5 result. The v0.7.1 translation template
 
 The 28 changed keys are **among the 2,568 shared texts**: their placements changed, not their spelling. A group changes if it gains, loses or changes a pair. No retained pair changed metadata. The four removed pairs are the old display labels for the four settings listed below, not four deleted config keys.
 
-[Static parity](PARITY-CI.md) finds **544/930 implemented (58.49%), 77 missing, 309 unknown**. All 473 pinned pairs still match. Of the 63 added pairs, 6 are statically wired, 48 missing and 9 unknown.
+[Static parity](PARITY-CI.md) found **544/930 implemented (58.49%), 77 missing, 309 unknown** at the import (552, 75 and 303 after the delta round; see the gains section of PARITY-CI.md). All 473 pinned pairs still match. Of the 63 added pairs, 6 are statically wired, 48 missing and 9 unknown.
 
 [MDSL](MENU-DSL.md) now classifies **930/930** pairs: 824 standard bindings (including 22 read-only statuses), 103 disabled with reasons and 3 view-only. The 63 additions split into 27 standard bindings and 36 disabled rows. At `4ca8db4`, 142 pairs were still **unclassified**, not reviewed refusals. The two measures overlap; neither verifies in-game effects.
 
@@ -158,10 +158,10 @@ These are proposed tests, not console results. Use the [PS5 checklist](ENGINEERI
 
 | Order | Change | Host check | PS5 acceptance measurement |
 |---:|---|---|---|
-| 1 | Retire the bulk grant; expose pickup separately | Update `test_weapon_menu.py` to distinguish the historical fixture from the current menu. Assert old requests cannot grant anything. | Read back Inventory, confirm no bulk action, then observe one selected pickup on the ground. Compare inventory before and after **without collecting**. Do not exercise the old grant. |
+| 1 | Retire the bulk grant; expose pickup separately. **Host side done** (`#95`); `Give as pickup` and the console read-back are open. | Update `test_weapon_menu.py` to distinguish the historical fixture from the current menu. Assert old requests cannot grant anything. | Read back Inventory, confirm no bulk action, then observe one selected pickup on the ground. Compare inventory before and after **without collecting**. Do not exercise the old grant. |
 | 2 | Import settings safely before adding new persistence | Extend `test_settings.py` with the reference example, booleans, both God modes, unknown keys, a full-size file, malformed input and a stale guard. | On an isolated copy, log both application times, marker creation and removal, then simulate a stale marker with a fixture. Confirm autoload stays off and the original file is untouched. |
 | 3 | Verify the script lifecycle and shared HUD budget | Test start / reload / stop / stop-all, missing or mismatched grants, and boundaries 16/17 scripts and 72/73 draw commands. | Start with one harmless counter panel. Read advancing ticks, visible output, arena peak and HUD command count. Reload must leave one panel; stop must leave none. Scale only after checking headroom. |
-| 4 | Resolve menu moves and translation capacity | Diff page captures against the eight candidate pairs; test UTF-8 at 120/121 bytes, empty fallback and the 512 KB limit. | Read back page paths, row kinds and choices plus `texts loaded: N` after reloading a known translation set. Check the first and last translated rows and verify each proposed rename on the same operation. |
+| 4 | Resolve menu moves and translation capacity. **Eight relabels applied and all 48 dispositions recorded** (`#97`, `reconcile.json`); the 39 unconfirmed occurrences and the page captures are open. | Diff page captures against the eight candidate pairs; test UTF-8 at 120/121 bytes, empty fallback and the 512 KB limit. | Read back page paths, row kinds and choices plus `texts loaded: N` after reloading a known translation set. Check the first and last translated rows and verify each proposed rename on the same operation. |
 | 5 | Raise population limits with cleanup, not just larger sliders | Extend `test_bodyguard_menu.py` and `test_fun_menu.py` for separate guard, clone and zombie caps, single dismissal and reset. | Ramp populations separately. Count live entities at 50 guards, 8 clones and 48 zombies; log frame time and peak memory. Dismiss one guard, verify the others remain, then confirm cleanup returns to baseline. |
 
 For priority 3, the VISE manager default is 16 but `menu-link/src-vise/vise_glue.c` explicitly sets **4** at this snapshot and reads `/data/leonida/scripts/*.luauc`. That is not evidence of compatibility with the reference script/grant layout or HUD limits.[3] A host fixture or manager initialization alone does not establish PS5 script execution.[6]
