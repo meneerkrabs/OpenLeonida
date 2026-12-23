@@ -1049,11 +1049,12 @@ impl Rooms {
         for p in self.props.iter_mut().filter(|p| p.extra.is_some()) {
             if held(p)
                 && !self.extras.iter().any(|e| {
-                    wanted(e)
-                        && p.extra == Some(e.home)
+                    // The claim is the dearest test: last.
+                    p.extra == Some(e.home)
                         && e.channel == p.channel
                         && e.prop.model == p.model
                         && e.prop.at == p.at
+                        && wanted(e)
                 })
             {
                 p.until = now;

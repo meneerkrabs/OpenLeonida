@@ -38,12 +38,14 @@ The furniture half of [slice 6b](PANDAMART-V7-BEHAVIOUR-PORT.md) lives in [furni
 - The panel, its button prompts, the Pandakea phone app and the pad layer (`larp_hle/settings/furniture.rs`: phone dismissal, button edges, stick dead zone, heartbeat release) are the host's. The core returns `View` and `Notice` data, takes an `Input`, and says `Intent::Capture`.
 - The editor keeps its own small prop list and returns intents. v7 shares the rooms' list and calls natives in place. Its "Late after 6 s" state, maker thread choice and `IS_MODEL_IN_CDIMAGE` pre-check are the host's: report a creation that cannot happen as faulted.
 - The highlight light is one `Light` intent a tick. v7 redraws it every frame using `GET_FRAME_COUNT`.
+- v7 has one maker for rooms and furniture. Here the homes core and the editor can each ask for one prop in the same tick.
 - The test switch `LARP_FURNITURE_TEST`, the studio staging override and the log lines are left out.
 - The Panda Key's ownership and loading are host flags (`Island`); slice 9 is not ported.
 
 ## Gaps and limits
 
 - **The homes core's fridge, wardrobe, bed and workout prompts do not follow moved pieces.** `scene::fixture_pose` gives the answer v7 uses, but the homes core does not ask it yet. A moved or stored fixture would keep its prompt at the old spot.
+- **The door does not wait for furniture.** v7 holds an entry until the home's furniture parts are made; with `claims` set, `Rooms::prepared` only counts the homes core's own props, so furniture can appear after the player arrives.
 - A crash between the charge and the host's save of the layout can lose a paid piece. The host has to persist both together.
 
 ## Native IDs
