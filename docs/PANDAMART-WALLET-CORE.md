@@ -13,6 +13,8 @@
 
 `charge` (v7's `Ask::Charge` for a yacht's crew or deck pack, see [yachts](PANDAMART-YACHTS-CORE.md)) debits the quoted setting once and records **no order**: nothing becomes owned, sellable or refundable, because the yacht keeps that ownership per hull. The log writes `charge <key>` and the loader accepts it only as a consistent debit of a known setting. Older wallet readers cannot parse a log containing the new action.
 
+`receive` is v7's ordinary income (a storefront's takings or a sale): one destination, BuckMe when the stack is active, else spendable cash, clamped to its room. `collect` pays a store's quoted takings through it and keeps the rest as arrears (see [businesses](PANDAMART-BUSINESSES-CORE.md)). The log writes `income -`; older wallet readers cannot parse it.
+
 The ledger reserves 256 open orders and the latest 64 committed transactions (sequence, operation, key if applicable, balances before/after). It rejects a full register before payment. The [provider](../compat/pandamart/wallet/src/adapter.rs) must confirm the same owner generation and pre-image, then the exact post-image. Only then can balances, log and ownership or paid-through dates change. A known refusal changes nothing. A missing, stale or wrong result **after dispatch** freezes the instance: no second charge, fallback or blind refund. Reconcile independently before creating a new session. This is an in-memory commit boundary, not a distributed transaction with a file or the game.
 
 ## BuckMe and business income

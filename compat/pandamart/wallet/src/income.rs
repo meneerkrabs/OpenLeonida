@@ -135,13 +135,8 @@ impl<A: MuutatieAdapter> Wallet<A> {
         })
     }
 
-    fn account(
-        &self,
-        cfg: &Config<'_>,
-        (deed, base, upgrades): Business,
-        now: u64,
-    ) -> Option<(usize, Takings)> {
-        let i = self.orders.iter().position(|o| o.key.name() == key(deed))?;
+    /// Dollars a day and days kept, with the owned upgrades.
+    fn terms(&self, cfg: &Config<'_>, (_, base, upgrades): Business) -> (u64, u64) {
         let mut rate = cfg.get(base) as u64;
         let mut days = cfg.get(TAKINGS_WAIT_DAYS) as u64;
         if let Some([first, second, safe]) = upgrades {
@@ -151,17 +146,79 @@ impl<A: MuutatieAdapter> Wallet<A> {
                 days = days.max(cfg.get(SAFE_WAIT_DAYS) as u64);
             }
         }
+        (rate, days)
+    }
+
+    fn account(&self, cfg: &Config<'_>, business: Business, now: u64) -> Option<(usize, Takings)> {
+        let i = self
+            .orders
+            .iter()
+            .position(|o| o.key.name() == key(business.0))?;
+        let (rate, days) = self.terms(cfg, business);
         Some((i, accrued(&self.orders[i], now, rate, days)))
     }
 
-    pub fn takings(&self, cfg: &Config<'_>, name: &str, now: u64) -> Result<Takings, Error> {
-        let business = BUSINESSES
+    fn business(name: &str) -> Result<Business, Error> {
+        BUSINESSES
             .iter()
             .find(|b| key(b.0).eq_ignore_ascii_case(name))
-            .ok_or(Error::Unknown)?;
-        self.account(cfg, *business, now)
+            .copied()
+            .ok_or(Error::Unknown)
+    }
+
+    pub fn takings(&self, cfg: &Config<'_>, name: &str, now: u64) -> Result<Takings, Error> {
+        self.account(cfg, Self::business(name)?, now)
             .map(|(_, t)| t)
             .ok_or(Error::NotOwned)
+    }
+
+    /// Dollars a day and days kept now, owned or not (upgrades count only when owned).
+    pub fn business_terms(&self, cfg: &Config<'_>, name: &str) -> Result<(u64, u64), Error> {
+        Ok(self.terms(cfg, Self::business(name)?))
+    }
+
+    /// Everything the next payday would ask for.
+    pub fn due(&self, cfg: &Config<'_>, now: u64) -> u64 {
+        BUSINESSES
+            .iter()
+            .filter_map(|&b| self.account(cfg, b, now))
+            .map(|(_, t)| u64::from(t.due))
+            .sum()
+    }
+
+    /// A deed bought while the clock could not be read starts earning now. Dates already set
+    /// never move, so a clock turned back cannot make a paid day eligible again.
+    pub fn start_dates(&mut self, now: u64) {
+        for o in &mut self.orders {
+            if o.last == 0 && o.key.setting().is_some_and(|s| s.section == "businesses") {
+                o.last = now;
+            }
+        }
+    }
+
+    /// Collects the takings shown at a storefront, part day included. `shown` and `at` are
+    /// the quote the player saw: a different figure now is stale. What does not fit stays as
+    /// arrears. PandaMart's dividend has no collection point.
+    pub fn collect(
+        &mut self,
+        cfg: &Config<'_>,
+        name: &str,
+        shown: u32,
+        at: u64,
+    ) -> Result<Transaction, Error> {
+        let business = Self::business(name)?;
+        if business.2.is_none() {
+            return Err(Error::Unknown);
+        }
+        let (i, t) = self.account(cfg, business, at).ok_or(Error::NotOwned)?;
+        if t.waiting != shown {
+            return Err(Error::Stale);
+        }
+        let tx = self.receive(shown)?;
+        let got = (tx.after.cash - tx.before.cash) + (tx.after.buckme - tx.before.buckme);
+        self.orders[i].last = at;
+        self.orders[i].unpaid = shown - got;
+        Ok(tx)
     }
 
     /// Caller supplies an eligible, unpaused in-game epoch in seconds.
