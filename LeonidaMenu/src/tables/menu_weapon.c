@@ -116,7 +116,7 @@ const MenuItem kWeaponAimbot[WEAPON_AIMBOT_ROWS] __attribute__((section(".table.
     {2, 0, 0, 0, 0, "Silent aim", (int32_t *)&g_weapon.silentAim, 0, 0, 0, 0, 0, 0},
     /* effect: needs trace the mode branch at .text 0xb695; identify the extra knockdown call and actual target handle. */
     {4, 0, 0, 0, 0, "Silent aim mode", (int32_t *)&g_weapon.silentAimMode, 0, 1, 0, 0, kSilentAimMode, 0},
-    /* effect: needs recover the two bone identifiers and position-query ABI at .text 0x6837e/0x683a7. */
+    /* effect: needs a console run; deels: weapon_aimbot2.c aim_point (FUN_00168371) takes the aim point at the 0.2 / 0.65 height fraction of the target's matrix (kAimFraction, table 0xd4af0, v0.6 0x683a2), which is v0.6's own fallback at 0x6846a; the skeleton bone branch 0x683a7..0x68465 (bone-name cache FUN_0015b716) is not ported; test_weapon_aimbot2 */
     {4, 0, 0, 0, 0, "Aim at", (int32_t *)&g_weapon.aimAt, 0, 1, 0, 0, kAimAt, 0},
     {6, 0, 0, 0, 0, "Targets", 0, 0, 0, 0, 0, 0, 0},
     /* effect: needs trace the animal discriminator and its interaction with the other filters at .text 0x6814a. */

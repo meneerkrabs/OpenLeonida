@@ -6,7 +6,7 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 189 geport op de host, 80 geblokkeerd, 0 open
+## Actuele werkvoorraad: 190 geport op de host, 79 geblokkeerd, 0 open
 
 De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
 identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
@@ -17,11 +17,11 @@ native-adres. Een veilige weigering telt niet als port.
 | --- | ---: | ---: | ---: | ---: | --- |
 | `native_missing` | 0 | 0 | 0 | 0 | Geen rij wacht alleen op een adres. |
 | `handler_missing` | 32 | 28 | 28 | 26 | 104, 177 |
-| `behavior_unknown` | 46 | 31 | 30 | 28 | 102, 103 |
+| `behavior_unknown` | 46 | 31 | 30 | 27 | 23, 102, 103 |
 | `ui_model_search` | 1 | 1 | 1 | 1 | — |
 | `pose_data` | 1 | 1 | 1 | 0 | 163 |
 | `other` | 25 | 25 | 25 | 25 | — |
-| **Geblokkeerd** | **105** | **86** | **85** | **80** | **5** |
+| **Geblokkeerd** | **105** | **86** | **85** | **79** | **6** |
 
 ### Ronde 2: wat de host bewijst
 
@@ -56,6 +56,7 @@ zijn bewust: geen claim dat de volledige oorspronkelijke functie is gereconstrue
 | 163 | `self_superman_pose_tick` (self_noclip.c, direct na `self_noclip_tick`): de v0.6-posemachine FUN_0019a193 uit abilities_more.c (`am_superman_pose`) draait op de ped die de Superman-fallback laat vliegen. Volgorde: woordenboek `0x7acdb4fa` aanvragen (bestaat: `0x70d1830`, dan `0x70d12e0`), op frame `% 15 == 2` laden (`0x70d1940`), clip uit het animatieregister van het spel (voorkeur `0x44e21c90`, anders de eerste clip), `IS_ENTITY_PLAYING_ANIM` en met ruimte in de scriptcontext `PLAY_ENTITY_SCRIPTED_ANIM` met het 0x98-byte blok (loop). Uit: alleen op dezelfde ped `CLEAR_PED_TASKS` (te voet) en het woordenboek vrijgeven; een vervangende ped krijgt de herstart, nooit het herstel van de vorige. Het framewoord 0x1823a8 is hier een lokale teller. **De v0.6-vluchtblok 0x3feb3 (zwaartekrachtlatch, sonde, plaatsing van self_air.c) wordt niet gebruikt**: de beweging blijft de op de console gemeten No-clip-fallback met R1/L1/L3. De hosttests controleren de aanroepvolgorde, de slots, het blok, wachten zonder ruimte of clip, de voertuiginstap en de personagewissel. Geen PS5-effect gemeten. |
 | 177 | `self_air_surface_tick` (deels): het tapijtwoord 0x18234c kiest alleen al vliegmodus 2 van het gedeelde oppervlakteblok (v0.6 0x415b0/0x416c7, luchtoffset 0x42dd3) en plaatst de ped op de zweefhoogte; stilstaan geeft geen plaatsing, uit geeft niets. **De plank (model, aanhechten, losmaken) is niet geport**: de rij is de luchthelft van "air + board". `Air.test_surface_carpet_alone_hovers_in_air_and_off_stops`. Geen PS5-effect gemeten. |
 | 102, 103, 104 | `nearby_more_funny_tick` (hooks.c, na `vehsub_parts_tick` en de Spooner-spawner): de getranscribeerde machine 0x43dc2..0x44f8a (`nm_funny_tick`) draait op de bouwstenen die de port al heeft. Disguise kiest de prop-hash uit de getranscribeerde tabel 0xfb260 via de indexkaart 0x1024bc; Height (cm) gaat als cm/100 in de 14-slot-aanhechting en haakt het eigen prop opnieuw aan als de schuifregelaar wijzigt (0x43f01..0x43f39); Disguise my car is de schakelaar. Volgorde: auto vragen (0x43dc2), alleen een **zichtbare** auto verbergen (0x43e21/0x440fc: een onzichtbare auto is van iemand anders, één weigering per auto), de prop aanvragen bij de Spooner-creator (`spooner_spawn_request_loose_at`, het pad van spawn_moving.c en fun_ufo.c; v0.6's eigen wachtrij FUN_001649b1 en antwoordring 0x146640 zijn niet geport, het resultaat van de aanvraag is de ring), aanhechten met de UFO-volgorde (DETACH, SET_ENTITY_COLLISION, 14-slot ATTACH), opnieuw aanhechten bij een andere hoogte, en op elke uitweg (uit, andere auto) DETACH en de auto weer tonen (0x9af15). **Afwijkingen, bewust**: de spawnbasis (6 m achter de auto, 0,9 m lager) neemt "achter" uit de forward van de zittende speler (+0x50/+0x54, het leespad van de Spooner-creator), niet uit 0x9af4f; bij loslaten blijft de prop als Spooner-object in de wereld (de Spooner-verwijderrijen halen hem weg); de v0.6-tekst "Stap in een voertuig" klinkt hier één keer per schakelperiode in plaats van elke tick; een prop die niet meer bestaat wordt direct losgelaten en opnieuw aangevraagd; uit tijdens het wachten toont de auto meteen. Te voet blijft de vermomming op de auto staan (0x43ecf). `Funny.test_hide_spawn_attach_reheight_and_release`, `Funny.test_off_and_on_foot_touch_nothing_and_refuse_once`, `Funny.test_other_car_leaving_the_car_and_a_dead_prop`, `Funny.test_busy_spooner_waits_and_gives_up_once_per_period`. Geen PS5-effect gemeten. |
+| 23 | `aim_point` (weapon_aimbot2.c, FUN_00168371), deels: de keuze Head/Body zet het richtpunt op 0,65 of 0,20 van de hoogte van de doelmatrix (`kAimFraction`, tabel 0xd4af0, v0.6 0x683a2). Dat is v0.6's eigen terugvalpad op 0x6846a; **de skelettak 0x683a7..0x68465 (botnaamcache FUN_0015b716) is niet geport**, dus de port richt altijd op de matrixfractie, nooit op een bot. `Aimbot2.test_aim_at_fraction_switches_the_pitch` controleert de 0,65-fractie tegen de 0,20 van de standaardkeuze. Geen PS5-effect gemeten. |
 
 `Rest.test_native_pairs` controleert nu 71 constanten voor 51 unieke paren,
 waarvan 19 constanten voor 16 paren in ronde 2, de zeven pose-constanten van
@@ -85,7 +86,7 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | C-tabelbestand | v0.6-werkvoorraad | Rijen in de bronbuild | Hostports | Geblokkeerd | Spelwerking gemeten |
 | --- | ---: | ---: | ---: | ---: | --- |
 | `menu_spooner.c` | 9 | 9 | 3 | 6 | — |
-| `menu_weapon.c` | 46 | 46 | 39 | 7 | — |
+| `menu_weapon.c` | 46 | 46 | 40 | 6 | — |
 | `menu_teleport_rest.c` | 1 | 1 | 1 | 0 | — |
 | `menu_tp_move.c` | 1 | 1 | 1 | 0 | — |
 | `menu_patches.c` | 24 | 24 | 6 | 18 | — |
@@ -96,7 +97,7 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | `menu_viceonline.c` | 9 | 9 | 1 | 8 | — |
 | `menu_self.c` | 25 | 25 | 21 | 4 | — |
 | `menu_bodyguard.c` | 16 | 16 | 13 | 3 | — |
-| **Totaal** | **269** | **269** | **189** | **80** | — |
+| **Totaal** | **269** | **269** | **190** | **79** | — |
 
 ### Historisch: de 25 toevoegingen van #48 (139 → 164)
 
@@ -132,7 +133,7 @@ nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
 
 ### Definitief geblokkeerd voor deze ronde (`final-blocked`)
 
-Alle 80 resterende rijen blijven `blocked`, ook waar een helper, een
+Alle 79 resterende rijen blijven `blocked`, ook waar een helper, een
 kandidaatnaam of een hostdubbel bestaat. Ronde 3 heeft iedere rij opnieuw
 afgezet tegen de bron: alleen 168 bleek een al getranscribeerde, nog niet
 aangesloten ingang van een geporte machine. Ronde 4 vond er vijf: in Self de
@@ -141,7 +142,8 @@ nog niet gekoppeld aan de vlucht, en het tapijt (177), dat al door het
 oppervlakteblok van self_air.c vloog; in Vehicle de Funny-car-rijen (102, 103,
 104), waarvan de machine (`nm_funny_tick`) en de aanhechthelpers al stonden te
 wachten op de bouwstenen die de UFO en de Spooner-creator sinds #48 bewezen
-hebben. De overige rijen missen een
+hebben; in Weapon de matrixfractie van Aim at (23), die al als v0.6's terugvalpad
+in weapon_aimbot2.c stond. De overige rijen missen een
 onbekende native, een loadervermogen, een renderer, een sensor, een klok of
 netwerkstate; die zijn niet verzonnen. `reason` in de CSV verwijst naar de
 specifieke C-annotatie. Hieronder staan de beslissingen na vergelijking met de
@@ -165,7 +167,7 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Handler | 190 | `_CREATE_VEHICLE_FROM_SETUP_ASYNC` (`0x7198bf0`) en taak `0x712b5b0` bewijzen geen groep-8-paar van auto en bestuurder met compensatie bij een bezette stoel of mislukte spawn. |
 | Gedrag | 6–7 | `REMOVE_BLIP` (`0x7113d60`) of `DELETE_ENTITY` (`0x6f5b2c0`) selecteert niet veilig eigen objecten, peds en voertuigen. Geen brede verwijdering op afstand alleen. |
 | Gedrag | 13–15 | De lijst van 17 heeft geen oude transformaties of oorspronkelijke bezitsset. `0x718c220` wist per categorie en bewijst geen omkeerbare reset. |
-| Gedrag | 23 | Botindex en wereldpositie (`0x703c5b0`/`0x6f6f5e0`) zijn geen twee gevalideerde botsleutels. De fractietabel op `0xd4af0` is geen skeletbewijs. |
+| Overig | 23 (botsleutels) | Botindex en wereldpositie (`0x703c5b0`/`0x6f6f5e0`) zijn geen twee gevalideerde botsleutels; de skelettak blijft ongepoort en de rij telt als deels-poort voor de matrixfractie op `0xd4af0` (zie ronde 4). |
 | Gedrag | 33, 37–38 | Geen betrouwbare modelkeuze, streaming en voltooide ped-/voertuigspawn bij een schot. De cameraray maakt een geprojecteerd eindpunt niet tot een geldige grondtreffer. |
 | Gedrag | 100 | `spawn_nearby` kent de timers, niet de geldige stijltokens. |
 | Gedrag | 115, 173, 191 | Geen beheer van de zombielijst. De kloonkandidaten `0x7038160`/`0x7056230` zijn asynchroon; geen bewezen voltooiing of overname van uiterlijk en relatie. |
