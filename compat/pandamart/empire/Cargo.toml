@@ -1,0 +1,13 @@
+[package]
+name = "pandamart-empire"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+pandamart-businesses = { path = "../businesses" }
+pandamart-core = { path = ".." }
+pandamart-ship = { path = "../ship" }
+pandamart-vehicles = { path = "../vehicles" }
+pandamart-wallet = { path = "../wallet" }
