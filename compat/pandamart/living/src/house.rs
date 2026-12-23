@@ -15,6 +15,9 @@ pub const TASK_MS: u64 = 30_000;
 pub const RETRY_MS: u64 = 2000;
 /// The pet's interior is checked this long after it was set up.
 pub const CHECK_MS: u64 = 3000;
+/// A stand refused at once is asked again after this long, at most `STAND_TRIES` times.
+pub const STAND_REFUSED_MS: u64 = 400;
+pub const STAND_TRIES: u8 = 6;
 
 /// The creation task's state for a request id.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -30,6 +33,11 @@ pub trait World: Probe {
     fn pet(&self, entity: Entity) -> Reading;
     /// The placed stand of this home: its position and the model's top above it.
     fn stand(&self, home: u32) -> Option<(Point, f32)>;
+    /// The stand's last creation was refused at once (no task started).
+    fn stand_refused(&self, home: u32) -> bool {
+        let _ = home;
+        false
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -42,6 +50,9 @@ pub struct Sight<'a> {
     pub pets: &'a Pets,
     /// Every query the watch and the placement check need is available.
     pub care_ready: bool,
+    /// v7's `spawn_allowed`: the script entity table is not at its reserve. No animal is
+    /// asked while it is false; the ask waits for a tick when it is.
+    pub spawn_allowed: bool,
     /// The room's furnishings (this home's).
     pub furnishings: &'a [Furnishing],
     /// Staff standing or on their way in this home, at their places.
@@ -80,6 +91,8 @@ pub struct House {
     others: Vec<(Body, [f32; 4])>,
     search: Search,
     stand: Option<u32>,
+    stand_tries: u8,
+    stand_again_at: u64,
     next_id: u32,
 }
 
@@ -91,6 +104,8 @@ impl Default for House {
             others: Vec::with_capacity(32),
             search: Search::default(),
             stand: None,
+            stand_tries: 0,
+            stand_again_at: 0,
             next_id: 0,
         }
     }
@@ -105,7 +120,9 @@ impl House {
         &self.actors
     }
 
-    /// A load or a new world: the old handles are not touched. Request ids keep counting.
+    /// A new world: the old handles are gone and are not touched. Request ids keep counting.
+    /// Not for a load: v7 keeps its staff list over one, so the next tick keeps the animals
+    /// still wanted, lets go of the rest and sees a creation in flight land.
     pub fn reset(&mut self) {
         *self = Self {
             next_id: self.next_id,
@@ -131,7 +148,7 @@ impl House {
         if current == [None; SLOTS] {
             self.search = Search::default();
         }
-        self.tend_stand(sight.home, current[0].is_some(), out);
+        self.tend_stand(now, sight.home, current[0].is_some(), world, out);
         self.release(world, &wanted, out);
         self.remade.retain(|&spot| wanted(spot).is_some());
         for i in 0..self.actors.len() {
@@ -140,27 +157,57 @@ impl House {
         self.ask(now, world, sight, &wanted, out);
     }
 
-    /// The perch is up while this home's bird is wanted.
-    fn tend_stand(&mut self, home: Option<u32>, bird: bool, out: &mut Vec<Intent>) {
+    /// The perch is up while this home's bird is wanted. As v7's maker retries a prop refused
+    /// at once, a stand refused at once is asked again after `STAND_REFUSED_MS`, up to
+    /// `STAND_TRIES` asks in all; one that then failed stays failed until the want changes.
+    fn tend_stand(
+        &mut self,
+        now: u64,
+        home: Option<u32>,
+        bird: bool,
+        world: &dyn World,
+        out: &mut Vec<Intent>,
+    ) {
         let want = home.filter(|_| bird);
-        if self.stand == want {
+        if self.stand != want {
+            if let Some(home) = self.stand.take() {
+                out.push(Intent::DeleteStand { home });
+            }
+            self.stand_tries = 0;
+            self.stand_again_at = 0;
+            if let Some(home) = want
+                && let Some(s) = SPOTS.iter().find(|s| s.home == home && s.slot == 0)
+            {
+                self.ask_stand(home, s, out);
+                self.stand = Some(home);
+                self.stand_again_at = now + STAND_REFUSED_MS;
+            }
+        }
+        let Some(home) = self.stand else {
+            return;
+        };
+        if world.stand(home).is_some() || !world.stand_refused(home) {
             return;
         }
-        if let Some(home) = self.stand.take() {
-            out.push(Intent::DeleteStand { home });
+        if self.stand_tries >= STAND_TRIES || now < self.stand_again_at {
+            return;
         }
-        if let Some(home) = want
-            && let Some(s) = SPOTS.iter().find(|s| s.home == home && s.slot == 0)
-        {
-            let [x, y, floor, heading] = s.at;
-            out.push(Intent::AskStand {
-                home,
-                model: model_key(STAND),
-                at: [x, y, floor + 0.10],
-                heading,
-            });
-            self.stand = Some(home);
+        if let Some(s) = SPOTS.iter().find(|s| s.home == home && s.slot == 0) {
+            self.ask_stand(home, s, out);
+            self.stand_again_at = now + STAND_REFUSED_MS;
         }
+    }
+
+    fn ask_stand(&mut self, home: u32, s: &Spot, out: &mut Vec<Intent>) {
+        let [x, y, floor, heading] = s.at;
+        out.push(Intent::AskStand {
+            home,
+            model: model_key(STAND),
+            at: [x, y, floor + 0.10],
+            heading,
+        });
+        self.stand_tries += 1;
+        self.stand_again_at = 0;
     }
 
     /// Let go what is no longer wanted. A live animal stays listed until it is gone, so its
@@ -276,7 +323,9 @@ impl House {
         wanted: &dyn Fn(usize) -> Option<usize>,
         out: &mut Vec<Intent>,
     ) {
-        if !sight.care_ready {
+        // No query, or the entity table at its reserve: nothing is asked, and nothing is
+        // recorded, so the ask comes again on a later tick (v7's `spawn_allowed`).
+        if !sight.care_ready || !sight.spawn_allowed {
             return;
         }
         for (spot, s) in SPOTS.iter().enumerate() {

@@ -243,6 +243,11 @@ pub struct Furniture {
     destination: Option<u32>,
     stamp: (Option<u32>, u64, u64, u64),
     player: Point,
+    // A refused request gave the pad back while a session stayed open: v7 takes it again
+    // on the next tick (`input::set_active(true)`).
+    retake: bool,
+    // A preview failed this tick: v7 zeroes LIGHT_UNTIL before its highlight runs.
+    dark: bool,
 }
 
 impl Furniture {
@@ -350,14 +355,18 @@ impl Furniture {
     }
 
     pub fn close(&mut self, out: &mut Vec<Intent>) {
+        self.retake = false;
         if self.session.take().is_some() {
             out.push(Intent::Capture(false));
+            out.push(Intent::LightOff);
         }
     }
 
-    // A request means the phone's handoff holds the pad, session or not: give it back.
+    // A request means the phone's handoff holds the pad, session or not: give it back. v7
+    // leaves an open Session standing (`set_active(false)` and return); the next tick takes
+    // the pad again.
     fn refuse(&mut self, out: &mut Vec<Intent>) {
-        self.session = None;
+        self.retake = self.session.is_some();
         out.push(Intent::Capture(false));
     }
 
@@ -398,7 +407,12 @@ impl Furniture {
             self.scene.restore(&self.layout);
         }
         self.hide(sight, out);
-        self.light(out);
+        if std::mem::take(&mut self.dark) {
+            // v7 returns before `highlight` and zeroes LIGHT_UNTIL on the tick a preview fails.
+            out.push(Intent::LightOff);
+        } else {
+            self.light(out);
+        }
         self.render(now, sight, out);
     }
 
@@ -537,6 +551,9 @@ impl Furniture {
             self.close(out);
             return;
         }
+        if std::mem::take(&mut self.retake) {
+            out.push(Intent::Capture(true));
+        }
         let Some(mut s) = self.session.take() else {
             return;
         };
@@ -567,8 +584,12 @@ impl Furniture {
                 match preview_state(&d.g, self.props.list(), sight, key.accept) {
                     Ok(false) if now.saturating_sub(d.started) > 12_000 => {
                         s.say("Furniture took too long to load. Try again.", now);
+                        self.dark = true;
                     }
-                    Err(why) => s.say(why, now),
+                    Err(why) => {
+                        s.say(why, now);
+                        self.dark = true;
+                    }
                     Ok(ready) => {
                         d.ready = ready;
                         self.steer(&mut d, &key, now, dt, yaw, sight, room);
@@ -588,7 +609,9 @@ impl Furniture {
         if open {
             self.session = Some(s);
         } else {
+            // The B exit: v7's close() stops the highlight with it.
             out.push(Intent::Capture(false));
+            out.push(Intent::LightOff);
         }
     }
 

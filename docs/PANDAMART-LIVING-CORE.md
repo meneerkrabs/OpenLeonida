@@ -25,7 +25,12 @@ The [homes core](PANDAMART-HOMES-CORE.md) keeps the fixtures, the room and the m
 - `Pets::tick` switches `pet:macaw`, `pet:cat`, `pet:dog` or `pet:iguana` on in homes' `Fixtures`. Restore the fixtures first, then `Pets::restore`.
 - The bird's side table is asked by `House` (`AskStand`); the homes room table does not make it. Include it in `furnishings`, with the other props of this room.
 - `house::Sight::staff` is the place of each homes staff member standing or requested. Leave `House::is_ours` handles out of homes' ambient clearance.
-- On a load or a new world call `House::reset`, `Wardrobe::reset`, `Gym::default()` and `Motion::default()`, and restore the two save-line sets.
+- On a load call `Wardrobe::reset`, `Gym::default()` and `Motion::reset` with the held weight's reading (a weight still there is put back and gets its collision again), and restore the two save-line sets. Do not reset `House` on a load: v7 keeps its staff list, so the next tick keeps the animals still wanted, lets go of the rest and sees a creation in flight land. On a new world call `House::reset` as well.
+- Fill `house::Sight::spawn_allowed` with v7's `spawn_allowed` (the script entity table is not at its reserve). No animal is asked while it is false.
+- `World::stand_refused` reports a side table whose creation was refused at once. It is asked again after 400 ms, six asks in all; one that then failed stays failed until the bird is deselected or he leaves.
+- `gym::Sight::hands` follows v7's rule: the `ph_l_hand`/`ph_r_hand` pair first (joaat), else `skel_l_hand`/`skel_r_hand`; a pair counts when both bone indices are above 0 and differ; the pair chosen at the start of a lift is kept for the whole lift.
+- `wardrobe::Sight::equip_ready` is v7's gate to open the chooser; `helpers_ready` is read when he chooses an item and gives "Wardrobe unavailable." without them.
+- `pets::name` is the species' full name, as v7's status lines give it.
 
 Pets belong to the home, not to the character. The wardrobe and the stamina day are per character.
 
@@ -35,7 +40,8 @@ Pets belong to the home, not to the character. The wardrobe and the stamina day 
 - Writes are intents, so read-backs move to the next tick: the weight's collision is checked one frame after it is asked off, a pet's calm one tick after its protections, a deleted pet one tick after the request. v7 reads each in the same call.
 - `Intent::Dress` is answered with `Wardrobe::queued`. An unanswered request ends after 2.5 s as unconfirmed; v7 has the answer at once.
 - A weight whose set was replaced is restored on one frame and the new one begins on the next.
-- v7 makes the bird's side table as a room prop whenever the home's `pet:macaw` fixture is on, as soon as the room loads. Here `House` asks for it once the player is inside and the bird is selected.
+- v7 makes the bird's side table as a room prop whenever the home's `pet:macaw` fixture is on, as soon as the room loads. Here `House` asks for it once the player is inside and the bird is selected, and retries a creation refused at once as v7's maker does.
+- A side table that failed after its six asks is not asked again until the want changes. v7's maker asks again for any failed prop.
 - A second `t` line for one character replaces the first; at most eight are kept.
 - One change in the homes core: `Fixtures::pose` no longer copies the model name when it is already lower case, so the wardrobe tick does not allocate.
 

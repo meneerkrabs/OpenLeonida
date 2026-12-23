@@ -210,3 +210,15 @@ fn the_condo_keeps_paid_exotics_without_selling_new_ones() {
     assert_eq!(pets.button(&cfg, h, 0, &SIGHT), Button::Hidden);
     assert_eq!(pets.button(&cfg, h, 2, &SIGHT), Button::Price(3_000));
 }
+
+#[test]
+fn the_status_name_is_the_species_full_name() {
+    // v7's status lines read `SPECIES[id].name` (shoppets.rs); its short names are log labels.
+    assert_eq!(name(0), SPECIES[0].name);
+    assert_eq!(name(0), "Blue-and-yellow macaw");
+    assert_eq!(name(1), "Rescue cat");
+    assert_eq!(name(3), "Green iguana");
+    for (id, s) in SPECIES.iter().enumerate() {
+        assert_eq!(name(id), s.name);
+    }
+}

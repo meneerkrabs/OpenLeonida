@@ -343,8 +343,18 @@ fn a_new_save_a_long_stall_or_leaving_closes_the_editor() {
         w.press(accept());
         assert!(!w.furniture.active(), "case {case}");
         assert!(w.out.contains(&Intent::Capture(false)));
+        // v7 zeroes LIGHT_UNTIL with the close: the highlight goes out at once.
+        assert!(w.out.contains(&Intent::LightOff), "case {case}");
         assert_eq!(w.cash(), 10_000);
     }
+    // The B exit from the item view closes the same way.
+    let mut w = World::new(10_000);
+    w.open();
+    assert!(w.furniture.active());
+    w.press(back());
+    assert!(!w.furniture.active(), "{:?}", w.out);
+    assert!(w.out.contains(&Intent::Capture(false)));
+    assert!(w.out.contains(&Intent::LightOff), "{:?}", w.out);
 }
 
 #[test]
@@ -424,4 +434,77 @@ fn belville_originals_hide_on_store_and_show_on_restore_exit_and_new_save() {
     w.run(2);
     assert_eq!(hides(&w), [true, false, true, false]);
     assert_eq!(w.cash(), 0);
+}
+
+#[test]
+fn a_refused_request_leaves_an_open_session_standing_and_the_pad_is_retaken() {
+    // v7 (shopfurniture.rs): on a stale or refused request it releases the pad and returns;
+    // the Session stays, and the next tick's `input::set_active(true)` takes the pad again.
+    let mut w = World::new(10_000);
+    w.open();
+    w.preview(PLANT);
+    let id = w.moving().0;
+    let (_, generation, revision, _) = w.furniture.stamp();
+    let stale = Some(Request {
+        home: HOME,
+        product: Some(ProductRequest {
+            kind: PLANT,
+            extra: false,
+            generation,
+            revision: revision + 1,
+        }),
+    });
+    w.step_with(Input::default(), stale, 100);
+    assert!(w.furniture.active(), "the session stands");
+    assert!(w.out.contains(&Intent::Capture(false)));
+    assert!(!w.out.contains(&Intent::Capture(true)));
+    // The next tick takes the pad again and the preview is still his to confirm.
+    w.step();
+    assert!(w.out.contains(&Intent::Capture(true)), "{:?}", w.out);
+    assert!(!w.out.contains(&Intent::Capture(false)), "{:?}", w.out);
+    assert_eq!(w.moving().0, id);
+    w.settle();
+    w.press(accept());
+    assert!(w.furniture.layout().owned(HOME, id));
+    // A request refused while closed opens nothing and retakes nothing.
+    w.press(back());
+    w.step_with(Input::default(), stale, 100);
+    assert!(!w.furniture.active());
+    assert!(w.out.contains(&Intent::Capture(false)));
+    w.step();
+    assert!(!w.out.contains(&Intent::Capture(true)), "{:?}", w.out);
+}
+
+#[test]
+fn the_highlight_goes_out_on_the_tick_a_preview_fails() {
+    // v7 returns before `highlight` and zeroes LIGHT_UNTIL when a preview fails or times out.
+    let mut w = World::new(10_000);
+    w.table = Some((300, 400));
+    w.open();
+    w.press(Input {
+        catalog: true,
+        ..Input::default()
+    });
+    w.press(accept());
+    let mut previous = w.out.clone();
+    let mut dark = None;
+    for _ in 0..200 {
+        w.step();
+        let current = w.out.clone();
+        if w.furniture.notice(w.now).is_some() {
+            dark = Some(current);
+            break;
+        }
+        previous = current;
+    }
+    assert!(previous.iter().any(|i| matches!(i, Intent::Light { .. })));
+    assert!(!previous.contains(&Intent::LightOff));
+    assert_eq!(
+        dark.expect("the preview times out"),
+        [Intent::LightOff],
+        "no light on the tick of the failure"
+    );
+    assert!(w.furniture.active(), "the session stands");
+    w.run(1);
+    assert!(!w.out.contains(&Intent::LightOff));
 }

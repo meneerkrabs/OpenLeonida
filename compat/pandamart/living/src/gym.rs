@@ -267,6 +267,9 @@ pub struct Sight {
     pub degrees: Point,
     pub collision: bool,
     /// World places of the two hand bones; `None` when no valid pair of bones resolves.
+    /// v7's rule (shopgymmotion.rs `HANDS`): the `ph_l_hand`/`ph_r_hand` pair (joaat) first,
+    /// else `skel_l_hand`/`skel_r_hand`; a pair counts when both bone indices are above 0
+    /// and differ; the pair chosen at the start of the lift is kept for the whole lift.
     pub hands: Option<[Point; 2]>,
 }
 
@@ -288,6 +291,18 @@ struct Lift {
 pub struct Motion {
     lift: Option<Lift>,
     tried: Option<(Entity, u64, Entity)>,
+}
+
+impl Motion {
+    /// A load. v7 resets the Gym alone (the host does the same) and its next frame, seeing
+    /// the set gone, puts a held weight back if it still exists: pass the weight's reading.
+    /// A deleted or attached weight is left alone, as at the end of a set. The handoff already
+    /// attempted is not attempted again.
+    pub fn reset(&mut self, sight: &Sight, out: &mut Vec<Intent>) {
+        if let Some(lift) = self.lift.take() {
+            lift.restore(sight, out);
+        }
+    }
 }
 
 impl Lift {

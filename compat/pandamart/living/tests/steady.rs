@@ -136,6 +136,7 @@ fn four_thousand_steady_ticks_do_not_allocate() {
             generation: 1,
             closets: &closets,
             equip_ready: true,
+            helpers_ready: true,
             component: false,
         };
         closet_core.tick(now, &sight, out);

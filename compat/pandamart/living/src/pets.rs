@@ -17,12 +17,10 @@ pub fn species(id: usize) -> Option<&'static Species> {
     SPECIES.get(id)
 }
 
-/// The short name in pet status lines.
+/// The species' name as v7's status lines give it (`SPECIES[id].name`: "Blue-and-yellow
+/// macaw", "Rescue cat", "Green iguana"). v7's shorter names are log labels only.
 pub fn name(id: usize) -> &'static str {
-    ["macaw", "cat", "Labrador", "iguana"]
-        .get(id)
-        .copied()
-        .unwrap_or_else(|| SPECIES[id].name)
+    SPECIES[id].name
 }
 
 /// Only species that passed v7's live room test with its safety checks.

@@ -204,3 +204,68 @@ fn footprints() {
     assert!(gator.overlaps([0.0; 4], dog, [0.0, -1.6, 0.0, 90.0]));
     assert!(!gator.overlaps([0.0; 4], dog, [1.5, -1.6, 0.0, 90.0]));
 }
+
+#[test]
+fn no_animal_is_asked_while_the_entity_table_is_at_its_reserve() {
+    // v7's `spawn_allowed` (shopstaff.rs): no task is started, nothing is recorded, and the
+    // ask comes again on a later tick.
+    let mut h = Home::new(CUBA_UPSTAIRS, &[1]);
+    h.spawn = false;
+    assert_eq!(asked(&h.run(50)), 0);
+    assert!(h.house.actors().is_empty());
+    h.spawn = true;
+    assert_eq!(asked(&h.run(5)), 1);
+    assert_eq!(h.standing(), [1]);
+}
+
+#[test]
+fn a_stand_refused_at_once_is_asked_again_until_it_stand_or_six_asks_were_made() {
+    let mut h = Home::new(STAR_POINT, &[0]);
+    h.world.stand_fault = true;
+    let asks = |out: &[Intent]| {
+        out.iter()
+            .filter(|i| matches!(i, Intent::AskStand { .. }))
+            .count()
+    };
+    let mut all = Vec::new();
+    let step = |h: &mut Home, all: &mut Vec<Intent>| {
+        let out = h.step();
+        let n = asks(&out);
+        all.extend(out);
+        n
+    };
+    // v7's maker: a prop refused at once is asked again within 400 ms, six tries in all.
+    assert_eq!(step(&mut h, &mut all), 1);
+    assert_eq!(
+        step(&mut h, &mut all) + step(&mut h, &mut all),
+        0,
+        "not before 400 ms"
+    );
+    let mut second = None;
+    for i in 0..40 {
+        if step(&mut h, &mut all) == 1 {
+            second = Some(i);
+            break;
+        }
+    }
+    let i = second.expect("asked again");
+    assert!((1..5).contains(&i), "400 ms at 100 ms a tick: {i}");
+    for _ in 0..200 {
+        step(&mut h, &mut all);
+    }
+    assert_eq!(asks(&all), 6, "then it stays failed");
+    assert_eq!(asked(&all), 0, "the bird waits for its table");
+    // The want changing starts over; a stand made in place ends the asking.
+    h.world.stand_fault = false;
+    h.home = None;
+    h.run(3);
+    h.home = Some(STAR_POINT);
+    let mut all = Vec::new();
+    assert_eq!(step(&mut h, &mut all), 1);
+    assert_eq!(h.world.stand, Some(STAR_POINT));
+    for _ in 0..40 {
+        step(&mut h, &mut all);
+    }
+    assert_eq!(asks(&all), 1, "{all:?}");
+    assert_eq!(asked(&all), 1);
+}

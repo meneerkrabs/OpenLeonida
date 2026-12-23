@@ -37,7 +37,10 @@ The furniture half of [slice 6b](PANDAMART-V7-BEHAVIOUR-PORT.md) lives in [furni
 - Payment is one synchronous `Wallet::charge` of the item's setting. v7 starts a money ticket and settles it later, so its "Confirming payment..." state, the pending order and "Payment could not be confirmed." are absent. Any wallet error keeps the preview and grants nothing. The wallet's debit rules apply.
 - The panel, its button prompts, the Pandakea phone app and the pad layer (`larp_hle/settings/furniture.rs`: phone dismissal, button edges, stick dead zone, heartbeat release) are the host's. The core returns `View` and `Notice` data, takes an `Input`, and says `Intent::Capture`.
 - The editor keeps its own small prop list and returns intents. v7 shares the rooms' list and calls natives in place. Its "Late after 6 s" state, maker thread choice and `IS_MODEL_IN_CDIMAGE` pre-check are the host's: report a creation that cannot happen as faulted.
-- The highlight light is one `Light` intent a tick. v7 redraws it every frame using `GET_FRAME_COUNT`.
+- The highlight light is one `Light` intent a tick. v7 redraws it every frame using `GET_FRAME_COUNT`. `LightOff` is v7's `LIGHT_UNTIL.store(0)`: the host stops drawing at once, on the tick the editor closes (B exit, stall, leaving, a new save, a workout) and on the tick a preview fails or times out.
+- A request that is stale or refused while the editor is open gives the pad back and leaves the session standing, as v7 does; the next tick sends `Capture(true)` again.
+- `Pool::exists` answers existence only. v7 logs a prop that landed with another model and keeps it; the model is passed for the host's log.
+- A prop that may snap is grounded where it lands, a preview included, before a preview's collision is taken off. Editor previews never snap, so this shows with pieces a save brings back.
 - v7 has one maker for rooms and furniture. Here the homes core and the editor can each ask for one prop in the same tick.
 - The test switch `LARP_FURNITURE_TEST`, the studio staging override and the log lines are left out.
 - The Panda Key's ownership and loading are host flags (`Island`); slice 9 is not ported.

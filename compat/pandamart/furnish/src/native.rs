@@ -59,6 +59,8 @@ impl Intent {
             // v7 also reads GET_FRAME_COUNT, which has no handler: the host draws once a frame
             // from its own counter.
             Self::Light { .. } => &[DRAW_LIGHT_WITH_RANGE],
+            // The host's own drawing loop stops; v7 zeroes LIGHT_UNTIL.
+            Self::LightOff => &[],
         }
     }
 }

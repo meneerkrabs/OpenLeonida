@@ -76,6 +76,7 @@ fn every_id_is_in_the_table_and_nothing_is_dispatched() {
             model: 0,
         },
         Intent::Light { at, color: [0; 3] },
+        Intent::LightOff,
     ] {
         for call in intent.requires() {
             assert!(ALL.contains(call));
