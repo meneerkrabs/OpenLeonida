@@ -583,7 +583,11 @@
       "Traffic density (%)"
     ],
     "VI-Patches Menu": [
-      "First person"
+      "First person",
+      "No Dark Edges",
+      "No Vignette",
+      "No depth of field",
+      "No lens flare"
     ],
     "Vehicle / Extras": [
       "Auto-drive to waypoint (driver)",

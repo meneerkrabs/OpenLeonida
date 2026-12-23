@@ -19,6 +19,10 @@ DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Z][A-Z0-9_]{3,})[ \t]+\(?[ \
 ENUM = re.compile(r"\benum[ \t]*\w*[ \t]*\{([^}]*)\}", re.S)
 ENUM_VALUE = re.compile(r"\b([A-Z][A-Z0-9_]{3,})[ \t]*=[ \t]*([0-9]+)\b")
 DISPATCH = re.compile(r"\b(?:case[ \t]+|action[ \t]*[!=]=[ \t]*)(\w+)")
+# An item() function that hands out another table's row under the row's own label: `*item = kPostFx[alias];
+# item->label = p->items[row].label;` after `case 7: alias = 6;`. Row 7 of the family table is then that row.
+ALIAS_COPY = re.compile(r"\*\s*item\s*=\s*(k\w+)\s*\[\s*(\w+)\s*\]\s*;\s*"
+                        r"\w+\s*->\s*label\s*=\s*\w+\s*->\s*items\s*\[\s*\w+\s*\]\s*\.\s*label\s*;")
 
 
 def clean(text, keep_strings=False):
@@ -47,16 +51,20 @@ def fields(match):
     return dict(zip(("type", "page", "action", "flags", "arg", "label", "value"), parts))
 
 
-def rows(text, *, include_status=False):
+def rows(text, *, include_status=False, with_index=False):
+    """Yield (table, key, row, pending, line); with_index appends the row's C index, headers included.
+    The row dict itself stays free of bookkeeping keys: the MDSL generator compares row shapes."""
     # Some files put the status *above* each entry, others after the comma.
     source = clean(text, keep_strings=True)
     for table in ARRAY.finditer(source):
         previous = table.start(2)
+        position = -1
         for match in ROW.finditer(source, table.start(2), table.end(2)):
             end = text.find("\n", match.end())
             end = len(text) if end < 0 else end
             notes = text[previous:match.start()] + text[match.end():end]
             previous = end
+            position += 1
             row = fields(match)
             label = row.get("label", "")
             if row.get("type") == "6" or (not include_status and row.get("type") == "5"):
@@ -68,7 +76,8 @@ def rows(text, *, include_status=False):
                 key = ast.literal_eval("b" + label).decode("utf-8")
             else:
                 key = ast.literal_eval(label)
-            yield table[1], key, row, bool(PENDING.search(notes)), text.count("\n", 0, match.start()) + 1
+            found = table[1], key, row, bool(PENDING.search(notes)), text.count("\n", 0, match.start()) + 1
+            yield found + (position,) if with_index else found
 
 
 def registration(table, family, source, code):
@@ -105,6 +114,37 @@ def dispatches(handler, action, known):
         if token == action or (action.isdigit() and known.get(token) == int(action)):
             return True
     return False
+
+
+def every_row(text):
+    """{table: [row, ...]} with every initializer, so positions are the C indices."""
+    source = clean(text, keep_strings=True)
+    found = {}
+    for table in ARRAY.finditer(source):
+        for match in ROW.finditer(source, table.start(2), table.end(2)):
+            found.setdefault(table[1], []).append(fields(match))
+    return found
+
+
+def aliases(family, code):
+    """{row index: (table, index)} for rows a family's item() function replaces with another table's row."""
+    copy = ALIAS_COPY.search(code.get(family + "_menu.c", ""))
+    if not copy:
+        return {}
+    table, name = copy[1], copy[2]
+    return {int(row): (table, int(index)) for row, index in
+            re.findall(r"\bcase\s+(\d+)\s*:\s*" + name + r"\s*=\s*(\d+)\s*;", code[family + "_menu.c"])}
+
+
+def aliased(family, table, index, row, parsed, alias_map):
+    """The row a family table shows at this index when its item() function copies another table's row here."""
+    if table != "k" + family[:1].upper() + family[1:] or index not in alias_map:
+        return row
+    target, position = alias_map[index]
+    rows_of = parsed.get(target, [])
+    if position >= len(rows_of):
+        return row
+    return {**rows_of[position], "label": row.get("label", "")}
 
 
 def evidence(row, pending, registered, family, code, readers, known=None):
@@ -225,14 +265,21 @@ def inventory(root):
                                header.read_text(encoding="utf-8"), re.M)
         if definition:
             raw["pages"] += "\nMenuItem kWorld[] = {\n" + definition[1] + "\n};"
+    parsed = {}
+    for family in raw:
+        for table, found in every_row(raw[family]).items():
+            parsed.setdefault(table, []).extend(found)
     for path in paths:
         family = path.stem[5:]
         registered = {}
-        for table, key, row, pending, line in rows(raw[family]):
+        alias_map = aliases(family, code)
+        for table, key, row, pending, line, index in rows(raw[family], with_index=True):
             if table not in pages:
                 continue
             if table not in registered:
                 registered[table] = registration(table, family, source, code)
+            if alias_map:
+                row = aliased(family, table, index, row, parsed, alias_map)
             status, reason = evidence(row, pending, registered[table], family, code, readers, known)
             if status == "implemented" and (table, key) in veto:
                 status, reason = "unknown", veto[table, key]
