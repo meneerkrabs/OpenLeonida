@@ -11,6 +11,7 @@ The [app and navigation core](PANDAMART-APP-CORE.md) replays phone pages, wallet
 The [yachts core](PANDAMART-YACHTS-CORE.md) replays crew and deck-pack charges, the one-time delivery correction and the owner's berth recall on the [personal vehicles](PANDAMART-VEHICLES-CORE.md) identities; no hull is moved or crew made outside the host tests.
 The [homes core](PANDAMART-HOMES-CORE.md) replays ways in, rooms, fixtures, staff, sleeping and eating and the cash stash of slice 6a offline; nothing is spawned or moved outside the host tests.
 The [furniture core](PANDAMART-FURNISH-CORE.md) replays the Pandakea preview, buy on place, move, store and reset half of slice 6b offline; it spawns, charges and saves nothing outside the host tests.
+The [living core](PANDAMART-LIVING-CORE.md) replays the daily stamina gain, the pinned weight, the protagonist wardrobe and the per-home pets of slice 6b offline; no stat, item, ped or prop is changed outside the host tests.
 The [businesses core](PANDAMART-BUSINESSES-CORE.md) replays deeds, tiers, elapsed in-game days, payouts and storefront collection of slice 7 offline; no game money moves.
 The [drugs and empire core](PANDAMART-EMPIRE-CORE.md) replays the business gate, timed stock, the Stash Bag, sales, loss and unpaid proceeds of slice 8 offline; no inventory is touched.
 
