@@ -31,7 +31,7 @@
 - A dead guard is also removed from the group. v7 only marks him no longer needed; whether the game drops a dead member by itself is not known.
 - Group creation and joining are read back on the next group check (1 s), not inside the same call. A missing group counts as a failed join.
 - Money is a synchronous wallet `withdraw`. An unconfirmed wage write counts those days as paid so they are never taken twice, and a frozen wallet leaves later days owed. An unconfirmed hire adds nobody.
-- The 3 s maker retry and failure rules are v7's; the task pin, its Task<Ped> type check and the pointer handling stay with the host.
+- The creation timeout (30 s) and retry backoff (5 s a failure, at most 60 s) are v7's; the task pin, its `Task<Ped>` type check and the pointer handling stay with the host.
 - Armour (zero in every tier), the recipe and test switches, the medic helpers, `post_tier` for posted staff, phone row texts and logging are not ported. Medics and posted security belong to other slices.
 - At most eight waiting lines and eight remembered groups.
 
