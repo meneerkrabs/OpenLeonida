@@ -113,7 +113,7 @@ extern const MenuItem kTeleport[15];
 extern const MenuItem kPlayer[5];
 extern const MenuItem kNotify[15];
 extern const MenuItem kEsp[19];
-extern const MenuItem kWorld[10];
+extern const MenuItem kWorld[12];
 extern const MenuItem kWeatherPage[19];
 extern const MenuItem kTime[15];
 extern const MenuItem kMisc[5];

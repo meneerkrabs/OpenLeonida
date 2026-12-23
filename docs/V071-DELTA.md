@@ -23,7 +23,7 @@ This is an offline comparison, not a PS5 result. The v0.7.1 translation template
 
 The 28 changed keys are **among the 2,568 shared texts**: their placements changed, not their spelling. A group changes if it gains, loses or changes a pair. No retained pair changed metadata. The four removed pairs are the old display labels for the four settings listed below, not four deleted config keys.
 
-[Static parity](PARITY-CI.md) finds **544/930 implemented (58.49%), 77 missing, 309 unknown**. All 473 pinned pairs still match. Of the 63 added pairs, 6 are statically wired, 48 missing and 9 unknown.
+[Static parity](PARITY-CI.md) found **544/930 implemented (58.49%), 77 missing, 309 unknown** at the import (552, 75 and 303 after the delta round; see the gains section of PARITY-CI.md). All 473 pinned pairs still match. Of the 63 added pairs, 6 are statically wired, 48 missing and 9 unknown.
 
 [MDSL](MENU-DSL.md) now classifies **930/930** pairs: 824 standard bindings (including 22 read-only statuses), 103 disabled with reasons and 3 view-only. The 63 additions split into 27 standard bindings and 36 disabled rows. At `4ca8db4`, 142 pairs were still **unclassified**, not reviewed refusals. The two measures overlap; neither verifies in-game effects.
 

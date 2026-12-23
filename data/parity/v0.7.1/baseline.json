@@ -89,6 +89,39 @@
       "Sounds",
       "Textures"
     ],
+    "Drinks": [
+      "Barracho Beer",
+      "Blitz Berry Smoothie",
+      "Blitz Green Smoothie",
+      "CBD Soda",
+      "Champagne",
+      "Coffee (High)",
+      "Coffee (Low 2)",
+      "Coffee (Low)",
+      "Coffee (Mid)",
+      "Coffee (Mug)",
+      "Coffee Grounds",
+      "Dreich Pilsner",
+      "Fizzazz Soda",
+      "La Nuit Etoilee Champagne",
+      "Lavazas Beer",
+      "Logger Beer",
+      "Macbeth Whiskey",
+      "Mr Enigma Soda",
+      "Patriot Beer",
+      "Pindayho Beer",
+      "Pisswasser Can",
+      "Pisswasser Pilsner",
+      "Protein Shake",
+      "Raine Water",
+      "Red: Crimson Harlot",
+      "Smoothie",
+      "Soda Bottle",
+      "Sprunk Fuel Soda",
+      "Sprunk Soda",
+      "Stronzo Beer",
+      "eCola Soda"
+    ],
     "ESP": [
       "Anchor to the world",
       "Animals too",
@@ -133,6 +166,30 @@
       "Scenario",
       "Stop face clip",
       "Stop scenario"
+    ],
+    "Food": [
+      "Angel-Os",
+      "Apple",
+      "Bam's Buns",
+      "Belial Hot Sauce (inventory)",
+      "Bocadillos Chips",
+      "Candybox Milk Chocolate",
+      "Cheese Pasta",
+      "Empanada",
+      "Flaming O's Chili Chips",
+      "Fuel Tank Protein Bar",
+      "Glazed Donut",
+      "Granola Bar",
+      "Hors d'Oeuvres",
+      "Hot Dog",
+      "Mac and Cheese",
+      "Maize Balls",
+      "Meteorite Bar",
+      "Muesli",
+      "Phat Chips",
+      "Quads Chips",
+      "Sandwich",
+      "Throb Protein Bar"
     ],
     "Fun Menu": [
       "Alien & UFO",
@@ -184,6 +241,7 @@
       "Magnet mode"
     ],
     "Inventory": [
+      "Give parachute",
       "Infinite parachutes"
     ],
     "Jason": [
@@ -227,6 +285,16 @@
       "Weapon Menu",
       "World Menu",
       "XML Community Menu"
+    ],
+    "Medical & armor": [
+      "Adrenaline",
+      "Body Armor",
+      "Energy Bar",
+      "First Aid Kit",
+      "Pure Manifestick",
+      "Trauma Kit",
+      "Vitality Manifestick",
+      "Zombix"
     ],
     "Misc Menu": [
       "ESP",
@@ -291,6 +359,17 @@
       "Settings",
       "Spawn Entity Into World",
       "Towing"
+    ],
+    "Other": [
+      "Ammo Pack",
+      "Cigarettes",
+      "Coke Baggie",
+      "Driip Vape",
+      "Explosives Pack",
+      "Joint",
+      "Macizo Cigar",
+      "Pet Snacks x10 (inventory)",
+      "Veterinary Pills"
     ],
     "Other peds": [
       "Delete spawned peds",
@@ -544,6 +623,7 @@
       "Door (0 = all)",
       "Empty fuel",
       "Extras",
+      "Fix engine",
       "Flip upright",
       "Funny car",
       "God mode",
@@ -561,6 +641,10 @@
       "Spawn Vehicle",
       "Stance & wheels",
       "Wash"
+    ],
+    "ViceOnline Menu": [
+      "Leave session",
+      "Send message"
     ],
     "View & Camera": [
       "Camera",
@@ -588,7 +672,10 @@
       "Gun modes and aim",
       "Infinite ammo",
       "Inventory",
-      "No reload"
+      "Max ammo",
+      "No reload",
+      "Refill clip",
+      "Type weapon name"
     ],
     "Weather Menu": [
       "Clear",
@@ -616,9 +703,11 @@
     ],
     "World Menu": [
       "Blackout",
+      "Chaos & Zombies",
       "Clear area",
       "Interiors",
       "Ped god mode",
+      "Sky & Physics",
       "Time Menu",
       "Traffic",
       "Water Menu",
