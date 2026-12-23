@@ -67,8 +67,6 @@ A handler address proves neither a cell layout nor behaviour. That applies to ev
 
 ## Not ported
 
-This is why the pull request is a draft.
-
 - v7's private two-attacker medic drill (`shopguardspair`).
 
 ## Review against v7
