@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import zipfile
 
-from tools.parity.menu_source import inventory
+from tools.parity.menu_source import inventory, rows
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools/parity"
@@ -171,6 +171,65 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(index["Weapon Menu", "Max ammo"]["status"], "unknown")
         # Reading headers must not thin the inline pages or the other tables.
         self.assertEqual(index["Main Menu", "Self Menu"]["status"], "implemented")
+
+    def patches_family(self, keep_label=True, wrong_name=False):
+        """VI-Patches style aliases: the item() function hands out a kPostFx row under the row's own label."""
+        self.menu.write_text(self.menu.read_text() + r'''
+            const MenuItem kPostFx[] = {
+                {.type = 6, .label = "Screen"}, /* a header: the C indices still count it */
+                {.type = 2, .label = "No dark edges", .value = &g_used},
+                {.type = 2, .label = "No vignette", .value = &g_lost},
+            };
+        ''')
+        (self.tables / "menu_patches.c").write_text(r'''
+            const MenuItem kPatches[] = {
+                {.type = 6, .label = "Visual"},
+                {.type = 2, .label = "Direct", .value = &g_used},
+                {.label = "Alias used"},
+                {.label = "Alias unconsumed"},
+                {.label = "No case"},
+            };
+        ''')
+        (self.src / "patches_menu.c").write_text(
+            'static const MenuPage kPatchesPages[] = {{95, 5, kPatches, "VI-Patches Menu"}};\n'
+            'int patches_menu_item(int32_t page, int32_t row, MenuItem* item, char* label);\n'
+            'int patches_menu_item(int32_t page, int32_t row, MenuItem* item, char* label)\n{\n'
+            '    const MenuPage* p = kPatchesPages;\n'
+            '    int alias = -1;\n'
+            '    switch (row) {\n'
+            '    case 2: ' + ('other' if wrong_name else 'alias') + ' = 1; break;\n'
+            '    case 3: alias = 2; break;\n'
+            '    }\n'
+            '    if (alias >= 0) {\n'
+            '        *item = kPostFx[alias];\n'
+            + ('        item->label = p->items[row].label;\n' if keep_label else '') +
+            '        return 1;\n'
+            '    }\n'
+            '    *item = p->items[row];\n'
+            '    return 1;\n}\n')
+        (self.src / "items.c").write_text('*item = kPages[page].items[index];\nif (patches_menu_item(page, index, item, label)) return 1;')
+        return inventory(self.root)
+
+    def test_alias_rows_inherit_the_copied_rows_evidence(self):
+        index = self.patches_family()
+        self.assertEqual(index["VI-Patches Menu", "Alias used"]["reason"], "g_used in self_effects.c")
+        self.assertEqual(index["VI-Patches Menu", "Alias unconsumed"]["reason"], "no state consumer found")
+        self.assertEqual(index["VI-Patches Menu", "No case"]["reason"], "no static action")
+        self.assertEqual(index["VI-Patches Menu", "Direct"]["status"], "implemented")
+        self.assertNotIn(("VI-Patches Menu", "Visual"), index)
+        self.assertEqual(index["VI-Patches Menu", "Alias used"]["reason"], "g_used in self_effects.c")
+        index = self.patches_family(keep_label=False)  # a redirect, not an alias: the label is not kept
+        self.assertEqual(index["VI-Patches Menu", "Alias used"]["reason"], "no static action")
+        index = self.patches_family(wrong_name=True)   # a case that assigns another variable maps nothing
+        self.assertEqual(index["VI-Patches Menu", "Alias used"]["reason"], "no static action")
+        self.assertEqual(index["VI-Patches Menu", "Alias unconsumed"]["reason"], "no state consumer found")
+        # The generator reads the same rows and delegates only label-only patch rows: no bookkeeping keys may leak.
+        shapes = [sorted(row) for table, key, row, _, _ in rows((self.tables / "menu_patches.c").read_text())]
+        self.assertIn(["label"], shapes)
+        indexed = [found for found in rows((self.tables / "menu_patches.c").read_text(), with_index=True)]
+        # rows() does not yield the header at C index 0, but the index of every yielded row still counts it.
+        self.assertEqual([found[5] for found in indexed], [1, 2, 3, 4])
+        self.assertEqual([found[1] for found in indexed][1], "Alias used")
 
     def make_ref(self, tag="v9.2.0"):
         data = self.root / "data/parity" / tag

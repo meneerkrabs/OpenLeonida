@@ -26,21 +26,21 @@ Reimporting `LeonidaMenu_v0.7.1.zip` reproduced `rows.json` byte for byte
 | Basis | Pairs | Implemented | Missing | Unknown |
 |---|---:|---:|---:|---:|
 | `CONFIG.md`, matching English key | 180 | 94 | 6 | 80 |
-| Legacy v0.6 page hint | 689 | 450 | 23 | 216 |
+| Legacy v0.6 page hint | 689 | 454 | 23 | 212 |
 | Reviewed release hint | 61 | 8 | 46 | 7 |
-| **Current scan** | **930** | **552 (59.35%)** | **75** | **303** |
+| **Current scan** | **930** | **556 (59.78%)** | **75** | **299** |
 
-All **552** implemented pairs are pinned in the
+All **556** implemented pairs are pinned in the
 [committed baseline](../data/parity/v0.7.1/baseline.json). It grew from 473 to
-552 in one reviewed step: the 71 pairs earlier scans already reported as
+556 in two reviewed steps: the 71 pairs earlier scans already reported as
 unpinned gains (the 70 consumables rows dispatched by `CONSUMABLES_MENU_SPAWN`
-in `pad.c`, and `Vehicle Menu / Fix engine`), plus eight new ones. The
+in `pad.c`, and `Vehicle Menu / Fix engine`), then eight and four new ones. The
 `Consumables Menu / Amount` slider writes `g_consAmount`;
 [MD_SPAWN](../LeonidaMenu/src/mdsl_actions.c) checks its range before passing the
 request to the consumables handler. This is a C state consumer, not evidence
 that inventory changed.
 
-The eight new pairs come from three changes, none of them console evidence:
+The first eight new pairs come from three changes, none of them console evidence:
 
 - `Weapon Menu / Max ammo`, `Refill clip`, `Type weapon name` and
   `Inventory / Give parachute` were already dispatched and host tested, but the
@@ -53,6 +53,15 @@ The eight new pairs come from three changes, none of them console evidence:
 - `World Menu / Chaos & Zombies` and `Sky & Physics` are two new submenu links to
   the existing pages 61 and 64. v0.7.1 lists both under World; the target pages
   keep their v0.6 titles and rows.
+
+The next four are the `VI-Patches Menu` aliases `No Dark Edges`, `No Vignette`,
+`No depth of field` and `No lens flare`. Their `kPatches` rows hold only a label;
+`patches_menu_item()` hands out the matching `kPostFx` row under that label
+(`test_patches_menu.c` checks the four state pointers). The scanner now follows
+exactly that pattern: an item function that copies another table's row and keeps
+the row's own label. The alias inherits the copied row's evidence, so the four
+count through `g_vis*` in `visual.c`. The MDSL generator keeps reading the raw
+label-only rows, so its blob did not change.
 
 `CONFIG.md` names 184 saved settings. Four labels no longer appear verbatim;
 their setting IDs are recorded in `config_without_key`, not silently renamed.
@@ -71,14 +80,14 @@ Comparing all 930 statuses at `8e6f03a`, `9b22d39` and `4ca8db4` found **no
 status changes** as MDSL grew from 656 to 750 to 788 classified pairs.
 
 The following join includes [the 70 inventory gains](V06-PARITY-CI.md) in
-`1caf0a9`, the `Vehicle Menu / Fix engine` consumer and the eight pairs above.
+`1caf0a9`, the `Vehicle Menu / Fix engine` consumer and the twelve pairs above.
 None of the reviewed notices count as a new C handler:
 
 | MDSL v0.7.1 | Pairs | C implemented | C missing | C unknown |
 |---|---:|---:|---:|---:|
-| Standard bindings | 824 | 539 | 38 | 247 |
+| Standard bindings | 824 | 543 | 38 | 243 |
 | Reviewed notices | 106 | 13 | 37 | 56 |
-| Classified | 930 (100%) | 552 | 75 | 303 |
+| Classified | 930 (100%) | 556 | 75 | 299 |
 
 Join `build/menudsl/menu.json` to `report.json` on exact page name and key,
 not on row position. The 930 include 101 `owner_action`, 35 `owner_link`,
@@ -174,9 +183,11 @@ with another, keeping the total constant. Both must fail the gate.
   selected inline pages in `items.c` and community menus. It checks page
   registration, `*_menu.c`, `pad.c` dispatch and state references outside
   declarations/settings. A dispatch may name its action through a constant the
-  sources define with exactly one value, and a row may enter its family's
-  handler through `*_menu_enqueue` in `pad.c`; a name defined twice with
-  different values counts for nothing. It is not a compiler or a reachability
+  sources define with exactly one value, a row may enter its family's
+  handler through `*_menu_enqueue` in `pad.c`, and a label-only row that the
+  family's item function replaces with another table's row (keeping its own
+  label) inherits that row's evidence; a name defined twice with different
+  values counts for nothing. It is not a compiler or a reachability
   proof.
 - **Implemented** = matching page and key, plus static evidence of a submenu
   link, action dispatch or state consumer. A link does not prove its children.
