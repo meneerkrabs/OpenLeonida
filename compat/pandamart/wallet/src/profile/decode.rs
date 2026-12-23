@@ -137,6 +137,7 @@ impl Input<'_> {
             "sell" => Kind::Sell(self.key(cfg)?),
             "retire" => Kind::Retire(self.key(cfg)?, self.number()?, self.funds()?),
             "charge" => Kind::Charge(self.key(cfg)?),
+            "withdraw" => Kind::Withdraw(self.number()?),
             "deposit" => {
                 self.expect("-")?;
                 Kind::Deposit
@@ -156,6 +157,14 @@ impl Input<'_> {
             Kind::Buy(_) | Kind::Charge(_) => {
                 let price = u32::try_from(total(before).checked_sub(total(after))?).ok()?;
                 price <= LIMIT && before.debit(price).ok()? == after
+            }
+            Kind::Withdraw(amount) => {
+                // A stated amount, not a setting: the debit must be exactly that amount.
+                let price = u32::try_from(total(before).checked_sub(total(after))?).ok()?;
+                price == amount
+                    && amount > 0
+                    && amount <= LIMIT
+                    && before.debit(price).ok()? == after
             }
             Kind::Retire(key, _, paid) => {
                 key.repeatable() && before == after && total(paid) <= u64::from(LIMIT)

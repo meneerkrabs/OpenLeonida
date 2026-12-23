@@ -63,6 +63,7 @@ impl Wallet {
             .unwrap();
         }
         for t in &self.log {
+            let amount;
             let (action, name) = match &t.kind {
                 Kind::Buy(k) => ("buy", k.name()),
                 Kind::Sell(k) => ("sell", k.name()),
@@ -82,9 +83,13 @@ impl Wallet {
                     .unwrap();
                     continue;
                 }
+                Kind::Charge(k) => ("charge", k.name()),
+                Kind::Withdraw(n) => {
+                    amount = n.to_string();
+                    ("withdraw", amount.as_str())
+                }
                 Kind::Deposit => ("deposit", "-"),
                 Kind::Payday => ("payday", "-"),
-                Kind::Charge(k) => ("charge", k.name()),
             };
             writeln!(
                 text,
