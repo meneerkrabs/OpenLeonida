@@ -38,8 +38,14 @@
  *
  * NOT PORTED, so the row is not complete: the object walk (.text 0x1002f.., pool 0xeb99520, stride 0x110,
  * budget 12, rotating over count / 4 per tick) and the tail (.text 0x10380.., natives 0x6f69ae0 8 slots,
- * IS_ENTITY_A_MISSION_ENTITY and 0x701baa0 3 slots). Also not ported: every Forcefield path (index 0) and
- * the Destroy modes, which share this machine (the Forcefield row of p208 is blocked on the same walk).
+ * IS_ENTITY_A_MISSION_ENTITY and 0x701baa0 3 slots). Also not ported: the Destroy modes (Forcefield value
+ * >= 2), which share this machine, write stat 7 = f7 and have no transcribed blast or kill branch.
+ *
+ * THE FORCEFIELD ROW (Self > "Possess, clone, forcefield": Off / Push / Destroy / Push + Destroy) is the same
+ * machine entered with value 1..3 and table index 0 (0xed2d: sete on the Forcefield word): .rodata 0xd4780
+ * gives (9 m)^2 and 0xd49a0 scale 1.0. Only Push (value 1) is a ported path: the two walks below with those
+ * tables. Destroy and Push + Destroy stay inert; there is no destructive default. The object walk and the
+ * tail are not ported for either row.
  *
  * Interaction with other movement effects, all read sites of the pinball word in the v0.6 image:
  *   0xed20   this gate (Forcefield wins when its choice is not Off)
@@ -77,8 +83,9 @@
 #define A_WEAPON_ROW 0xc54ef60u         /* v0.6 .text 0x69b00: the byte that selects a row of six weapon slots */
 
 /* ---- v0.6 constants ---- */
-#define K_VALUE_PUSH 1          /* 0xed27: setne, so Pinball alone runs the machine as "push" */
-#define K_INDEX_PINBALL 1       /* 0xed34: sete on the Forcefield word */
+#define K_VALUE_PUSH 1          /* 0xed27: setne, so Pinball alone and Forcefield Push run the machine as "push" */
+#define K_INDEX_FORCEFIELD 0    /* 0xed2d: sete on the Forcefield word: .rodata 0xd4780 (9 m)^2, 0xd49a0 scale 1.0 */
+#define K_INDEX_PINBALL 1       /* 0xed34: the same tables' second entry: (6 m)^2, scale 1.7 */
 #define K_REFRESH 30u           /* 0xede7: pushq $0x1e before divl */
 #define K_EXPIRE 0x2du          /* 0x6ea04: addl $0x2d: the Explosive punch latch lives 45 frames */
 #define K_TYPE_VEHICLE 2u       /* 0xf883: type byte +0x30 */
@@ -378,7 +385,9 @@ void fun_pinball_tick(void)
 {
 	int32_t value, index;
 	fun_pinball_gate(g_selfForcefield, g_funPinballMode, &value, &index);
-	if (!(value == K_VALUE_PUSH && index == K_INDEX_PINBALL)) { /* every path that is not ported */
+	/* Off and the Destroy modes (Forcefield value >= 2) are not ported: no destructive default.
+	 * Push is one machine for both rows; only the radius/scale table index differs (0xed2d). */
+	if (value != K_VALUE_PUSH || (index != K_INDEX_FORCEFIELD && index != K_INDEX_PINBALL)) {
 		restore();
 		return;
 	}

@@ -1,9 +1,11 @@
-"""Pinball mode: the gate, the held player state, the vehicle throw and the ped push of fun_pinball.c (host).
+"""Pinball mode and the Forcefield Push mode: the gate, the held player state, the vehicle throw and the ped push
+of fun_pinball.c (host).
 
 v0.6 source pinned here: leonida06-menu.elf, the Forcefield machine .text 0xed0b..0x1002f entered with mode value 1
-and table index 1, plus FUN_00169a9d, FUN_00169adc, FUN_00169b45, FUN_00169b89, FUN_00169c26 and FUN_00169c6a.
-Handler addresses are the runtime values (v0.6 image offset + 0x400000); pointer reads and naked calls carry no
-bias. Every address the module defines is read back from the v0.6 binary in the last two tests."""
+and table index 1 (Pinball) or 0 (Forcefield Push), plus FUN_00169a9d, FUN_00169adc, FUN_00169b45, FUN_00169b89,
+FUN_00169c26 and FUN_00169c6a. Handler addresses are the runtime values (v0.6 image offset + 0x400000); pointer
+reads and naked calls carry no bias. Every address the module defines is read back from the v0.6 binary in the
+last two tests."""
 import ctypes as C
 import math
 import os
@@ -351,15 +353,72 @@ class Pinball(unittest.TestCase):
         self.assertEqual([lib.fun_pinball_punch_restores(f, p) for f, p in ((0, 0), (0, 1), (1, 0), (2, 1))],
                          [1, 0, 0, 0])                  # 0x6e9ac..0x6e9b7
 
-    def test_off_and_the_forcefield_paths_make_no_calls(self):
+    def test_off_and_the_destroy_modes_make_no_calls(self):
         C.c_int.in_dll(self.lib, 'g_funPinballMode').value = 0
         self.tick(30)
         self.assertEqual(self.calls(), [])
         C.c_int.in_dll(self.lib, 'g_funPinballMode').value = 1
-        for forcefield in (1, 2, 3):                    # Forcefield not Off: its mode runs, not ported
+        for forcefield in (2, 3):                    # Destroy and Push + Destroy (value >= 2): not ported
             C.c_int.in_dll(self.lib, 'g_selfForcefield').value = forcefield
             self.tick(31)
             self.assertEqual(self.calls(), [], forcefield)
+
+    def test_forcefield_push_runs_the_walks_at_index_zero(self):
+        # Self > Forcefield = Push enters the same machine with table index 0 (0xed2d; .rodata 0xd4780:
+        # (9 m)^2, 0xd49a0: scale 1.0). The object walk and the tail are not ported for either row.
+        lib = self.lib
+        C.c_int.in_dll(lib, 'g_selfForcefield').value = 1
+        C.c_int.in_dll(lib, 'g_funPinballMode').value = 0
+        lib.stub_local(1)
+        lib.stub_ped(3, 8.0, 0.0, 0.0)                 # dead ped at 8 m: inside 81, outside pinball's 36
+        lib.stub_state(3, 5)
+        lib.stub_ped(4, 9.05, 0.0, 0.0)                # 81.9: outside 81
+        lib.stub_state(4, 5)
+        lib.stub_ped(5, 7.0, 0.0, 0.0)                 # a living ped at 7 m: the stumble blast, budget 1
+        lib.stub_vehicle(2, 0.0, 8.0, 0.0, 0x1234)     # inside 9 m; 1 + 2 is not due, 2 + 2 is
+        lib.stub_vehicle(6, 0.0, 9.05, 0.0, 0x1234)    # outside 81
+        self.tick(1)
+        vel = self.natives(VELOCITY)
+        self.assertEqual([v[:2] for v in vel], [[0x1003, 0x2003]])
+        d = f32(8.0 + f32(0.01))
+        self.assertEqual(vel[0][2], u32(f32(f32(8.0 / d) * 8.0)))    # x lane: unit * 8 * scale 1.0, y lane 0
+        self.assertEqual(vel[0][3], u32(3.0))                        # z = 3 * scale (.rodata 0xd39c0)
+        self.assertEqual(self.natives(WAKE), [])
+        self.assertEqual(self.natives(BLAST), [])                    # 1 - 0 < 0x14: the living one rests
+        self.assertEqual((lib.fun_pinball_pushes(), lib.fun_pinball_flagged()), (1, 0))
+        self.assertEqual(lib.fun_pinball_state(), 1)
+        self.tick(2)
+        self.assertEqual(self.natives(WAKE), [[0x5002, 0x6002]])     # 2 + 2: due
+        car = [v for v in self.natives(VELOCITY) if v[:2] == [0x5002, 0x6002]]
+        self.assertEqual(len(car), 1)
+        self.assertEqual(car[0][2] >> 32, u32(f32(f32(8.0 / d) * f32(f32(1.0) * 18.0))))   # unit_y * 18 * scale
+        self.assertEqual(car[0][2] & 0xffffffff, u32(0.0))
+        self.assertEqual(car[0][3], u32(f32(f32(1.0) * 4.0)))         # 4 * scale
+        self.tick(20)                                                # 20 - 0: the living ped at 7 m is due
+        blast = self.natives(BLAST)
+        self.assertEqual(len(blast), 1)                              # 0xfadb: the budget is the mode value, 1
+        self.assertTrue(bits_close(blast[0][0], blast_xy(17.0, 20.0, 7.0, 0.0)))
+        self.assertEqual([v[:2] for v in self.natives(VELOCITY)], [[0x1003, 0x2003]])
+        self.assertEqual((lib.fun_pinball_pushes(), lib.fun_pinball_flagged()), (4, 0))   # dead ped x3, one blast
+        C.c_int.in_dll(lib, 'g_funPinballMode').value = 1
+        self.tick(21)                                                # Forcefield wins (0xed0b..0xed27): still 9 m
+        self.assertEqual([v[:2] for v in self.natives(VELOCITY)], [[0x1003, 0x2003]])
+        C.c_int.in_dll(lib, 'g_selfForcefield').value = 2
+        self.tick(22)                                                # Destroy after Push: restore once, no push
+        self.assertEqual(self.natives(STAT_SET), [[0x1111, 0x2222, 7, u32(0.5)], [0x1111, 0x2222, 8, u32(1.25)]])
+        self.assertEqual(self.natives(VELOCITY), [])
+        self.assertEqual(self.natives(BLAST), [])
+        self.assertEqual(lib.fun_pinball_state(), 0)
+        C.c_int.in_dll(lib, 'g_selfForcefield').value = 1
+        C.c_int.in_dll(lib, 'g_funPinballMode').value = 0
+        self.tick(23)
+        self.assertEqual(lib.fun_pinball_state(), 1)
+        C.c_int.in_dll(lib, 'g_selfForcefield').value = 0             # Off: the held state is released once
+        self.tick(24)
+        self.assertEqual(self.natives(STAT_SET), [[0x1111, 0x2222, 7, u32(0.5)], [0x1111, 0x2222, 8, u32(1.25)]])
+        self.assertEqual(lib.fun_pinball_state(), 0)
+        self.tick(25)
+        self.assertEqual(self.calls(), [])
 
     def test_first_tick_captures_then_zeroes_two_stats_and_the_flag(self):
         self.lib.stub_local(1)

@@ -237,7 +237,7 @@ ref,file,table,label,binding,marker,status,reason,module,handler,case,blocker
 165,menu_self.c,kSelfAbilities,Ghost rider,type=2 value=&g_selfGhostRider,needs,ported,,self_powers,self_powers_ghost_tick,Powers.test_ghost_rider_starts_the_fire_loop_on_three_ped_bones,
 166,menu_self.c,kSelfAbilities,"Hulk: god, jump, punch",type=2 value=&g_selfHulk,needs,ported,,self_powers,self_powers_tick,Powers.test_hulk_through_the_tick_drives_the_port_toggles_without_game_calls,
 167,menu_self.c,kSelfStealth,Undetectable (NPCs and police can't see you),type=2 value=&g_selfUndetectable,needs,ported,,self_stealth,self_stealth_tick,Stealth.test_arm_sends_flag_get_ignore_once_and_ignore_player,
-168,menu_self.c,kSelfPossess,Forcefield,type=4 value=&g_selfForcefield max=3 names=kSelfForcefield,needs,blocked,target filters and separate Push/Destroy branches,,,,behavior_unknown
+168,menu_self.c,kSelfPossess,Forcefield,type=4 value=&g_selfForcefield max=3 names=kSelfForcefield,needs,ported,,fun_pinball,fun_pinball_tick,Pinball.test_forcefield_push_runs_the_walks_at_index_zero,
 169,menu_self.c,kSelfPossess,Possess radius (m),type=3 value=&g_selfPossessRadius min=10 max=500 step=10,needs,ported,,self_possess,possess_radius,SelfPossess.test_slider_clamps_to_the_v06_bounds_10_and_500,
 170,menu_self.c,kSelfPossess,Possess nearest ped,type=0 action=50 arg=1,needs,ported,,self_possess,possess_nearest,SelfPossess.test_dead_nearest_is_skipped_and_alive_is_possessed,
 171,menu_self.c,kSelfPossess,Return to my character,type=0 action=50 arg=2,needs,ported,,self_possess,possess_return,SelfPossess.test_return_swaps_back_to_the_original_and_clears_the_latch,

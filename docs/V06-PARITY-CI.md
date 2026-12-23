@@ -6,22 +6,22 @@ onderbouwen. Het betekent niet dat alle functies zijn aangesloten of op een PS5
 zijn gemeten. De werkvoorraad is geen dump van alle pagina's, koppen en
 navigatieregels van het spel.
 
-## Actuele werkvoorraad: 183 geport op de host, 86 geblokkeerd, 0 open
+## Actuele werkvoorraad: 184 geport op de host, 85 geblokkeerd, 0 open
 
 De 269 rijen in [v06_rows.csv](../tests/data/v06_rows.csv) behouden hun oorspronkelijke
 identiteit. `blocker` noemt de eerstvolgende ontbrekende voorwaarde; `reason` citeert
 de C-annotatie. Een ontbrekende consument is niet hetzelfde als een ontbrekend
 native-adres. Een veilige weigering telt niet als port.
 
-| Primaire blokkade | Na #48 (`28d8bd8`) | Nu | Nieuwe hostports (ref) |
-| --- | ---: | ---: | --- |
-| `native_missing` | 0 | 0 | Geen rij wacht alleen op een adres. |
-| `handler_missing` | 32 | 28 | 12, 57, 149, 166 |
-| `behavior_unknown` | 46 | 31 | 17, 19, 34–36, 39–45, 99, 121, 172 |
-| `ui_model_search` | 1 | 1 | — |
-| `pose_data` | 1 | 1 | — |
-| `other` | 25 | 25 | — |
-| **Geblokkeerd** | **105** | **86** | **19** |
+| Primaire blokkade | Na #48 (`28d8bd8`) | Ronde 2 | Nu (ronde 3) | Nieuwe hostports (ref) |
+| --- | ---: | ---: | ---: | --- |
+| `native_missing` | 0 | 0 | 0 | Geen rij wacht alleen op een adres. |
+| `handler_missing` | 32 | 28 | 28 | 12, 57, 149, 166 |
+| `behavior_unknown` | 46 | 31 | 30 | 17, 19, 34–36, 39–45, 99, 121, 168, 172 |
+| `ui_model_search` | 1 | 1 | 1 | — |
+| `pose_data` | 1 | 1 | 1 | — |
+| `other` | 25 | 25 | 25 | — |
+| **Geblokkeerd** | **105** | **86** | **85** | **19 + 1** |
 
 ### Ronde 2: wat de host bewijst
 
@@ -42,6 +42,12 @@ zijn bewust: geen claim dat de volledige oorspronkelijke functie is gereconstrue
 | 121 | `fx2_nearby_gravity`: maximaal 16 peds en 16 voertuigen, geen eigen ped/auto of losse objecten. Controle van handle, object, ID en fysica-adressen vóór herstel. Bij Off of buiten bereik alleen de eigen vlag en nog geforceerde scalar terugzetten. |
 | 149 | `viceonline_menu_tick`: uitsluitend opdracht 57/4 buiten een sessie, via de bestaande lokale gebruikersfunctie `0x478880`. Filteren, speler opnieuw controleren en pas dan de bijnaam overnemen. Geen automatische probe, geen netwerkverzoek. Een ongeldige naam vervangt niets. |
 | 172 | `self_possess_hold_tick`: één poging via de bestaande wissel na 30 aaneengesloten scriptmonsters. Na menu, toetsenbord of L3-combinatie eerst loslaten. Dit is lokaal beleid, niet het v0.6-promptvenster. |
+
+### Ronde 3: de Forcefield deelt de Pinball-machine
+
+| Ref | Consument, bewijs en begrenzing |
+| --- | --- |
+| 168 | `fun_pinball_tick`: de v0.6-poort `0xed0b..0xed34` kiest moduswaarde en tabelindex. Forcefield wint wanneer die niet Off is; Pinball alleen loopt als waarde 1 met index 1. Forcefield **Push** (waarde 1) loopt nu met index 0 door dezelfde twee gelopen: `.rodata 0xd4780` geeft (9 m)² en `0xd49a0` schaal 1.0, tegen 6 m en 1.7 voor Pinball. Voertuigen één slot op vier met budget 8 en de negen bekende modellen buiten schot; peds: dood of met vlag `0x70374d0` elke tick snelheid, levende maximaal één struikelblast per 20 frames per slot (budget = de moduswaarde). Speler, eigen voertuig en tweede personage blijven buiten de loops; bij Off of een andere speler één keer herstel van de drie vastgelegde velden. **Destroy en Push + Destroy (waarde ≥ 2) blijven inert**: die tak schrijft stat 7 = f7 en heeft geen getranscribeerde blast- of kill-aanroep; er is geen destructieve standaard. De objectloop en de staart (`0x1002f..`, `0x10380..`) zijn voor geen van beide rijen geport. De hosttest `Pinball.test_forcefield_push_runs_the_walks_at_index_zero` controleert de 9 m-grens, schaal 1.0 voor beide loops, het budget, de voorrang boven Pinball en het eenmalige herstel bij Destroy en Off; de oude poort laat de proef falen. Geen PS5-effect gemeten. |
 
 `Rest.test_native_pairs` controleert nu 57 constanten voor 42 unieke paren,
 waarvan 19 constanten voor 16 paren in deze ronde. `tools/v06_port.py:candidates`
@@ -79,9 +85,9 @@ niet op de console gemeten; dit is geen telling van mislukte effecten.
 | `menu_consumables.c` | 76 | 76 | 70 | 6 | — |
 | `menu_playermodel.c` | 20 | 20 | 0 | 20 | — |
 | `menu_viceonline.c` | 9 | 9 | 1 | 8 | — |
-| `menu_self.c` | 25 | 25 | 18 | 7 | — |
+| `menu_self.c` | 25 | 25 | 19 | 6 | — |
 | `menu_bodyguard.c` | 16 | 16 | 13 | 3 | — |
-| **Totaal** | **269** | **269** | **183** | **86** | — |
+| **Totaal** | **269** | **269** | **184** | **85** | — |
 
 ### Historisch: de 25 toevoegingen van #48 (139 → 164)
 
@@ -117,8 +123,12 @@ nieuwe natives. Zo wordt de losse L2-route van `weapon_aimbot2` niet aangezet.
 
 ### Definitief geblokkeerd voor deze ronde (`final-blocked`)
 
-Alle 86 resterende rijen blijven `blocked`, ook waar een helper, een
-kandidaatnaam of een hostdubbel bestaat. `reason` in de CSV verwijst naar de
+Alle 85 resterende rijen blijven `blocked`, ook waar een helper, een
+kandidaatnaam of een hostdubbel bestaat. Ronde 3 heeft iedere rij opnieuw
+afgezet tegen de bron: alleen 168 bleek een al getranscribeerde, nog niet
+aangesloten ingang van een geporte machine. De overige rijen missen een
+onbekende native, een loadervermogen, een renderer, een sensor, een klok of
+netwerkstate; die zijn niet verzonnen. `reason` in de CSV verwijst naar de
 specifieke C-annotatie. Hieronder staan de beslissingen na vergelijking met de
 [native-tabel](native-table-status.md), de menu-ELF en de lokale consumenten.
 De adressen hieronder zijn **zoekresultaten, geen toestemming voor een aanroep**.
@@ -147,7 +157,7 @@ Dit is onafhankelijk van de versiegebonden `final-unresolved`-lijst van portgen.
 | Gedrag | 131–135 | Geen accessoiremasker, volgorde voor wapenherstel bij modelwissel, diergebonden R2-filter of gecontroleerd herstel van animatiesets. Ref 19 weigert juist een ander model. |
 | Gedrag | 136–137, 140–143 | Ontbrekende slotindeling, eerder uiterlijk en bevestiging van een modelwissel. `CLEAR_PED_DECORATIONS` (`0x7063680`) selecteert niet uitsluitend tatoeages en is geen outfit-ABI. |
 | Gedrag | 146–148 | Geen stabiele levensduur of terugdraaiing van de gekopieerde modelgegevens, gang en stem van beide protagonisten. |
-| Gedrag | 168, 179 | De impuls van 42 bewijst noch Push/Destroy-doelfilters noch de afzonderlijke lift- en slamwaarden. Geen destructieve standaard. |
+| Gedrag | 179 | De impuls van 42 bewijst noch de Smash-doelfilters noch de afzonderlijke lift- en slamwaarden van de aanvraag `0x104`; `self_air_smash_request` zet alleen het fasewoord en geen tick verbruikt het. Geen destructieve standaard. |
 | UI en pose | 160, 163 | Eerst de modelzoeker met omkeerbaar bitbeheer, respectievelijk pose-ID en gedeelde Jetpack-besturing. |
 | Overig | 60–70 | `patches_extra2` en de keuzewoorden zijn niet de loader. Bootbits, buildcontrole, exclusieve patchkeuze en teruglezing van oorspronkelijke bytes ontbreken per CSV-rij. Geen loaderwijziging. |
 | Overig | 71–75 | `GET_FRAME_COUNT` en `GET_FRAME_TIME` hebben geen gekoppeld PS5-adres. Een pad- of scriptcounter is geen onafhankelijke renderklok. Temperatuurnamen betreffen het weer, geen CPU/GPU of ventilator. |
