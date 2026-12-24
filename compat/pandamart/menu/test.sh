@@ -37,5 +37,9 @@ cp tests/pandamart.ini "$out/full.ini"
 "${CC:-clang}" -std=c17 -Wall -Wextra -Werror "$@" -Imenu \
     menu/ship_stationary.c menu/ship_stationary_test.c -o "$out/ship_stationary_test"
 "$out/ship_stationary_test"
+"${CC:-clang}" -std=c17 -Wall -Wextra -Werror "$@" -Imenu -I../../LeonidaMenu/src \
+    menu/ship_stationary.c menu/ship_stationary_game.c menu/ship_stationary_game_test.c \
+    -o "$out/ship_stationary_game_test"
+"$out/ship_stationary_game_test"
 cd "$out"
 ./host

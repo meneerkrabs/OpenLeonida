@@ -17,8 +17,8 @@ static ss_result fail(ss_adapter *s, ss_result result)
 
 static bool reading_safe(const ss_reading *r)
 {
-    return r->player_valid && r->water_valid && r->water_ok &&
-           r->los_valid && r->los_ok;
+    return r->player_valid && r->heading_valid && r->water_valid &&
+           r->water_ok && r->los_valid && r->los_ok;
 }
 
 static ss_result begin(ss_adapter *s, uint64_t token, bool read_only)

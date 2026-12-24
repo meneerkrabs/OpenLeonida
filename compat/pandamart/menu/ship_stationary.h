@@ -38,10 +38,12 @@ typedef enum {
 typedef struct {
     bool player_valid;
     float px, py, pz;
+    bool heading_valid;
     float heading;
     bool water_valid;
     bool water_ok;
     bool los_valid;
+    bool los_hit;
     bool los_ok;
     float ground_z;
 } ss_reading;

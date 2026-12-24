@@ -76,8 +76,10 @@ static fake good(uint64_t token)
     f.alive = 1;
     f.removed = 1;
     f.reading = (ss_reading){.player_valid = true, .px = 1, .py = 2, .pz = 3,
-                             .heading = 0, .water_valid = true, .water_ok = true,
-                             .los_valid = true, .los_ok = true, .ground_z = 0};
+                             .heading_valid = true, .heading = 0,
+                             .water_valid = true, .water_ok = true,
+                             .los_valid = true, .los_hit = false, .los_ok = true,
+                             .ground_z = 0};
     return f;
 }
 

@@ -10,6 +10,13 @@ This is the host-tested skeleton for the separate stationary ship adapter requir
 - An unsafe probe reading (invalid player, water or LOS result) never reaches the spawn hook. A spawn timeout leaves no handle behind; a read failure after spawn cleans up.
 - The host fake in [ship_stationary_test.c](../compat/pandamart/menu/ship_stationary_test.c) checks zero calls when disabled, missing hooks, single outstanding request, token/handle mismatch assertions, read-only isolation, zero-handle rejection, leave before handle, timeout cleanup, cleanup retry and sticky failure. `compat/pandamart/menu/test.sh` runs it before the normal menu host test.
 
+## Read-only game probe
+
+- `ship_stationary_game.c` fills only the `probe` hook; `spawn_plate`, `read_plate` and `remove_plate` stay NULL, so `ss_board_request` still refuses with `SS_UNAVAILABLE` and nothing can be created.
+- `fx_heading` (GET_ENTITY_HEADING, `0x6f5eaf0`), `fx_water_height` (GET_WATER_HEIGHT, `0x71731e0`, 3 slots with an output pointer) and `fx_los` (existing LOS probe pair, completed status 2, hit/miss separated) were exercised read-only on the console through the menu bridge before wiring.
+- The game probe reads the current player, coordinates and heading, checks water at the ship home `(1500, -2600, 10)`, and runs a downward LOS from z=20 to z=0 there. `PandaMart | ship probe r=0 state=2 px=-235274 py...` on GTA VI PID 317 under menu `64c18ac5…` / loader `4b036f83…` proves the safe reading reached `SS_PROBED`; entering the state requires player, heading, water and LOS all valid. The line is truncated by the log ring, but state 2 is the full pass gate.
+- No ship, plate or other object was created; the game stayed alive and all five save images remained unchanged (fresh backup `run-probe317-1798127065`). The earlier per-value measurements were a completed floor hit, a completed clean miss over water, heading bits `0x3c1e9b43` (0.00968 degrees) and water height 0.1316 at home.
+
 ## Not yet connected
 
-The live game hooks for heading/water/LOS, the plate spawn/read/remove functions and the owned-row GoAboard action remain open. Only a verified game-build bridge may populate the ops table; Flatdeck gates stay intact.
+The plate spawn/read/remove hooks and the owned-row GoAboard action remain open. Only a verified game-build bridge may populate those ops; Flatdeck gates stay intact.

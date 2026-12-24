@@ -80,6 +80,75 @@ int fx_coords(FxEntity e, FxVec3* out)
 	return 1;
 }
 
+static int fx_finite(float v)
+{
+	uint32_t u;
+	__builtin_memcpy(&u, &v, sizeof u);
+	return (u & 0x7f800000u) != 0x7f800000u;
+}
+
+/* GET_ENTITY_HEADING: two entity slots, result float bits in lane 0. */
+int fx_heading(FxEntity e, float* out)
+{
+	if (!out || !fx_valid(e)) return 0;
+	uint64_t args[] = {e.slot[0], e.slot[1]};
+	uint64_t r[4] = {0, 0, 0, 0};
+	fx_native(UINT64_C(0x6f5eaf0), args, 2, r);
+	uint32_t bits = (uint32_t)r[0];
+	float v;
+	__builtin_memcpy(&v, &bits, sizeof v);
+	if (!fx_finite(v) || v < -360.0f || v > 360.0f) return 0;
+	*out = v;
+	return 1;
+}
+
+/* GET_WATER_HEIGHT: packed XY, float Z, pointer to u64 height; lane 0 low byte bool. */
+int fx_water_height(float x, float y, float z, float* out)
+{
+	if (!out) return 0;
+	uint64_t height = 0;
+	uint64_t args[] = {fx_xy(x, y), fx_float(z), (uint64_t)(uintptr_t)&height};
+	uint64_t r[4] = {0, 0, 0, 0};
+	fx_native(UINT64_C(0x71731e0), args, 3, r);
+	if (!(r[0] & 0xffu)) return 0;
+	uint32_t bits = (uint32_t)height;
+	float v;
+	__builtin_memcpy(&v, &bits, sizeof v);
+	if (!fx_finite(v)) return 0;
+	*out = v;
+	return 1;
+}
+
+/* Completed shape-test LOS: 1 even for a clean miss; out->hit tells which. */
+int fx_los(float ax, float ay, float az, float bx, float by, float bz,
+           const uint64_t* ignore, uint32_t flags, FxLos* out)
+{
+	if (!out) return 0;
+	uint64_t start[8] = {
+		fx_xy(ax, ay), fx_float(az), fx_xy(bx, by), fx_float(bz),
+		flags, ignore ? ignore[0] : 0, ignore ? ignore[1] : 0, 0,
+	};
+	uint64_t id[4] = {0, 0, 0, 0};
+	fx_native(GAME_SHAPE_TEST_LOS_PROBE, start, 8, id);
+	int32_t hit = 0;
+	float pos[3] = {0.0f, 0.0f, 0.0f};
+	float material[4] = {0, 0, 0, 0};
+	float normal[4] = {0, 0, 0, 0};
+	uint64_t result[6] = {
+		id[0], (uint64_t)(uintptr_t)&hit, (uint64_t)(uintptr_t)pos,
+		(uint64_t)(uintptr_t)material, (uint64_t)(uintptr_t)normal, 0,
+	};
+	uint64_t r[4] = {0, 0, 0, 0};
+	fx_native(GAME_SHAPE_TEST_RESULT, result, 6, r);
+	if ((r[0] & 0xffu) != 2u) return 0;
+	out->hit = hit != 0;
+	out->x = out->hit ? pos[0] : 0.0f;
+	out->y = out->hit ? pos[1] : 0.0f;
+	out->z = out->hit ? pos[2] : 0.0f;
+	if (out->hit && (!fx_finite(out->x) || !fx_finite(out->y) || !fx_finite(out->z))) return 0;
+	return 1;
+}
+
 /* Pool objects -> Entity handles, in order; an object the game gives no handle for is dropped.
  * teleport.c warp_tick (ped pool object) and hook_vehicle.inc / runtime.c warp_seat (vehicle pool object):
  * `uint64_t entity[4] = {0}; ((void (*)(uintptr_t, uint64_t*, int))GAME_HANDLE_FROM_ENTITY)(object, entity, 2);` */
