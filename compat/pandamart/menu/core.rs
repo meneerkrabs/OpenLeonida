@@ -278,7 +278,6 @@ unsafe extern "C" fn pm_execute(
     })
 }
 
-const ALREADY_OWNED: u32 = 3;
 const INSUFFICIENT_FUNDS: u32 = 2;
 
 #[unsafe(no_mangle)]
@@ -348,10 +347,7 @@ unsafe extern "C" fn pm_deed_execute(
     section[..sb.len()].copy_from_slice(sb);
     let is_ship =
         entry.section == "cruise_ship" && row == 0 && entry.name.starts_with(b"cruise_ship\0");
-    if op == BUY && is_ship {
-        if deed.spent != 0 {
-            return fail(ALREADY_OWNED);
-        }
+    if op == BUY && is_ship && deed.spent == 0 {
         if entry.price > DEED_FUNDS {
             return fail(INSUFFICIENT_FUNDS);
         }
@@ -490,7 +486,16 @@ mod tests {
             (EMPTY_DEED.x, EMPTY_DEED.y, 0)
         );
         let duplicate = run(bytes, 0, BUY);
-        assert_eq!((duplicate.code, deed.spent), (ALREADY_OWNED, 15_000_001));
+        assert_eq!(
+            (
+                duplicate.code,
+                duplicate.owned,
+                duplicate.state,
+                duplicate.price
+            ),
+            (0, 1, EMPTY, 15_000_000)
+        );
+        assert_eq!(deed.spent, 15_000_001);
         assert_eq!(run(bytes, 1, PRICE).price, 1_500_000);
         assert_eq!(run(bytes, 0, SELL).owned, 1);
         assert_eq!(load(b"[cruise_ship]\ncruise_ship=$1,234"), 0);

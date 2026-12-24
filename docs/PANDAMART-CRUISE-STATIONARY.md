@@ -17,6 +17,11 @@ This is the host-tested skeleton for the separate stationary ship adapter requir
 - The game probe reads the current player, coordinates and heading, checks water at the ship home `(1500, -2600, 10)`, and runs a downward LOS from z=20 to z=0 there. `PandaMart | ship probe r=0 state=2 px=-235274 py...` on GTA VI PID 317 under menu `64c18ac5…` / loader `4b036f83…` proves the safe reading reached `SS_PROBED`; entering the state requires player, heading, water and LOS all valid. The line is truncated by the log ring, but state 2 is the full pass gate.
 - No ship, plate or other object was created; the game stayed alive and all five save images remained unchanged (fresh backup `run-probe317-1798127065`). The earlier per-value measurements were a completed floor hit, a completed clean miss over water, heading bits `0x3c1e9b43` (0.00968 degrees) and water height 0.1316 at home.
 
+## Owned ship action
+
+- A second `BUY` on the owned cruise ship is no longer an `already owned` error. Rust `pm_deed_execute` returns success with `owned=1` and leaves the deed bytes untouched; `shop.c` recognises `category && op == 1 && r.owned` only after the deed-save branch, publishes `cruise_ship 1/7 | aboard` and `GoAboard cruise_ship`, and performs no save. The host test `cruise_purchase` asserts the heading, status, idle filesystem and unchanged `spent=15000001` both before and after a restart.
+- Console-proven on 2026-12-24 with menu `3aacc30d0bbf6df65ce93a88fd08d4adf82bfbbb654179062f615ce39dc6057a` / loader `e17cc1315369101b9e86c525f04391a227348407c4305bfd9c929ba833b45ad8` (game PID 454): `vise log 9 PandaMart | cruise_ship 1/7 | owned | ...`, then a Cross press produced `vise log 10 PandaMart | cruise_ship 1/7 | aboard | GoAboard ...`. The on-console `cruise-deed.bin` still read `spent=15000001` with no save. It is a free action only; boarding itself waits for a verified plate/ship rig.
+
 ## Not yet connected
 
-The plate spawn/read/remove hooks and the owned-row GoAboard action remain open. Only a verified game-build bridge may populate those ops; Flatdeck gates stay intact.
+The plate spawn/read/remove hooks and console verification remain open. Only a verified game-build bridge may populate those ops; Flatdeck gates stay intact.

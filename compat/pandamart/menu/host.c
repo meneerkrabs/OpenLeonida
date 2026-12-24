@@ -443,11 +443,17 @@ static void cruise_purchase(void) {
     memcpy(&spent, d + 4, 4); memcpy(&flags, d + 8, 4);
     memcpy(&x, d + 12, 4); memcpy(&y, d + 16, 4); memcpy(&rot, d + 20, 4);
     assert(spent == 15000001u && flags == 0 && x == 0x44bb8000u && y == 0xc5228000u && rot == 0);
+    tick(0x4000);
+    assert(!strcmp(heading(), "cruise_ship 1/7 | aboard"));
+    assert(!strcmp(pm_status(), "GoAboard cruise_ship") && !ol_fs_busy());
     stop();
     full_ready();
     for (int i = 0; i < 5; ++i) tap(0x800);
     assert(!strcmp(heading(), "cruise_ship 1/7 | owned"));
     assert(!strcmp(pm_status(), "cruise_ship $15000000") && !ol_fs_busy());
+    tick(0x4000);
+    assert(!strcmp(heading(), "cruise_ship 1/7 | aboard"));
+    assert(!strcmp(pm_status(), "GoAboard cruise_ship") && !ol_fs_busy());
     stop();
     assert(!unlink(path));
 }
