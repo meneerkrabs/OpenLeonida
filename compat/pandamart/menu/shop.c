@@ -357,6 +357,18 @@ static int execute(lua_State *L) {
         pump();
         return status(L, "saving");
     }
+    if (category && op == 1 && r.owned) {
+        static char aboard_title[HEADING_CAP], aboard_line[STATUS_CAP];
+        int h = snprintf(aboard_title, sizeof aboard_title, "%s %u/%u | aboard",
+                         r.category, row + 1, r.rows);
+        int n = snprintf(aboard_line, sizeof aboard_line, "GoAboard %s", r.name);
+        if (h < 0 || (size_t)h >= sizeof aboard_title || n < 0 ||
+            (size_t)n >= sizeof aboard_line)
+            return finish(L, "error: aboard unavailable");
+        if (!publish(L, aboard_title, aboard_line)) return 0;
+        lua_pushinteger(L, r.rows);
+        return 2;
+    }
     static char title[HEADING_CAP], quote[STATUS_CAP];
     const char *hint = !category && reset ? "inventory reset" :
                        !r.owned && r.price > r.balance ? "insufficient" :
