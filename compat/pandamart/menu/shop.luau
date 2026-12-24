@@ -33,7 +33,7 @@ vise.on_tick(function()
         else row = if first + page >= count then 0 else first + page end
     elseif left then mode = 1
     elseif right then mode = 2
-    elseif category == 0 and cross and not refresh then trade = true
+    elseif cross and not refresh and (category == 0 or mode == 1) then trade = true
     elseif not refresh then return end
     local shown, rows = pm.execute(category, row, mode, trade)
     if shown == nil then categories = nil end

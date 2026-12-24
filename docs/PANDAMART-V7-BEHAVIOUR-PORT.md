@@ -10,6 +10,8 @@ Baseline: PandaMart `e1732d8` (`v7` release `source.zip`) against Vicewave `cd3c
 
 ## 1. Cruise ship
 
+**Progress:** the test-funded catalog purchase and its separate durable deed file are implemented and console-tested in [PANDAMART-CRUISE-DEED.md](PANDAMART-CRUISE-DEED.md). Boarding, a live ship rig and the remaining stages are still open.
+
 **Target the shipped beta, not the older header comment.** `apps/phonemod/src/front.rs:45–52` enables decks, walkways and both cars. `shopcruise:72–110,1199–1222` selects a **copy** of `PORT_HULL`, a hidden `speeder700gt` drive and an invisible level `prop_am_barge_01a` support. The original dock stays put. `am_cutscene_cruiseship_01` is the old branch; Flatdeck is a separate PS5 experiment. A model key is not a native ID.[1][5]
 
 Run 1a–b first with a private test owner, a test balance sufficient for the configured price and a minimal menu action. **Real** charges and save matching wait for 2; the full phone waits for 3. Prove a safe return before admitting a passenger. Later steps require the preceding safety checks.

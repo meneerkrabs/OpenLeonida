@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 volatile int32_t g_viseOn = 1;
 int32_t g_scrollRev, g_first;
@@ -357,8 +358,7 @@ static void catalog_override(void) {
     for (int i = 0; i < 5; ++i) tap(0x800);
     assert(!strcmp(heading(), "cruise_ship 1/7 | quote"));
     assert(!strcmp(pm_status(), "cruise_ship $1234"));
-    tick(0x4000);
-    assert(!ol_fs_busy() && !strcmp(pm_status(), "cruise_ship $1234"));
+    tick(0); /* a quote only; checkout is covered by cruise_purchase */
     for (int i = 0; i < 3; ++i) tap(0x40);
     assert(!strcmp(pm_status(), "cruise_crew $0"));
     tick(0x4000);
@@ -369,12 +369,11 @@ static void catalog_override(void) {
 static void catalog(void) {
     full_ready();
     for (int i = 0; i < 5; ++i) tap(0x800); /* R1: vehicles, homes, garages, yachts, cruise_ship */
-    assert(!strcmp(heading(), "cruise_ship 1/7 | insufficient"));
+    assert(!strcmp(heading(), "cruise_ship 1/7 | quote"));
     assert(!strcmp(pm_status(), "cruise_ship $15000000"));
-    tick(0x4000);
-    assert(!ol_fs_busy() && !strcmp(pm_status(), "cruise_ship $15000000"));
+    tick(0); /* no checkout without a new Cross edge */
     tap(0x10);
-    assert(!strcmp(heading(), "cruise_ship 7/7 | insufficient"));
+    assert(!strcmp(heading(), "cruise_ship 7/7 | quote"));
     assert(!strcmp(pm_status(), "cruise_stash $250000"));
     tap(0x40);
     assert(!strcmp(pm_status(), "cruise_ship $15000000"));
@@ -414,7 +413,7 @@ static void catalog_pressure(void) {
                 char prefix[48];
                 snprintf(prefix, sizeof prefix, "%s %d/%d | ", sections[i].name, row, sections[i].rows);
                 assert(!strncmp(heading(), prefix, strlen(prefix)) && strstr(pm_status(), " $"));
-                assert((strstr(heading(), "owned") != NULL) == !strcmp(pm_status(), "cat $1500"));
+                assert(!strstr(heading(), "owned"));
                 assert(!ol_fs_busy());
             }
         }
@@ -423,6 +422,34 @@ static void catalog_pressure(void) {
     }
     assert(g_scrollRev - rev == 4 * (1233 + 1) && requests == baseline);
     printf("Catalog: %d changes, allocation requests %zu\n", g_scrollRev - rev, requests - baseline);
+}
+
+static void cruise_purchase(void) {
+    const char *path = "data/leonida/pandamart/cruise-deed.bin";
+    (void)unlink(path);
+    full_ready();
+    for (int i = 0; i < 5; ++i) tap(0x800);
+    assert(!strcmp(heading(), "cruise_ship 1/7 | quote"));
+    assert(!strcmp(pm_status(), "cruise_ship $15000000"));
+    tick(0x4000);
+    for (int i = 0; i < 30 && strcmp(heading(), "cruise_ship 1/7 | owned"); ++i) tick(0);
+    assert(!strcmp(heading(), "cruise_ship 1/7 | owned"));
+    assert(!strcmp(pm_status(), "cruise_ship $15000000") && !ol_fs_busy());
+    unsigned char d[24];
+    FILE *f = fopen(path, "rb");
+    assert(f && fread(d, 1, sizeof d, f) == sizeof d && fclose(f) == 0);
+    assert(!memcmp(d, "PMD1", 4));
+    uint32_t spent, flags, x, y, rot;
+    memcpy(&spent, d + 4, 4); memcpy(&flags, d + 8, 4);
+    memcpy(&x, d + 12, 4); memcpy(&y, d + 16, 4); memcpy(&rot, d + 20, 4);
+    assert(spent == 15000001u && flags == 0 && x == 0x44bb8000u && y == 0xc5228000u && rot == 0);
+    stop();
+    full_ready();
+    for (int i = 0; i < 5; ++i) tap(0x800);
+    assert(!strcmp(heading(), "cruise_ship 1/7 | owned"));
+    assert(!strcmp(pm_status(), "cruise_ship $15000000") && !ol_fs_busy());
+    stop();
+    assert(!unlink(path));
 }
 
 static void owned_quotes(void) {
@@ -531,6 +558,7 @@ int main(void) {
     catalog_override();
     load_and_restore();
     catalog();
+    cruise_purchase();
     owned_quotes();
     failed_tick();
     crash_recovery();
