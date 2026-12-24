@@ -9,6 +9,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef OL_VISE
+#include "ship_stationary.h"
+#include "ship_stationary_game.h"
+#endif
 
 #define CHUNK (OL_FS_CAP - 256u)
 #define PM_DIR "/data/leonida/pandamart"
@@ -58,6 +62,33 @@ enum { HEADING_CAP = 43, STATUS_CAP = 49 };
 static char heading[HEADING_CAP], status_line[STATUS_CAP] = "Closed";
 static char message[sizeof PREFIX + HEADING_CAP + STATUS_CAP + 3];
 static const vise_host_api_v1 *parent;
+
+#ifdef OL_VISE
+static bool ship_probed;
+static void ship_probe_once(void)
+{
+    if (ship_probed || !parent) return;
+    ship_probed = true;
+    ss_adapter a;
+    ss_ops ops;
+    ship_stationary_game_ops(&ops);
+    ss_init(&a, &ops);
+    ss_set_enabled(&a, true);
+    ss_result r = ss_probe(&a, 0x53485031u);
+    for (unsigned i = 0; i < 4 && r == SS_WAIT; ++i) r = ss_tick(&a);
+    char b[192];
+    int n = snprintf(b, sizeof b,
+                     PREFIX "ship probe r=%d state=%d px=%d py=%d pz=%d heading=%d water=%d los=%d hit=%d",
+                     (int)r, (int)a.state, (int)(a.reading.px * 100.0f),
+                     (int)(a.reading.py * 100.0f), (int)(a.reading.pz * 100.0f),
+                     (int)(a.reading.heading * 100.0f),
+                     a.reading.water_valid && a.reading.water_ok ? 1 : 0,
+                     a.reading.los_valid ? 1 : 0, a.reading.los_hit ? 1 : 0);
+    if (n > 0 && (unsigned)n < sizeof b && parent->log)
+        parent->log(parent->ctx, VISE_LOG_INFO, (vise_str_view_t){b, (size_t)n});
+    (void)ss_leave(&a);
+}
+#endif
 
 bool pm_available(void) {
     return g_viseOn && __atomic_load_n(&installed, __ATOMIC_ACQUIRE);
@@ -144,6 +175,9 @@ static int init(lua_State *L) {
     deed_present = false;
     state = (State){.version = {'P', 'M', '0', '1'}};
     (void)pm_deed_default(deed, sizeof deed);
+#ifdef OL_VISE
+    ship_probe_once();
+#endif
     lua_pushinteger(L, pm_categories());
     return 1;
 }

@@ -12,6 +12,7 @@
 #include <stdint.h>
 typedef struct FxEntity { uint64_t slot[2]; } FxEntity;
 typedef struct FxVec3 { float x, y, z; } FxVec3;
+typedef struct FxLos { int hit; float x, y, z; } FxLos;
 void fx_native(uintptr_t handler, const uint64_t* args, int slots, uint64_t out[4]); /* out may be 0 */
 uint64_t fx_float(float v);
 uint64_t fx_xy(float x, float y);
@@ -19,6 +20,11 @@ FxVec3 fx_vec3(const uint64_t out[4]);
 int fx_valid(FxEntity e);                 /* non-zero handle */
 int fx_player(FxEntity* out);             /* PLAYER_PED_ID; 0 when there is none */
 int fx_coords(FxEntity e, FxVec3* out);   /* GET_ENTITY_COORDS; 0 on a zero handle */
+/* Read-only probes. The handlers follow the same PS5 native ABI used above. */
+int fx_heading(FxEntity e, float* out);   /* GET_ENTITY_HEADING; 0 on invalid result */
+int fx_water_height(float x, float y, float z, float* out); /* GET_WATER_HEIGHT; 1 with water height */
+int fx_los(float ax, float ay, float az, float bx, float by, float bz,
+           const uint64_t* ignore, uint32_t flags, FxLos* out); /* 1 when completed; out->hit separates hit/miss */
 /* Entities within radius metres of the player, nearest first, player excluded. Returns the count. */
 int fx_nearby_peds(float radius, FxEntity* out, int max);
 int fx_nearby_vehicles(float radius, FxEntity* out, int max);

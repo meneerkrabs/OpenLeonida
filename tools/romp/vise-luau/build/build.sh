@@ -115,6 +115,7 @@ if [[ ${PANDAMART:-0} == 1 ]]; then
     LLVM_BIN="$LLVM_BIN" bash "$pm/build.sh"
     cp "$pm/target/x86_64-unknown-none/release/examples/libmenu_core.a" "$VISE_DIR/lib/"
     cp "$pm/menu/"shop.{h,c} "$WORK/LeonidaMenu/src/vise/"
+    cp "$pm/menu/"{ship_stationary,ship_stationary_game}.{h,c} "$WORK/LeonidaMenu/src/vise/"
     bash "$pm/menu/embed.sh" "$WORK/LeonidaMenu/src/vise"
     shop_flags=(--pandamart)
     shop_make=(-f Makefile -f "$pm/menu/pandamart.mk")
@@ -163,8 +164,8 @@ PY
 MENU_SHA=a267ae1ed5af4c024c3bb8b6d3af7ac888bc00b1ab243c5b3e43a767e3ed73df
 LOADER_SHA=210c404600218d4686d2d9b2afa88a63761810901502720a536bba1f2c32e232
 if [[ ${PANDAMART:-0} == 1 ]]; then
-    MENU_SHA=eca1baad0752fa977f00a4c21dda0d9f0793bb86af50275197b9193b7cc29986
-    LOADER_SHA=3fe28290d94f1ce3451889225c1a5ea44cbb926d9e8ab7c503214a5c03c083ef
+    MENU_SHA=64c18ac5099b46fe55255e27abe01f2254d9c9c7fa26bd8ef3a597c6ee16e39d
+    LOADER_SHA=4b036f837fce2d4f361e4027346acbc9c185e2226f0706d5807a5ba8b64c9890
 fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')
