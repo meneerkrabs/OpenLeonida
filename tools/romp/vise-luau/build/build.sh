@@ -163,8 +163,8 @@ PY
 MENU_SHA=a267ae1ed5af4c024c3bb8b6d3af7ac888bc00b1ab243c5b3e43a767e3ed73df
 LOADER_SHA=210c404600218d4686d2d9b2afa88a63761810901502720a536bba1f2c32e232
 if [[ ${PANDAMART:-0} == 1 ]]; then
-    MENU_SHA=6b604046aa260838cd31199378c9c99163cb9ce6e9bb674c9baf87a82e2a9fca
-    LOADER_SHA=2e143fa4786e85ae126f01d57311d2e99e815cedaf4a542a277e0aad48332f1f
+    MENU_SHA=eca1baad0752fa977f00a4c21dda0d9f0793bb86af50275197b9193b7cc29986
+    LOADER_SHA=3fe28290d94f1ce3451889225c1a5ea44cbb926d9e8ab7c503214a5c03c083ef
 fi
 menu_sha=$(shasum -a 256 "$WORK/LeonidaMenu/LeonidaMenu.elf" | awk '{print $1}')
 loader_sha=$(shasum -a 256 "$WORK/LeonidaLoader/LeonidaLoader.elf" | awk '{print $1}')

@@ -50,7 +50,12 @@ const EMPTY_DEED: Deed = Deed {
 const _: () = assert!(size_of::<Deed>() == DEED_BYTES);
 
 fn valid_deed(d: &Deed) -> bool {
-    d.version == *b"PMD1" && d.flags == 0 && (d.spent == 0 || d.spent - 1 <= DEED_FUNDS)
+    d.version == *b"PMD1"
+        && d.flags == 0
+        && d.x == EMPTY_DEED.x
+        && d.y == EMPTY_DEED.y
+        && d.heading == EMPTY_DEED.heading
+        && (d.spent == 0 || d.spent - 1 <= DEED_FUNDS)
 }
 
 fn deed_balance(d: &Deed) -> u32 {
@@ -510,6 +515,22 @@ mod tests {
             valid(&bad as *const Deed as *const u8, DEED_BYTES),
             BAD_STATE
         );
+        for field in [0u32, 1, 2] {
+            let mut bad = EMPTY_DEED;
+            if field == 0 {
+                bad.x ^= 1;
+            }
+            if field == 1 {
+                bad.y ^= 1;
+            }
+            if field == 2 {
+                bad.heading = 1;
+            }
+            assert_eq!(
+                valid(&bad as *const Deed as *const u8, DEED_BYTES),
+                BAD_STATE
+            );
+        }
     }
 
     #[test]
