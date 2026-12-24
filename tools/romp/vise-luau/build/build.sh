@@ -160,7 +160,6 @@ if mapped > 0x2f8000 or with_heap > 0x388000:
     raise SystemExit(f"Menu budget exceeded: mapped {mapped:#x} (limit 0x2f8000), "
                      f"image + 576 KiB heap {with_heap:#x} (limit 0x388000)")
 PY
-python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf" --menu "$WORK/LeonidaMenu/LeonidaMenu.elf"
 MENU_SHA=a267ae1ed5af4c024c3bb8b6d3af7ac888bc00b1ab243c5b3e43a767e3ed73df
 LOADER_SHA=210c404600218d4686d2d9b2afa88a63761810901502720a536bba1f2c32e232
 if [[ ${PANDAMART:-0} == 1 ]]; then
@@ -173,4 +172,9 @@ echo "menu:   $(wc -c < "$WORK/LeonidaMenu/LeonidaMenu.elf" | tr -d ' ') bytes s
 echo "loader: $(wc -c < "$WORK/LeonidaLoader/LeonidaLoader.elf" | tr -d ' ') bytes sha256 $loader_sha"
 [ "$menu_sha" = "$MENU_SHA" ] || { echo "menu-sha wijkt af (verwacht $MENU_SHA)" >&2; exit 1; }
 [ "$loader_sha" = "$LOADER_SHA" ] || { echo "loader-sha wijkt af (verwacht $LOADER_SHA)" >&2; exit 1; }
+# Alleen na beide SHA-pins een manifest publiceren. Offline preflight vóór uitgifte:
+guard=(python3 "$REPO_ROOT/tools/check_loader_blob.py" --loader "$WORK/LeonidaLoader/LeonidaLoader.elf"
+       --menu "$WORK/LeonidaMenu/LeonidaMenu.elf" --header "$WORK/LeonidaLoader/build/menu_syms.h")
+"${guard[@]}" --write-manifest "$WORK/build-manifest.json"
+"${guard[@]}" --verify-manifest "$WORK/build-manifest.json"
 echo "OK: herbouw komt byte-identiek terug"

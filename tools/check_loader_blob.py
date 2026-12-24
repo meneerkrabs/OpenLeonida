@@ -1,77 +1,120 @@
 #!/usr/bin/env python3
-"""Controleer of een loader de actuele menubuild bevat.
+"""Offline VISE-paarcontrole (pip install pyelftools capstone).
 
-De loader draagt de menu-ELF letterlijk in zijn .rodata (source/menu_blob.S,
-.incbin MENU_ELF). Een loader met een oude blob start dus een oude menu, hoe
-vers de loader zelf ook is. Dit script zoekt de blob in de loader en vergelijkt
-hem byte voor byte met de menubuild.
-
-Gebruik:
-    python3 tools/check_loader_blob.py                     # nieuwste van beide
-    python3 tools/check_loader_blob.py --loader X --menu Y
-
-Exitcodes: 0 = gelijk, 1 = ongelijk of niet gevonden, 2 = bestand ontbreekt.
+--header standaard build/menu_syms.h naast de loader. Gebruik bij uitgifte
+--verify-manifest met het vertrouwde manifest van de bouw, nooit --write-manifest.
+Exit 0: gelijk; 1: inconsistent; 2: invoer ontbreekt of onleesbaar.
 """
-from __future__ import annotations
-
 import argparse
 import hashlib
+import io
+import json
 import pathlib
+import re
 import sys
+import tempfile
+
+from capstone import Cs, CS_ARCH_X86, CS_MODE_64
+from elftools.common.exceptions import ELFError
+from elftools.elf.elffile import ELFFile
+
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_MENU = ROOT / "LeonidaMenu" / "LeonidaMenu.elf"
 DEFAULT_LOADER = ROOT / "LeonidaLoader" / "LeonidaLoader.elf"
 
 
-def find_blob(loader: bytes, menu: bytes) -> int:
-    """Offset van de menu-ELF in de loader, of -1.
-
-    Het eerste blok van 48 byte is genoeg om uniek te zijn (ELF-header plus
-    program header-tabel), en een tweede treffer wordt als twijfel gemeld.
-    """
-    probe = menu[:48]
-    first = loader.find(probe)
-    if first < 0:
-        return -1
-    if loader.find(probe, first + 1) >= 0:
-        print("let op: het blob-begin komt meer dan eens voor", file=sys.stderr)
-    return first
+def symbol(elf, name):
+    table = elf.get_section_by_name('.symtab')
+    matches = table.get_symbol_by_name(name) if table else None
+    if not matches or len(matches) != 1 or not isinstance(matches[0]['st_shndx'], int):
+        raise ValueError(f'{name}: geen uniek gedefinieerd symbool')
+    return matches[0]
 
 
-def check(loader_path: pathlib.Path, menu_path: pathlib.Path) -> int:
-    if not loader_path.is_file():
-        print(f"2 loader ontbreekt: {loader_path}")
-        return 2
-    if not menu_path.is_file():
-        print(f"2 menu ontbreekt: {menu_path}")
-        return 2
-    loader = loader_path.read_bytes()
-    menu = menu_path.read_bytes()
-    off = find_blob(loader, menu)
-    print(f"loader {loader_path.name}  {len(loader)} byte  sha256 {hashlib.sha256(loader).hexdigest()[:16]}")
-    print(f"menu   {menu_path.name}    {len(menu)} byte  sha256 {hashlib.sha256(menu).hexdigest()[:16]}")
-    if off < 0:
-        print("1 blob NIET gevonden: deze loader bevat geen menu-ELF die op de build lijkt")
-        return 1
-    blob = loader[off:off + len(menu)]
-    same = blob == menu
-    print(f"blob op offset 0x{off:x}, {len(blob)} byte, sha256 {hashlib.sha256(blob).hexdigest()[:16]}")
-    if same:
-        print("0 GELIJK: de loader draagt precies deze menubuild")
-        return 0
-    diff = next((i for i, (a, b) in enumerate(zip(blob, menu)) if a != b), None)
-    print(f"1 ONGELIJK: eerste verschil op byte 0x{diff:x}" if diff is not None else "1 ONGELIJK: lengte wijkt af")
-    return 1
+def mailboxes(elf, menu, header):
+    image = ELFFile(io.BytesIO(menu))
+    names = ('ol_rpc_box', 'ol_vo_box')
+    boxes = {}
+    for line in header.decode().splitlines():
+        if not line.strip() or line == '#pragma once' or re.fullmatch(r'/\* generated from [^*]+ \*/', line):
+            continue
+        match = re.fullmatch(r'#define MENU_SYM_(\w+) (0x[\da-fA-F]+)ul', line)
+        if not match:
+            raise ValueError('onverwachte regel in menu_syms.h')
+        name, value = match.groups()
+        if name in names:
+            obj = symbol(image, name)
+            if (name in boxes or obj['st_info']['type'] != 'STT_OBJECT'
+                    or not obj['st_size'] or obj['st_value'] != int(value, 16)):
+                raise ValueError(f'{name}: header en menusymbool inconsistent')
+            boxes[name] = obj['st_value']
+    if len(set(boxes.values())) != len(names):
+        raise ValueError('mailbox ontbreekt of adressen overlappen')
+
+    # De gepinde x86-64-build berekent beide adressen vanaf dezelfde imagebasis.
+    # Geen zoekactie naar losse bytes: de ingebedde ELF bevat die waarden ook.
+    fn = symbol(elf, 'bridge_run')
+    start, size = fn['st_value'], fn['st_size']
+    offsets = list(elf.address_offsets(start, size))
+    if len(offsets) != 1 or fn['st_info']['type'] != 'STT_FUNC':
+        raise ValueError('ongeldige bridge_run')
+    elf.stream.seek(offsets[0])
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    addresses = [int(m[1], 16) for _, _, op, args in decoder.disasm_lite(elf.stream.read(size), start)
+                 if op == 'lea' and (m := re.fullmatch(r'\w+, \[rdi \+ (0x[0-9a-f]+)\]', args))]
+    if addresses[:2] != [boxes[name] for name in names]:
+        raise ValueError('mailboxadressen in bridge_run wijken af')
+    return boxes
 
 
-def main() -> int:
+def validate(loader, menu, header):
+    elf = ELFFile(io.BytesIO(loader))
+    start = symbol(elf, 'menu_elf_start')['st_value']
+    end = symbol(elf, 'menu_elf_end')['st_value']
+    offsets = list(elf.address_offsets(start, len(menu)))
+    if not menu or end - start != len(menu) or len(offsets) != 1:
+        raise ValueError('ongeldige blobgrenzen')
+    off = offsets[0]
+    if loader[off:off + len(menu)] != menu or loader.count(menu) != 1:
+        raise ValueError('menublob wijkt af of is dubbel')
+    return off, mailboxes(elf, menu, header)
+
+
+def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--loader", type=pathlib.Path, default=DEFAULT_LOADER)
-    ap.add_argument("--menu", type=pathlib.Path, default=DEFAULT_MENU)
+    ap.add_argument('--loader', type=pathlib.Path, default=DEFAULT_LOADER)
+    ap.add_argument('--menu', type=pathlib.Path, default=DEFAULT_MENU)
+    ap.add_argument('--header', type=pathlib.Path)
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--write-manifest', type=pathlib.Path)
+    mode.add_argument('--verify-manifest', type=pathlib.Path)
     a = ap.parse_args()
-    return check(a.loader, a.menu)
+    try:
+        loader = a.loader.read_bytes()
+        menu = a.menu.read_bytes()
+        header = (a.header or a.loader.parent / 'build/menu_syms.h').read_bytes()
+        off, boxes = validate(loader, menu, header)
+        artifacts = {'LeonidaMenu.elf': menu, 'LeonidaLoader.elf': loader,
+                     'menu_syms.h': header, 'embedded_menu': loader[off:off + len(menu)]}
+        record = {'schema': 1, 'blob_offset': off, 'blob_size': len(menu), 'mailboxes': boxes,
+                  'sha256': {k: hashlib.sha256(data).hexdigest() for k, data in artifacts.items()}}
+        if a.verify_manifest and json.loads(a.verify_manifest.read_bytes()) != record:
+            raise ValueError('bouwmanifest wijkt af')
+        if a.write_manifest:
+            # Publiceer uitsluitend een volledig gevalideerd paar.
+            with tempfile.NamedTemporaryFile(dir=a.write_manifest.parent, delete=False) as tmp:
+                tmp.write((json.dumps(record, indent=2, sort_keys=True) + '\n').encode())
+            pathlib.Path(tmp.name).replace(a.write_manifest)
+        print(f'GELIJK: menublob op {off:#x}; mailboxen {boxes}')
+        return 0
+    except (ValueError, ELFError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(exc, file=sys.stderr)
+        return 2
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())
