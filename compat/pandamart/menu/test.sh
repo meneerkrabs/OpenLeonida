@@ -45,5 +45,8 @@ cp tests/pandamart.ini "$out/full.ini"
     -DSS_HOST_PLATE_FAKE menu/ship_stationary.c menu/ship_stationary_game.c menu/ship_stationary_game_test.c \
     -o "$out/ship_stationary_game_test"
 "$out/ship_stationary_game_test"
+"${CC:-clang}" -std=c17 -Wall -Wextra -Werror "$@" -Imenu \
+    menu/ship_creator.c menu/ship_creator_test.c -o "$out/ship_creator_test"
+"$out/ship_creator_test"
 cd "$out"
 ./host
