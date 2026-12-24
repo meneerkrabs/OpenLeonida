@@ -13,15 +13,17 @@ skill gta6-ps5-openleonida, references/deploy-en-herstel.md):
   7. de bewaker weer aanzetten
 
 Zonder --apply gebeurt alleen het leeswerk: verbinding, huidige loader, hash, menu-status.
-Gebruik: python3 tools/deploy_menu.py --elf <loader.elf> [--console 192.168.1.50] [--apply]
+Gebruik: python3 tools/deploy_menu.py --elf <loader.elf> [--manifest <build-manifest.json>] [--console 192.168.1.50] [--apply]
 """
 import argparse
 import os
 import hashlib
 import json
+import subprocess
 import sys
 import time
 import urllib.request
+from pathlib import Path
 
 ENGINE = "http://127.0.0.1:19113/mcp"
 LOADER_PATH = "/data/ps5_autoloader/openleonida-loader.elf"
@@ -51,6 +53,21 @@ def call(name, console=None, tout=300, **args):
         return res["structuredContent"]
     text = [c["text"] for c in res.get("content", []) if c.get("type") == "text"]
     return {"text": text[0] if text else ""}
+
+
+def verify_release(elf, manifest=None):
+    """Controleer loader + menu + header tegen het manifest van dezelfde build."""
+    elf = Path(elf).resolve()
+    manifest = Path(manifest).resolve() if manifest else elf.parent.parent / "build-manifest.json"
+    root = manifest.parent
+    p = subprocess.run([
+        sys.executable, str(Path(__file__).with_name("check_loader_blob.py")),
+        "--loader", str(elf),
+        "--menu", str(root / "LeonidaMenu" / "LeonidaMenu.elf"),
+        "--header", str(root / "LeonidaLoader" / "build" / "menu_syms.h"),
+        "--verify-manifest", str(manifest),
+    ], capture_output=True, text=True)
+    return p.returncode == 0, (p.stdout + p.stderr).strip()
 
 
 BRIDGE = "/data/openleonida-menu-rpc/"
@@ -88,6 +105,7 @@ def menu_status(console):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--elf", help="loader-ELF op deze Mac")
+    ap.add_argument("--manifest", help="build-manifest.json van dezelfde build; standaard naast het ELF-paar")
     ap.add_argument("--console", default="192.168.178.73")
     ap.add_argument("--apply", action="store_true", help="ook echt uitvoeren")
     ap.add_argument("--rollback", help="zet deze loader op de console terug in plaats van een nieuwe")
@@ -96,7 +114,12 @@ def main():
     ap.add_argument("--grace-close", action="store_true",
                     help="bij --restart-game: eerst netjes sluiten via de titel-stop van de engine")
     a = ap.parse_args()
-    from pathlib import Path
+    if a.elf and not a.rollback:
+        ok, detail = verify_release(a.elf, a.manifest)
+        print("releasecontrole:", detail.splitlines()[-1] if detail else "ok", file=sys.stderr)
+        if not ok:
+            print("paarcontrole geweigerd: deploy gestopt vóór consoleactie", file=sys.stderr)
+            return 2
     if a.apply and (Path.home() / '.config/openleonida/maintenance-hold').exists():
         ap.error('maintenance-hold: installatie geblokkeerd tijdens stabiliteitscontrole')
     c = a.console
