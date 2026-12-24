@@ -64,29 +64,58 @@ static char message[sizeof PREFIX + HEADING_CAP + STATUS_CAP + 3];
 static const vise_host_api_v1 *parent;
 
 #ifdef OL_VISE
-static bool ship_probed;
-static void ship_probe_once(void)
+static ss_adapter ship_diag;
+static bool ship_diag_started, ship_diag_cleaning, ship_diag_done;
+
+static void ship_diag_log(const char *text, unsigned len)
 {
-    if (ship_probed || !parent) return;
-    ship_probed = true;
-    ss_adapter a;
+    if (parent && parent->log && text && len)
+        parent->log(parent->ctx, VISE_LOG_INFO, (vise_str_view_t){text, (size_t)len});
+}
+
+static void ship_diag_stage(ss_state prev)
+{
+    const char *m = prev == SS_PROBE ? "PandaMart | P" : "PandaMart | S";
+    ship_diag_log(m, 13);
+}
+
+static void ship_plate_begin(void)
+{
+    if (ship_diag_started || !parent) return;
+    ship_diag_started = true;
     ss_ops ops;
     ship_stationary_game_ops(&ops);
-    ss_init(&a, &ops);
-    ss_set_enabled(&a, true);
-    ss_result r = ss_probe(&a, 0x53485031u);
-    for (unsigned i = 0; i < 4 && r == SS_WAIT; ++i) r = ss_tick(&a);
-    char b[192];
-    int n = snprintf(b, sizeof b,
-                     PREFIX "ship probe r=%d state=%d px=%d py=%d pz=%d heading=%d water=%d los=%d hit=%d",
-                     (int)r, (int)a.state, (int)(a.reading.px * 100.0f),
-                     (int)(a.reading.py * 100.0f), (int)(a.reading.pz * 100.0f),
-                     (int)(a.reading.heading * 100.0f),
-                     a.reading.water_valid && a.reading.water_ok ? 1 : 0,
-                     a.reading.los_valid ? 1 : 0, a.reading.los_hit ? 1 : 0);
-    if (n > 0 && (unsigned)n < sizeof b && parent->log)
-        parent->log(parent->ctx, VISE_LOG_INFO, (vise_str_view_t){b, (size_t)n});
-    (void)ss_leave(&a);
+    ss_init(&ship_diag, &ops);
+    ss_set_enabled(&ship_diag, true);
+    if (ss_board_request(&ship_diag, 0x504c4154u) != SS_WAIT)
+        ship_diag_done = true;
+}
+
+static void ship_plate_tick(void)
+{
+    if (!ship_diag_started || ship_diag_done) return;
+    ss_state prev = ship_diag.state;
+    ss_result r = ss_tick(&ship_diag);
+    if (r == SS_WAIT) return;
+    if (!ship_diag_cleaning) {
+        if (r == SS_OK && ship_diag.state == SS_PLATE_ON) {
+            ship_diag_log("PandaMart | live", 16);
+            ship_diag_cleaning = true;
+            (void)ss_leave(&ship_diag);
+            return;
+        }
+        ship_diag_stage(prev);
+        ship_diag_done = true;
+        (void)ss_leave(&ship_diag);
+        return;
+    }
+    if (ship_diag.state == SS_OFF && r == SS_OK) {
+        ship_diag_log("PandaMart | ok", 14);
+        ship_diag_done = true;
+        return;
+    }
+    ship_diag_stage(prev);
+    ship_diag_done = true;
 }
 #endif
 
@@ -176,7 +205,7 @@ static int init(lua_State *L) {
     state = (State){.version = {'P', 'M', '0', '1'}};
     (void)pm_deed_default(deed, sizeof deed);
 #ifdef OL_VISE
-    ship_probe_once();
+    ship_plate_begin();
 #endif
     lua_pushinteger(L, pm_categories());
     return 1;
@@ -320,6 +349,9 @@ static int finish(lua_State *L, const char *reason) {
     return status(L, reason);
 }
 static int update(lua_State *L) {
+#ifdef OL_VISE
+    ship_plate_tick();
+#endif
     if (lua_toboolean(L, 1)) return finish(L, phase == SAVE ? "closed" : "cancelled");
     if (!pm_focused()) return finish(L, "error: focus lost");
     pump();

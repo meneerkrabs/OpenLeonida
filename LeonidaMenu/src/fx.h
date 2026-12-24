@@ -20,6 +20,8 @@ FxVec3 fx_vec3(const uint64_t out[4]);
 int fx_valid(FxEntity e);                 /* non-zero handle */
 int fx_player(FxEntity* out);             /* PLAYER_PED_ID; 0 when there is none */
 int fx_coords(FxEntity e, FxVec3* out);   /* GET_ENTITY_COORDS; 0 on a zero handle */
+int fx_exists(FxEntity e);                /* DOES_ENTITY_EXIST; 0 on a zero handle */
+uint64_t fx_model(FxEntity e);            /* GET_ENTITY_MODEL; 0 on a zero handle */
 /* Read-only probes. The handlers follow the same PS5 native ABI used above. */
 int fx_heading(FxEntity e, float* out);   /* GET_ENTITY_HEADING; 0 on invalid result */
 int fx_water_height(float x, float y, float z, float* out); /* GET_WATER_HEIGHT; 1 with water height */

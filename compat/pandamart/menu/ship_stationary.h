@@ -10,11 +10,15 @@
 #ifndef SS_TIMEOUT_TICKS
 #define SS_TIMEOUT_TICKS 120u
 #endif
+#ifndef SS_PLATE_TIMEOUT_TICKS
+#define SS_PLATE_TIMEOUT_TICKS 1200u
+#endif
+
+typedef struct { uint64_t slot[2]; } ss_handle;
 
 typedef enum {
     SS_OFF = 0,
     SS_PROBE,
-    SS_PROBED,
     SS_PLATE_WAIT,
     SS_PLATE_CHECK,
     SS_PLATE_ON,
@@ -37,45 +41,39 @@ typedef enum {
 /* All fields are mandatory for a safe activation. Unknown fields stay false. */
 typedef struct {
     bool player_valid;
-    float px, py, pz;
     bool heading_valid;
-    float heading;
     bool water_valid;
     bool water_ok;
     bool los_valid;
     bool los_hit;
     bool los_ok;
-    float ground_z;
 } ss_reading;
 
 /* Implementations must check the exact token and handle; 1 = completed,
  * 0 = pending, negative = failed. Hooks remain NULL until a game-build check
- * has proved them. Removing an already absent plate may report removed=false. */
+ * has proved them. Removing an already absent plate may report removed=true. */
 typedef struct {
     void *ctx;
     int (*probe)(void *ctx, uint64_t token, ss_reading *out);
-    int (*spawn_plate)(void *ctx, uint64_t token, uint64_t *handle);
-    int (*read_plate)(void *ctx, uint64_t token, uint64_t handle, bool *alive);
-    int (*remove_plate)(void *ctx, uint64_t token, uint64_t handle, bool *removed);
+    int (*spawn_plate)(void *ctx, uint64_t token, ss_handle *handle);
+    int (*read_plate)(void *ctx, uint64_t token, ss_handle handle, bool *alive);
+    int (*remove_plate)(void *ctx, uint64_t token, ss_handle handle, bool *removed);
 } ss_ops;
 
 typedef struct {
     ss_state state;
     ss_ops ops;
     bool enabled;
-    bool read_only;
     bool leave_after_spawn;
     uint64_t token;
-    uint64_t handle;
+    ss_handle handle;
     uint32_t ticks;
-    uint32_t generation;
     ss_result last;
     ss_reading reading;
 } ss_adapter;
 
 void ss_init(ss_adapter *s, const ss_ops *ops);
 void ss_set_enabled(ss_adapter *s, bool enabled);
-ss_result ss_probe(ss_adapter *s, uint64_t token);
 ss_result ss_board_request(ss_adapter *s, uint64_t token);
 ss_result ss_leave(ss_adapter *s);
 ss_result ss_tick(ss_adapter *s);

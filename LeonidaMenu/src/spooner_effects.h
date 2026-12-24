@@ -36,6 +36,8 @@ int spooner_effects_entry(int index, FxEntity *out);
 /* Object IDs only, oldest first; -1 if a concurrent publication prevents a coherent read. */
 int spooner_effects_snapshot(int32_t ids[SPOONER_ROSTER_MAX]);
 int spooner_effects_remove_id(int32_t id); /* queues by ID, never by row number */
+/* Attempt the v0.6 object removal on an exact entity; caller confirms liveness. */
+int spooner_effects_remove_object(FxEntity e);
 
 /* 1 = a delete over the roster was queued for the next tick. 0 = not a row of this module, or the roster
  * has nothing of that kind: the caller keeps its request path (spooner_menu_action). No game call. */

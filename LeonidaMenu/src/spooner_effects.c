@@ -138,6 +138,7 @@ int spooner_effects_remove_id(int32_t id)
 	return id > 0 && __atomic_compare_exchange_n(&s_remove_id, &empty, id, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
 }
 
+
 static int adopt(FxEntity e, int kind, int frozen)
 {
 	if (!fx_valid(e)) return 0;
@@ -196,7 +197,7 @@ int spooner_effects_action(int32_t page, uint8_t action, int32_t arg)
 	return 1;
 }
 
-static int remove_object(FxEntity e)
+int spooner_effects_remove_object(FxEntity e)
 {
 	/* v0.6 .text 0x86a4 (last) / 0x8666 (all) -> 0x64b40, type 4.
 	 * .text 0x64b7b -> 0x5bafa: plain resolver, 1 argument [&H]. */
@@ -210,6 +211,7 @@ static int remove_object(FxEntity e)
 	return 1;
 }
 
+__attribute__((noinline)) 
 /* Remove roster members of `kind`, newest first; `only_one` stops after the first live one.
  * Keep the port's liveness confirmation: if removal did not take, do not lose the roster entry. */
 static void delete_kind(int kind, int only_one, int* deleted, int* refused)
@@ -223,7 +225,7 @@ static void delete_kind(int kind, int only_one, int* deleted, int* refused)
 		}
 		int attempted = 1;
 		if (entry->kind == SPOONER_KIND_OBJECT) {
-			attempted = remove_object(entry->e);
+			attempted = spooner_effects_remove_object(entry->e);
 		} else {
 			uint64_t args[2] = {entry->e.slot[0], entry->e.slot[1]};
 			fx_native(SPN_DELETE_ENTITY, args, 2, 0); /* existing animal path */
@@ -290,7 +292,7 @@ static void delete_id(int32_t id)
 			publish();
 			break;
 		}
-		if (remove_object(entry->e) && !entry_alive(entry)) {
+		if (spooner_effects_remove_object(entry->e) && !entry_alive(entry)) {
 			drop(i);
 			publish();
 			fx_sound_ok();
