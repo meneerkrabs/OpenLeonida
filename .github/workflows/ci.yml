@@ -172,10 +172,16 @@ jobs:
           # Reuse cached SDK files; the toolchain script checks SHA-256 before extraction.
           echo 'skip-existing' > "$CURL_HOME/.curlrc"
           source .github/scripts/vise-toolchain.sh
+          python3 -m venv "$RUNNER_TEMP/guard-venv"
+          source "$RUNNER_TEMP/guard-venv/bin/activate"
+          python -m pip install pyelftools==0.32 capstone==5.0.7
           bash tools/romp/vise-luau/build/build.sh
+          python3 tools/test_check_loader_blob.py "$WORK"
           mkdir artifacts
           cp "$WORK/LeonidaMenu/LeonidaMenu.elf" "$WORK/LeonidaLoader/LeonidaLoader.elf" artifacts/
-          python3 tools/check_loader_blob.py --menu artifacts/LeonidaMenu.elf \
+          cp "$WORK/LeonidaLoader/build/menu_syms.h" "$WORK/build-manifest.json" artifacts/
+          python3 tools/check_loader_blob.py --header artifacts/menu_syms.h \
+            --verify-manifest artifacts/build-manifest.json --menu artifacts/LeonidaMenu.elf \
             --loader artifacts/LeonidaLoader.elf | tee artifacts/blobcheck.txt
           (cd artifacts && sha256sum -- *.elf > SHA256SUMS)
       - name: Summarize cross-build
