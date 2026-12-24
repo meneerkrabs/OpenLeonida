@@ -13,6 +13,8 @@
 #define CHUNK (OL_FS_CAP - 256u)
 #define PM_DIR "/data/leonida/pandamart"
 #define FILE_STATE "test-state.bin"
+#define FILE_DEED "cruise-deed.bin"
+#define DEED_BYTES 24u
 
 /* C ABI of core.rs. The price sheet is opaque; no pointers enter Luau. */
 enum { PM_BAD_STATE = 1, PM_BAD_INI = 6 };
@@ -29,13 +31,19 @@ uint32_t pm_load(uint64_t *prices, size_t capacity, const unsigned char *data, s
 uint32_t pm_categories(void);
 Row pm_execute(const uint64_t *prices, size_t capacity, State state,
                uint32_t category, uint32_t row, uint32_t op);
+uint32_t pm_deed_default(unsigned char *data, size_t len);
+uint32_t pm_deed_valid(const unsigned char *data, size_t len);
+Row pm_deed_execute(const uint64_t *prices, size_t capacity, unsigned char *deed, size_t len,
+                    uint32_t category, uint32_t row, uint32_t op);
 
-static enum { CLOSED, CONFIG, LIST, RESTORE, READY, SAVE, FAILED } phase;
+static enum { CLOSED, CONFIG, LIST, RESTORE, READY, SAVE, FAILED, DEED_RESTORE, SAVE_DEED } phase;
 /* A posted callback outlives stop. Refuse re-init until it has drained. */
 static bool waiting, reset;
 static const char *failure;
 static uint64_t prices[32 * 1024 / sizeof(uint64_t)];
 static State state, pending;
+static unsigned char deed[DEED_BYTES], pending_deed[DEED_BYTES];
+static bool deed_present;
 static unsigned char buffer[128 * 1024];
 static unsigned used, total;
 
@@ -133,7 +141,9 @@ static int init(lua_State *L) {
     failure = "error: file service";
     reset = false;
     used = 0;
+    deed_present = false;
     state = (State){.version = {'P', 'M', '0', '1'}};
+    (void)pm_deed_default(deed, sizeof deed);
     lua_pushinteger(L, pm_categories());
     return 1;
 }
@@ -151,52 +161,83 @@ static void done(const OlFsResult *r, void *ctx) {
         state = pending;
         reset = false;
         phase = READY;
-    } else if (phase == LIST) {
-        /* An "open" failure cannot distinguish absent from unreadable state. */
+        return;
+    }
+    if (phase == SAVE_DEED) {
+        if (r->len != DEED_BYTES || r->total != DEED_BYTES) { phase = FAILED; return; }
+        memcpy(deed, pending_deed, DEED_BYTES);
+        reset = false;
+        phase = READY;
+        return;
+    }
+    if (phase == LIST) {
         if (r->len != r->total || (r->len && (!r->data || r->data[r->len - 1]))) {
             phase = FAILED;
             return;
         }
-        phase = READY;
+        bool state_present = false;
+        deed_present = false;
         for (unsigned i = 0; i < r->len;) {
             const char *name = (const char *)r->data + i;
-            if (!strcmp(name, FILE_STATE)) phase = RESTORE;
+            if (!strcmp(name, FILE_STATE)) state_present = true;
+            if (!strcmp(name, FILE_DEED)) deed_present = true;
             i += strlen(name) + 1;
         }
-    } else {
-        /* The response bytes expire on return. Advance by actual bytes, not by CHUNK. */
-        /* Only a successful first read can prove a malformed length. A failed
-         * or inconsistent transport must never silently erase inventory. */
-        if (phase == RESTORE && !used && r->total != sizeof state && r->len <= sizeof state &&
-            r->len <= r->total && (!r->total || (r->len && r->data))) {
+        used = 0;
+        phase = state_present ? RESTORE : deed_present ? DEED_RESTORE : READY;
+        return;
+    }
+    if (phase == RESTORE && r->total != sizeof state) {
+        if (!used && r->len <= sizeof state && r->len <= r->total &&
+            (!r->total || (r->len && r->data))) {
             reset = true;
-            phase = READY;
+            used = 0;
+            phase = deed_present ? DEED_RESTORE : READY;
             return;
         }
-        if (used > r->total || r->total > sizeof buffer || (phase == RESTORE && r->total != sizeof state) ||
-            (used && total != r->total) || r->len > CHUNK || r->len > r->total - used ||
-            (r->len && !r->data) || (!r->len && used < r->total)) {
+        phase = FAILED;
+        return;
+    }
+    if (phase == DEED_RESTORE && r->total != DEED_BYTES) {
+        failure = "error: deed state";
+        phase = FAILED;
+        return;
+    }
+    unsigned expected = phase == RESTORE ? sizeof state : phase == DEED_RESTORE ? DEED_BYTES : 0;
+    unsigned cap = phase == CONFIG ? sizeof buffer : expected;
+    if (used > r->total || r->total > cap || (used && total != r->total) ||
+        r->len > CHUNK || r->len > r->total - used || (r->len && !r->data) ||
+        (!r->len && used < r->total)) {
+        phase = FAILED;
+        return;
+    }
+    total = r->total;
+    if (r->len) memcpy(buffer + used, r->data, r->len);
+    used += r->len;
+    if (used < total) return;
+    if (phase == CONFIG) {
+        unsigned rc = pm_load(prices, sizeof prices, buffer, used);
+        used = 0;
+        if (rc) failure = rc == PM_BAD_INI ? "error: invalid INI" : "error: price buffer";
+        phase = rc ? FAILED : LIST;
+    } else if (phase == RESTORE) {
+        State saved;
+        memcpy(&saved, buffer, sizeof saved);
+        Row check = pm_execute(prices, sizeof prices, saved, 0, 0, 0);
+        if (!check.code) state = saved;
+        else if (check.code == PM_BAD_STATE) reset = true;
+        else { failure = "error: prices unavailable"; phase = FAILED; return; }
+        used = 0;
+        phase = deed_present ? DEED_RESTORE : READY;
+    } else {
+        if (pm_deed_valid(buffer, DEED_BYTES)) {
+            failure = "error: deed state";
             phase = FAILED;
             return;
         }
-        total = r->total;
-        if (r->len) memcpy(buffer + used, r->data, r->len);
-        used += r->len;
-        if (used < total) return;
-        if (phase == CONFIG) {
-            unsigned rc = pm_load(prices, sizeof prices, buffer, used);
-            if (rc) failure = rc == PM_BAD_INI ? "error: invalid INI" : "error: price buffer";
-            phase = rc ? FAILED : LIST;
-        } else {
-            State saved;
-            memcpy(&saved, buffer, sizeof saved);
-            Row check = pm_execute(prices, sizeof prices, saved, 0, 0, 0);
-            if (!check.code) state = saved;
-            else if (check.code == PM_BAD_STATE) reset = true;
-            else { failure = "error: prices unavailable"; phase = FAILED; return; }
-            phase = READY;
-        }
+        memcpy(deed, buffer, DEED_BYTES);
         used = 0;
+        phase = READY;
     }
 }
 
@@ -209,6 +250,9 @@ static void pump(void) {
     case RESTORE: waiting = ol_fs_read(PM_DIR "/" FILE_STATE, used, sizeof state - used, done, NULL); break;
     case SAVE: waiting = ol_fs_write(PM_DIR "/" FILE_STATE, (const unsigned char *)&pending,
                                      sizeof pending, 0, true, done, NULL); break;
+    case DEED_RESTORE: waiting = ol_fs_read(PM_DIR "/" FILE_DEED, used, DEED_BYTES - used, done, NULL); break;
+    case SAVE_DEED: waiting = ol_fs_write(PM_DIR "/" FILE_DEED, pending_deed, DEED_BYTES,
+                                          0, true, done, NULL); break;
     default: break;
     }
 }
@@ -251,16 +295,29 @@ static int update(lua_State *L) {
 static int execute(lua_State *L) {
     unsigned category = luaL_checkinteger(L, 1), row = luaL_checkinteger(L, 2);
     int mode = luaL_checkinteger(L, 3), op = lua_toboolean(L, 4) ? mode : 0;
-    if (phase != READY || !pm_focused() || (category && op) || (mode != 1 && mode != 2))
+    if (phase != READY || !pm_focused() || (mode != 1 && mode != 2))
         return finish(L, "error: refused command");
-    Row r = pm_execute(prices, sizeof prices, state, category, row, op);
+    Row r;
+    if (category) {
+        unsigned char before[DEED_BYTES];
+        memcpy(before, deed, DEED_BYTES);
+        r = pm_deed_execute(prices, sizeof prices, deed, DEED_BYTES, category, row, op);
+        if (!r.code && memcmp(before, deed, DEED_BYTES)) {
+            memcpy(pending_deed, deed, DEED_BYTES);
+            phase = SAVE_DEED;
+            pump();
+            return status(L, "saving");
+        }
+    } else {
+        r = pm_execute(prices, sizeof prices, state, category, row, op);
+    }
     if (r.code) {
         static const char *const errors[] = {NULL, NULL, "insufficient funds", "already owned", "not owned"};
         if (r.code >= sizeof errors / sizeof errors[0] || !errors[r.code])
             return finish(L, "error: prices unavailable");
         return status(L, errors[r.code]);
     }
-    if (op) {
+    if (!category && op) {
         pending = r.state;
         phase = SAVE;
         pump();

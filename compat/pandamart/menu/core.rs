@@ -26,6 +26,41 @@ const EMPTY: State = State {
     paid: [0; 4],
 };
 
+const DEED_BYTES: usize = 24;
+const DEED_FUNDS: u32 = 20_000_000;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(C)]
+struct Deed {
+    version: [u8; 4],
+    spent: u32,
+    flags: u32,
+    x: u32,
+    y: u32,
+    heading: u32,
+}
+const EMPTY_DEED: Deed = Deed {
+    version: *b"PMD1",
+    spent: 0,
+    flags: 0,
+    x: 0x44bb8000, // 1500.0f32 home X
+    y: 0xc5228000, // -2600.0f32 home Y
+    heading: 0,
+};
+const _: () = assert!(size_of::<Deed>() == DEED_BYTES);
+
+fn valid_deed(d: &Deed) -> bool {
+    d.version == *b"PMD1" && d.flags == 0 && (d.spent == 0 || d.spent - 1 <= DEED_FUNDS)
+}
+
+fn deed_balance(d: &Deed) -> u32 {
+    if d.spent == 0 {
+        DEED_FUNDS
+    } else {
+        DEED_FUNDS - (d.spent - 1)
+    }
+}
+
 #[repr(C)]
 struct ResultRow {
     code: u32,
@@ -238,6 +273,102 @@ unsafe extern "C" fn pm_execute(
     })
 }
 
+const ALREADY_OWNED: u32 = 3;
+const INSUFFICIENT_FUNDS: u32 = 2;
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn pm_deed_default(data: *mut u8, len: usize) -> u32 {
+    if data.is_null() || len != DEED_BYTES {
+        return BAD_ARGS;
+    }
+    unsafe { core::ptr::write_unaligned(data.cast::<Deed>(), EMPTY_DEED) };
+    0
+}
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn pm_deed_valid(data: *const u8, len: usize) -> u32 {
+    if data.is_null() || len != DEED_BYTES {
+        return BAD_ARGS;
+    }
+    let deed = unsafe { core::ptr::read_unaligned(data.cast::<Deed>()) };
+    if valid_deed(&deed) { 0 } else { BAD_STATE }
+}
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn pm_deed_execute(
+    p: *const u64,
+    n: usize,
+    data: *mut u8,
+    len: usize,
+    category: u32,
+    row: u32,
+    op: u32,
+) -> ResultRow {
+    fn fail(code: u32) -> ResultRow {
+        ResultRow {
+            code,
+            rows: 0,
+            category: [0; 20],
+            name: [0; 36],
+            owned: 0,
+            price: 0,
+            balance: 0,
+            state: EMPTY,
+        }
+    }
+    if data.is_null() || len != DEED_BYTES {
+        return fail(BAD_ARGS);
+    }
+    let mut deed = unsafe { core::ptr::read_unaligned(data.cast::<Deed>()) };
+    if !valid_deed(&deed) {
+        return fail(BAD_STATE);
+    }
+    if !valid(p, n) || category == 0 || category >= pm_categories() || op > SELL {
+        return fail(BAD_ARGS);
+    }
+    let w = unsafe { &*p.cast::<Workspace>() };
+    if w.ready != p as u64 {
+        return fail(NOT_READY);
+    }
+    let config = unsafe { w.config.assume_init_ref() };
+    let entry = match config.listing(category as usize - 1, row as usize) {
+        Some(entry) => entry,
+        None => return fail(BAD_ARGS),
+    };
+    let sb = entry.section.as_bytes();
+    if sb.len() > 19 {
+        return fail(BAD_ARGS);
+    }
+    let mut section = [0u8; 20];
+    section[..sb.len()].copy_from_slice(sb);
+    let is_ship =
+        entry.section == "cruise_ship" && row == 0 && entry.name.starts_with(b"cruise_ship\0");
+    if op == BUY && is_ship {
+        if deed.spent != 0 {
+            return fail(ALREADY_OWNED);
+        }
+        if entry.price > DEED_FUNDS {
+            return fail(INSUFFICIENT_FUNDS);
+        }
+        deed.spent = entry.price + 1;
+        deed.x = EMPTY_DEED.x;
+        deed.y = EMPTY_DEED.y;
+        deed.heading = EMPTY_DEED.heading;
+        unsafe { core::ptr::write_unaligned(data.cast::<Deed>(), deed) };
+    }
+    let owned = is_ship && deed.spent != 0;
+    ResultRow {
+        code: 0,
+        rows: entry.rows as u32,
+        category: section,
+        name: entry.name,
+        owned: owned.into(),
+        price: entry.price,
+        balance: deed_balance(&deed),
+        state: EMPTY,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,25 +454,62 @@ mod tests {
     }
 
     #[test]
-    fn cruise_is_a_read_only_quote_even_with_a_cheap_override() {
+    fn cruise_deed_buys_once_with_test_funds_and_keeps_home_pose() {
         let mut space = [0u64; WORK_BYTES / 8];
         let p = space.as_mut_ptr();
         let load = |ini: &[u8]| unsafe { pm_load(p, WORK_BYTES, ini.as_ptr(), ini.len()) };
-        let cruise = |row, op| unsafe { pm_execute(p, WORK_BYTES, EMPTY, 5, row, op) };
+        let mut deed = EMPTY_DEED;
+        let bytes = &mut deed as *mut Deed as *mut u8;
+        let def = |bytes: *mut u8, len| unsafe { pm_deed_default(bytes, len) };
+        let valid = |bytes: *const u8, len| unsafe { pm_deed_valid(bytes, len) };
+        let run = |bytes: *mut u8, row, op| unsafe {
+            pm_deed_execute(p, WORK_BYTES, bytes, DEED_BYTES, 5, row, op)
+        };
+        assert_eq!(def(bytes, DEED_BYTES - 1), BAD_ARGS);
+        assert_eq!(def(bytes, DEED_BYTES), 0);
+        assert_eq!(valid(bytes, DEED_BYTES), 0);
         assert_eq!(load(b""), 0);
-        let ship = cruise(0, PRICE);
+        let ship = run(bytes, 0, PRICE);
         assert_eq!(ship.code, 0);
         assert_eq!(ship.price, 15_000_000);
-        assert_eq!((ship.rows, ship.balance, ship.state), (7, 3000, EMPTY));
-        assert_eq!(cruise(0, BUY).code, BAD_ARGS);
-        assert_eq!(cruise(7, PRICE).code, BAD_ARGS);
+        assert_eq!((ship.rows, ship.balance, ship.owned), (7, DEED_FUNDS, 0));
+        let bought = run(bytes, 0, BUY);
+        assert_eq!(
+            (bought.code, bought.owned, bought.price),
+            (0, 1, 15_000_000)
+        );
+        assert_eq!(bought.balance, DEED_FUNDS - 15_000_000);
+        assert_eq!(deed.spent, 15_000_001);
+        assert_eq!(
+            (deed.x, deed.y, deed.heading),
+            (EMPTY_DEED.x, EMPTY_DEED.y, 0)
+        );
+        let duplicate = run(bytes, 0, BUY);
+        assert_eq!((duplicate.code, deed.spent), (ALREADY_OWNED, 15_000_001));
+        assert_eq!(run(bytes, 1, PRICE).price, 1_500_000);
+        assert_eq!(run(bytes, 0, SELL).owned, 1);
         assert_eq!(load(b"[cruise_ship]\ncruise_ship=$1,234"), 0);
-        assert_eq!(cruise(0, PRICE).price, 1234);
-        assert_eq!(cruise(1, PRICE).price, 1_500_000);
-        for op in [BUY, SELL] {
-            let denied = cruise(0, op);
-            assert_eq!((denied.code, denied.state), (BAD_ARGS, EMPTY));
-        }
+        let mut cheap = EMPTY_DEED;
+        let cheap_bytes = &mut cheap as *mut Deed as *mut u8;
+        assert_eq!(def(cheap_bytes, DEED_BYTES), 0);
+        let cheap_buy = run(cheap_bytes, 0, BUY);
+        assert_eq!(
+            (cheap_buy.code, cheap_buy.price, cheap.spent),
+            (0, 1234, 1235)
+        );
+        assert_eq!(run(cheap_bytes, 0, PRICE).price, 1234);
+        assert_eq!(load(b"[cruise_ship]\ncruise_ship=$1000000000"), 0);
+        let mut poor = EMPTY_DEED;
+        let poor_bytes = &mut poor as *mut Deed as *mut u8;
+        assert_eq!(def(poor_bytes, DEED_BYTES), 0);
+        assert_eq!(run(poor_bytes, 0, BUY).code, INSUFFICIENT_FUNDS);
+        assert_eq!(poor.spent, 0);
+        let mut bad = EMPTY_DEED;
+        bad.version = *b"NOPE";
+        assert_eq!(
+            valid(&bad as *const Deed as *const u8, DEED_BYTES),
+            BAD_STATE
+        );
     }
 
     #[test]
