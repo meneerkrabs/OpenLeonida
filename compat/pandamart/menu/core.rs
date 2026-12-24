@@ -54,7 +54,11 @@ fn valid_deed(d: &Deed) -> bool {
 }
 
 fn deed_balance(d: &Deed) -> u32 {
-    if d.spent == 0 { DEED_FUNDS } else { DEED_FUNDS - (d.spent - 1) }
+    if d.spent == 0 {
+        DEED_FUNDS
+    } else {
+        DEED_FUNDS - (d.spent - 1)
+    }
 }
 
 #[repr(C)]
@@ -301,8 +305,16 @@ unsafe extern "C" fn pm_deed_execute(
     op: u32,
 ) -> ResultRow {
     fn fail(code: u32) -> ResultRow {
-        ResultRow { code, rows: 0, category: [0; 20], name: [0; 36],
-                    owned: 0, price: 0, balance: 0, state: EMPTY }
+        ResultRow {
+            code,
+            rows: 0,
+            category: [0; 20],
+            name: [0; 36],
+            owned: 0,
+            price: 0,
+            balance: 0,
+            state: EMPTY,
+        }
     }
     if data.is_null() || len != DEED_BYTES {
         return fail(BAD_ARGS);
@@ -329,7 +341,8 @@ unsafe extern "C" fn pm_deed_execute(
     }
     let mut section = [0u8; 20];
     section[..sb.len()].copy_from_slice(sb);
-    let is_ship = entry.section == "cruise_ship" && row == 0 && entry.name.starts_with(b"cruise_ship\0");
+    let is_ship =
+        entry.section == "cruise_ship" && row == 0 && entry.name.starts_with(b"cruise_ship\0");
     if op == BUY && is_ship {
         if deed.spent != 0 {
             return fail(ALREADY_OWNED);
@@ -461,10 +474,16 @@ mod tests {
         assert_eq!(ship.price, 15_000_000);
         assert_eq!((ship.rows, ship.balance, ship.owned), (7, DEED_FUNDS, 0));
         let bought = run(bytes, 0, BUY);
-        assert_eq!((bought.code, bought.owned, bought.price), (0, 1, 15_000_000));
+        assert_eq!(
+            (bought.code, bought.owned, bought.price),
+            (0, 1, 15_000_000)
+        );
         assert_eq!(bought.balance, DEED_FUNDS - 15_000_000);
         assert_eq!(deed.spent, 15_000_001);
-        assert_eq!((deed.x, deed.y, deed.heading), (EMPTY_DEED.x, EMPTY_DEED.y, 0));
+        assert_eq!(
+            (deed.x, deed.y, deed.heading),
+            (EMPTY_DEED.x, EMPTY_DEED.y, 0)
+        );
         let duplicate = run(bytes, 0, BUY);
         assert_eq!((duplicate.code, deed.spent), (ALREADY_OWNED, 15_000_001));
         assert_eq!(run(bytes, 1, PRICE).price, 1_500_000);
@@ -474,7 +493,10 @@ mod tests {
         let cheap_bytes = &mut cheap as *mut Deed as *mut u8;
         assert_eq!(def(cheap_bytes, DEED_BYTES), 0);
         let cheap_buy = run(cheap_bytes, 0, BUY);
-        assert_eq!((cheap_buy.code, cheap_buy.price, cheap.spent), (0, 1234, 1235));
+        assert_eq!(
+            (cheap_buy.code, cheap_buy.price, cheap.spent),
+            (0, 1234, 1235)
+        );
         assert_eq!(run(cheap_bytes, 0, PRICE).price, 1234);
         assert_eq!(load(b"[cruise_ship]\ncruise_ship=$1000000000"), 0);
         let mut poor = EMPTY_DEED;
@@ -484,7 +506,10 @@ mod tests {
         assert_eq!(poor.spent, 0);
         let mut bad = EMPTY_DEED;
         bad.version = *b"NOPE";
-        assert_eq!(valid(&bad as *const Deed as *const u8, DEED_BYTES), BAD_STATE);
+        assert_eq!(
+            valid(&bad as *const Deed as *const u8, DEED_BYTES),
+            BAD_STATE
+        );
     }
 
     #[test]
