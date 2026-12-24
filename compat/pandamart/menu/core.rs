@@ -487,7 +487,12 @@ mod tests {
         );
         let duplicate = run(bytes, 0, BUY);
         assert_eq!(
-            (duplicate.code, duplicate.owned, duplicate.state, duplicate.price),
+            (
+                duplicate.code,
+                duplicate.owned,
+                duplicate.state,
+                duplicate.price
+            ),
             (0, 1, EMPTY, 15_000_000)
         );
         assert_eq!(deed.spent, 15_000_001);
