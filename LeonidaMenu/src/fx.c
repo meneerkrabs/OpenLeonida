@@ -80,6 +80,24 @@ int fx_coords(FxEntity e, FxVec3* out)
 	return 1;
 }
 
+int fx_exists(FxEntity e)
+{
+	if (!fx_valid(e)) return 0;
+	uint64_t args[] = {e.slot[0], e.slot[1]};
+	uint64_t out[4] = {0, 0, 0, 0};
+	fx_native(UINT64_C(0x6f5d230), args, 2, out);
+	return (out[0] & 0xffu) != 0;
+}
+
+uint64_t fx_model(FxEntity e)
+{
+	if (!fx_valid(e)) return 0;
+	uint64_t args[] = {e.slot[0], e.slot[1]};
+	uint64_t out[4] = {0, 0, 0, 0};
+	fx_native(UINT64_C(0x6f5c1a0), args, 2, out);
+	return out[0];
+}
+
 static int fx_finite(float v)
 {
 	uint32_t u;
