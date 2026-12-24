@@ -76,5 +76,26 @@ class Guard(unittest.TestCase):
         self.check_pair(1, '--verify-manifest', self.manifest)
 
 
+    def test_deploy_release_gate(self):
+        from deploy_menu import verify_release
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / 'LeonidaMenu').mkdir()
+            (root / 'LeonidaLoader' / 'build').mkdir(parents=True)
+            for source, target in [
+                (WORK / 'LeonidaMenu/LeonidaMenu.elf', root / 'LeonidaMenu/LeonidaMenu.elf'),
+                (WORK / 'LeonidaLoader/LeonidaLoader.elf', root / 'LeonidaLoader/LeonidaLoader.elf'),
+                (WORK / 'LeonidaLoader/build/menu_syms.h', root / 'LeonidaLoader/build/menu_syms.h'),
+                (WORK / 'build-manifest.json', root / 'build-manifest.json'),
+            ]:
+                shutil.copyfile(source, target)
+            elf = root / 'LeonidaLoader/LeonidaLoader.elf'
+            ok, detail = verify_release(elf, root / 'build-manifest.json')
+            self.assertTrue(ok, detail)
+            elf.write_bytes(elf.read_bytes() + b'changed')
+            ok, detail = verify_release(elf, root / 'build-manifest.json')
+            self.assertFalse(ok, detail)
+
+
 if __name__ == '__main__':
     unittest.main()
