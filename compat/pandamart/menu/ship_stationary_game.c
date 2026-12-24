@@ -5,6 +5,11 @@
 
 #define SHIP_HOME_X 1500.0f
 #define SHIP_HOME_Y (-2600.0f)
+
+/* Only a hosted unit test may exercise the fake task. A pad tick does not
+ * establish a script maker, Native module type or a pinned Task<Prop>. */
+#if defined(SS_HOST_PLATE_FAKE) && __STDC_HOSTED__ && !defined(OL_VISE)
+#define SS_TEST_CREATOR 1
 #define PLATE_Z 28.0f
 #define PLATE_MODEL UINT64_C(0xdf8cca00be5bd741) /* prop_am_barge_01a */
 #define CREATE_OBJECT_ASYNC UINT64_C(0x7018150)
@@ -23,6 +28,7 @@ static FxEntity as_entity(ss_handle h)
     FxEntity e = {{h.slot[0], h.slot[1]}};
     return e;
 }
+#endif
 
 static int game_probe(void *ctx, uint64_t token, ss_reading *out)
 {
@@ -52,15 +58,17 @@ static int game_probe(void *ctx, uint64_t token, ss_reading *out)
     return 1;
 }
 
+#ifdef SS_TEST_CREATOR
 static int game_spawn_plate(void *ctx, uint64_t token, ss_handle *out)
 {
     (void)ctx;
+    (void)token;
     out->slot[0] = 0;
     out->slot[1] = 0;
     if (!plate_task) {
         uint64_t cells[11] = {
             PLATE_MODEL, fx_xy(SHIP_HOME_X, SHIP_HOME_Y), fx_float(PLATE_Z),
-            0, 1, 0, 0, 0, 0, 0, (uint32_t)token & 0x3fffffffu,
+            0, 1, 0, 0, 0, 0, 0, 0,
         };
         uint64_t r[4] = {0, 0, 0, 0};
         fx_native(CREATE_OBJECT_ASYNC, cells, 11, r);
@@ -107,12 +115,15 @@ static int game_remove_plate(void *ctx, uint64_t token, ss_handle handle, bool *
     *removed = !fx_exists(e);
     return *removed ? 1 : 0;
 }
+#endif
 
 void ship_stationary_game_ops(ss_ops *out)
 {
     if (!out) return;
-    *out = (ss_ops){.ctx = NULL, .probe = game_probe,
-                    .spawn_plate = game_spawn_plate,
-                    .read_plate = game_read_plate,
-                    .remove_plate = game_remove_plate};
+    *out = (ss_ops){.probe = game_probe};
+#ifdef SS_TEST_CREATOR
+    out->spawn_plate = game_spawn_plate;
+    out->read_plate = game_read_plate;
+    out->remove_plate = game_remove_plate;
+#endif
 }

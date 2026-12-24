@@ -120,7 +120,7 @@ void fx_native(uintptr_t handler, const uint64_t *args, int slots, uint64_t out[
     assert(args[2] == fx_float(28.0f));
     assert(args[3] == 0 && args[4] == 1 && args[5] == 0 && args[6] == 0);
     assert(args[7] == 0 && args[8] == 0 && args[9] == 0);
-    assert(args[10] == (TOKEN1 & 0x3fffffffu));
+    assert(args[10] == 0);
     memset(task_buf, 0, sizeof task_buf);
     task_buf[0x12] = 2; /* async task pending */
     if (out) {
@@ -321,6 +321,17 @@ static void test_create_failure(void)
 
 int main(void)
 {
+#if !defined(SS_HOST_PLATE_FAKE) || defined(OL_VISE)
+    reset_all();
+    ss_ops ops;
+    ss_adapter a = make_adapter(&ops);
+    assert(ops.probe && !ops.spawn_plate && !ops.read_plate && !ops.remove_plate);
+    assert(ss_board_request(&a, 0x504c4154u) == SS_UNAVAILABLE);
+    assert(ss_tick(&a) == SS_OK && a.state == SS_OFF);
+    assert(spawn_request_calls == 0 && remove_calls == 0 && player_calls == 0);
+    puts("PASS no maker: plate hooks unavailable, no dispatch");
+    return 0;
+#endif
     test_probe();
     test_full_board_and_leave();
     test_spawn_wrong_model_not_touched();
