@@ -70,14 +70,25 @@ static const vise_host_api_v1 *parent;
 /* Fallback while the own cruise plate maker is unavailable: move the player to the
  * existing moored ship.  From afar the pier streams the ship; close in, the same
  * action boards deck 14.  Both coordinates are the console-proven Lazaretto points. */
+static fb_plan fallback_plan;
 static bool fallback_goaboard(void)
 {
     FxEntity pe;
     FxVec3 pc;
     int have = fx_player(&pe) && fx_coords(pe, &pc);
     fb_target t;
-    fb_choose(have ? pc.x : 0.0f, have ? pc.y : 0.0f, have, &t);
+    if (!fb_request(&fallback_plan, have ? pc.x : 0.0f, have ? pc.y : 0.0f, have, &t)) return false;
     return tp_start_floor(t.x, t.y, t.z);
+}
+static void fallback_tick(void)
+{
+    if (!fallback_plan.stage) return;
+    FxEntity pe;
+    FxVec3 pc;
+    int have = fx_player(&pe) && fx_coords(pe, &pc);
+    fb_target t;
+    if (fb_tick(&fallback_plan, have ? pc.x : 0.0f, have ? pc.y : 0.0f, have, &t))
+        (void)tp_start_floor(t.x, t.y, t.z);
 }
 #endif
 
@@ -338,6 +349,9 @@ static int finish(lua_State *L, const char *reason) {
     return status(L, reason);
 }
 static int update(lua_State *L) {
+#ifdef OL_VISE
+    fallback_tick();
+#endif
     if (lua_toboolean(L, 1)) return finish(L, phase == SAVE ? "closed" : "cancelled");
     if (!pm_focused()) return finish(L, "error: focus lost");
     pump();
