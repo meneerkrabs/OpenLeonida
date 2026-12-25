@@ -14,6 +14,7 @@
 #include "ship_stationary_game.h"
 #include "fx.h"
 #include "runtime.h"
+#include "fallback_board.h"
 #endif
 
 #define CHUNK (OL_FS_CAP - 256u)
@@ -73,13 +74,10 @@ static bool fallback_goaboard(void)
 {
     FxEntity pe;
     FxVec3 pc;
-    bool near = false;
-    if (fx_player(&pe) && fx_coords(pe, &pc)) {
-        float dx = pc.x - 256.5f, dy = pc.y + 247.7f;
-        near = (dx * dx + dy * dy) < 900.0f;
-    }
-    if (near) return tp_start_floor(256.5f, -247.7f, 36.8f);
-    return tp_start_floor(262.0f, -320.0f, 6.0f);
+    int have = fx_player(&pe) && fx_coords(pe, &pc);
+    fb_target t;
+    fb_choose(have ? pc.x : 0.0f, have ? pc.y : 0.0f, have, &t);
+    return tp_start_floor(t.x, t.y, t.z);
 }
 #endif
 
