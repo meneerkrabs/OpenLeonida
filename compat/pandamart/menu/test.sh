@@ -41,5 +41,7 @@ cp tests/pandamart.ini "$out/full.ini"
     menu/ship_stationary.c menu/ship_stationary_game.c menu/ship_stationary_game_test.c \
     -o "$out/ship_stationary_game_test"
 "$out/ship_stationary_game_test"
+"${CC:-clang}" -std=c17 -Wall -Wextra -Werror "$@" -Imenu menu/fallback_board.c menu/fallback_board_test.c -o "$out/fallback_board_test"
+"$out/fallback_board_test"
 cd "$out"
 ./host

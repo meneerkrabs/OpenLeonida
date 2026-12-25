@@ -12,6 +12,9 @@
 #ifdef OL_VISE
 #include "ship_stationary.h"
 #include "ship_stationary_game.h"
+#include "fx.h"
+#include "runtime.h"
+#include "fallback_board.h"
 #endif
 
 #define CHUNK (OL_FS_CAP - 256u)
@@ -62,6 +65,33 @@ enum { HEADING_CAP = 43, STATUS_CAP = 49 };
 static char heading[HEADING_CAP], status_line[STATUS_CAP] = "Closed";
 static char message[sizeof PREFIX + HEADING_CAP + STATUS_CAP + 3];
 static const vise_host_api_v1 *parent;
+
+#ifdef OL_VISE
+/* Fallback while the own cruise plate maker is unavailable: move the player to the
+ * existing moored ship.  From afar the pier streams the ship; close in, the same
+ * action boards deck 14.  Both coordinates are the console-proven Lazaretto points. */
+static fb_plan fallback_plan;
+static bool fallback_goaboard(void)
+{
+    FxEntity pe;
+    FxVec3 pc;
+    int have = fx_player(&pe) && fx_coords(pe, &pc);
+    fb_target t;
+    if (!fb_request(&fallback_plan, have ? pc.x : 0.0f, have ? pc.y : 0.0f,
+                    have ? pc.z : 0.0f, have, &t)) return false;
+    return tp_start_floor(t.x, t.y, t.z);
+}
+static void fallback_tick(void)
+{
+    if (!fallback_plan.stage) return;
+    FxEntity pe;
+    FxVec3 pc;
+    int have = fx_player(&pe) && fx_coords(pe, &pc);
+    fb_target t;
+    if (fb_tick(&fallback_plan, have ? pc.x : 0.0f, have ? pc.y : 0.0f, have, &t))
+        (void)tp_start_floor(t.x, t.y, t.z);
+}
+#endif
 
 #ifdef OL_VISE
 static bool ship_probed;
@@ -320,6 +350,9 @@ static int finish(lua_State *L, const char *reason) {
     return status(L, reason);
 }
 static int update(lua_State *L) {
+#ifdef OL_VISE
+    fallback_tick();
+#endif
     if (lua_toboolean(L, 1)) return finish(L, phase == SAVE ? "closed" : "cancelled");
     if (!pm_focused()) return finish(L, "error: focus lost");
     pump();
@@ -365,6 +398,9 @@ static int execute(lua_State *L) {
         if (h < 0 || (size_t)h >= sizeof aboard_title || n < 0 ||
             (size_t)n >= sizeof aboard_line)
             return finish(L, "error: aboard unavailable");
+#ifdef OL_VISE
+        if (strcmp(r.category, "cruise_ship") == 0) (void)fallback_goaboard();
+#endif
         if (!publish(L, aboard_title, aboard_line)) return 0;
         lua_pushinteger(L, r.rows);
         return 2;
