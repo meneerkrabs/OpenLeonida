@@ -25,3 +25,11 @@ This is the host-tested skeleton for the separate stationary ship adapter requir
 ## Not yet connected
 
 The plate spawn/read/remove hooks and console verification remain open. Only a verified game-build bridge may populate those ops; Flatdeck gates stay intact.
+
+## Existing-ship fallback boarding
+
+- While the owned cruise-ship plate creator is unavailable, the owned `GoAboard cruise_ship` action now also requests a teleport onto the existing Lazaretto ship. The fallback does not create objects, spend funds, or save; it uses the game's normal `tp_start_floor` route.
+- `fallback_board.c` is the pure target chooser and is host-tested (`PASS fallback board target`): with no player position or more than 30 m from the ship it selects the pier `(262, -320, 6)` so the existing ship can stream; within 30 m of the deck it selects deck 14 `(256.5, -247.7, 36.8)`. The 30 m radius is squared against `900.0f`; coordinates and the threshold are asserted in `fallback_board_test.c`.
+- `shop.c` reads the player through `fx_player`/`fx_coords`, calls the chooser and invokes `tp_start_floor` only for `category && op == 1 && r.owned && r.category == "cruise_ship"`. The host menu tests keep the existing `GoAboard cruise_ship` heading/status checks; the game-side call is behind `OL_VISE`.
+- Offline build after the refactor: menu `e6da2dc07c7e6397335e73cdc270c8b8118123955b70b0e148e0bff0f8d2be56`, loader `c364d35c92ec07373c49ad39a28e6ca80c4a379232cc0868cab18bafa9ab9d76`. `menu/test.sh` is green.
+- Console status: the build with the fallback is on the autoloader, but the physical PS5 stopped answering on the network before the `GoAboard` action could be triggered; therefore the actual teleport/boarding remains console-unverified. The last save backup is `run-fallback1-1798161184`.
