@@ -12,6 +12,8 @@
 #ifdef OL_VISE
 #include "ship_stationary.h"
 #include "ship_stationary_game.h"
+#include "fx.h"
+#include "runtime.h"
 #endif
 
 #define CHUNK (OL_FS_CAP - 256u)
@@ -62,6 +64,24 @@ enum { HEADING_CAP = 43, STATUS_CAP = 49 };
 static char heading[HEADING_CAP], status_line[STATUS_CAP] = "Closed";
 static char message[sizeof PREFIX + HEADING_CAP + STATUS_CAP + 3];
 static const vise_host_api_v1 *parent;
+
+#ifdef OL_VISE
+/* Fallback while the own cruise plate maker is unavailable: move the player to the
+ * existing moored ship.  From afar the pier streams the ship; close in, the same
+ * action boards deck 14.  Both coordinates are the console-proven Lazaretto points. */
+static bool fallback_goaboard(void)
+{
+    FxEntity pe;
+    FxVec3 pc;
+    bool near = false;
+    if (fx_player(&pe) && fx_coords(pe, &pc)) {
+        float dx = pc.x - 256.5f, dy = pc.y + 247.7f;
+        near = (dx * dx + dy * dy) < 900.0f;
+    }
+    if (near) return tp_start_floor(256.5f, -247.7f, 36.8f);
+    return tp_start_floor(262.0f, -320.0f, 6.0f);
+}
+#endif
 
 #ifdef OL_VISE
 static bool ship_probed;
@@ -365,6 +385,9 @@ static int execute(lua_State *L) {
         if (h < 0 || (size_t)h >= sizeof aboard_title || n < 0 ||
             (size_t)n >= sizeof aboard_line)
             return finish(L, "error: aboard unavailable");
+#ifdef OL_VISE
+        if (strcmp(r.category, "cruise_ship") == 0) (void)fallback_goaboard();
+#endif
         if (!publish(L, aboard_title, aboard_line)) return 0;
         lua_pushinteger(L, r.rows);
         return 2;
