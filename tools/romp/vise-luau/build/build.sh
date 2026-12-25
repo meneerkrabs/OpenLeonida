@@ -115,7 +115,7 @@ if [[ ${PANDAMART:-0} == 1 ]]; then
     LLVM_BIN="$LLVM_BIN" bash "$pm/build.sh"
     cp "$pm/target/x86_64-unknown-none/release/examples/libmenu_core.a" "$VISE_DIR/lib/"
     cp "$pm/menu/"shop.{h,c} "$WORK/LeonidaMenu/src/vise/"
-    cp "$pm/menu/"{ship_stationary,ship_stationary_game}.{h,c} "$WORK/LeonidaMenu/src/vise/"
+    cp "$pm/menu/"{ship_stationary,ship_stationary_game,fallback_board}.{h,c} "$WORK/LeonidaMenu/src/vise/"
     bash "$pm/menu/embed.sh" "$WORK/LeonidaMenu/src/vise"
     shop_flags=(--pandamart)
     shop_make=(-f Makefile -f "$pm/menu/pandamart.mk")
