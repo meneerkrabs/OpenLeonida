@@ -77,7 +77,8 @@ static bool fallback_goaboard(void)
     FxVec3 pc;
     int have = fx_player(&pe) && fx_coords(pe, &pc);
     fb_target t;
-    if (!fb_request(&fallback_plan, have ? pc.x : 0.0f, have ? pc.y : 0.0f, have, &t)) return false;
+    if (!fb_request(&fallback_plan, have ? pc.x : 0.0f, have ? pc.y : 0.0f,
+                    have ? pc.z : 0.0f, have, &t)) return false;
     return tp_start_floor(t.x, t.y, t.z);
 }
 static void fallback_tick(void)

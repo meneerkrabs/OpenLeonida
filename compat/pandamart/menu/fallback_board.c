@@ -23,9 +23,12 @@ void fb_choose(float px, float py, int have_player, fb_target *out) {
     if (!out) return;
     if (have_player && near_deck(px, py)) set_deck(out); else set_pier(out);
 }
-int fb_request(fb_plan *p, float px, float py, int have_player, fb_target *out) {
+int fb_request(fb_plan *p, float px, float py, float pz, int have_player, fb_target *out) {
     if (!p || !out) return 0;
-    if (have_player && near_deck(px, py)) { set_deck(out); fb_reset(p); return 1; }
+    if (have_player && near_deck(px, py)) {
+        if (pz >= FB_DECK_Z - 5.0f) { set_pier(out); fb_reset(p); return 1; } /* go ashore */
+        set_deck(out); fb_reset(p); return 1;
+    }
     set_pier(out); p->target = *out; p->stage = 1; p->ticks = 0; return 1;
 }
 int fb_tick(fb_plan *p, float px, float py, int have_player, fb_target *out) {
